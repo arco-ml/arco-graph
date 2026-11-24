@@ -1,0 +1,617 @@
+use std::{
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    fs,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+};
+
+use arco_core::{CorpusInput, PersistMode, Vault, Windowed};
+use arco_doc::{CorpusGraph, SearchIndex};
+use arco_proto::{
+    BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq, Uid,
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+pub type Result<T> = arco_doc::Result<T>;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Durability {
+    Buffer,
+    SyncData,
+    SyncAll,
+}
+
+impl From<Durability> for PersistMode {
+    fn from(durability: Durability) -> Self {
+        match durability {
+            Durability::Buffer => Self::Buffer,
+            Durability::SyncData => Self::SyncData,
+            Durability::SyncAll => Self::SyncAll,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VaultConfig {
+    path: PathBuf,
+    durability: Durability,
+    #[serde(default)]
+    create: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Permission {
+    #[serde(default)]
+    pub context: ReadContext,
+    #[serde(default)]
+    pub write: bool,
+    #[serde(default)]
+    pub manage: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Session {
+    token_hash: Option<String>,
+    vaults: BTreeMap<String, Permission>,
+}
+
+impl Session {
+    pub fn permission(&self, vault: &str) -> Result<&Permission> {
+        Ok(self.vaults.get(vault).ok_or("vault not authorized")?)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Config {
+    vaults: BTreeMap<String, VaultConfig>,
+    sessions: BTreeMap<String, Session>,
+}
+
+struct SearchEntry {
+    branch: BranchId,
+    revision: RevSeq,
+    context: ReadContext,
+    index: Arc<SearchIndex>,
+}
+
+pub struct Mounted {
+    pub vault: Vault,
+    search: Mutex<VecDeque<SearchEntry>>,
+}
+
+impl Mounted {
+    fn index(
+        &self,
+        view: &arco_core::GraphSnapshot<'_>,
+        context: &ReadContext,
+    ) -> Result<Arc<SearchIndex>> {
+        let matches = |entry: &SearchEntry| {
+            (entry.branch, entry.revision) == (view.branch_id(), view.revision())
+                && entry.context.max_ring == context.max_ring
+                && entry.context.allowed_scopes == context.allowed_scopes
+        };
+        if let Some(index) = self
+            .search
+            .lock()
+            .map_err(|_| "search cache unavailable")?
+            .iter()
+            .find(|entry| matches(entry))
+            .map(|entry| Arc::clone(&entry.index))
+        {
+            return Ok(index);
+        }
+        let index = Arc::new(SearchIndex::load(view)?);
+        let mut cache = self.search.lock().map_err(|_| "search cache unavailable")?;
+        if cache.len() == 8 {
+            cache.pop_front();
+        }
+        cache.push_back(SearchEntry {
+            branch: view.branch_id(),
+            revision: view.revision(),
+            context: context.clone(),
+            index: Arc::clone(&index),
+        });
+        Ok(index)
+    }
+}
+
+pub struct Service {
+    config: Config,
+    tokens: Vec<(String, blake3::Hash)>,
+    mounted: Mutex<BTreeMap<String, Arc<Mounted>>>,
+}
+
+impl Service {
+    pub fn load(path: &Path) -> Result<Self> {
+        let mut config: Config = serde_json::from_slice(&fs::read(path)?)?;
+        let root = path
+            .canonicalize()?
+            .parent()
+            .ok_or("configuration has no parent")?
+            .to_path_buf();
+        let mut paths = BTreeSet::new();
+        for vault in config.vaults.values_mut() {
+            let candidate = root.join(&vault.path);
+            vault.path = if candidate.exists() {
+                candidate.canonicalize()?
+            } else {
+                let parent = candidate
+                    .parent()
+                    .ok_or("vault has no parent")?
+                    .canonicalize()?;
+                parent.join(candidate.file_name().ok_or("vault has no filename")?)
+            };
+            if !paths.insert(vault.path.clone()) {
+                return Err("configuration aliases the same vault more than once".into());
+            }
+        }
+        let mut tokens = Vec::new();
+        for (name, session) in &mut config.sessions {
+            for (vault, permission) in &mut session.vaults {
+                if !config.vaults.contains_key(vault) {
+                    return Err("session references an unknown vault".into());
+                }
+                permission.context.allowed_scopes.sort_unstable();
+                permission.context.allowed_scopes.dedup();
+            }
+            if let Some(raw) = &session.token_hash {
+                let hash = blake3::Hash::from_hex(raw)?;
+                if tokens.iter().any(|(_, existing)| *existing == hash) {
+                    return Err("duplicate session token".into());
+                }
+                tokens.push((name.clone(), hash));
+            }
+        }
+        Ok(Self {
+            config,
+            tokens,
+            mounted: Mutex::new(BTreeMap::new()),
+        })
+    }
+
+    pub fn session(&self, name: &str) -> Result<&Session> {
+        Ok(self
+            .config
+            .sessions
+            .get(name)
+            .ok_or("unknown local session")?)
+    }
+
+    pub fn authenticate(&self, token: &str) -> Option<&Session> {
+        if token.len() < 32 || token.len() > 1024 {
+            return None;
+        }
+        let hash = blake3::hash(token.as_bytes());
+        self.tokens
+            .iter()
+            .find(|(_, allowed)| *allowed == hash)
+            .and_then(|(name, _)| self.config.sessions.get(name))
+    }
+
+    pub fn vault(&self, session: &Session, name: &str) -> Result<Arc<Mounted>> {
+        let permission = session.permission(name)?;
+        let config = self.config.vaults.get(name).ok_or("unknown vault")?;
+        let mut mounted = self
+            .mounted
+            .lock()
+            .map_err(|_| "vault manager unavailable")?;
+        if let Some(vault) = mounted.get(name) {
+            return Ok(Arc::clone(vault));
+        }
+        if !config.path.join("version").is_file() {
+            if !config.create || !permission.manage {
+                return Err("vault has not been created".into());
+            }
+            if config.path.exists() {
+                return Err("vault creation requires an unused path".into());
+            }
+        }
+        let durability = match config.durability {
+            Durability::Buffer => PersistMode::Buffer,
+            Durability::SyncData => PersistMode::SyncData,
+            Durability::SyncAll => PersistMode::SyncAll,
+        };
+        let vault = Arc::new(Mounted {
+            vault: Vault::open(&config.path, durability)?,
+            search: Mutex::new(VecDeque::new()),
+        });
+        mounted.insert(name.into(), Arc::clone(&vault));
+        Ok(vault)
+    }
+
+    fn unmount(&self, session: &Session, name: &str) -> Result<bool> {
+        must_manage(session.permission(name)?)?;
+        let mut mounted = self
+            .mounted
+            .lock()
+            .map_err(|_| "vault manager unavailable")?;
+        if mounted
+            .get(name)
+            .is_some_and(|vault| Arc::strong_count(vault) > 1)
+        {
+            return Err("vault is in use".into());
+        }
+        if let Some(vault) = mounted.get(name) {
+            vault.vault.flush()?;
+        }
+        Ok(mounted.remove(name).is_some())
+    }
+
+    pub fn execute(&self, session: &Session, method: &str, parameters: Value) -> Result<Value> {
+        let name = parameters
+            .get("vault")
+            .and_then(Value::as_str)
+            .ok_or("missing vault")?
+            .to_owned();
+        let permission = session.permission(&name)?;
+        match method {
+            "vault_unmount" => {
+                serde_json::from_value::<VaultParams>(parameters)?;
+                return Ok(json!({"unmounted":self.unmount(session,&name)?}));
+            }
+            "vault_mount" => {
+                serde_json::from_value::<VaultParams>(parameters)?;
+                must_manage(permission)?;
+                self.vault(session, &name)?;
+                return Ok(json!({"mounted":true}));
+            }
+            "vault_status" => {
+                serde_json::from_value::<VaultParams>(parameters)?;
+                let mounts = self
+                    .mounted
+                    .lock()
+                    .map_err(|_| "vault manager unavailable")?;
+                let mounted = mounts.get(&name);
+                let disk_bytes = if permission.manage {
+                    mounted
+                        .map(|mounted| mounted.vault.disk_space())
+                        .transpose()?
+                } else {
+                    None
+                };
+                return Ok(json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes}));
+            }
+            _ => {}
+        }
+        let mounted = self.vault(session, &name)?;
+        let vault = &mounted.vault;
+        let context = &permission.context;
+        match method {
+            "graph_put_batch" => {
+                must_write(permission)?;
+                let p: BatchParams = serde_json::from_value(parameters)?;
+                vault.snapshot_for(p.view.branch, p.view.revision, context)?;
+                if p.view.revision.is_some() {
+                    return Err("mutations target the current branch".into());
+                }
+                Ok(serde_json::to_value(
+                    vault.graph_put_batch_on(p.view.branch, p.batch)?,
+                )?)
+            }
+            "graph_traverse" => {
+                let p: Traverse = serde_json::from_value(parameters)?;
+                if p.hops > 32 {
+                    return Err("hop limit exceeded".into());
+                }
+                let view = p.view.open(vault, context)?;
+                let uids: Vec<_> = view
+                    .traverse(p.uid, &p.predicate, p.hops, p.direction)?
+                    .into_iter()
+                    .collect();
+                Ok(json!({"revision":view.revision(),"uids":uids}))
+            }
+            "get_raw_blob" => {
+                let p: Node = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                Ok(json!({"revision":view.revision(),"bytes":view.original(p.uid)?}))
+            }
+            "graph_pattern_intersect" => {
+                let p: Intersect = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                Ok(
+                    json!({"revision":view.revision(),"uids":view.pattern_intersect(&p.pattern)?.into_iter().collect::<Vec<_>>()}),
+                )
+            }
+            "graph_orthogonal_guard" => {
+                let p: Node = serde_json::from_value(parameters)?;
+                Ok(serde_json::to_value(
+                    p.view.open(vault, context)?.orthogonal_guard(p.uid)?,
+                )?)
+            }
+            "scope_register" => {
+                must_manage(permission)?;
+                let p: Scope = serde_json::from_value(parameters)?;
+                Ok(json!({"scope":vault.register_scope(&p.name)?}))
+            }
+            "branch_control" => {
+                branch_control(vault, permission, serde_json::from_value(parameters)?)
+            }
+            "corpus_import" => {
+                must_write(permission)?;
+                let p: Document = serde_json::from_value(parameters)?;
+                p.view.open(vault, context)?;
+                if p.view.revision.is_some() {
+                    return Err("mutations target the current branch".into());
+                }
+                let (doc, written) = vault.import_document(p.view.branch, p.document)?;
+                Ok(
+                    json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
+                )
+            }
+            "corpus_relations" => {
+                let p: Relations = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let graph = CorpusGraph::build(&view)?;
+                let rows = graph
+                    .relations()
+                    .iter()
+                    .filter(|claim| p.subject.is_none_or(|uid| uid == claim.subject_uid))
+                    .take(p.limit.min(1000))
+                    .collect::<Vec<_>>();
+                Ok(json!({"revision":view.revision(),"relations":rows}))
+            }
+            "corpus_traverse" => {
+                let p: CorpusTraverse = serde_json::from_value(parameters)?;
+                if p.hops > 32 {
+                    return Err("hop limit exceeded".into());
+                }
+                let view = p.view.open(vault, context)?;
+                let graph = CorpusGraph::build(&view)?;
+                Ok(
+                    json!({"revision":view.revision(),"relations":graph.traverse(p.uid,p.predicate.as_deref(),p.hops,p.direction)}),
+                )
+            }
+            "corpus_search" => {
+                let p: Search = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let index = mounted.index(&view, context)?;
+                Ok(
+                    json!({"revision":view.revision(),"hits":index.search(&p.query,p.limit.min(200))}),
+                )
+            }
+            "corpus_similar" => {
+                let p: Search = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let index = mounted.index(&view, context)?;
+                Ok(
+                    json!({"revision":view.revision(),"hits":index.similar(&p.query,p.limit.min(200))}),
+                )
+            }
+            _ => Err("unknown method".into()),
+        }
+    }
+}
+
+fn must_manage(permission: &Permission) -> Result<()> {
+    if !permission.manage {
+        return Err("management permission required".into());
+    }
+    Ok(())
+}
+fn must_write(permission: &Permission) -> Result<()> {
+    if !permission.write {
+        return Err("write permission required".into());
+    }
+    Ok(())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Scope {
+    #[serde(rename = "vault")]
+    _vault: String,
+    name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct VaultParams {
+    #[serde(rename = "vault")]
+    _vault: String,
+}
+
+#[derive(Deserialize)]
+struct View {
+    #[serde(rename = "vault")]
+    _vault: String,
+    #[serde(default)]
+    branch: BranchId,
+    revision: Option<RevSeq>,
+}
+
+impl View {
+    fn open<'a>(
+        &self,
+        vault: &'a Vault,
+        context: &ReadContext,
+    ) -> Result<arco_core::GraphSnapshot<'a>> {
+        Ok(vault.snapshot_for(self.branch, self.revision, context)?)
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Traverse {
+    #[serde(flatten)]
+    view: View,
+    uid: Uid,
+    predicate: String,
+    hops: usize,
+    direction: Direction,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CorpusTraverse {
+    #[serde(flatten)]
+    view: View,
+    uid: Uid,
+    predicate: Option<String>,
+    hops: usize,
+    direction: Direction,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Node {
+    #[serde(flatten)]
+    view: View,
+    uid: Uid,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Intersect {
+    #[serde(flatten)]
+    view: View,
+    pattern: Pattern,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BatchParams {
+    #[serde(flatten)]
+    view: View,
+    batch: GraphBatch,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Document {
+    #[serde(flatten)]
+    view: View,
+    document: CorpusInput,
+}
+fn default_limit() -> usize {
+    50
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Search {
+    #[serde(flatten)]
+    view: View,
+    query: String,
+    #[serde(default = "default_limit")]
+    limit: usize,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Relations {
+    #[serde(flatten)]
+    view: View,
+    subject: Option<Uid>,
+    #[serde(default = "default_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+enum BranchAction {
+    List,
+    Fork {
+        branch: BranchId,
+        name: String,
+        premise: String,
+        policy: Option<BranchPolicy>,
+    },
+    Merge {
+        branch: BranchId,
+    },
+    Discard {
+        branch: BranchId,
+        outcome: String,
+    },
+    Pin {
+        branch: BranchId,
+        revision: RevSeq,
+    },
+    Diff {
+        branch: BranchId,
+        revision: RevSeq,
+        against_branch: BranchId,
+        against_revision: Option<RevSeq>,
+    },
+    Prune {
+        branch: BranchId,
+        keep_last_revs: u64,
+        keep_duration_ms: u64,
+    },
+}
+
+fn branch_control(vault: &Vault, permission: &Permission, action: BranchAction) -> Result<Value> {
+    let context = &permission.context;
+    match action {
+        BranchAction::List => Ok(serde_json::to_value(vault.branches_for(context)?)?),
+        BranchAction::Fork {
+            branch,
+            name,
+            premise,
+            policy,
+        } => {
+            must_write(permission)?;
+            vault.snapshot_for(branch, None, context)?;
+            if policy.as_ref().is_some_and(|policy| {
+                policy.ring > context.max_ring
+                    || policy
+                        .scopes
+                        .iter()
+                        .any(|scope| *scope != 0 && !context.allowed_scopes.contains(scope))
+            }) {
+                return Err("branch policy exceeds session".into());
+            }
+            Ok(serde_json::to_value(
+                vault.fork_with_policy(branch, &name, &premise, policy)?,
+            )?)
+        }
+        BranchAction::Merge { branch } => {
+            must_write(permission)?;
+            let record = vault
+                .branches_for(context)?
+                .into_iter()
+                .find(|r| r.branch_id == branch)
+                .ok_or("unknown branch")?;
+            vault.snapshot_for(record.parent_branch, None, context)?;
+            Ok(json!({"revision":vault.merge(branch)?}))
+        }
+        BranchAction::Discard { branch, outcome } => {
+            must_write(permission)?;
+            vault.snapshot_for(branch, None, context)?;
+            Ok(json!({"revision":vault.discard(branch,&outcome)?}))
+        }
+        BranchAction::Pin { branch, revision } => {
+            must_write(permission)?;
+            vault.snapshot_for(branch, Some(revision), context)?;
+            vault.pin_rev(branch, revision)?;
+            Ok(json!({"revision":revision}))
+        }
+        BranchAction::Prune {
+            branch,
+            keep_last_revs,
+            keep_duration_ms,
+        } => {
+            must_manage(permission)?;
+            vault.snapshot_for(branch, None, context)?;
+            let result = vault.prune_window(
+                branch,
+                Windowed {
+                    keep_last_revs,
+                    keep_duration_ms,
+                },
+            )?;
+            Ok(
+                json!({"min_available":result.min_available,"removed_versions":result.removed_versions}),
+            )
+        }
+        BranchAction::Diff {
+            branch,
+            revision,
+            against_branch,
+            against_revision,
+        } => {
+            let a = vault.snapshot_for(branch, Some(revision), context)?;
+            let b = vault.snapshot_for(against_branch, against_revision, context)?;
+            Ok(serde_json::to_value(a.diff(&b)?)?)
+        }
+    }
+}

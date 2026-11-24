@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arco Graph · Piano di sviluppo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f7f7f3;
+      --paper: #fff;
+      --text: #222521;
+      --muted: #535b52;
+      --line: #dce0d7;
+      --accent: #355848;
+      --wash: #e8efe8;
+      font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .shell { max-width: 1540px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 58px) 48px; }
+    .masthead {
+      position: sticky; top: 0; z-index: 1; background: var(--page);
+      min-height: 64px; display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; border-bottom: 1px solid var(--line);
+    }
+    .mark { display: flex; gap: 10px; align-items: center; font-weight: 700; letter-spacing: -.02em; }
+    .mark::before { content: ""; width: 14px; height: 14px; background: var(--accent); border-radius: 2px; transform: rotate(45deg) scale(.75); }
+    .spec { font-size: .85rem; }
+    .references { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; }
+    .heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 36px 0 22px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.055em; font-weight: 650; }
+    .progress { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .phase-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding-bottom: 20px; }
+    .phase {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      border-radius: 6px; padding: 7px 12px; min-height: 36px; transition: background .15s ease;
+    }
+    .phase:hover { background: var(--wash); }
+    .phase[aria-pressed="true"] { background: var(--wash); color: var(--accent); border-color: #ccd9cd; font-weight: 650; }
+    .board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+    .column { min-width: 0; border-top: 2px solid var(--line); }
+    .column[data-stage="ready"] { border-top-color: var(--accent); }
+    .column h2 {
+      font-size: .98rem; padding: 12px 0; display: flex; align-items: baseline;
+      justify-content: space-between; gap: 8px;
+    }
+    .count, .empty { color: var(--muted); font-size: .82rem; font-weight: 400; }
+    .count { font-variant-numeric: tabular-nums; }
+    .stack { display: grid; gap: 8px; }
+    .card {
+      width: 100%; text-align: left; color: var(--text); background: var(--paper);
+      border: 1px solid var(--line); border-radius: 8px; padding: 12px;
+      display: grid; gap: 5px; transition: border-color .15s ease, background .15s ease;
+      overflow-wrap: anywhere;
+    }
+    .card:hover { border-color: var(--accent); background: #fbfdfb; }
+    .feature { color: var(--muted); font-size: .76rem; }
+    .card-title { font-weight: 650; line-height: 1.3; }
+    .card-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; color: var(--muted); font-size: .8rem; }
+    .dependency { color: var(--accent); }
+    .empty { padding: 10px 0; }
+    .footnote { color: var(--muted); font-size: .85rem; margin-top: 30px; }
+    dialog {
+      width: min(calc(100% - 24px), 620px); max-height: calc(100% - 32px);
+      border: 1px solid var(--line); border-radius: 12px; padding: 0;
+      background: var(--paper); color: var(--text);
+    }
+    dialog::backdrop { background: #171e1859; }
+    dialog[open] { animation: reveal .16s ease-out; }
+    @keyframes reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .detail { padding: clamp(16px, 4vw, 26px); }
+    .detail-head { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+    .detail h2 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -.04em; margin-top: 4px; overflow-wrap: anywhere; }
+    .detail h3 { font-size: .9rem; margin-bottom: 8px; }
+    .close, select {
+      padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--text);
+    }
+    .detail-section { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); }
+    .story { margin-top: 13px; }
+    .checklist { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; }
+    .checklist label { display: flex; align-items: start; gap: 10px; padding: 4px 0; }
+    .checklist input { margin: 4px 0 0; width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+    .checks-help { color: var(--muted); font-size: .84rem; margin-top: 7px; }
+    .depends { padding-left: 21px; margin: 0; }
+    .depends li + li { margin-top: 4px; }
+    .met { color: var(--accent); }
+    .detail-status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .detail-status label { font-weight: 650; }
+    [hidden] { display: none !important; }
+    @media (max-width: 1120px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) {
+      .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .heading { flex-wrap: wrap; margin-top: 24px; }
+    }
+    @media (max-width: 410px) {
+      .board { grid-template-columns: 1fr; }
+      .phase { padding-inline: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="mark">Arco Graph</div>
+      <nav class="references" aria-label="Documentazione">
+        <a class="spec" href="./specifica_tecnica_arco_graph.md">Specifica v1.3</a>
+        <a class="spec" href="./risultati-gate-0.md">Risultati Gate 0</a>
+        <a class="spec" href="./risultati-ottimizzazione-gate-0.md">Ottimizzazione Gate 0</a>
+        <a class="spec" href="./risultati-prova-rfid.md">Prova RFID con citazioni</a>
+        <a class="spec" href="./risultati-quattro-blocchi.md">Evidenze quattro blocchi</a>
+        <a class="spec" href="./uso-arco-graphd.md">Uso locale CLI e servizio</a>
+        <a class="spec" href="./risultati-indice-ricerca.md">Misure indice persistente</a>
+        <a class="spec" href="./risultati-estrazione-prosa.md">Prova estrazione da prosa</a>
+        <a class="spec" href="./risultati-estrazione-multi-ambito.md">Misure estrazione multi-ambito</a>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <h1>Piano di sviluppo</h1>
+        <p id="progress" class="progress" aria-live="polite"></p>
+      </div>
+      <nav id="phases" class="phase-bar" aria-label="Fasi del piano"></nav>
+      <div id="board" class="board" aria-label="Board per stato"></div>
+      <p id="save-note" class="footnote" aria-live="polite">Stati e checklist salvati in questo browser.</p>
+    </main>
+  </div>
+  <dialog id="details" aria-labelledby="detail-title">
+    <div class="detail">
+      <div class="detail-head">
+        <div>
+          <p id="detail-feature" class="feature"></p>
+          <h2 id="detail-title"></h2>
+        </div>
+        <form method="dialog"><button class="close" type="submit">Chiudi</button></form>
+      </div>
+      <p id="detail-story" class="story"></p>
+      <section class="detail-section" id="dependency-section" hidden>
+        <h3>Dipendenze</h3>
+        <ul id="detail-dependencies" class="depends"></ul>
+      </section>
+      <section class="detail-section">
+        <h3>Task</h3>
+        <ul id="detail-tasks" class="checklist"></ul>
+      </section>
+      <section class="detail-section">
+        <h3>Criterio di accettazione</h3>
+        <p id="detail-acceptance"></p>
+      </section>
+      <div class="detail-section">
+        <div class="detail-status">
+          <label for="detail-status">Stato</label>
+          <select id="detail-status"></select>
+        </div>
+        <p id="status-help" class="checks-help" aria-live="polite"></p>
+      </div>
+    </div>
+  </dialog>
+  <script>
+    "use strict";
+
+    const phases = {
+      "0A": "0A · Correttezza",
+      "0B": "0B · Benchmark",
+      "1": "1 · Storico",
+      "2": "2 · Servizio",
+      "3": "3 · Ricerca e sync"
+    };
+
+    // Le storie sono in ordine di dipendenza.
+    const stories = [
+      {
+        id: "A01", phase: "0A", feature: "Fondazioni", title: "Avviare il workspace Rust",
+        story: "Come sviluppatore, voglio una base riproducibile per compilare e provare il motore embedded.",
+        depends: [],
+        tasks: [
+          "Crea il workspace con arco-proto, arco-core e arco-bench e blocca le dipendenze.",
+          "Imposta Rust 1.90, Edition 2024 e #![forbid(unsafe_code)] nei crate.",
+          "Definisci i 12 keyspace, le chiavi Big-Endian e la validazione rkyv con bytecheck."
+        ],
+        acceptance: "Build e test release, apertura di un vault sintetico, lettura dei tipi persistenti e Clippy senza warning."
+      },
+      {
+        id: "A02", phase: "0A", feature: "Commit e consistenza", title: "Pubblicare un commit atomico",
+        story: "Come lettore, voglio osservare dati e indici alla stessa revisione anche durante scritture concorrenti.",
+        depends: ["A01"],
+        tasks: [
+          "Implementa VaultWriteCoordinator per vault con validazione, allocazione ID e commit nel turno esclusivo.",
+          "Scrivi dati, contatori, head e indici in un unico batch cross-keyspace.",
+          "Leggi da uno snapshot unico per query e verifica la simmetria delle posting list."
+        ],
+        acceptance: "Una scrittura pubblica dati, contatori e indici nello stesso commit. Lo snapshot consente la lettura coerente del lotto."
+      },
+      {
+        id: "A03", phase: "0A", feature: "Rami e storico", title: "Ricostruire un ramo al fork",
+        story: "Come utente, voglio esplorare un’ipotesi su un ramo che conserva il contesto del punto di partenza.",
+        depends: ["A02"],
+        tasks: [
+          "Persiste fork_rev e implementa la lettura delle patch alla revisione richiesta.",
+          "Implementa checkpoint cumulativi locali con FullHistory, comprese le rimozioni ereditate.",
+          "Verifica letture ai punti r15 e r25 dopo checkpoint e riapertura."
+        ],
+        acceptance: "La parte storica di proof_01 mostra che gli aggiornamenti al padre dopo il fork non cambiano il figlio e che le revisioni precedenti restano esatte."
+      },
+      {
+        id: "A04", phase: "0A", feature: "Permessi e motivi", title: "Filtrare il grafo e i dati derivati",
+        story: "Come lettore, voglio conoscere soltanto nodi, rami e motivi visibili nel mio perimetro.",
+        depends: ["A03"],
+        tasks: [
+          "Applica Ring e Scope a nodi, rami e relativi metadati attraverso VisibleMask.",
+          "Implementa la Guardia, la firma canonica MotifHash e la verifica dei testimoni alla revisione richiesta.",
+          "Esegui proof_02 con rami scartati, dati nascosti e invalidazione storica dei motivi."
+        ],
+        acceptance: "Proof 02 verde. Aggiunte riservate lasciano identiche le risposte e un motivo modificato sparisce solo dalla revisione interessata."
+      },
+      {
+        id: "A05", phase: "0A", feature: "Rami e storico", title: "Integrare un ramo con merge a tre vie",
+        story: "Come autore di un ramo, voglio integrare un’ipotesi compatibile insieme ai suoi nodi, archi e indici.",
+        depends: ["A03", "A04"],
+        tasks: [
+          "Calcola i delta dalla base comune e valida il risultato con le regole ACL di graph_put_batch.",
+          "Rileva conflitti nodo–arco, nodo–nodo e arco–arco senza scritture parziali.",
+          "Completa proof_01 con merge positivo e rifiuti per conflitto referenziale e scope."
+        ],
+        acceptance: "Proof 01 verde. Il merge valido trasferisce il grafo e gli indici atomicamente. I merge incompatibili lasciano il padre intatto."
+      },
+      {
+        id: "A06", phase: "0A", feature: "Originali lossless", title: "Recuperare i documenti byte per byte",
+        story: "Come autore, voglio recuperare l’originale esatto e usare il testo normalizzato per la ricerca.",
+        depends: ["A02", "A04"],
+        tasks: [
+          "Calcola RawBlobId prima della compressione e separa ks_blobs da ks_norm_text.",
+          "Configura LZ4 nativo per i blocchi dati e recupera il blob solo tramite un nodo visibile.",
+          "Esegui proof_05 dopo scrittura su disco e riapertura con BOM, CRLF, JSON, CSV e binari già compressi."
+        ],
+        acceptance: "Proof 05 verde. Hash e byte restituiti coincidono con gli originali, per testi e contenuti già compressi."
+      },
+      {
+        id: "A07", phase: "0A", feature: "Durabilità", title: "Recuperare i commit dopo un arresto",
+        story: "Come operatore, voglio ritrovare tutti i commit confermati dopo la terminazione improvvisa del processo.",
+        depends: ["A05", "A06"],
+        tasks: [
+          "Implementa il processo figlio e avvia prove separate in SyncAll e SyncData.",
+          "Interrompi il figlio durante un commit non confermato e riapri il vault nel padre.",
+          "Controlla revisioni confermate, head, contatori, originali e indici con proof_04."
+        ],
+        acceptance: "Proof 04 verde. Tutti i commit confermati sono recuperati e gli aggiornamenti non confermati eventualmente presenti sono completi."
+      },
+      {
+        id: "G0A", phase: "0A", feature: "Gate di correttezza", title: "Chiudere lo Stadio 0A",
+        story: "Come revisore, voglio verificare la correttezza del motore prima di autorizzare le misure prestazionali.",
+        depends: ["A02", "A05", "A06", "A07"],
+        tasks: [
+          "Esegui proof_03 con 8 scrittori sulle stesse posting list e 16 lettori. Verifica zero aggiornamenti persi e indici coerenti.",
+          "Registra i risultati di proof_01, proof_02, proof_03, proof_04 e proof_05 su uno stesso build.",
+          "Registra cargo test --release e cargo clippy --all-targets -- -D warnings."
+        ],
+        acceptance: "Tutte e cinque le prove sono verdi sul motore con FullHistory che verrà usato per lo Stadio 0B."
+      },
+      {
+        id: "B01", phase: "0B", feature: "Benchmark riproducibile", title: "Preparare dataset e carico",
+        story: "Come operatore, voglio poter ripetere lo stesso benchmark su macchine diverse.",
+        depends: ["G0A"],
+        tasks: [
+          "Fissa il seed per 1M nodi, 5M archi power-law, hub fino a 10.000 e 20 rami con checkpoint.",
+          "Distribuisci 4 anelli e 10 scope e prepara allegati rappresentativi da 1 a 256 KB.",
+          "Definisci carico 8R/2W, modalità Buffer, SyncData e SyncAll e condizioni della cache."
+        ],
+        acceptance: "Dataset e workload si ricostruiscono dagli stessi parametri e dal seed registrato."
+      },
+      {
+        id: "B02", phase: "0B", feature: "Benchmark riproducibile", title: "Misurare motore e compressione",
+        story: "Come revisore, voglio misurare prestazioni e ingombro del motore che ha superato 0A.",
+        depends: ["B01"],
+        tasks: [
+          "Misura batch, attraversamento a quattro salti, fork, merge, discard e intersezione di tre predicati.",
+          "Confronta LZ4 e blocchi non compressi variando solo la policy di ks_blobs, a pari flush e compattazione.",
+          "Riporta p50, p95, p99, RSS, spazio fisico e latenza documenti per testi e file già compressi."
+        ],
+        acceptance: "Il report separa le condizioni di cache e durabilità, indica la configurazione della macchina e quantifica guadagni o aumenti di spazio."
+      },
+      {
+        id: "B03", phase: "0B", feature: "Prestazioni del motore", title: "Ridurre gli scostamenti del Gate 0",
+        story: "Come revisore, voglio misurare le ottimizzazioni con lo stesso carico e verificare che le risposte rimangano equivalenti.",
+        depends: ["B02"],
+        tasks: [
+          "Profila i batch da 10.000 archi e misura preparazione, posting list, commit e attesa del coordinatore.",
+          "Misura attraversamento e intersezione di tre predicati dopo le modifiche.",
+          "Verifica ACL, fork e revisioni storiche e pubblica il confronto prima/dopo di latenza, scritture e RSS."
+        ],
+        acceptance: "Il confronto usa lo stesso seed e dataset da 1 milione di nodi e 5 milioni di archi in Buffer con 8 lettori e 2 scrittori. Gli scostamenti residui passano alla revisione G0."
+      },
+      {
+        id: "B04", phase: "0B", feature: "Provenienza delle relazioni", title: "Interrogare il grafo RFID con citazioni",
+        story: "Come lettore, voglio sapere quali componenti usa il progetto RFID e risalire al passaggio che giustifica ogni collegamento.",
+        depends: ["B03"],
+        tasks: [
+          "Estrai le relazioni dallo schema Markdown e salva la fonte con gli archi nello stesso commit.",
+          "Verifica la ripetizione senza duplicati, la riapertura del vault e l’isolamento della fonte durante il merge.",
+          "Misura lettura, estrazione, commit e query nel ramo di prova del vault autorizzato."
+        ],
+        acceptance: "La query restituisce quattro relazioni con revisione e righe della fonte. Il ramo di prova mantiene gli stessi UID, archi e revisione al secondo import."
+      },
+      {
+        id: "B05", phase: "0B", feature: "Prestazioni del motore", title: "Ottimizzare il coordinatore e le letture",
+        story: "Come revisore, voglio confrontare batch e query a scala piena e capire il costo dei nuovi indici.",
+        depends: ["B04"],
+        tasks: [
+          "Verifica il riuso sicuro dei conteggi delle posting list e la scrittura dei batch con alto fan-out.",
+          "Misura le tabelle forward e i riepiloghi per predicato confrontando prestazioni e RSS.",
+          "Verifica fallback storico, invalidazione e riapertura degli indici."
+        ],
+        acceptance: "Il confronto conserva dataset, Buffer, 8 lettori e 2 scrittori e registra prove, replica e scostamenti."
+      },
+      {
+        id: "C01", phase: "0B", feature: "Estrazione dal corpus", title: "Consolidare relazioni da più fonti",
+        story: "Come lettore, voglio navigare tra entità condivise da più documenti e vedere tutte le fonti di una relazione.",
+        depends: ["B04"],
+        tasks: [
+          "Elabora Markdown, PDF e fogli di calcolo mantenendo i riferimenti a righe, pagine e fogli.",
+          "Riusa entità con identità e ACL equivalenti e pubblica le versioni documentali.",
+          "Verifica il ritiro di una fonte senza perdere le altre né alterare la risposta storica."
+        ],
+        acceptance: "Il corpus di prova restituisce archi raggruppati e citazioni navigabili. Ripetizioni e aggiornamenti rispettano ACL e storico."
+      },
+      {
+        id: "C02", phase: "0B", feature: "Estrazione dal corpus", title: "Estrarre relazioni dalla prosa tecnica",
+        story: "Come lettore, voglio seguire relazioni descritte in un documento e tornare alla pagina che le sostiene.",
+        depends: ["C01"],
+        tasks: [
+          "Riconosci relazioni tecniche esplicite con entità nominate e fonte precisa.",
+          "Rielabora il corpus locale in un fork e confronta con il ramo di partenza.",
+          "Verifica ogni nuovo arco sul passaggio citato e ripeti l’import della fonte."
+        ],
+        acceptance: "Gli archi del campione MAUI corrispondono alle frasi citate. Le viste precedenti preservano archi e citazioni."
+      },
+      {
+        id: "C03", phase: "0B", feature: "Estrazione dal corpus", title: "Verificare l’estrazione in tre ambiti",
+        story: "Come lettore, voglio trovare relazioni documentate fra protocolli, pin e record bancari.",
+        depends: ["C02"],
+        tasks: [
+          "Annota 12 documenti, riserva quattro fonti e fissa pagina o riga attesa.",
+          "Estendi l’estrazione a trasporti, funzioni dei pin e record di testa e coda RiBa.",
+          "Verifica precisione, recupero, ACL, fork, storico e ripetibilità sui 56 documenti locali."
+        ],
+        acceptance: "Sulle fonti riservate almeno 85% di precisione e 60% di recupero per i tipi di relazione definiti."
+      },
+      {
+        id: "G0", phase: "0B", feature: "Gate 0", title: "Concludere la revisione del Gate 0",
+        story: "Come responsabile del piano, voglio decidere se sbloccare le fasi successive dopo aver visto i risultati.",
+        depends: ["B05", "C01"],
+        tasks: [
+          "Confronta il p95 warm/Buffer/8R+2W con 25 ms per 10.000 archi, 2 ms per traversal, 1 ms per fork/discard e 1,5 ms per intersezione.",
+          "Confronta RSS a riposo con 150 MB e allega alle evidenze gli esiti release e Clippy.",
+          "Fermati per la revisione del Gate 0 e registra l’esito favorevole prima di sbloccare le fasi successive."
+        ],
+        acceptance: "Le due repliche rispettano le soglie. La revisione del Gate 0 registra la decisione sul passaggio operativo alle fasi successive."
+      },
+      {
+        id: "F11", phase: "1", feature: "Ritenzione dello storico", title: "Limitare lo storico e proteggere i pin",
+        story: "Come gestore, voglio limitare lo storico conservando fork e revisioni importanti.",
+        depends: ["G0"],
+        tasks: [
+          "Implementa Windowed, PinnedSet e pin_rev con basi e delta degli antenati.",
+          "Pubblica atomicamente pruning e min_queryable_rev.",
+          "Prova revisioni fuori finestra, pin sotto il limite e fork di rami chiusi dopo riapertura."
+        ],
+        acceptance: "Le revisioni protette si ricostruiscono integralmente. Le revisioni compattate fuori finestra rispondono con RevisionCompacted."
+      },
+      {
+        id: "F12", phase: "1", feature: "Verifica del motore", title: "Verificare le invarianti con proptest",
+        story: "Come manutentore, voglio verificare le invarianti su molte sequenze di operazioni.",
+        depends: ["G0"],
+        tasks: [
+          "Genera sequenze di fork, checkpoint, merge e modifiche ACL.",
+          "Confronta storico e visibilità con un modello di riferimento e conserva i seed dei controesempi."
+        ],
+        acceptance: "La suite riproduce gli errori a parità di seed e verifica le invarianti sulle sequenze generate."
+      },
+      {
+        id: "F13", phase: "1", feature: "Valutazione dei motivi", title: "Misurare l’utilità di MotifHash",
+        story: "Come analista, voglio sapere quali analogie valgono la pena di esaminare.",
+        depends: ["G0"],
+        tasks: [
+          "Prepara tre casi studio multi-dominio con corrispondenze attese.",
+          "Misura segnale, rumore e limiti delle corrispondenze."
+        ],
+        acceptance: "I tre casi, i criteri di confronto e i risultati sono documentati."
+      },
+      {
+        id: "F21", phase: "2", feature: "Servizio multi-vault", title: "Gestire vault indipendenti",
+        story: "Come operatore, voglio montare e interrogare vault separati con le relative impostazioni.",
+        depends: ["G0"],
+        tasks: [
+          "Implementa il manager con creazione, montaggio, stato e smontaggio.",
+          "Collega configurazione di persistenza, ritenzione e contesti di accesso."
+        ],
+        acceptance: "Due vault con ID locali uguali mantengono dati, ACL e revisioni isolati."
+      },
+      {
+        id: "F22", phase: "2", feature: "Servizio multi-vault", title: "Esporre MCP e HTTP con sessioni",
+        story: "Come client, voglio invocare le primitive con i permessi della mia sessione.",
+        depends: ["F21"],
+        tasks: [
+          "Collega MCP su stdio e JSON-RPC su HTTP alle sei primitive.",
+          "Deriva ReadContext dalla sessione e collega anche il recupero degli originali autorizzati.",
+          "Verifica i risultati sui trasporti e il rifiuto degli accessi fuori perimetro."
+        ],
+        acceptance: "Le primitive restituiscono risultati coerenti per la stessa sessione e i parametri client non ampliano i privilegi."
+      },
+      {
+        id: "F23", phase: "2", feature: "Strumenti operativi", title: "Gestire il grafo da terminale",
+        story: "Come operatore, voglio usare la CLI per stati, query e operazioni sui rami.",
+        depends: ["F21"],
+        tasks: [
+          "Collega i comandi CLI alle operazioni di vault, query e controllo rami.",
+          "Verifica risultati, errori e codici di uscita in un flusso end-to-end."
+        ],
+        acceptance: "Un flusso di montaggio, interrogazione e gestione del ramo si completa da terminale."
+      },
+      {
+        id: "F31", phase: "3", feature: "Ricerca indicizzata", title: "Cercare per testo e similarità",
+        story: "Come lettore, voglio trovare contenuti pertinenti entro gli scope autorizzati.",
+        depends: ["G0"],
+        tasks: [
+          "Indicizza ks_norm_text e aggiungi la ricerca su vettori quantizzati.",
+          "Collega gli indici alle revisioni e applica VisibleMask a risultati, ordinamento e conteggi."
+        ],
+        acceptance: "L’aggiunta di contenuti riservati lascia identiche le risposte del lettore ristretto."
+      },
+      {
+        id: "F34", phase: "3", feature: "Ricerca indicizzata", title: "Conservare l’indice full-text tra i riavvii",
+        story: "Come lettore, voglio trovare subito i documenti visibili anche dopo un riavvio del servizio.",
+        depends: ["F31"],
+        tasks: [
+          "Salva l’indice per versione nello stesso commit del documento e prepara le versioni esistenti.",
+          "Verifica ordine, citazioni, ritiro, ACL, fork, merge e revisioni storiche dopo la riapertura.",
+          "Misura latenza, avvio, aggiornamenti, memoria e disco sul corpus di prova."
+        ],
+        acceptance: "La ricerca ESP32 sul vault locale risponde con p95 inferiore a 100 ms dopo il riavvio e inferiore a 1 ms a caldo."
+      },
+      {
+        id: "F32", phase: "3", feature: "Sincronizzazione", title: "Sincronizzare note Markdown",
+        story: "Come autore, voglio modificare le note su file o nel vault preservando l’originale.",
+        depends: ["G0"],
+        tasks: [
+          "Implementa watcher bidirezionale e importazione/esportazione tramite il coordinatore.",
+          "Verifica round-trip con BOM e CRLF e convergenza dopo una modifica."
+        ],
+        acceptance: "I byte si conservano nel round-trip e la sincronizzazione converge senza aggiornamenti circolari."
+      },
+      {
+        id: "F33", phase: "3", feature: "Portabilità", title: "Trasferire grafi con .arcopack",
+        story: "Come titolare del vault, voglio trasferire un grafo preservando identità, originali e permessi.",
+        depends: ["G0"],
+        tasks: [
+          "Esporta identità globali, originali e nomi canonici degli scope e rimappa gli ID locali.",
+          "Applica ScopeMappingPolicy, quarantena, anello massimo e isolamento degli scope divergenti.",
+          "Esegui round-trip fra vault con ID locali diversi, scope sconosciuti e collisioni di identità."
+        ],
+        acceptance: "Originali e relazioni sono recuperabili, gli scope sconosciuti finiscono in quarantena e nessuna collisione allarga la visibilità."
+      }
+    ];
+
+    const stages = {
+      backlog: "Backlog",
+      ready: "Pronto",
+      doing: "In corso",
+      review: "In verifica",
+      done: "Fatto"
+    };
+    const byId = new Map(stories.map(story => [story.id, story]));
+    const storageKey = "arco-graph-board-v1";
+    const board = document.getElementById("board");
+    const phaseNav = document.getElementById("phases");
+    const details = document.getElementById("details");
+    const statusSelect = document.getElementById("detail-status");
+    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "B01", "B02", "B03", "B04", "B05", "C01", "C02", "C03"]);
+    const verifiedItems = Object.fromEntries(stories.filter(story => verifiedStories.has(story.id)).map(story => [
+      story.id, { stage: "done", checked: story.tasks.map((_, index) => index) }
+    ]));
+    for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33"]) {
+      verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
+    }
+    verifiedItems.G0 = { stage: "review", checked: [0, 1] };
+    const state = readState();
+    let activeId = null;
+
+    function readState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey));
+        if (saved && saved.items && typeof saved.items === "object") {
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items: { ...verifiedItems, ...saved.items } };
+        }
+      } catch {
+        document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
+      }
+      return { phase: "0B", items: { ...verifiedItems } };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+      } catch {
+        document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
+      }
+    }
+
+    function checkedTasks(story) {
+      const stored = state.items[story.id]?.checked;
+      return new Set(Array.isArray(stored) ? stored.filter(index => Number.isInteger(index) && index >= 0 && index < story.tasks.length) : []);
+    }
+
+    function currentStages() {
+      const result = new Map();
+      for (const story of stories) {
+        const stored = state.items[story.id]?.stage;
+        let stage = Object.hasOwn(stages, stored) ? stored : "ready";
+        if (stage === "done" && checkedTasks(story).size !== story.tasks.length) stage = "review";
+        if (story.depends.some(id => result.get(id) !== "done")) {
+          stage = checkedTasks(story).size ? "review" : "backlog";
+        }
+        result.set(story.id, stage);
+      }
+      return result;
+    }
+
+    function node(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    for (const [id, label] of [["all", "Tutte"], ...Object.entries(phases).sort(([a], [b]) => a.localeCompare(b))]) {
+      const button = node("button", "phase", label);
+      button.type = "button";
+      button.dataset.phase = id;
+      button.addEventListener("click", () => {
+        state.phase = id;
+        saveState();
+        renderBoard();
+      });
+      phaseNav.append(button);
+    }
+
+    function renderBoard() {
+      const statuses = currentStages();
+      const visible = stories.filter(story => state.phase === "all" || story.phase === state.phase);
+      for (const button of phaseNav.children) button.setAttribute("aria-pressed", String(button.dataset.phase === state.phase));
+      document.getElementById("progress").textContent =
+        visible.filter(story => statuses.get(story.id) === "done").length + " / " + visible.length + " storie completate";
+      board.replaceChildren();
+
+      for (const [stage, label] of Object.entries(stages)) {
+        const matches = visible.filter(story => statuses.get(story.id) === stage);
+        const column = node("section", "column");
+        column.dataset.stage = stage;
+        const heading = node("h2", "", label);
+        heading.append(node("span", "count", String(matches.length)));
+        column.append(heading);
+        const cards = node("div", "stack");
+        for (const story of matches) {
+          const button = node("button", "card");
+          button.type = "button";
+          button.dataset.story = story.id;
+          button.setAttribute("aria-haspopup", "dialog");
+          button.append(node("span", "feature", story.feature), node("span", "card-title", story.title));
+          const meta = node("span", "card-meta");
+          meta.append(node("span", "", checkedTasks(story).size + "/" + story.tasks.length + " task"));
+          if (story.depends.some(id => statuses.get(id) !== "done")) {
+            meta.append(node("span", "dependency", "In attesa"));
+          }
+          button.append(meta);
+          button.addEventListener("click", () => openStory(story));
+          cards.append(button);
+        }
+        if (!matches.length) cards.append(node("p", "empty", "Nessuna storia"));
+        column.append(cards);
+        board.append(column);
+      }
+    }
+
+    function refreshDetail(story) {
+      const statuses = currentStages();
+      const dependencyList = document.getElementById("detail-dependencies");
+      dependencyList.replaceChildren();
+      for (const id of story.depends) {
+        const complete = statuses.get(id) === "done";
+        dependencyList.append(node("li", complete ? "met" : "", byId.get(id).title + (complete ? " · Fatto" : " · In attesa")));
+      }
+      document.getElementById("dependency-section").hidden = !story.depends.length;
+      const blocked = story.depends.some(id => statuses.get(id) !== "done");
+      const allChecked = checkedTasks(story).size === story.tasks.length;
+      statusSelect.replaceChildren();
+      for (const [stage, name] of Object.entries(stages)) {
+        const option = node("option", "", name);
+        option.value = stage;
+        option.disabled = stage === "done" && !allChecked;
+        statusSelect.append(option);
+      }
+      statusSelect.value = statuses.get(story.id);
+      statusSelect.disabled = blocked;
+      document.getElementById("status-help").textContent = blocked ? "Le evidenze sono consultabili. Lo stato operativo dipende dalla chiusura delle dipendenze."
+        : allChecked ? "" : "Completa la checklist per spostare la storia in Fatto.";
+    }
+
+    function openStory(story) {
+      activeId = story.id;
+      document.getElementById("detail-feature").textContent = phases[story.phase] + " / " + story.feature;
+      document.getElementById("detail-title").textContent = story.title;
+      document.getElementById("detail-story").textContent = story.story;
+      document.getElementById("detail-acceptance").textContent = story.acceptance;
+      const tasks = document.getElementById("detail-tasks");
+      tasks.replaceChildren();
+      const checked = checkedTasks(story);
+      story.tasks.forEach((text, index) => {
+        const item = node("li");
+        const label = node("label");
+        const box = node("input");
+        box.type = "checkbox";
+        box.checked = checked.has(index);
+        label.append(box, node("span", "", text));
+        item.append(label);
+        tasks.append(item);
+        box.addEventListener("change", () => {
+          if (box.checked) checked.add(index);
+          else checked.delete(index);
+          const previousStage = state.items[story.id]?.stage;
+          const stage = previousStage === "done" && checked.size !== story.tasks.length ? "review" : previousStage;
+          state.items[story.id] = { stage, checked: [...checked] };
+          saveState();
+          renderBoard();
+          refreshDetail(story);
+        });
+      });
+      refreshDetail(story);
+      details.showModal();
+    }
+
+    statusSelect.addEventListener("change", () => {
+      const story = byId.get(activeId);
+      state.items[story.id] = { stage: statusSelect.value, checked: [...checkedTasks(story)] };
+      saveState();
+      renderBoard();
+      refreshDetail(story);
+    });
+
+    details.addEventListener("close", () => {
+      board.querySelector('[data-story="' + activeId + '"]')?.focus();
+      activeId = null;
+    });
+
+    renderBoard();
+  </script>
+</body>
+</html>

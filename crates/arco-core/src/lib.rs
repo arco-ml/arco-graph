@@ -1,0 +1,1021 @@
+#![forbid(unsafe_code)]
+
+mod acl;
+mod corpus;
+mod evidence;
+mod forward_read;
+mod history;
+mod merge;
+mod motif;
+mod predicate_index;
+mod query;
+mod retention;
+mod scopes;
+mod search;
+mod storage;
+mod text;
+
+pub use corpus::{
+    Claim, CorpusDocument, CorpusInput, Entity, ResolvedClaim, Segment, SourceLocation,
+};
+pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
+pub use motif::MotifHash;
+pub use retention::{PruneResult, Windowed};
+pub use search::{SearchHit, SearchIndex, SimilarHit};
+
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant};
+
+use arco_proto::NormTextRecord;
+use arco_proto::{
+    AccessRing, BranchId, BranchPolicy, BranchRecord, BranchState, Commit, EdgeMeta, Endpoint,
+    EpistemicStatus, GraphBatch, NewEdge, NodeEnvelope, PredId, RawBlobRecord, ReadContext, RevSeq,
+    Uid,
+};
+pub use fjall::PersistMode;
+use fjall::{Database, Readable, Snapshot};
+use rkyv::rancor::Error as ArchiveError;
+use rkyv::util::AlignedVec;
+use roaring::RoaringTreemap;
+
+use storage::{
+    ACL, BLOBS, BRANCHES, EDGES, FORWARD, Keyspaces, META, NODES, PRED, REVERSE, TEXT, latest,
+    node_key, number, open_keyspaces, posting_key, revised,
+};
+
+const MAIN: u64 = 0;
+const HEAD: &str = "head_rev";
+const NEXT_UID: &str = "next_uid";
+const NEXT_PRED: &str = "next_pred";
+const NEXT_BRANCH: &str = "next_branch";
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error(transparent)]
+    Storage(#[from] fjall::Error),
+    #[error(transparent)]
+    Archive(#[from] ArchiveError),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error("invalid batch: {0}")]
+    Invalid(&'static str),
+    #[error("graph mutation exceeds the branch access policy")]
+    AclBranchViolation,
+    #[error("merge conflict: {0}")]
+    MergeConflict(&'static str),
+    #[error("invalid vault data: {0}")]
+    Corrupt(&'static str),
+    #[error("revision {requested} was compacted (window starts at {min_available})")]
+    RevisionCompacted {
+        requested: RevSeq,
+        min_available: RevSeq,
+    },
+    #[error("vault writer lock poisoned")]
+    WriterPoisoned,
+    #[error("{0} counter exhausted")]
+    Exhausted(&'static str),
+}
+
+/// Time spent in each phase of a successful graph batch.
+#[derive(Debug, Default)]
+pub struct BatchTimings {
+    pub writer_wait: Duration,
+    pub prepare: Duration,
+    pub postings: Duration,
+    pub commit: Duration,
+}
+
+#[derive(Default)]
+struct WriteCoordinator {
+    hints: history::DenseHints,
+    bulk_finished: Option<Instant>,
+    serving_bulk: u64,
+}
+
+pub struct Vault {
+    path: PathBuf,
+    db: Database,
+    keys: Keyspaces,
+    writer: Mutex<WriteCoordinator>,
+    next_bulk: AtomicU64,
+    bulk_ready: Condvar,
+    visibility: acl::VisibilityCache,
+    series: history::SeriesCache,
+    forward_cache: forward_read::ForwardCache,
+    predicate_index: bool,
+    posting_touches: bool,
+    acl_epochs: bool,
+    durability: PersistMode,
+}
+
+#[derive(Default)]
+struct GraphWrite<'a> {
+    remove: bool,
+    source: Option<evidence::Sourcing>,
+    profile: Option<(&'a mut BatchTimings, Instant, Instant)>,
+    hints: Option<&'a mut history::DenseHints>,
+}
+
+impl Vault {
+    pub fn open(path: impl AsRef<Path>, durability: PersistMode) -> Result<Self> {
+        Self::open_with_blob_compression(path, durability, true)
+    }
+
+    /// The policy is applied when the blob keyspace is first created.
+    pub fn open_with_blob_compression(
+        path: impl AsRef<Path>,
+        durability: PersistMode,
+        compress_blobs: bool,
+    ) -> Result<Self> {
+        let path = path.as_ref();
+        let db = Database::builder(path).open()?;
+        let path = path.canonicalize()?;
+        let keys = open_keyspaces(&db, compress_blobs)?;
+        if db.snapshot().get(&keys[META], HEAD)?.is_none() {
+            let mut batch = db.batch().durability(Some(durability));
+            batch.insert(&keys[META], HEAD, 0_u64.to_be_bytes().to_vec());
+            batch.insert(
+                &keys[META],
+                predicate_index::INDEX_HEAD,
+                0_u64.to_be_bytes().to_vec(),
+            );
+            batch.insert(
+                &keys[META],
+                predicate_index::TOUCH_HEAD,
+                0_u64.to_be_bytes().to_vec(),
+            );
+            batch.insert(&keys[META], acl::EPOCH_HEAD, 0_u64.to_be_bytes().to_vec());
+            batch.insert(&keys[META], NEXT_UID, 1_u64.to_be_bytes().to_vec());
+            batch.insert(&keys[META], NEXT_PRED, 1_u32.to_be_bytes().to_vec());
+            batch.insert(&keys[META], NEXT_BRANCH, 1_u64.to_be_bytes().to_vec());
+            batch.insert(&keys[META], "next_scope", 1_u32.to_be_bytes().to_vec());
+            batch.insert(
+                &keys[META],
+                "min_queryable_rev",
+                0_u64.to_be_bytes().to_vec(),
+            );
+            batch.insert(
+                &keys[BRANCHES],
+                MAIN.to_be_bytes().to_vec(),
+                rkyv::to_bytes::<ArchiveError>(&main_branch(0))?.to_vec(),
+            );
+            batch.commit()?;
+        }
+        let snapshot = db.snapshot();
+        let posting_touches =
+            predicate_index::aligned_head(&snapshot, &keys, predicate_index::TOUCH_HEAD)?;
+        let predicate_index = predicate_index::ready(&snapshot, &keys)?;
+        let acl_epochs = predicate_index::aligned_head(&snapshot, &keys, acl::EPOCH_HEAD)?;
+        let mut forward_cache = forward_read::ForwardCache::default();
+        if posting_touches {
+            forward_cache.seed(&snapshot, &keys)?;
+        }
+        drop(snapshot);
+        Ok(Self {
+            predicate_index,
+            path,
+            posting_touches,
+            acl_epochs,
+            db,
+            keys,
+            writer: Mutex::new(WriteCoordinator::default()),
+            next_bulk: AtomicU64::new(0),
+            bulk_ready: Condvar::new(),
+            visibility: acl::VisibilityCache::default(),
+            series: history::SeriesCache::default(),
+            forward_cache,
+            durability,
+        })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn disk_space(&self) -> Result<u64> {
+        Ok(self.db.disk_space()?)
+    }
+
+    pub fn branches_for(&self, context: &ReadContext) -> Result<Vec<BranchRecord>> {
+        let mut branches = Vec::new();
+        for entry in self.db.snapshot().iter(&self.keys[BRANCHES]) {
+            let record = rkyv::from_bytes::<BranchRecord, ArchiveError>(&aligned(&entry.value()?))?;
+            if acl::branch_visible(&record, context) {
+                branches.push(record);
+            }
+        }
+        Ok(branches)
+    }
+
+    pub fn flush(&self) -> Result<()> {
+        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        if self.posting_touches {
+            forward_read::refresh(self)?;
+        }
+        for keyspace in self.keys.values() {
+            keyspace.rotate_memtable_and_wait()?;
+        }
+        self.db.persist(PersistMode::SyncAll)?;
+        Ok(())
+    }
+
+    pub fn snapshot(&self) -> Result<GraphSnapshot<'_>> {
+        self.snapshot_on(MAIN, None)
+    }
+
+    pub fn snapshot_on(
+        &self,
+        branch: BranchId,
+        revision: Option<RevSeq>,
+    ) -> Result<GraphSnapshot<'_>> {
+        self.snapshot_for(branch, revision, &ReadContext::default())
+    }
+
+    pub fn snapshot_for(
+        &self,
+        branch: BranchId,
+        revision: Option<RevSeq>,
+        context: &ReadContext,
+    ) -> Result<GraphSnapshot<'_>> {
+        let inner = self.db.snapshot();
+        let record = history::branch_record(&inner, &self.keys, branch)?;
+        if !acl::branch_visible(&record, context) {
+            return Err(Error::Invalid("unknown branch"));
+        }
+        let mut snapshot = GraphSnapshot::open(inner, &self.keys, branch, revision)?;
+        snapshot.context = Some(context.clone());
+        snapshot.visibility = Some(&self.visibility);
+        snapshot.series = Some(&self.series);
+        snapshot.forward_cache = Some(&self.forward_cache);
+        snapshot.full_branch_access = self.posting_touches;
+        snapshot.acl_epochs = self.acl_epochs;
+        Ok(snapshot)
+    }
+
+    pub fn fork(&self, parent: BranchId, name: &str, premise: &str) -> Result<BranchRecord> {
+        self.fork_with_policy(parent, name, premise, None)
+    }
+
+    pub fn fork_with_policy(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        policy: Option<BranchPolicy>,
+    ) -> Result<BranchRecord> {
+        self.create_branch(parent, name, premise, None, policy)
+    }
+
+    pub fn fork_for_node(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        anchor: Uid,
+        policy: Option<BranchPolicy>,
+    ) -> Result<BranchRecord> {
+        self.create_branch(parent, name, premise, Some(anchor), policy)
+    }
+
+    fn create_branch(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        anchor_uid: Option<Uid>,
+        policy: Option<BranchPolicy>,
+    ) -> Result<BranchRecord> {
+        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        if name.trim().is_empty() || premise.trim().is_empty() {
+            return Err(Error::Invalid("fork requires a name and premise"));
+        }
+        let snapshot = self.db.snapshot();
+        if let Some(uid) = anchor_uid {
+            let view = GraphSnapshot::open(snapshot.clone(), &self.keys, parent, None)?;
+            if view.node(uid)?.is_none() {
+                return Err(Error::Invalid("fork anchor does not exist on parent"));
+            }
+        }
+        let parent = history::branch_record(&snapshot, &self.keys, parent)?;
+        let branch_id = u64::from_be_bytes(counter(&snapshot, &self.keys, NEXT_BRANCH)?);
+        let next_branch = branch_id
+            .checked_add(1)
+            .ok_or(Error::Exhausted(NEXT_BRANCH))?;
+        let revision = next_revision(&snapshot, &self.keys)?;
+        let policy = acl::fork_policy(&parent, policy)?;
+        let record = BranchRecord {
+            branch_id,
+            parent_branch: parent.branch_id,
+            fork_rev: parent.head_rev,
+            head_rev: revision,
+            min_queryable_rev: revision,
+            merged_into_rev: None,
+            name: name.to_owned(),
+            premise: premise.to_owned(),
+            anchor_uid,
+            outcome_note: String::new(),
+            state: BranchState::Active,
+            branch_ring: policy.ring,
+            required_scopes: policy.scopes,
+        };
+        let mut batch = self.db.batch().durability(Some(self.durability));
+        batch.insert(
+            &self.keys[META],
+            NEXT_BRANCH,
+            next_branch.to_be_bytes().to_vec(),
+        );
+        self.publish(&mut batch, &record)?;
+        batch.commit()?;
+        Ok(record)
+    }
+
+    pub fn graph_put_batch(&self, input: GraphBatch) -> Result<Commit> {
+        self.graph_put_batch_on(MAIN, input)
+    }
+
+    pub fn graph_put_batch_on(&self, branch: BranchId, input: GraphBatch) -> Result<Commit> {
+        self.apply_edges(branch, input, false, None, None)
+            .map(|(commit, _)| commit)
+    }
+
+    pub fn graph_put_batch_profiled_on(
+        &self,
+        branch: BranchId,
+        input: GraphBatch,
+    ) -> Result<(Commit, BatchTimings)> {
+        let mut timings = BatchTimings::default();
+        let (commit, _) = self.apply_edges(branch, input, false, Some(&mut timings), None)?;
+        Ok((commit, timings))
+    }
+
+    pub fn remove_edge_on(
+        &self,
+        branch: BranchId,
+        source: Uid,
+        predicate: &str,
+        target: Uid,
+    ) -> Result<RevSeq> {
+        let edge = NewEdge {
+            source: Endpoint::Existing(source),
+            predicate: predicate.to_owned(),
+            target: Endpoint::Existing(target),
+        };
+        let (commit, _) = self.apply_edges(
+            branch,
+            GraphBatch {
+                nodes: vec![],
+                edges: vec![edge],
+            },
+            true,
+            None,
+            None,
+        )?;
+        Ok(commit.revision)
+    }
+
+    fn writer_turn(&self, bulk: bool) -> Result<std::sync::MutexGuard<'_, WriteCoordinator>> {
+        const METADATA_GRACE: Duration = Duration::from_micros(250);
+        let ticket = bulk.then(|| self.next_bulk.fetch_add(1, Ordering::Relaxed));
+        let mut guard = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let Some(ticket) = ticket else {
+            return Ok(guard);
+        };
+        while guard.serving_bulk != ticket {
+            guard = self
+                .bulk_ready
+                .wait(guard)
+                .map_err(|_| Error::WriterPoisoned)?;
+        }
+        while let Some(wait) = guard
+            .bulk_finished
+            .and_then(|finished| METADATA_GRACE.checked_sub(finished.elapsed()))
+        {
+            // Keep the reservation while small writes drain. Other bulk writers cannot pass it.
+            (guard, _) = self
+                .bulk_ready
+                .wait_timeout(guard, wait)
+                .map_err(|_| Error::WriterPoisoned)?;
+        }
+        Ok(guard)
+    }
+
+    fn apply_edges(
+        &self,
+        branch: BranchId,
+        input: GraphBatch,
+        remove: bool,
+        timings: Option<&mut BatchTimings>,
+        sourcing: Option<evidence::Sourcing>,
+    ) -> Result<(Commit, bool)> {
+        let begun = timings.as_ref().map(|_| Instant::now());
+        let bulk = input.nodes.len().saturating_add(input.edges.len()) >= 1024;
+        let mut turn = self.writer_turn(bulk)?;
+        let acquired = timings.as_ref().map(|_| Instant::now());
+        let result = (|| {
+            let mut base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
+            base.series = Some(&self.series);
+            self.apply_graph(
+                base,
+                input,
+                GraphWrite {
+                    remove,
+                    source: sourcing,
+                    hints: Some(&mut turn.hints),
+                    profile: timings
+                        .zip(begun)
+                        .zip(acquired)
+                        .map(|((stats, start), acquired)| (stats, start, acquired)),
+                },
+                |_, _| Ok(()),
+            )
+        })();
+        if result.is_err() {
+            turn.hints.clear();
+        }
+        if bulk {
+            turn.bulk_finished = Some(Instant::now());
+            turn.serving_bulk = turn.serving_bulk.wrapping_add(1);
+            self.bulk_ready.notify_all();
+        }
+        result
+    }
+
+    fn apply_graph(
+        &self,
+        base: GraphSnapshot<'_>,
+        input: GraphBatch,
+        options: GraphWrite<'_>,
+        stage: impl FnOnce(&mut fjall::OwnedWriteBatch, &Commit) -> Result<()>,
+    ) -> Result<(Commit, bool)> {
+        let GraphWrite {
+            remove,
+            source: sourcing,
+            profile,
+            mut hints,
+        } = options;
+        let branch = base.branch_id();
+        let mut record = history::branch_record(&base.inner, &self.keys, branch)?;
+        if record.state != BranchState::Active {
+            return Err(Error::Invalid("branch is closed"));
+        }
+        if input.nodes.is_empty() && input.edges.is_empty() {
+            return Err(Error::Invalid("empty graph batch"));
+        }
+
+        if let Some(sourcing) = &sourcing {
+            if let Some(commit) = sourcing.previous_commit(&base)? {
+                return Ok((commit, false));
+            }
+            sourcing.validate(&base, &record)?;
+        }
+
+        let revision = next_revision(&base.inner, &self.keys)?;
+        let mut next_uid = u64::from_be_bytes(counter(&base.inner, &self.keys, NEXT_UID)?);
+        let mut next_pred = u32::from_be_bytes(counter(&base.inner, &self.keys, NEXT_PRED)?);
+        let capacity = input
+            .nodes
+            .len()
+            .saturating_mul(3)
+            .saturating_add(input.edges.len().saturating_mul(3))
+            .saturating_add(12);
+        let mut batch = fjall::OwnedWriteBatch::with_capacity(self.db.clone(), capacity)
+            .durability(Some(self.durability));
+        let mut nodes = Vec::with_capacity(input.nodes.len());
+        let mut blobs = BTreeSet::new();
+        let mut normalized = BTreeSet::new();
+        let timestamp = timestamp_ms();
+        let mut access_postings = BTreeMap::<_, RoaringTreemap>::new();
+
+        for node in input.nodes {
+            if node.kind.trim().is_empty() {
+                return Err(Error::Invalid("node kind is empty"));
+            }
+            if !acl::branch_accepts(&record, node.access_ring, node.scope_id) {
+                return Err(Error::AclBranchViolation);
+            }
+            let uid = next_uid;
+            next_uid = next_uid.checked_add(1).ok_or(Error::Exhausted(NEXT_UID))?;
+            let kind = text::canonical_label(&node.kind);
+            let norm_text_id = if let Some((id, record)) = text::normalized(&kind, &node.original) {
+                if normalized.insert(id) && !base.inner.contains_key(&self.keys[TEXT], id)? {
+                    batch.insert(
+                        &self.keys[TEXT],
+                        id.to_vec(),
+                        rkyv::to_bytes::<ArchiveError>(&record)?.to_vec(),
+                    );
+                }
+                Some(id)
+            } else {
+                None
+            };
+            let hash = *blake3::hash(&node.original).as_bytes();
+            if blobs.insert(hash) && !base.inner.contains_key(&self.keys[BLOBS], hash)? {
+                let record = RawBlobRecord {
+                    raw_blake3: hash,
+                    original_len: node.original.len() as u64,
+                    media_hint: String::new(),
+                    raw_bytes: node.original,
+                };
+                batch.insert(
+                    &self.keys[BLOBS],
+                    hash.to_vec(),
+                    rkyv::to_bytes::<ArchiveError>(&record)?.to_vec(),
+                );
+            }
+            let envelope = NodeEnvelope {
+                raw_blob_id: hash,
+                norm_text_id,
+                kind,
+                horizon: 0,
+                status: EpistemicStatus::Extracted,
+                access_ring: node.access_ring,
+                scope_id: node.scope_id,
+                updated_at_ms: timestamp,
+                is_deleted: false,
+            };
+            batch.insert(
+                &self.keys[NODES],
+                revised(&node_key(branch, uid), revision),
+                rkyv::to_bytes::<ArchiveError>(&envelope)?.to_vec(),
+            );
+            access_postings
+                .entry((0, u32::from(node.access_ring as u8)))
+                .or_default()
+                .insert(uid);
+            access_postings
+                .entry((1, node.scope_id))
+                .or_default()
+                .insert(uid);
+            nodes.push(uid);
+        }
+
+        let existing = if input.edges.iter().any(|edge| {
+            matches!(edge.source, Endpoint::Existing(_))
+                || matches!(edge.target, Endpoint::Existing(_))
+        }) {
+            if self.posting_touches {
+                base.ring_mask(record.branch_ring)?
+            } else {
+                base.access_mask(&ReadContext {
+                    max_ring: record.branch_ring,
+                    allowed_scopes: record.required_scopes.clone(),
+                })?
+            }
+        } else {
+            RoaringTreemap::new()
+        };
+        let mut predicates = BTreeMap::new();
+        let mut canonical_predicates = BTreeMap::new();
+        let mut forward = BTreeMap::<_, RoaringTreemap>::new();
+        // Fan-out to an ordered set shares one reverse bitmap.
+        let fanout = input
+            .edges
+            .first()
+            .filter(|first| {
+                input.edges.len() >= 128
+                    && input.edges.windows(2).all(|pair| {
+                        matches!(
+                            (pair[0].target, pair[1].target),
+                            (Endpoint::Existing(a), Endpoint::Existing(b)) if a < b
+                        )
+                    })
+                    && input.edges.iter().all(|edge| {
+                        edge.source == first.source && edge.predicate == first.predicate
+                    })
+            })
+            .map(|first| resolve_endpoint(&existing, &nodes, first.source))
+            .transpose()?
+            .map(|uid| RoaringTreemap::from_iter([uid]));
+        let mut ordered_reverse = Vec::new();
+        let mut reverse = BTreeMap::<_, RoaringTreemap>::new();
+        let meta = EdgeMeta {
+            status: EpistemicStatus::Extracted,
+            weight_cost: 0.0,
+            confidence: 100,
+            attrs_json: Vec::new(),
+            updated_at_ms: timestamp,
+            is_deleted: remove,
+        };
+        let encoded_meta = fjall::UserValue::from(rkyv::to_bytes::<ArchiveError>(&meta)?.to_vec());
+        for (index, edge) in input.edges.into_iter().enumerate() {
+            let predicate = if let Some(id) = predicates.get(&edge.predicate).copied() {
+                id
+            } else {
+                let label = text::canonical_label(&edge.predicate);
+                if label.trim().is_empty() || label.len() >= u16::MAX as usize {
+                    return Err(Error::Invalid("invalid predicate length"));
+                }
+                let id = if let Some(id) = canonical_predicates.get(&label).copied() {
+                    id
+                } else {
+                    let id = if let Some(id) = base.canonical_predicate_id(&label)? {
+                        id
+                    } else {
+                        let id = next_pred;
+                        next_pred = next_pred
+                            .checked_add(1)
+                            .ok_or(Error::Exhausted(NEXT_PRED))?;
+                        batch.insert(
+                            &self.keys[PRED],
+                            predicate_key(&label),
+                            id.to_be_bytes().to_vec(),
+                        );
+                        let mut reverse_key = vec![1];
+                        reverse_key.extend(id.to_be_bytes());
+                        batch.insert(&self.keys[PRED], reverse_key, label.as_bytes().to_vec());
+                        id
+                    };
+                    canonical_predicates.insert(label, id);
+                    id
+                };
+                predicates.insert(edge.predicate, id);
+                id
+            };
+            let from = resolve_endpoint(&existing, &nodes, edge.source)?;
+            let to = resolve_endpoint(&existing, &nodes, edge.target)?;
+            if remove
+                && !base
+                    .adjacency(FORWARD, predicate, from, &base.lineage)?
+                    .contains(to)
+            {
+                return Err(Error::Invalid("edge is not present"));
+            }
+            if !forward.entry((predicate, from)).or_default().insert(to) {
+                if sourcing.is_some() {
+                    return Err(Error::Invalid("duplicate sourced edge"));
+                }
+                continue;
+            }
+            if let Some(source) = &fanout {
+                ordered_reverse.push(((predicate, to), Cow::Borrowed(source)));
+            } else {
+                reverse.entry((predicate, to)).or_default().insert(from);
+            }
+            let key = storage::edge_key(branch, predicate, from, to);
+            let value = match &sourcing {
+                Some(sourcing) => {
+                    let mut meta = meta.clone();
+                    meta.attrs_json = sourcing.citation_at(index, base.revision()).encode();
+                    rkyv::to_bytes::<ArchiveError>(&meta)?.to_vec().into()
+                }
+                None => encoded_meta.clone(),
+            };
+            batch.insert(&self.keys[EDGES], revised(&key, revision), value);
+        }
+
+        let prepared = profile.as_ref().map(|_| Instant::now());
+        let mut predicate_changes =
+            predicate_index::PredicateChanges::new(self.predicate_index, self.posting_touches);
+        let forward = forward
+            .into_iter()
+            .map(|(key, bitmap)| (key, Cow::Owned(bitmap)))
+            .collect();
+        let reverse = if fanout.is_some() {
+            ordered_reverse
+        } else {
+            reverse
+                .into_iter()
+                .map(|(key, bitmap)| (key, Cow::Owned(bitmap)))
+                .collect()
+        };
+        for (space, postings) in [(FORWARD, forward), (REVERSE, reverse)] {
+            base.for_each_posting_patch(
+                space,
+                postings,
+                remove,
+                &mut hints,
+                |predicate, uid, added, removed, patch| {
+                    if space == FORWARD {
+                        predicate_changes.record(&base, predicate, uid, added, removed)?;
+                    }
+                    batch.insert(
+                        &self.keys[space],
+                        revised(&posting_key(branch, predicate, uid), revision),
+                        patch,
+                    );
+                    Ok(())
+                },
+            )?;
+        }
+
+        predicate_changes.stage(&mut batch, &base, branch, revision)?;
+
+        if self.acl_epochs && !access_postings.is_empty() {
+            acl::stage_epoch(&mut batch, &self.keys, branch, revision);
+        }
+        for ((dimension, value), added) in access_postings {
+            let prefix = acl::access_key(branch, dimension, value);
+            batch.insert(
+                &self.keys[ACL],
+                revised(&prefix, revision),
+                base.acl_series_patch(&prefix, revision, &added, &RoaringTreemap::new())?,
+            );
+        }
+
+        batch.insert(&self.keys[META], NEXT_UID, next_uid.to_be_bytes().to_vec());
+        batch.insert(
+            &self.keys[META],
+            NEXT_PRED,
+            next_pred.to_be_bytes().to_vec(),
+        );
+        let commit = Commit { revision, nodes };
+        if let Some(sourcing) = &sourcing {
+            sourcing.record(&mut batch, &self.keys, &commit)?;
+        }
+        stage(&mut batch, &commit)?;
+        record.head_rev = revision;
+        self.publish(&mut batch, &record)?;
+        let staged = profile.as_ref().map(|_| Instant::now());
+        batch.commit()?;
+        if let (Some((timings, begun, acquired)), Some(prepared), Some(staged)) =
+            (profile, prepared, staged)
+        {
+            *timings = BatchTimings {
+                writer_wait: acquired - begun,
+                prepare: prepared - acquired,
+                postings: staged - prepared,
+                commit: staged.elapsed(),
+            };
+        }
+        Ok((commit, true))
+    }
+}
+
+pub struct GraphSnapshot<'a> {
+    inner: Snapshot,
+    revision: RevSeq,
+    catalog_revision: RevSeq,
+    lineage: Vec<(BranchId, RevSeq)>,
+    context: Option<ReadContext>,
+    visibility: Option<&'a acl::VisibilityCache>,
+    series: Option<&'a history::SeriesCache>,
+    full_branch_access: bool,
+    acl_epochs: bool,
+    forward_cache: Option<&'a forward_read::ForwardCache>,
+    keys: &'a Keyspaces,
+}
+
+impl GraphSnapshot<'_> {
+    pub fn branch_id(&self) -> BranchId {
+        self.lineage.last().map_or(MAIN, |(branch, _)| *branch)
+    }
+
+    pub fn revision(&self) -> RevSeq {
+        self.revision
+    }
+
+    pub fn node(&self, uid: Uid) -> Result<Option<NodeEnvelope>> {
+        for &(branch, revision) in self.lineage.iter().rev() {
+            if let Some(bytes) = latest(
+                &self.inner,
+                &self.keys[NODES],
+                &node_key(branch, uid),
+                revision,
+            )? {
+                let node = rkyv::from_bytes::<NodeEnvelope, ArchiveError>(&aligned(&bytes))?;
+                return Ok((!node.is_deleted
+                    && self
+                        .context
+                        .as_ref()
+                        .is_none_or(|c| acl::node_visible(&node, c)))
+                .then_some(node));
+            }
+        }
+        Ok(None)
+    }
+
+    pub fn original(&self, uid: Uid) -> Result<Option<Vec<u8>>> {
+        let Some(node) = self.node(uid)? else {
+            return Ok(None);
+        };
+        let bytes = self
+            .inner
+            .get(&self.keys[BLOBS], node.raw_blob_id)?
+            .ok_or(Error::Corrupt("node references a missing blob"))?;
+        let record = rkyv::from_bytes::<RawBlobRecord, ArchiveError>(&aligned(&bytes))?;
+        if record.original_len != record.raw_bytes.len() as u64
+            || record.raw_blake3 != node.raw_blob_id
+            || blake3::hash(&record.raw_bytes).as_bytes() != &node.raw_blob_id
+        {
+            return Err(Error::Corrupt(
+                "original bytes do not match the blob identity",
+            ));
+        }
+        Ok(Some(record.raw_bytes))
+    }
+
+    pub fn normalized_text(&self, uid: Uid) -> Result<Option<NormTextRecord>> {
+        let Some(id) = self.node(uid)?.and_then(|node| node.norm_text_id) else {
+            return Ok(None);
+        };
+        let bytes = self
+            .inner
+            .get(&self.keys[TEXT], id)?
+            .ok_or(Error::Corrupt("node references missing normalized text"))?;
+        Ok(Some(rkyv::from_bytes::<NormTextRecord, ArchiveError>(
+            &aligned(&bytes),
+        )?))
+    }
+
+    pub fn outgoing(&self, uid: Uid, predicate: &str) -> Result<RoaringTreemap> {
+        self.postings(FORWARD, uid, predicate)
+    }
+
+    pub fn incoming(&self, uid: Uid, predicate: &str) -> Result<RoaringTreemap> {
+        self.postings(REVERSE, uid, predicate)
+    }
+
+    fn predicate_id(&self, predicate: &str) -> Result<Option<PredId>> {
+        let predicate = text::canonical_label(predicate);
+        if predicate.len() >= u16::MAX as usize {
+            return Err(Error::Invalid("invalid predicate length"));
+        }
+        self.canonical_predicate_id(&predicate)
+    }
+
+    fn canonical_predicate_id(&self, predicate: &str) -> Result<Option<PredId>> {
+        self.inner
+            .get(&self.keys[PRED], predicate_key(predicate))?
+            .map(|value| number(&value).map(u32::from_be_bytes))
+            .transpose()
+    }
+
+    fn postings(&self, space: &str, uid: Uid, predicate: &str) -> Result<RoaringTreemap> {
+        let Some(predicate) = self.predicate_id(predicate)? else {
+            return Ok(RoaringTreemap::new());
+        };
+        if self.context.is_none() {
+            return self.adjacency(space, predicate, uid, &self.lineage);
+        }
+        let visibility = self.read_visibility()?;
+        let visible = &visibility.bitmap;
+        if !visible.contains(uid) {
+            return Ok(RoaringTreemap::new());
+        }
+        Ok(self.adjacency(space, predicate, uid, &self.lineage)? & visible)
+    }
+}
+
+fn main_branch(revision: RevSeq) -> BranchRecord {
+    BranchRecord {
+        branch_id: MAIN,
+        parent_branch: MAIN,
+        fork_rev: 0,
+        head_rev: revision,
+        min_queryable_rev: 0,
+        merged_into_rev: None,
+        name: "main".into(),
+        premise: String::new(),
+        anchor_uid: None,
+        outcome_note: String::new(),
+        state: BranchState::Active,
+        branch_ring: AccessRing::Public,
+        required_scopes: Vec::new(),
+    }
+}
+
+fn counter<const N: usize>(snapshot: &Snapshot, keys: &Keyspaces, name: &str) -> Result<[u8; N]> {
+    let value = snapshot
+        .get(&keys[META], name)?
+        .ok_or(Error::Corrupt("missing counter"))?;
+    number(&value)
+}
+
+fn predicate_key(name: &str) -> Vec<u8> {
+    let mut key = Vec::with_capacity(name.len() + 1);
+    key.push(0);
+    key.extend(name.as_bytes());
+    key
+}
+
+fn aligned(bytes: &[u8]) -> AlignedVec<16> {
+    let mut result = AlignedVec::with_capacity(bytes.len());
+    result.extend_from_slice(bytes);
+    result
+}
+
+fn resolve_endpoint(existing: &RoaringTreemap, new: &[Uid], endpoint: Endpoint) -> Result<Uid> {
+    match endpoint {
+        Endpoint::Existing(uid) if existing.contains(uid) => Ok(uid),
+        Endpoint::New(index) => new
+            .get(index)
+            .copied()
+            .ok_or(Error::Invalid("unknown batch node")),
+        Endpoint::Existing(_) => Err(Error::Invalid("unknown persisted node")),
+    }
+}
+
+fn next_revision(snapshot: &Snapshot, keys: &Keyspaces) -> Result<RevSeq> {
+    u64::from_be_bytes(counter(snapshot, keys, HEAD)?)
+        .checked_add(1)
+        .ok_or(Error::Exhausted(HEAD))
+}
+
+impl Vault {
+    fn publish(&self, batch: &mut fjall::OwnedWriteBatch, branch: &BranchRecord) -> Result<()> {
+        let keys = &self.keys;
+        if self.predicate_index {
+            batch.insert(
+                &keys[META],
+                predicate_index::INDEX_HEAD,
+                branch.head_rev.to_be_bytes().to_vec(),
+            );
+        }
+        if self.posting_touches {
+            batch.insert(
+                &keys[META],
+                predicate_index::TOUCH_HEAD,
+                branch.head_rev.to_be_bytes().to_vec(),
+            );
+        }
+        if self.acl_epochs {
+            batch.insert(&keys[META], acl::EPOCH_HEAD, branch.head_rev.to_be_bytes());
+        }
+        batch.insert(&keys[META], HEAD, branch.head_rev.to_be_bytes().to_vec());
+        retention::stage_time(batch, keys, branch.head_rev);
+        batch.insert(
+            &keys[BRANCHES],
+            branch.branch_id.to_be_bytes().to_vec(),
+            rkyv::to_bytes::<ArchiveError>(branch)?.to_vec(),
+        );
+        Ok(())
+    }
+}
+
+fn timestamp_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| {
+            i64::try_from(duration.as_millis()).unwrap_or(i64::MAX)
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use arco_proto::NewNode;
+
+    #[test]
+    fn originals_round_trip_from_flushed_lz4_blocks() -> Result<()> {
+        let folder = tempfile::tempdir()?;
+        let markdown = b"\xef\xbb\xbfCafe\xcc\x81  \r\n\tindent\n";
+        let canonical = "Café\nindent\n";
+        let gzip = [
+            31, 139, 8, 0, 0, 0, 0, 0, 2, 3, 43, 73, 173, 40, 225, 2, 0, 137, 161, 28, 189, 5, 0,
+            0, 0,
+        ];
+        let mut seed = 0x7654_3210u32;
+        let high_entropy: Vec<_> = (0..16384)
+            .map(|_| {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                seed as u8
+            })
+            .collect();
+        let fixtures: Vec<&[u8]> = vec![
+            markdown,
+            canonical.as_bytes(),
+            br#"{"name":"Arco","value":42}"#,
+            b"nome,valore\r\nArco,42\r\n",
+            &gzip,
+            &high_entropy,
+        ];
+        let uids;
+        {
+            let vault = Vault::open(folder.path(), PersistMode::SyncAll)?;
+            uids = vault
+                .graph_put_batch(GraphBatch {
+                    nodes: fixtures
+                        .iter()
+                        .map(|&bytes| NewNode::public("artifact", bytes))
+                        .collect(),
+                    edges: vec![],
+                })?
+                .nodes;
+            vault.keys[BLOBS].rotate_memtable_and_wait()?;
+            vault.keys[TEXT].rotate_memtable_and_wait()?;
+        }
+        let vault = Vault::open(folder.path(), PersistMode::SyncAll)?;
+        let snapshot = vault.snapshot()?;
+        for (uid, original) in uids.iter().zip(fixtures) {
+            assert_eq!(snapshot.original(*uid)?.as_deref(), Some(original));
+        }
+        let one = snapshot.node(uids[0])?.unwrap();
+        let two = snapshot.node(uids[1])?.unwrap();
+        assert_ne!(one.raw_blob_id, two.raw_blob_id);
+        assert_eq!(one.norm_text_id, two.norm_text_id);
+        assert_eq!(
+            snapshot.normalized_text(uids[0])?.unwrap().normalized_body,
+            canonical
+        );
+        assert!(snapshot.normalized_text(uids[4])?.is_none());
+        Ok(())
+    }
+}

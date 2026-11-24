@@ -1,0 +1,266 @@
+#![forbid(unsafe_code)]
+
+mod service;
+mod transport;
+
+use std::{
+    fs,
+    io::{Read, Write},
+    path::Path,
+    time::Duration,
+};
+
+use arco_core::CorpusInput;
+use arco_doc::{
+    Format, ScopeMapping, SyncBinding, export_pack, extract, import_pack, sync_markdown,
+};
+use arco_proto::{AccessRing, BranchId, ScopeId, Uid};
+use serde_json::{Value, json};
+
+use crate::service::{Result, Service, Session};
+
+fn main() -> Result<()> {
+    let mut args = std::env::args().skip(1);
+    let command = args
+        .next()
+        .ok_or("expected cli, stdio, http or hash-token")?;
+    if command == "hash-token" {
+        let mut token = String::new();
+        std::io::stdin().take(1025).read_to_string(&mut token)?;
+        let token = token.trim_end_matches(['\r', '\n']);
+        if !(32..=1024).contains(&token.len()) {
+            return Err("token must contain 32–1024 bytes".into());
+        }
+        println!("{}", blake3::hash(token.as_bytes()));
+        return Ok(());
+    }
+    let config = args.next().ok_or("missing configuration path")?;
+    let service = Service::load(Path::new(&config))?;
+    let selector = args.next().ok_or("missing session name or HTTP address")?;
+    match command.as_str() {
+        "stdio" => {
+            no_arguments(args)?;
+            transport::stdio(&service, service.session(&selector)?)
+        }
+        "http" => {
+            no_arguments(args)?;
+            transport::http(&service, selector.parse()?)
+        }
+        "cli" => cli(&service, service.session(&selector)?, args.collect()),
+        _ => Err("unknown command".into()),
+    }
+}
+
+fn no_arguments(mut remaining: impl Iterator<Item = String>) -> Result<()> {
+    if remaining.next().is_some() {
+        return Err("unexpected arguments".into());
+    }
+    Ok(())
+}
+
+fn print(value: Value) {
+    println!("{}", value);
+}
+
+fn import_file(service: &Service, session: &Session, args: &[String]) -> Result<()> {
+    let [vault, branch, key, path, ring, scope] = args else {
+        return Err("import expects VAULT BRANCH KEY FILE RING SCOPE".into());
+    };
+    let permission = session.permission(vault)?;
+    if !permission.write {
+        return Err("write permission required".into());
+    }
+    let path = Path::new(path);
+    let format = Format::for_path(path).ok_or("unsupported document format")?;
+    let title = path
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .ok_or("missing UTF-8 title")?;
+    let original = fs::read(path)?;
+    let (segments, claims) = extract(format, title, &original)?;
+    let document = CorpusInput {
+        key: key.clone(),
+        title: title.into(),
+        original,
+        ring: parse_ring(ring)?,
+        scope: scope.parse()?,
+        segments,
+        claims,
+    };
+    print(service.execute(
+        session,
+        "corpus_import",
+        json!({"vault":vault,"branch":branch.parse::<BranchId>()?,"document":document}),
+    )?);
+    Ok(())
+}
+
+fn derive(service: &Service, session: &Session, args: &[String]) -> Result<()> {
+    let [name, branch, uid, key, filename] = args else {
+        return Err("derive expects VAULT BRANCH ORIGINAL_UID KEY FILENAME".into());
+    };
+    let mounted = service.vault(session, name)?;
+    let permission = session.permission(name)?;
+    if !permission.write {
+        return Err("write permission required".into());
+    }
+    let branch = branch.parse::<BranchId>()?;
+    let view = mounted
+        .vault
+        .snapshot_for(branch, None, &permission.context)?;
+    let uid = uid.parse::<Uid>()?;
+    let source = view.node(uid)?.ok_or("source not found")?;
+    let original = view.original(uid)?.ok_or("missing original")?;
+    let filename = Path::new(filename);
+    let title = filename
+        .file_stem()
+        .and_then(|name| name.to_str())
+        .ok_or("missing UTF-8 title")?;
+    let (segments, claims) = extract(
+        Format::for_path(filename).ok_or("unsupported document format")?,
+        title,
+        &original,
+    )?;
+    let (document, written) = mounted.vault.import_document(
+        branch,
+        CorpusInput {
+            key: key.clone(),
+            title: title.into(),
+            original,
+            ring: source.access_ring,
+            scope: source.scope_id,
+            segments,
+            claims,
+        },
+    )?;
+    print(
+        json!({"document":document.uid,"revision":document.revision,"written":written,"claims":document.claims.len(),"segments":document.segments.len()}),
+    );
+    Ok(())
+}
+
+fn parse_ring(ring: &str) -> Result<AccessRing> {
+    Ok(match ring {
+        "public" => AccessRing::Public,
+        "operational" => AccessRing::Operational,
+        "coordination" => AccessRing::Coordination,
+        "secret" => AccessRing::Secret,
+        _ => return Err("unknown access ring".into()),
+    })
+}
+
+fn local_pack(service: &Service, session: &Session, mode: &str, args: &[String]) -> Result<()> {
+    let [name, branch, path, extra] = args else {
+        return Err("pack command expects VAULT BRANCH FILE NAMESPACE_OR_MAPPING_FILE".into());
+    };
+    let permission = session.permission(name)?;
+    if !permission.manage {
+        return Err("management permission required".into());
+    }
+    let mounted = service.vault(session, name)?;
+    let branch = branch.parse::<BranchId>()?;
+    match mode {
+        "export" => {
+            let bytes = export_pack(&mounted.vault, branch, None, &permission.context, extra)?;
+            let path = Path::new(path);
+            let directory = path
+                .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .unwrap_or(Path::new("."));
+            let mut file = tempfile::NamedTempFile::new_in(directory)?;
+            file.write_all(&bytes)?;
+            file.as_file().sync_all()?;
+            file.persist_noclobber(path)?;
+            print(json!({"bytes":bytes.len()}));
+        }
+        "restore" => {
+            if !permission.write {
+                return Err("write permission required".into());
+            }
+            let map: ScopeMapping = serde_json::from_slice(&fs::read(extra)?)?;
+            let imported = import_pack(
+                &mounted.vault,
+                branch,
+                &permission.context,
+                &fs::read(path)?,
+                &map,
+            )?;
+            print(serde_json::to_value(imported)?);
+        }
+        _ => unreachable!("validated pack command"),
+    }
+    Ok(())
+}
+
+fn sync(service: &Service, session: &Session, args: &[String]) -> Result<()> {
+    let [name, branch, key, path, state, ring, scope, rest @ ..] = args else {
+        return Err("sync expects VAULT BRANCH KEY FILE STATE RING SCOPE [SECONDS]".into());
+    };
+    let interval = match rest {
+        [] => None,
+        [seconds] => {
+            let seconds: u64 = seconds.parse()?;
+            if !(1..=300).contains(&seconds) {
+                return Err("sync interval must be 1–300 seconds".into());
+            }
+            Some(Duration::from_secs(seconds))
+        }
+        _ => return Err("unexpected sync arguments".into()),
+    };
+    let branch = branch.parse::<BranchId>()?;
+    let scope = scope.parse::<ScopeId>()?;
+    let ring = parse_ring(ring)?;
+    let permission = session.permission(name)?;
+    if !permission.manage || !permission.write {
+        return Err("sync requires management and write permission".into());
+    }
+    let mounted = service.vault(session, name)?;
+    loop {
+        let outcome = sync_markdown(
+            &mounted.vault,
+            &permission.context,
+            SyncBinding {
+                branch,
+                key,
+                path: Path::new(path),
+                state_path: Path::new(state),
+                ring,
+                scope,
+            },
+        )?;
+        print(serde_json::to_value(&outcome)?);
+        if outcome == arco_doc::SyncOutcome::Conflict {
+            return Err("concurrent document edits require reconciliation".into());
+        }
+        let Some(delay) = interval else { break };
+        std::thread::sleep(delay);
+    }
+    Ok(())
+}
+
+fn cli(service: &Service, session: &Session, args: Vec<String>) -> Result<()> {
+    let Some((mode, rest)) = args.split_first() else {
+        return Err("missing CLI operation".into());
+    };
+    match (mode.as_str(), rest) {
+        ("call", [method, parameters]) => {
+            print(service.execute(session, method, serde_json::from_str(parameters)?)?);
+            Ok(())
+        }
+        ("reindex-search", [name]) => {
+            if !session.permission(name)?.manage {
+                return Err("search backfill requires management permission".into());
+            }
+            let mounted = service.vault(session, name)?;
+            mounted.vault.backfill_search_index()?;
+            mounted.vault.flush()?;
+            print(json!({"indexed":true}));
+            Ok(())
+        }
+        ("import", args) => import_file(service, session, args),
+        ("derive", args) => derive(service, session, args),
+        ("export" | "restore", args) => local_pack(service, session, mode, args),
+        ("sync", args) => sync(service, session, args),
+        _ => Err("expected call, import, derive, export, restore, sync or reindex-search".into()),
+    }
+}

@@ -1,0 +1,317 @@
+{
+  "baseline_branch": 5,
+  "baseline_revision": 236,
+  "unita": "Tripla per documento, con almeno una pagina o riga annotata. Per PDF la posizione è la pagina fisica, per Markdown è la riga originale.",
+  "predicati": {
+    "documenta_protocollo": "Documento e protocollo o trasporto esplicitamente descritto, anche in un esempio.",
+    "ha_record_testata": "Tracciato e codice del record di apertura dichiarato.",
+    "ha_record_coda": "Tracciato e codice del record di chiusura dichiarato.",
+    "ha_funzione_pin": "Pin identificato e funzione descritta espressamente per un modello."
+  },
+  "documents": [
+    {
+      "original_uid": 2,
+      "document": "2502.03382v2.pdf",
+      "area": "software",
+      "split": "sviluppo",
+      "expected": [],
+      "notes": "Descrive il codec e il protocollo di addestramento. Il campione cerca protocolli di comunicazione."
+    },
+    {
+      "original_uid": 8,
+      "document": "Enterprise-Application-Patterns-Using-.NET-MAUI (1).pdf",
+      "area": "software",
+      "split": "sviluppo",
+      "expected": [
+        {
+          "subject": "Enterprise-Application-Patterns-Using-.NET-MAUI (1)",
+          "predicate": "documenta_protocollo",
+          "object": "HTTP",
+          "location": [
+            64,
+            67,
+            68,
+            94
+          ]
+        },
+        {
+          "subject": "Enterprise-Application-Patterns-Using-.NET-MAUI (1)",
+          "predicate": "documenta_protocollo",
+          "object": "TCP",
+          "location": [
+            64
+          ]
+        },
+        {
+          "subject": "Enterprise-Application-Patterns-Using-.NET-MAUI (1)",
+          "predicate": "documenta_protocollo",
+          "object": "AMQP",
+          "location": [
+            64
+          ]
+        }
+      ],
+      "notes": "Lista dei protocolli di comunicazione e richieste HTTP."
+    },
+    {
+      "original_uid": 37,
+      "document": "corsi/GianMariaRicci__AI_per_sviluppatori.pdf",
+      "area": "software",
+      "split": "sviluppo",
+      "expected": [],
+      "notes": "Nessun passaggio testuale del campione dichiara una modalità di trasporto."
+    },
+    {
+      "original_uid": 35,
+      "document": "banche/Tracciato riba/CBI-RIB-001_6_02.pdf",
+      "area": "banche",
+      "split": "sviluppo",
+      "expected": [
+        {
+          "subject": "RiBa CBI",
+          "predicate": "ha_record_testata",
+          "object": "IB",
+          "location": [
+            6,
+            7,
+            16
+          ]
+        },
+        {
+          "subject": "RiBa CBI",
+          "predicate": "ha_record_coda",
+          "object": "EF",
+          "location": [
+            6,
+            7,
+            16
+          ]
+        }
+      ],
+      "notes": "Dichiarazioni sul record di apertura e su quello di chiusura; l’indice del PDF non è una fonte."
+    },
+    {
+      "original_uid": 39,
+      "document": "elettronica/AZ003_A_1-6_IT_B078J78R45_1.pdf",
+      "area": "elettronica",
+      "split": "sviluppo",
+      "expected": [
+        {
+          "subject": "AZ003_A_1-6_IT_B078J78R45_1",
+          "predicate": "documenta_protocollo",
+          "object": "I2C",
+          "location": [
+            5,
+            6,
+            28,
+            40
+          ]
+        }
+      ],
+      "notes": "Interfaccia I2C del display."
+    },
+    {
+      "original_uid": 42,
+      "document": "elettronica/AZ169_A_10-4_IT_B01N3B8JMN_59cbc137-b9bd-44fe-aaa1-228103883d6e.pdf",
+      "area": "elettronica",
+      "split": "sviluppo",
+      "expected": [
+        {
+          "subject": "AZ169_A_10-4_IT_B01N3B8JMN_59cbc137-b9bd-44fe-aaa1-228103883d6e",
+          "predicate": "documenta_protocollo",
+          "object": "I2C",
+          "location": [
+            6,
+            8,
+            11,
+            12
+          ]
+        },
+        {
+          "subject": "AZ169_A_10-4_IT_B01N3B8JMN_59cbc137-b9bd-44fe-aaa1-228103883d6e",
+          "predicate": "documenta_protocollo",
+          "object": "SPI",
+          "location": [
+            5
+          ]
+        }
+      ],
+      "notes": "Il manuale descrive l’interfaccia I2C e menziona SPI nella spiegazione del driver."
+    },
+    {
+      "original_uid": 159,
+      "document": "elettronica/ESP32/nanoFramework/ESP32_RFID_Clock_System_Complete_Documentation.md",
+      "area": "elettronica",
+      "split": "sviluppo",
+      "expected": [
+        {
+          "subject": "ESP32_RFID_Clock_System_Complete_Documentation",
+          "predicate": "documenta_protocollo",
+          "object": "I2C",
+          "location": [
+            64
+          ]
+        },
+        {
+          "subject": "ESP32_RFID_Clock_System_Complete_Documentation",
+          "predicate": "documenta_protocollo",
+          "object": "SPI",
+          "location": [
+            71
+          ]
+        }
+      ],
+      "notes": "Dichiarazioni in prosa nelle specifiche dei componenti; schema e codice esclusi."
+    },
+    {
+      "original_uid": 161,
+      "document": "elettronica/ESP32/nanoFramework/MFRC522_ESP32_nanoFramework_Guide.md",
+      "area": "elettronica",
+      "split": "sviluppo",
+      "expected": [
+        {
+          "subject": "MFRC522_ESP32_nanoFramework_Guide",
+          "predicate": "documenta_protocollo",
+          "object": "I2C",
+          "location": [
+            85
+          ]
+        },
+        {
+          "subject": "MFRC522_ESP32_nanoFramework_Guide",
+          "predicate": "documenta_protocollo",
+          "object": "SPI",
+          "location": [
+            36,
+            86
+          ]
+        }
+      ],
+      "notes": "Dichiarazioni nelle specifiche e note sui bus."
+    },
+    {
+      "original_uid": 9,
+      "document": "MCP illustrated guidebook.pdf",
+      "area": "software",
+      "split": "verifica",
+      "expected": [
+        {
+          "subject": "MCP illustrated guidebook",
+          "predicate": "documenta_protocollo",
+          "object": "SSE",
+          "location": [
+            46
+          ]
+        },
+        {
+          "subject": "MCP illustrated guidebook",
+          "predicate": "documenta_protocollo",
+          "object": "stdio",
+          "location": [
+            52
+          ]
+        }
+      ],
+      "notes": "Due configurazioni documentate, una con SSE e una con stdio."
+    },
+    {
+      "original_uid": 36,
+      "document": "banche/Tracciato riba/Errori_frequenti_RiBa_CBI.pdf",
+      "area": "banche",
+      "split": "verifica",
+      "expected": [
+        {
+          "subject": "RiBa CBI",
+          "predicate": "ha_record_testata",
+          "object": "IB",
+          "location": [
+            1
+          ]
+        },
+        {
+          "subject": "RiBa CBI",
+          "predicate": "ha_record_coda",
+          "object": "EF",
+          "location": [
+            2
+          ]
+        }
+      ],
+      "notes": "I paragrafi spiegano che IB identifica il record di testa ed EF chiude il file."
+    },
+    {
+      "original_uid": 40,
+      "document": "elettronica/AZ134_B13-10_IT_B089QK4XLR.pdf",
+      "area": "elettronica",
+      "split": "verifica",
+      "expected": [
+        {
+          "subject": "KY-004/S",
+          "predicate": "ha_funzione_pin",
+          "object": "segnale",
+          "location": [
+            5
+          ]
+        },
+        {
+          "subject": "KY-004/VCC",
+          "predicate": "ha_funzione_pin",
+          "object": "alimentazione",
+          "location": [
+            5
+          ]
+        },
+        {
+          "subject": "KY-004/-",
+          "predicate": "ha_funzione_pin",
+          "object": "massa",
+          "location": [
+            5
+          ]
+        }
+      ],
+      "notes": "Descrizione narrativa dei tre pin. Il segno meno è l’etichetta usata nell’introduzione."
+    },
+    {
+      "original_uid": 44,
+      "document": "elettronica/DHT11 Temperatursensor_IT.pdf",
+      "area": "elettronica",
+      "split": "verifica",
+      "expected": [
+        {
+          "subject": "DHT11/VCC",
+          "predicate": "ha_funzione_pin",
+          "object": "alimentazione",
+          "location": [
+            6
+          ]
+        },
+        {
+          "subject": "DHT11/DATA",
+          "predicate": "ha_funzione_pin",
+          "object": "dati",
+          "location": [
+            6
+          ]
+        },
+        {
+          "subject": "DHT11/NC",
+          "predicate": "ha_funzione_pin",
+          "object": "non connesso",
+          "location": [
+            6
+          ]
+        },
+        {
+          "subject": "DHT11/GND",
+          "predicate": "ha_funzione_pin",
+          "object": "massa",
+          "location": [
+            6
+          ]
+        }
+      ],
+      "notes": "Dichiarazioni esplicite dei quattro pin nella pagina di piedinatura."
+    }
+  ]
+}

@@ -1,0 +1,517 @@
+use arco_core::{CorpusInput, PersistMode, Vault};
+use arco_doc::{
+    Format, ScopeMapping, SearchIndex, SyncBinding, SyncOutcome, export_pack, extract, import_pack,
+    sync_markdown,
+};
+use arco_proto::{AccessRing, BranchPolicy, ReadContext};
+
+fn input(key: &str, bytes: &[u8]) -> CorpusInput {
+    let (segments, claims) = extract(Format::Markdown, key, bytes).unwrap();
+    CorpusInput {
+        key: key.into(),
+        title: key.into(),
+        original: bytes.to_vec(),
+        ring: AccessRing::Public,
+        scope: 0,
+        segments,
+        claims,
+    }
+}
+
+const A: &[u8] = b"| Subject | Predicate | Object |\n|---|---|---|\n| component: ESP32 DevKit | uses | component: OLED |\n";
+const B: &[u8] = b"| Subject | Predicate | Object |\n|---|---|---|\n| COMPONENT: esp32  devkit | uses | component: OLED |\n";
+
+#[test]
+fn document_versions_share_entities_and_retire_individual_claims() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let (one, _) = vault.import_document(0, input("one", A)).unwrap();
+    let (two, _) = vault.import_document(0, input("two", B)).unwrap();
+    assert_eq!(one.claims[0].subject_uid, two.claims[0].subject_uid);
+    assert_eq!(one.claims[0].object_uid, two.claims[0].object_uid);
+    assert_ne!(one.uid, two.uid);
+    let child = vault
+        .fork(0, "child", "test inherited corpus")
+        .unwrap()
+        .branch_id;
+    let (replacement, written) = vault
+        .import_document(0, input("one", b"Relazione ritirata."))
+        .unwrap();
+    assert!(written);
+    let (retry, written) = vault
+        .import_document(0, input("one", b"Relazione ritirata."))
+        .unwrap();
+    assert!(!written);
+    assert_eq!(retry.uid, replacement.uid);
+    let live = vault.snapshot().unwrap();
+    let older = vault.snapshot_on(0, Some(two.revision)).unwrap();
+    let inherited = vault.snapshot_on(child, None).unwrap();
+    for old in [older, inherited] {
+        let docs = old.corpus_documents().unwrap();
+        assert_eq!(docs.iter().flat_map(|doc| &doc.claims).count(), 2);
+        assert_eq!(old.original(docs[0].uid).unwrap().unwrap(), A);
+    }
+    let docs = live.corpus_documents().unwrap();
+    assert!(docs[0].claims.is_empty());
+    assert_eq!(docs[1].claims.len(), 1);
+    assert!(
+        SearchIndex::build(&live)
+            .unwrap()
+            .search("esp32", 99)
+            .iter()
+            .all(|hit| hit.key == "two")
+    );
+}
+
+#[test]
+fn corpus_merge_keeps_source_view_and_rejects_scope_loss() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let child = vault
+        .fork(0, "same policy", "promote document")
+        .unwrap()
+        .branch_id;
+    let (source, _) = vault.import_document(child, input("one", A)).unwrap();
+    vault.merge(child).unwrap();
+    let stored = vault.snapshot().unwrap().corpus_documents().unwrap();
+    assert_eq!(stored[0].branch, child);
+    assert_eq!(stored[0].revision, source.revision);
+
+    let restricted = vault
+        .fork_with_policy(
+            0,
+            "secret",
+            "private document",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![2],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    // Even a public document can disclose information via a restricted branch.
+    vault
+        .import_document(restricted, input("hidden", A))
+        .unwrap();
+    let index = SearchIndex::build(&vault.snapshot().unwrap()).unwrap();
+    let public_before = index.search("esp32", 50);
+    let similar_before = index.similar("esp32", 50);
+    assert!(matches!(
+        vault.merge(restricted),
+        Err(arco_core::Error::AclBranchViolation)
+    ));
+    let index = SearchIndex::build(&vault.snapshot().unwrap()).unwrap();
+    let public_after = index.search("esp32", 50);
+    assert_eq!(similar_before, index.similar("esp32", 50));
+    assert_eq!(public_before, public_after);
+}
+
+#[test]
+fn arcopack_preserves_originals_and_quarantines_unknown_scope() {
+    let source_dir = tempfile::tempdir().unwrap();
+    let destination_dir = tempfile::tempdir().unwrap();
+    let source = Vault::open(source_dir.path(), PersistMode::Buffer).unwrap();
+    let target = Vault::open(destination_dir.path(), PersistMode::Buffer).unwrap();
+    let scope = source.register_scope("documents").unwrap();
+    let branch = source
+        .fork_with_policy(
+            0,
+            "data",
+            "scope test",
+            Some(BranchPolicy {
+                ring: AccessRing::Operational,
+                scopes: vec![scope],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let context = ReadContext {
+        max_ring: AccessRing::Operational,
+        allowed_scopes: vec![scope],
+    };
+    let mut data = input("one", A);
+    data.scope = scope;
+    data.ring = AccessRing::Operational;
+    source.import_document(branch, data).unwrap();
+    target.register_scope("different").unwrap();
+    let bytes = export_pack(&source, branch, None, &context, "fixture-source").unwrap();
+
+    let operator = ReadContext {
+        max_ring: AccessRing::Operational,
+        allowed_scopes: vec![],
+    };
+    let result = import_pack(&target, 0, &operator, &bytes, &ScopeMapping::default()).unwrap();
+    assert_eq!(result.documents, 1);
+    assert_eq!(result.quarantine.len(), 1);
+    assert!(target.snapshot_for(result.branch, None, &operator).is_err());
+    let quarantine = target.register_scope(&result.quarantine[0]).unwrap();
+    assert_ne!(quarantine, scope);
+    let reader = ReadContext {
+        max_ring: AccessRing::Operational,
+        allowed_scopes: vec![quarantine],
+    };
+    let view = target.snapshot_for(result.branch, None, &reader).unwrap();
+    let docs = view.corpus_documents().unwrap();
+    assert_eq!(docs[0].scope, quarantine);
+    assert_eq!(docs[0].claims.len(), 1);
+    assert_eq!(view.original(docs[0].uid).unwrap().unwrap(), A);
+}
+
+#[test]
+fn sync_preserves_bom_crlf_and_refuses_conflicting_edits() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault_dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(vault_dir.path(), PersistMode::Buffer).unwrap();
+    let path = dir.path().join("note.md");
+    let state = dir.path().join("state.json");
+    let context = ReadContext::default();
+    let initial = b"\xef\xbb\xbf# Fonte\r\n";
+    std::fs::write(&path, initial).unwrap();
+    let sync = || {
+        sync_markdown(
+            &vault,
+            &context,
+            SyncBinding {
+                branch: 0,
+                key: "note",
+                path: &path,
+                state_path: &state,
+                ring: AccessRing::Public,
+                scope: 0,
+            },
+        )
+        .unwrap()
+    };
+    assert_eq!(sync(), SyncOutcome::Imported);
+    let first = vault.snapshot().unwrap().corpus_documents().unwrap();
+    assert_eq!(
+        vault
+            .snapshot()
+            .unwrap()
+            .original(first[0].uid)
+            .unwrap()
+            .unwrap(),
+        initial
+    );
+    assert_eq!(sync(), SyncOutcome::Current);
+
+    let remote = b"\xef\xbb\xbf# Cambio dal vault\r\n";
+    vault.import_document(0, input("note", remote)).unwrap();
+    assert_eq!(sync(), SyncOutcome::Exported);
+    assert_eq!(std::fs::read(&path).unwrap(), remote);
+    assert_eq!(sync(), SyncOutcome::Current);
+    std::fs::write(&path, b"local").unwrap();
+    vault.import_document(0, input("note", b"remote")).unwrap();
+    assert_eq!(sync(), SyncOutcome::Conflict);
+    assert_eq!(std::fs::read(&path).unwrap(), b"local");
+}
+
+#[test]
+fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
+    use arco_proto::{
+        Endpoint, GraphBatch, LineRange, NewEdge, NewNode, SourcedBatch, SourcedEdge,
+    };
+    let source_dir = tempfile::tempdir().unwrap();
+    let destination_dir = tempfile::tempdir().unwrap();
+    let source = Vault::open(source_dir.path(), PersistMode::Buffer).unwrap();
+    let destination = Vault::open(destination_dir.path(), PersistMode::Buffer).unwrap();
+    let ids = source
+        .graph_put_batch(GraphBatch {
+            nodes: vec![
+                NewNode::public("note", b"Evidence\r\n"),
+                NewNode::public("component", b"One"),
+                NewNode::public("component", b"Two"),
+            ],
+            edges: vec![NewEdge {
+                source: Endpoint::New(2),
+                predicate: "reverse".into(),
+                target: Endpoint::New(1),
+            }],
+        })
+        .unwrap();
+    source
+        .graph_put_sourced_batch_on(
+            0,
+            SourcedBatch {
+                document: ids.nodes[0],
+                nodes: vec![],
+                edges: vec![SourcedEdge {
+                    edge: NewEdge {
+                        source: Endpoint::Existing(ids.nodes[1]),
+                        predicate: "uses".into(),
+                        target: Endpoint::Existing(ids.nodes[2]),
+                    },
+                    lines: LineRange { first: 1, last: 1 },
+                }],
+            },
+        )
+        .unwrap();
+    destination
+        .graph_put_batch(GraphBatch {
+            nodes: vec![NewNode::public("note", b"Already exists")],
+            edges: vec![],
+        })
+        .unwrap();
+    let context = ReadContext::default();
+    let pack = export_pack(&source, 0, None, &context, "native-fixture").unwrap();
+    let restored = import_pack(&destination, 0, &context, &pack, &ScopeMapping::default()).unwrap();
+    assert_eq!(restored.nodes, 3);
+    assert_eq!(restored.edges, 2);
+    let view = destination.snapshot_on(restored.branch, None).unwrap();
+    assert_eq!(view.original(2).unwrap().unwrap(), b"Evidence\r\n");
+    assert!(view.outgoing(3, "uses").unwrap().contains(4));
+    assert!(view.outgoing(4, "reverse").unwrap().contains(3));
+    let source = view.edge_citation(3, "uses", 4).unwrap().unwrap();
+    assert_eq!(source.document, 2);
+    assert_eq!(source.lines.first, 1);
+    assert_eq!(
+        destination
+            .snapshot_on(source.branch, Some(source.revision))
+            .unwrap()
+            .original(source.document)
+            .unwrap()
+            .unwrap(),
+        b"Evidence\r\n"
+    );
+}
+
+#[test]
+fn persisted_search_preserves_acl_forks_and_citations_after_restart() {
+    fn equivalent(view: &arco_core::GraphSnapshot<'_>) -> SearchIndex {
+        let rebuilt = SearchIndex::build(view).unwrap();
+        let stored = SearchIndex::load(view).unwrap();
+        for term in [
+            "ESP32",
+            "Esp",
+            "I²C",
+            "é",
+            "e\u{301}",
+            "I",
+            "",
+            "absent",
+            "board only",
+        ] {
+            for limit in [0, 1, 20] {
+                assert_eq!(rebuilt.search(term, limit), stored.search(term, limit));
+            }
+        }
+        for term in ["ESP32", "display I²C", ""] {
+            assert_eq!(rebuilt.similar(term, 20), stored.similar(term, 20));
+        }
+        stored
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let public = ReadContext::default();
+    let vault = Vault::open(temp.path(), PersistMode::Buffer).unwrap();
+    let scope = vault.register_scope("hardware").unwrap();
+    let (first, _) = vault
+        .import_document(
+            0,
+            input(
+                "board only",
+                "ESP32 with écran I²C\n\nESP32 with serial".as_bytes(),
+            ),
+        )
+        .unwrap();
+    let (other, _) = vault.import_document(0, input("zzz", A)).unwrap();
+    let before_private = equivalent(&vault.snapshot().unwrap());
+    let public_hits = before_private.search("ESP32", 20);
+    let public_rank = before_private.similar("ESP32 écran", 20);
+    assert_eq!(public_hits.first().unwrap().document, first.uid);
+    assert_eq!(public_hits.last().unwrap().document, other.uid);
+    assert_eq!(public_hits.first().unwrap().title, "board only");
+    assert!(matches!(
+        public_hits.first().unwrap().location,
+        arco_core::SourceLocation::Lines { first: 1, .. }
+    ));
+    let secret_context = ReadContext {
+        max_ring: AccessRing::Secret,
+        allowed_scopes: vec![scope],
+    };
+    let hidden = vault
+        .fork_with_policy(
+            0,
+            "restricted",
+            "alternate documentation",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![scope],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let mut private = input("000-private", b"ESP32 ESP32");
+    private.ring = AccessRing::Secret;
+    private.scope = scope;
+    let (private, _) = vault.import_document(hidden, private).unwrap();
+    let public_after = equivalent(&vault.snapshot().unwrap());
+    assert_eq!(public_after.search("ESP32", 20), public_hits);
+    assert_eq!(public_after.similar("ESP32 écran", 20), public_rank);
+    assert!(vault.snapshot_for(hidden, None, &public).is_err());
+    assert!(
+        vault
+            .snapshot_for(
+                hidden,
+                None,
+                &ReadContext {
+                    max_ring: AccessRing::Secret,
+                    allowed_scopes: Vec::new(),
+                }
+            )
+            .is_err()
+    );
+
+    let child = vault
+        .fork(0, "pinned fork", "keep old source")
+        .unwrap()
+        .branch_id;
+    let merge_child = vault
+        .fork(0, "to merge", "publish new source")
+        .unwrap()
+        .branch_id;
+    let (merged, _) = vault
+        .import_document(merge_child, input("zzz", b"ESP32 via UART"))
+        .unwrap();
+    vault.merge(merge_child).unwrap();
+    let (replacement, _) = vault
+        .import_document(0, input("board only", b"ESP32 with SPI"))
+        .unwrap();
+    vault.delete_node_on(0, replacement.uid).unwrap();
+    vault.flush().unwrap();
+    drop(vault);
+
+    let vault = Vault::open(temp.path(), PersistMode::Buffer).unwrap();
+    assert_eq!(vault.backfill_search_index().unwrap(), 0);
+    let live = equivalent(&vault.snapshot().unwrap());
+    let remaining = live.search("ESP32", 20);
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].document, merged.uid);
+    assert_eq!(remaining[0].branch, merge_child);
+    assert_eq!(remaining[0].revision, merged.revision);
+    assert!(live.search("with SPI", 20).is_empty());
+    let historical = equivalent(&vault.snapshot_on(0, Some(replacement.revision)).unwrap());
+    assert_eq!(
+        historical.search("with SPI", 20)[0].document,
+        replacement.uid
+    );
+    let inherited = equivalent(&vault.snapshot_on(child, None).unwrap());
+    assert_eq!(inherited.search("ESP32", 20), public_hits);
+    let hidden_view = vault.snapshot_for(hidden, None, &secret_context).unwrap();
+    let hidden_index = equivalent(&hidden_view);
+    assert_eq!(hidden_index.search("ESP32", 20)[0].document, private.uid);
+    let current_public = equivalent(&vault.snapshot().unwrap());
+    assert_eq!(current_public.search("ESP32", 20), remaining);
+}
+
+#[test]
+fn prose_relations_keep_the_original_line_in_text_and_markdown() {
+    let source = b"# Login\n\nThe Grid in the LoginView binds to the RegisterCommand in the LoginViewModel class.";
+    for format in [Format::Text, Format::Markdown] {
+        let (segments, claims) = extract(format, "Login", source).unwrap();
+        let [binding, owner] = claims.as_slice() else {
+            panic!("expected the binding and command owner");
+        };
+        assert_eq!(binding.predicate, "collega_comando");
+        assert_eq!(owner.predicate, "definisce_comando");
+        assert_eq!(binding.object, owner.object);
+        assert_eq!(binding.object.name, "LoginViewModel.RegisterCommand");
+        for claim in claims {
+            assert_eq!(
+                segments[claim.segment as usize].location,
+                arco_core::SourceLocation::Lines { first: 3, last: 3 }
+            );
+        }
+    }
+}
+
+#[test]
+fn new_document_relations_respect_forks_revisions_and_scope_after_reopen() {
+    let directory = tempfile::tempdir().unwrap();
+    let vault = Vault::open(directory.path(), PersistMode::Buffer).unwrap();
+    let scope = vault.register_scope("restricted sources").unwrap();
+    let (first, _) = vault
+        .import_document(0, input("Manual", b"The app sends requests over HTTP."))
+        .unwrap();
+    let fork = vault
+        .fork(0, "frozen", "original protocol")
+        .unwrap()
+        .branch_id;
+    let private_branch = vault
+        .fork_with_policy(
+            0,
+            "restricted",
+            "classified source",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![scope],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let mut confidential = input("Restricted manual", b"The board sends data over UART.");
+    confidential.ring = AccessRing::Secret;
+    confidential.scope = scope;
+    vault.import_document(private_branch, confidential).unwrap();
+
+    let replacement = b"The app sends requests over HTTPS.";
+    let (latest, _) = vault
+        .import_document(0, input("Manual", replacement))
+        .unwrap();
+    let (retry, written) = vault
+        .import_document(0, input("Manual", replacement))
+        .unwrap();
+    assert!(!written);
+    assert_eq!(latest.uid, retry.uid);
+    assert_eq!(latest.revision, retry.revision);
+    vault.flush().unwrap();
+    drop(vault);
+
+    let vault = Vault::open(directory.path(), PersistMode::Buffer).unwrap();
+    let historical = vault.snapshot_on(0, Some(first.revision)).unwrap();
+    let inherited = vault.snapshot_on(fork, None).unwrap();
+    let root = vault.snapshot().unwrap();
+    for (view, original, protocol) in [
+        (historical, &first, "HTTP"),
+        (inherited, &first, "HTTP"),
+        (root, &latest, "HTTPS"),
+    ] {
+        let graph = arco_doc::CorpusGraph::build(&view).unwrap();
+        let [edge] = graph.relations() else {
+            panic!("expected one authorized protocol");
+        };
+        assert_eq!(edge.object.name, protocol);
+        assert_eq!(edge.sources[0].document, original.uid);
+        assert_eq!(edge.sources[0].revision, original.revision);
+        assert_eq!(
+            edge.sources[0].location,
+            arco_core::SourceLocation::Lines { first: 1, last: 1 }
+        );
+    }
+    assert!(vault.snapshot_on(private_branch, None).is_err());
+    let denied_scope = ReadContext {
+        max_ring: AccessRing::Secret,
+        allowed_scopes: vec![],
+    };
+    assert!(
+        vault
+            .snapshot_for(private_branch, None, &denied_scope)
+            .is_err()
+    );
+    let authorized = ReadContext {
+        max_ring: AccessRing::Secret,
+        allowed_scopes: vec![scope],
+    };
+    let view = vault
+        .snapshot_for(private_branch, None, &authorized)
+        .unwrap();
+    let graph = arco_doc::CorpusGraph::build(&view).unwrap();
+    assert_eq!(
+        graph
+            .relations()
+            .iter()
+            .map(|edge| edge.object.name.as_str())
+            .collect::<Vec<_>>(),
+        ["HTTP", "UART"],
+    );
+}
