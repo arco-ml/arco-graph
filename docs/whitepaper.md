@@ -35,6 +35,18 @@ Un fork registra la revisione del padre da cui eredita i dati. Le scritture succ
 
 Il contesto di lettura combina anello massimo e scope autorizzati. Il motore usa questo contesto per l’accesso a rami, nodi, relazioni, risultati della ricerca e originali. Il lettore recupera un blob tramite un nodo visibile. La manutenzione a finestra è esplicita e preserva, fra le altre, le revisioni protette da pin, basi dei fork e citazioni. Le prove includono concorrenza, riapertura, crash recovery e casi di non-interferenza per lettori con permessi ristretti. [Contratto di concorrenza e ACL](specifica_tecnica_arco_graph.md#4-contratto-formale-di-concorrenza-storico-merge-e-non-interferenza) · [Risultati di correttezza](risultati-gate-0.md)
 
+## Grafi autonomi e lavoro condiviso
+
+Un'istanza di `arco-graphd` può montare più vault, per esempio `elettronica`, `software` e `banche`. Ogni vault ha uno spazio di identificativi, uno storico e permessi di sessione propri. Un ramo rappresenta invece una linea di lavoro dentro lo stesso vault. Più persone o agenti possono partire da una base comune, lavorare in rami distinti e integrare modifiche compatibili con il merge del vault.
+
+Le query del servizio ricevono il nome di un vault. Un client che cerca in più grafi può inviare una richiesta a ogni vault autorizzato e aggregare le risposte, conservando per ciascun risultato il vault, il ramo, la revisione e la citazione. Una federazione nativa in lettura automatizzerebbe questa operazione in una sola richiesta e resta un’estensione. [Configurazione multi-vault e sessioni](uso-arco-graphd.md#configurazione)
+
+## Portabilità ed esportazione a blocchi
+
+La CLI esporta come `.arcopack` la vista corrente autorizzata di un ramo. L’API Rust permette anche di scegliere una revisione interrogabile. Lo snapshot include i dati visibili ereditati dagli antenati, i nodi, gli archi, gli originali e le citazioni. Il ripristino crea un ramo dedicato e rimappa gli identificativi locali. Gli scope privi di mapping sono isolati in quarantena. Se una citazione di un arco nativo richiede un originale fuori dallo snapshot esportabile, l’esportazione viene rifiutata.
+
+Per distribuire moduli tematici già organizzati, si può esportare un vault per blocco. Per ritagliare a richiesta un sottografo esistente, per esempio ESP32, i componenti a un salto e le fonti relative, manca un selettore di esportazione per nodi, documenti, predicati o distanza. Tale selettore deve preservare gli estremi degli archi e le fonti necessarie nel perimetro autorizzato. Il trasferimento di rami e revisioni completi rimane un’estensione dello snapshot attuale. [Guida a esportazione e ripristino](uso-arco-graphd.md#sincronizzazione-e-portabilità)
+
 ## Estrarre, cercare e interrogare
 
 L’importazione deriva segmenti di testo e coordinate dalla fonte. Le regole estraggono relazioni da tabelle, pinout e formulazioni esplicite della prosa tecnica. Nel corpus di prova, per esempio, la guida MAUI sostiene l’arco `LoginView → collega_comando → LoginViewModel.RegisterCommand` a pagina 24 del PDF. Le estensioni successive hanno riconosciuto protocolli di trasporto, funzioni dei pin e codici di apertura e chiusura RiBa.
@@ -65,7 +77,6 @@ Per la ricerca su `ESP32`, un confronto alternato su 30 riavvii per versione ha 
 
 - L’estrazione copre regole documentate sui formati supportati. OCR per scansioni e copertura più ampia della prosa restano da sviluppare.
 - La similarità attuale è lessicale. La ricerca semantica multilingue, con citazioni originali e visibilità per revisione, resta in roadmap.
-- `.arcopack` trasferisce uno snapshot autorizzato con originali, nodi, archi e citazioni. Il trasferimento dell’intero storico dei rami e delle revisioni resta da implementare.
 - La prima versione è verificata per uso locale. Le prove in condizioni diverse e la revisione del Gate 0 determinano il passaggio al rilascio operativo.
 
 [README e prova rapida](../README.md) · [Guida operativa](uso-arco-graphd.md) · [Board di sviluppo](board-sviluppo.html)

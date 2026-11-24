@@ -44,6 +44,14 @@ MARKDOWN
 
 La ricerca restituisce l’estratto con la riga di origine. La query del grafo restituisce l’arco `ESP32 → comunica_via_spi → MFRC522` e la citazione alla stessa riga. Per configurare MCP su stdio, JSON-RPC su HTTP locale o più vault, consulta la [guida operativa](docs/uso-arco-graphd.md).
 
+## Più grafi e pacchetti
+
+- **Grafi autonomi.** Lo stesso servizio può montare più vault. Ogni vault ha dati, revisioni e permessi propri.
+- **Lavoro condiviso.** Più persone o agenti possono partire dalla stessa revisione in rami separati e integrare le modifiche con un merge a tre vie.
+- **Lettura corale.** Ogni chiamata seleziona un vault. Per cercare in più grafi, il client interroga i vault autorizzati e aggrega le risposte. La query federata in una sola chiamata resta da implementare.
+
+`.arcopack` trasferisce lo snapshot autorizzato di un ramo, compresi i dati visibili ereditati dal padre. Per avere pacchetti tematici autonomi oggi puoi organizzare un vault per blocco. La selezione a richiesta per nodi, documenti, predicati o distanza nel grafo resta da implementare. [Modello e perimetro dell’esportazione](docs/whitepaper.md#portabilità-ed-esportazione-a-blocchi)
+
 ## Workspace Rust
 
 | Crate | Responsabilità |
