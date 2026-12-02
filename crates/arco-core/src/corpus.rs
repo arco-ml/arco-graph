@@ -269,7 +269,7 @@ impl Vault {
         }
         let digest = *blake3::hash(&rkyv::to_bytes::<ArchiveError>(&input)?).as_bytes();
         let key_id = blake3::hash(input.key.as_bytes());
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         let base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
         let record = branch_record(&base.inner, &self.keys, branch)?;
         if record.state != BranchState::Active {
@@ -475,7 +475,7 @@ impl Vault {
     /// Prepare all retained legacy corpus versions without advancing any branch.
     /// This is vault-wide maintenance and should only be called by a trusted local operator.
     pub fn backfill_search_index(&self) -> Result<u64> {
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         let snapshot = self.db.snapshot();
         let mut count = 0;
         for entry in snapshot.prefix(&self.keys[CORPUS], [DOCUMENT]) {

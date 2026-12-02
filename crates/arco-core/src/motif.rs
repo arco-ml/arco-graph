@@ -64,7 +64,7 @@ impl Vault {
                 "motif requires a path with at least one edge",
             ));
         }
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         let snapshot = match context {
             Some(context) => self.snapshot_for(branch, None, context)?,
             None => GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?,
@@ -153,6 +153,9 @@ impl GraphSnapshot<'_> {
             if let Some(bytes) = latest(&self.inner, &self.keys[EDGES], &key, revision)? {
                 let meta = rkyv::from_bytes::<EdgeMeta, ArchiveError>(&aligned(&bytes))?;
                 return Ok((!meta.is_deleted).then_some(meta));
+            }
+            if let Some(meta) = self.compact_metadata(branch, revision, pred, source, target)? {
+                return Ok(Some(meta));
             }
         }
         Ok(None)

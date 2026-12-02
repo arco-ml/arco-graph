@@ -126,6 +126,7 @@
         <a class="spec" href="./verifica-revisione-gemini.md">Verifica dei rilievi di Gemini</a>
         <a class="spec" href="./collaudo-r05-r04.md">Collaudo R05 e R04</a>
         <a class="spec" href="./correzioni-r04-r05-gate0.md">Verifica delle correzioni e attesa delle scritture</a>
+        <a class="spec" href="./risultati-coordinatore-scritture.md">Fork e scarto sotto scrittura continua</a>
       </nav>
     </header>
     <main>
@@ -372,6 +373,17 @@
           "Riduci la coda delle scritture senza perdere atomicità, ripeti entrambi i profili 8R/2W e verifica le prove di concorrenza 0A."
         ],
         acceptance: "Le due repliche rispettano le soglie. La revisione del Gate 0 registra la decisione sul passaggio operativo alle fasi successive."
+      },
+      {
+        id: "B06", phase: "0B", feature: "Prestazioni del motore", title: "Ridurre l’attesa con destinazioni sparse",
+        story: "Come utente, voglio aprire e scartare un ramo velocemente anche mentre un import collega nodi con UID distanti.",
+        depends: ["B05"],
+        tasks: [
+          "Ripeti il controllo da 10.000 destinazioni non contigue e misura il tempo nel coordinatore.",
+          "Confronta il costo di scrittura e di ricerca inversa al crescere del numero di pagine toccate.",
+          "Verifica atomicità, ACL e storico e ripeti il profilo con 1 milione di nodi e 5 milioni di archi."
+        ],
+        acceptance: "Due repliche con scrittore continuo su destinazioni sparse portano fork e scarto sotto 1 ms al p95. Le letture in entrambe le direzioni restituiscono gli archi attesi."
       },
       {
         id: "F11", phase: "1", feature: "Ritenzione dello storico", title: "Limitare lo storico e proteggere i pin",
@@ -647,7 +659,7 @@
     for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04"]) {
       verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
     }
-    verifiedItems.G0 = { stage: "review", checked: [0, 1, 3] };
+    verifiedItems.G0 = { stage: "review", checked: [0, 1, 3, 4] };
     const state = readState();
     let activeId = null;
 
@@ -655,12 +667,17 @@
       try {
         const saved = JSON.parse(localStorage.getItem(storageKey));
         if (saved && saved.items && typeof saved.items === "object") {
-          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items: { ...verifiedItems, ...saved.items } };
+          const items = { ...verifiedItems, ...saved.items };
+          // Apply the new measurement once to previously saved boards and preserve subsequent user edits.
+          if (!saved.writerResultsReviewed && Array.isArray(saved.items.G0?.checked)) {
+            items.G0 = { ...items.G0, checked: [...new Set([...items.G0.checked, 4])] };
+          }
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, writerResultsReviewed: true };
         }
       } catch {
         document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
       }
-      return { phase: "0B", items: { ...verifiedItems } };
+      return { phase: "0B", items: { ...verifiedItems }, writerResultsReviewed: true };
     }
 
     function saveState() {

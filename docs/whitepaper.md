@@ -73,6 +73,8 @@ Su **1 milione di nodi e 5 milioni di archi sintetici**, con modalità `Buffer`,
 
 Nel profilo sintetico la memoria residente a riposo era circa 77 MiB. La suite release successiva all’estensione documentale ha superato 41 test. Il Gate 0 resta in revisione per la decisione di rilascio. [Metodologia e misure del motore](risultati-quattro-blocchi.md#gate-0) · [Verifica dell’ultima estensione](risultati-estrazione-multi-ambito.md#controlli-di-accesso-fork-e-storico) · [Board](board-sviluppo.html)
 
+Con lo scrittore continuo di batch da 10.000 archi verso UID consecutivi, due prove da 256 cicli sul coordinatore FIFO hanno misurato un p95 del fork di **0,527 e 0,656 ms** e dello scarto di **0,534 e 0,764 ms**. Il motore conserva un primo gruppo omogeneo come intervallo versionato e indicizza le destinazioni per pagina. Nel profilo originario il p95 del batch è sceso da 23,573 ms a 1,653 e 1,153 ms. I batch con UID sparsi usano ancora la rappresentazione puntuale e restano il limite emerso dal controllo. [Misure, compatibilità dei vault e prove di recupero](risultati-coordinatore-scritture.md)
+
 ### Corpus reale
 
 Nel ramo di prova, l’elaborazione di 56 documenti ha portato il grafo da **45 a 74 relazioni** e da **52 a 101 citazioni**. Il campione comprendeva 12 documenti fra software, elettronica e banche. Sui quattro riservati alla verifica sono state ritrovate **11 relazioni attese su 11** con una citazione corrispondente, per i quattro predicati annotati. Il campione è ristretto e lo stesso operatore ha svolto annotazione e sviluppo. La copertura complessiva sul corpus resta da misurare. [Campione annotato](campione-estrazione-multi-ambito.json) · [Risultati e inventario delle relazioni](risultati-estrazione-multi-ambito.md)

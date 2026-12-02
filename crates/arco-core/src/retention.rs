@@ -69,7 +69,7 @@ pub(crate) fn stage_time(batch: &mut OwnedWriteBatch, keys: &Keyspaces, revision
 
 impl Vault {
     pub fn pin_rev(&self, branch: BranchId, revision: RevSeq) -> Result<()> {
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         let view = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, Some(revision))?;
         let mut batch = self.db.batch().durability(Some(self.durability));
         batch.insert(&self.keys[META], pin_key(branch, view.revision()), []);
@@ -84,7 +84,7 @@ impl Vault {
                 "retention window must keep at least one revision",
             ));
         }
-        let mut turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let mut turn = self.writer.lock()?;
         turn.hints.clear_branch(branch);
         let snapshot = self.db.snapshot();
         let record = branch_record(&snapshot, &self.keys, branch)?;

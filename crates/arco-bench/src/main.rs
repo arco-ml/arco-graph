@@ -73,12 +73,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             return compression::run(samples);
         }
-        if mode != "--crash-worker" {
-            return Err("unrecognized command".into());
-        }
+        let fanout = match mode.to_str() {
+            Some("--crash-worker") => false,
+            Some("--crash-worker-fanout") => true,
+            _ => return Err("unrecognized command".into()),
+        };
         let path = args.next().ok_or("missing crash worker path")?;
         let mode = args.next().ok_or("missing crash worker durability")?;
-        return crash_worker::run(path.as_ref(), mode.to_str().ok_or("invalid durability")?);
+        return crash_worker::run(
+            path.as_ref(),
+            mode.to_str().ok_or("invalid durability")?,
+            fanout,
+        );
     }
     let directory = tempfile::tempdir()?;
     let ids;

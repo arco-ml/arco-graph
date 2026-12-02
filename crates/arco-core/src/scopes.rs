@@ -52,7 +52,7 @@ impl Vault {
         if name.is_empty() || name.len() > 1024 {
             return Err(Error::Invalid("invalid scope name"));
         }
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         let snapshot = self.db.snapshot();
         if let Some(id) = snapshot.get(&self.keys[SCOPES], name_key(&name))? {
             return Ok(ScopeId::from_be_bytes(number(&id)?));

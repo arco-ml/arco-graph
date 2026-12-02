@@ -316,6 +316,9 @@ impl<'a> GraphSnapshot<'a> {
         (branch, revision): (BranchId, RevSeq),
         result: &mut RoaringTreemap,
     ) -> Result<()> {
+        if space == crate::storage::REVERSE {
+            self.add_compact_reverse_base(branch, revision, predicate, uid, result)?;
+        }
         let local = read_overlay(self.posting_history(space, predicate, uid, branch, revision))?;
         *result -= local.removed;
         *result |= local.added;
@@ -340,7 +343,12 @@ impl<'a> GraphSnapshot<'a> {
             None,
         )?;
         patch_with_overlay(added, removed, local.checkpoint, || {
-            self.adjacency(space, predicate, uid, ancestors)
+            let mut inherited = self.adjacency(space, predicate, uid, ancestors)?;
+            // Reverse births in this layer also precede its point overlays.
+            if space == crate::storage::REVERSE {
+                self.add_compact_reverse_base(branch, revision, predicate, uid, &mut inherited)?;
+            }
+            Ok(inherited)
         })
     }
 
@@ -435,10 +443,28 @@ impl<'a> GraphSnapshot<'a> {
                                 ancestors.iter().copied().map(open).collect::<Vec<_>>()
                             });
                             let mut inherited = RoaringTreemap::new();
-                            for range in ranges {
+                            for (&(ancestor, at), range) in ancestors.iter().zip(ranges) {
+                                if space == crate::storage::REVERSE {
+                                    self.add_compact_reverse_base(
+                                        ancestor,
+                                        at,
+                                        predicate,
+                                        uid,
+                                        &mut inherited,
+                                    )?;
+                                }
                                 let layer = range.read_for(uid)?;
                                 inherited -= layer.removed;
                                 inherited |= layer.added;
+                            }
+                            if space == crate::storage::REVERSE {
+                                self.add_compact_reverse_base(
+                                    branch,
+                                    revision,
+                                    predicate,
+                                    uid,
+                                    &mut inherited,
+                                )?;
                             }
                             Ok(inherited)
                         })?

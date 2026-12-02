@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod acl;
+mod compact_fanout;
 mod corpus;
 mod evidence;
 mod forward_read;
@@ -15,6 +16,7 @@ mod scopes;
 mod search;
 mod storage;
 mod text;
+mod writer;
 
 pub use corpus::{
     Claim, CorpusDocument, CorpusInput, Entity, EntityRef, ResolvedClaim, Segment, SourceLocation,
@@ -28,8 +30,6 @@ pub use search::{SearchHit, SearchIndex, SimilarHit};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use arco_proto::NormTextRecord;
@@ -100,20 +100,11 @@ pub struct DiscardTimings {
     pub commit: Duration,
 }
 
-#[derive(Default)]
-struct WriteCoordinator {
-    hints: history::DenseHints,
-    bulk_finished: Option<Instant>,
-    serving_bulk: u64,
-}
-
 pub struct Vault {
     path: PathBuf,
     db: Database,
     keys: Keyspaces,
-    writer: Mutex<WriteCoordinator>,
-    next_bulk: AtomicU64,
-    bulk_ready: Condvar,
+    writer: writer::Writer,
     visibility: acl::VisibilityCache,
     series: history::SeriesCache,
     forward_cache: forward_read::ForwardCache,
@@ -194,9 +185,7 @@ impl Vault {
             acl_epochs,
             db,
             keys,
-            writer: Mutex::new(WriteCoordinator::default()),
-            next_bulk: AtomicU64::new(0),
-            bulk_ready: Condvar::new(),
+            writer: writer::Writer::default(),
             visibility: acl::VisibilityCache::default(),
             series: history::SeriesCache::default(),
             forward_cache,
@@ -224,7 +213,7 @@ impl Vault {
     }
 
     pub fn flush(&self) -> Result<()> {
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         if self.posting_touches {
             forward_read::refresh(self)?;
         }
@@ -315,7 +304,7 @@ impl Vault {
         policy: Option<BranchPolicy>,
         context: Option<&ReadContext>,
     ) -> Result<BranchRecord> {
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         if name.trim().is_empty() || premise.trim().is_empty() {
             return Err(Error::Invalid("fork requires a name and premise"));
         }
@@ -388,7 +377,7 @@ impl Vault {
         if status.is_none() && horizon.is_none() {
             return Err(Error::Invalid("node update requires status or horizon"));
         }
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         let view = self.snapshot_for(branch, None, context)?;
         let mut record = history::branch_record(&view.inner, &self.keys, branch)?;
         if record.state != BranchState::Active {
@@ -454,30 +443,26 @@ impl Vault {
         Ok(commit.revision)
     }
 
-    fn writer_turn(&self, bulk: bool) -> Result<std::sync::MutexGuard<'_, WriteCoordinator>> {
-        const METADATA_GRACE: Duration = Duration::from_micros(250);
-        let ticket = bulk.then(|| self.next_bulk.fetch_add(1, Ordering::Relaxed));
-        let mut guard = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
-        let Some(ticket) = ticket else {
-            return Ok(guard);
-        };
-        while guard.serving_bulk != ticket {
-            guard = self
-                .bulk_ready
-                .wait(guard)
-                .map_err(|_| Error::WriterPoisoned)?;
+    fn stage_predicate(&self, batch: &mut fjall::OwnedWriteBatch, label: &str, id: PredId) {
+        batch.insert(&self.keys[PRED], predicate_key(label), id.to_be_bytes());
+        let mut key = vec![1];
+        key.extend(id.to_be_bytes());
+        batch.insert(&self.keys[PRED], key, label.as_bytes());
+    }
+
+    fn writable_endpoints(
+        &self,
+        base: &GraphSnapshot<'_>,
+        record: &BranchRecord,
+    ) -> Result<RoaringTreemap> {
+        if self.posting_touches {
+            base.ring_mask(record.branch_ring)
+        } else {
+            base.access_mask(&ReadContext {
+                max_ring: record.branch_ring,
+                allowed_scopes: record.required_scopes.clone(),
+            })
         }
-        while let Some(wait) = guard
-            .bulk_finished
-            .and_then(|finished| METADATA_GRACE.checked_sub(finished.elapsed()))
-        {
-            // Keep the reservation while small writes drain. Other bulk writers cannot pass it.
-            (guard, _) = self
-                .bulk_ready
-                .wait_timeout(guard, wait)
-                .map_err(|_| Error::WriterPoisoned)?;
-        }
-        Ok(guard)
     }
 
     fn apply_edges(
@@ -485,38 +470,56 @@ impl Vault {
         branch: BranchId,
         input: GraphBatch,
         remove: bool,
-        timings: Option<&mut BatchTimings>,
+        mut timings: Option<&mut BatchTimings>,
         sourcing: Option<evidence::Sourcing>,
     ) -> Result<(Commit, bool)> {
-        let begun = timings.as_ref().map(|_| Instant::now());
-        let bulk = input.nodes.len().saturating_add(input.edges.len()) >= 1024;
-        let mut turn = self.writer_turn(bulk)?;
-        let acquired = timings.as_ref().map(|_| Instant::now());
-        let result = (|| {
-            let mut base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
-            base.series = Some(&self.series);
-            self.apply_graph(
-                base,
-                input,
-                GraphWrite {
-                    remove,
-                    source: sourcing,
-                    hints: Some(&mut turn.hints),
-                    profile: timings
-                        .zip(begun)
-                        .zip(acquired)
-                        .map(|((stats, start), acquired)| (stats, start, acquired)),
-                },
-                |_, _| Ok(()),
-            )
-        })();
+        let start = timings.as_ref().map(|_| Instant::now());
+        let fanout = if !remove && sourcing.is_none() {
+            compact_fanout::PreparedFanout::from_batch(&input)
+        } else {
+            None
+        };
+        let waiting = start.map(|_| Instant::now());
+        let mut turn = self.writer.lock()?;
+        let acquired = waiting.map(|_| Instant::now());
+        let mut base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
+        base.series = Some(&self.series);
+        if let Some(fanout) = fanout
+            && let Some(commit) =
+                self.try_compact_fanout(&base, &fanout, timings.as_deref_mut().zip(acquired))?
+        {
+            drop(turn);
+            // The input owns a predicate string per edge. Freeing the caller's
+            // allocations is not part of publication and can run alongside the next writer.
+            drop(input);
+            if let (Some(t), Some(start), Some(waiting), Some(acquired)) =
+                (timings, start, waiting, acquired)
+            {
+                t.writer_wait = acquired - waiting;
+                t.prepare += waiting - start;
+            }
+            return Ok((commit, true));
+        }
+        let result = self.apply_graph(
+            base,
+            input,
+            GraphWrite {
+                remove,
+                source: sourcing,
+                hints: Some(&mut turn.hints),
+                profile: timings
+                    .as_deref_mut()
+                    .zip(waiting)
+                    .zip(acquired)
+                    .map(|((stats, waiting), acquired)| (stats, waiting, acquired)),
+            },
+            |_, _| Ok(()),
+        );
         if result.is_err() {
             turn.hints.clear();
         }
-        if bulk {
-            turn.bulk_finished = Some(Instant::now());
-            turn.serving_bulk = turn.serving_bulk.wrapping_add(1);
-            self.bulk_ready.notify_all();
+        if let (Some(t), Some(start), Some(waiting)) = (timings, start, waiting) {
+            t.prepare += waiting - start;
         }
         result
     }
@@ -634,14 +637,7 @@ impl Vault {
             matches!(edge.source, Endpoint::Existing(_))
                 || matches!(edge.target, Endpoint::Existing(_))
         }) {
-            if self.posting_touches {
-                base.ring_mask(record.branch_ring)?
-            } else {
-                base.access_mask(&ReadContext {
-                    max_ring: record.branch_ring,
-                    allowed_scopes: record.required_scopes.clone(),
-                })?
-            }
+            self.writable_endpoints(&base, &record)?
         } else {
             RoaringTreemap::new()
         };
@@ -718,14 +714,7 @@ impl Vault {
                         next_pred = next_pred
                             .checked_add(1)
                             .ok_or(Error::Exhausted(NEXT_PRED))?;
-                        batch.insert(
-                            &self.keys[PRED],
-                            predicate_key(&label),
-                            id.to_be_bytes().to_vec(),
-                        );
-                        let mut reverse_key = vec![1];
-                        reverse_key.extend(id.to_be_bytes());
-                        batch.insert(&self.keys[PRED], reverse_key, label.as_bytes().to_vec());
+                        self.stage_predicate(&mut batch, &label, id);
                         id
                     };
                     canonical_predicates.insert(label, id);

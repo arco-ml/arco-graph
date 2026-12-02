@@ -1,0 +1,7181 @@
+{
+  "baseline_binary_sha256": "b61aaaa2c556a48ca9e4340acfb4a468f977556b8ce7d5b227204231659eefcd",
+  "baseline_commit": "71ad0fc43d5e44dd5af0215af2a2ce26313782e6",
+  "baseline_sha256": "09ecd72118d5d3fcb46e3dafeb8c6ecbc1ae64ed1e0c51de7584bbf8358dec10",
+  "candidate_binary_sha256": "1e0489ddd8c766b98e73a8805e86ff8da033ec25b079fd6e85f27a8a2bde038c",
+  "checks": {
+    "batch10000": true,
+    "discard": true,
+    "fork": true,
+    "intersection3": true,
+    "lifecycle_1_discard": true,
+    "lifecycle_1_fork": true,
+    "lifecycle_2_discard": true,
+    "lifecycle_2_fork": true,
+    "standard2_idle_under_150MB": true,
+    "standard_idle_under_150MB": true,
+    "standard_replica_batch10000": true,
+    "standard_replica_discard": true,
+    "standard_replica_fork": true,
+    "standard_replica_intersection3": true,
+    "standard_replica_traverse4": true,
+    "stress1_idle_under_150MB": true,
+    "stress2_idle_under_150MB": true,
+    "traverse4": true
+  },
+  "comparison": {
+    "lifecycle": [
+      {
+        "completed_bulk_batches": {
+          "after": 1085,
+          "before": 515
+        },
+        "idle_rss_mib": {
+          "after": 76.875,
+          "before": 76.5
+        },
+        "max_rss_mib": {
+          "after": 924.125,
+          "before": 1028.8125
+        },
+        "p95_ms": {
+          "batch10000": {
+            "after": 0.94,
+            "before": 567.879
+          },
+          "discard": {
+            "after": 0.534,
+            "before": 1181.386
+          },
+          "discard-commit": {
+            "after": 0.072,
+            "before": 3.173
+          },
+          "discard-writer-wait": {
+            "after": 0.399,
+            "before": 1133.521
+          },
+          "fork": {
+            "after": 0.527,
+            "before": 57.992
+          },
+          "intersection3": {
+            "after": 0.424,
+            "before": 0.454
+          },
+          "write-original": {
+            "after": 0.593,
+            "before": 0.332
+          }
+        },
+        "seconds_from_worker_launch_to_last_discard": {
+          "after": 0.80494725,
+          "before": 40.7750855
+        }
+      },
+      {
+        "completed_bulk_batches": {
+          "after": 1220,
+          "before": 516
+        },
+        "idle_rss_mib": {
+          "after": 76.890625,
+          "before": 76.0
+        },
+        "max_rss_mib": {
+          "after": 987.25,
+          "before": 1097.703125
+        },
+        "p95_ms": {
+          "batch10000": {
+            "after": 1.36,
+            "before": 574.387
+          },
+          "discard": {
+            "after": 0.764,
+            "before": 312.055
+          },
+          "discard-commit": {
+            "after": 0.06,
+            "before": 0.23
+          },
+          "discard-writer-wait": {
+            "after": 0.723,
+            "before": 307.246
+          },
+          "fork": {
+            "after": 0.656,
+            "before": 877.67
+          },
+          "intersection3": {
+            "after": 0.374,
+            "before": 0.453
+          },
+          "write-original": {
+            "after": 0.848,
+            "before": 0.672
+          }
+        },
+        "seconds_from_worker_launch_to_last_discard": {
+          "after": 0.829101917,
+          "before": 40.506026292
+        }
+      }
+    ],
+    "standard": {
+      "completed_bulk_batches": {
+        "after": 16,
+        "before": 16
+      },
+      "idle_rss_mib": {
+        "after": 76.890625,
+        "before": 76.0625
+      },
+      "max_rss_mib": {
+        "after": 2246.21875,
+        "before": 2223.03125
+      },
+      "p95_ms": {
+        "batch10000": {
+          "after": 1.653,
+          "before": 23.573
+        },
+        "discard": {
+          "after": 0.048,
+          "before": 0.016
+        },
+        "fork": {
+          "after": 0.526,
+          "before": 0.018
+        },
+        "intersection3": {
+          "after": 0.372,
+          "before": 0.401
+        },
+        "read-original": {
+          "after": 1.631,
+          "before": 1.583
+        },
+        "traverse4": {
+          "after": 0.467,
+          "before": 0.386
+        },
+        "write-original": {
+          "after": 1.587,
+          "before": 0.615
+        },
+        "writer-commit": {
+          "after": 0.757,
+          "before": 11.398
+        },
+        "writer-postings": {
+          "after": 0.105,
+          "before": 1.083
+        },
+        "writer-prepare": {
+          "after": 0.729,
+          "before": 1.328
+        },
+        "writer-wait": {
+          "after": 0.691,
+          "before": 13.886
+        }
+      }
+    },
+    "standard_replica": {
+      "completed_bulk_batches": {
+        "after": 16,
+        "before": 16
+      },
+      "idle_rss_mib": {
+        "after": 76.421875,
+        "before": 76.0625
+      },
+      "max_rss_mib": {
+        "after": 2224.5,
+        "before": 2223.03125
+      },
+      "p95_ms": {
+        "batch10000": {
+          "after": 1.153,
+          "before": 23.573
+        },
+        "discard": {
+          "after": 0.082,
+          "before": 0.016
+        },
+        "fork": {
+          "after": 0.156,
+          "before": 0.018
+        },
+        "intersection3": {
+          "after": 0.393,
+          "before": 0.401
+        },
+        "read-original": {
+          "after": 1.217,
+          "before": 1.583
+        },
+        "traverse4": {
+          "after": 0.476,
+          "before": 0.386
+        },
+        "write-original": {
+          "after": 1.144,
+          "before": 0.615
+        },
+        "writer-commit": {
+          "after": 0.844,
+          "before": 11.398
+        },
+        "writer-postings": {
+          "after": 0.052,
+          "before": 1.083
+        },
+        "writer-prepare": {
+          "after": 0.639,
+          "before": 1.328
+        },
+        "writer-wait": {
+          "after": 0.382,
+          "before": 13.886
+        }
+      }
+    }
+  },
+  "fanout_mcp_runs": {
+    "A1": {
+      "binary_sha256": "f5f1a11b09495958ab9d65c94457c117c216ff4b5411dc4487996b8a87529e99",
+      "dense": {
+        "128": {
+          "reader_rss_mib": 58.67,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.1105,
+              "p95_ms": 0.116,
+              "p99_ms": 0.1211
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0311,
+              "p95_ms": 0.0361,
+              "p99_ms": 0.0546
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0392,
+              "p95_ms": 0.0454,
+              "p99_ms": 0.0624
+            }
+          }
+        },
+        "32": {
+          "reader_rss_mib": 18.97,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.1103,
+              "p95_ms": 0.1143,
+              "p99_ms": 0.1188
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0296,
+              "p95_ms": 0.0348,
+              "p99_ms": 0.0403
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0301,
+              "p95_ms": 0.0335,
+              "p99_ms": 0.0463
+            }
+          }
+        }
+      },
+      "durability": "Buffer",
+      "harness_sha256": "853a9d6461ba4f0cf34030f281f3092f6a00a0e379653f0b305485b1c8846ccf",
+      "percentiles": "nearest rank",
+      "sparse": {
+        "reader_rss_mib": 19.75,
+        "timing": {
+          "empty_128": {
+            "n": 128,
+            "p50_ms": 0.0238,
+            "p95_ms": 0.0305,
+            "p99_ms": 0.0731
+          },
+          "empty_page": {
+            "n": 128,
+            "p50_ms": 0.0238,
+            "p95_ms": 0.0386,
+            "p99_ms": 0.102
+          },
+          "ordinary": {
+            "n": 128,
+            "p50_ms": 0.0253,
+            "p95_ms": 0.0344,
+            "p99_ms": 0.0434
+          },
+          "point_ordinary_hit": {
+            "n": 128,
+            "p50_ms": 0.0274,
+            "p95_ms": 0.0398,
+            "p99_ms": 0.051
+          },
+          "point_ordinary_miss": {
+            "n": 128,
+            "p50_ms": 0.0247,
+            "p95_ms": 0.0312,
+            "p99_ms": 0.044
+          },
+          "point_sparse_hit": {
+            "n": 128,
+            "p50_ms": 0.0268,
+            "p95_ms": 0.0379,
+            "p99_ms": 0.0584
+          },
+          "point_sparse_miss": {
+            "n": 128,
+            "p50_ms": 0.0251,
+            "p95_ms": 0.0385,
+            "p99_ms": 0.0514
+          },
+          "sparse_128": {
+            "n": 128,
+            "p50_ms": 0.0259,
+            "p95_ms": 0.0397,
+            "p99_ms": 0.0613
+          }
+        }
+      },
+      "transport": "MCP stdio"
+    },
+    "A2": {
+      "binary_sha256": "f5f1a11b09495958ab9d65c94457c117c216ff4b5411dc4487996b8a87529e99",
+      "dense": {
+        "128": {
+          "reader_rss_mib": 59.09,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.1118,
+              "p95_ms": 0.116,
+              "p99_ms": 0.1233
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0307,
+              "p95_ms": 0.0352,
+              "p99_ms": 0.0375
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0393,
+              "p95_ms": 0.0433,
+              "p99_ms": 0.0537
+            }
+          }
+        },
+        "32": {
+          "reader_rss_mib": 19.0,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.1056,
+              "p95_ms": 0.1165,
+              "p99_ms": 0.13
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0287,
+              "p95_ms": 0.0337,
+              "p99_ms": 0.0381
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0286,
+              "p95_ms": 0.0352,
+              "p99_ms": 0.0445
+            }
+          }
+        }
+      },
+      "durability": "Buffer",
+      "harness_sha256": "853a9d6461ba4f0cf34030f281f3092f6a00a0e379653f0b305485b1c8846ccf",
+      "percentiles": "nearest rank",
+      "sparse": {
+        "reader_rss_mib": 19.59,
+        "timing": {
+          "empty_128": {
+            "n": 128,
+            "p50_ms": 0.0241,
+            "p95_ms": 0.0272,
+            "p99_ms": 0.0305
+          },
+          "empty_page": {
+            "n": 128,
+            "p50_ms": 0.0245,
+            "p95_ms": 0.0268,
+            "p99_ms": 0.0289
+          },
+          "ordinary": {
+            "n": 128,
+            "p50_ms": 0.0259,
+            "p95_ms": 0.0283,
+            "p99_ms": 0.0308
+          },
+          "point_ordinary_hit": {
+            "n": 128,
+            "p50_ms": 0.0278,
+            "p95_ms": 0.0298,
+            "p99_ms": 0.0318
+          },
+          "point_ordinary_miss": {
+            "n": 128,
+            "p50_ms": 0.025,
+            "p95_ms": 0.0281,
+            "p99_ms": 0.0312
+          },
+          "point_sparse_hit": {
+            "n": 128,
+            "p50_ms": 0.0272,
+            "p95_ms": 0.0299,
+            "p99_ms": 0.0313
+          },
+          "point_sparse_miss": {
+            "n": 128,
+            "p50_ms": 0.0257,
+            "p95_ms": 0.0284,
+            "p99_ms": 0.0291
+          },
+          "sparse_128": {
+            "n": 128,
+            "p50_ms": 0.0262,
+            "p95_ms": 0.029,
+            "p99_ms": 0.0416
+          }
+        }
+      },
+      "transport": "MCP stdio"
+    },
+    "B1": {
+      "binary_sha256": "d774ddf4e80edab64259479bca6cc02ff1c9b7e9a8b5f0274862f9f8a9dc52f8",
+      "dense": {
+        "128": {
+          "reader_rss_mib": 6.44,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.1045,
+              "p95_ms": 0.1102,
+              "p99_ms": 0.1312
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0274,
+              "p95_ms": 0.0336,
+              "p99_ms": 0.0443
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0445,
+              "p95_ms": 0.0522,
+              "p99_ms": 0.0601
+            }
+          }
+        },
+        "32": {
+          "reader_rss_mib": 5.95,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.1074,
+              "p95_ms": 0.1114,
+              "p99_ms": 0.1171
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0276,
+              "p95_ms": 0.0309,
+              "p99_ms": 0.0347
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0314,
+              "p95_ms": 0.0363,
+              "p99_ms": 0.0531
+            }
+          }
+        }
+      },
+      "durability": "Buffer",
+      "harness_sha256": "853a9d6461ba4f0cf34030f281f3092f6a00a0e379653f0b305485b1c8846ccf",
+      "percentiles": "nearest rank",
+      "sparse": {
+        "reader_rss_mib": 6.67,
+        "timing": {
+          "empty_128": {
+            "n": 128,
+            "p50_ms": 0.0323,
+            "p95_ms": 0.0366,
+            "p99_ms": 0.0377
+          },
+          "empty_page": {
+            "n": 128,
+            "p50_ms": 0.024,
+            "p95_ms": 0.026,
+            "p99_ms": 0.029
+          },
+          "ordinary": {
+            "n": 128,
+            "p50_ms": 0.0253,
+            "p95_ms": 0.0283,
+            "p99_ms": 0.0293
+          },
+          "point_ordinary_hit": {
+            "n": 128,
+            "p50_ms": 0.0266,
+            "p95_ms": 0.0294,
+            "p99_ms": 0.0342
+          },
+          "point_ordinary_miss": {
+            "n": 128,
+            "p50_ms": 0.0243,
+            "p95_ms": 0.0272,
+            "p99_ms": 0.033
+          },
+          "point_sparse_hit": {
+            "n": 128,
+            "p50_ms": 0.0261,
+            "p95_ms": 0.0289,
+            "p99_ms": 0.0316
+          },
+          "point_sparse_miss": {
+            "n": 128,
+            "p50_ms": 0.0246,
+            "p95_ms": 0.0275,
+            "p99_ms": 0.0314
+          },
+          "sparse_128": {
+            "n": 128,
+            "p50_ms": 0.033,
+            "p95_ms": 0.0385,
+            "p99_ms": 0.0413
+          }
+        }
+      },
+      "transport": "MCP stdio"
+    },
+    "B2": {
+      "binary_sha256": "d774ddf4e80edab64259479bca6cc02ff1c9b7e9a8b5f0274862f9f8a9dc52f8",
+      "dense": {
+        "128": {
+          "reader_rss_mib": 6.42,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.1062,
+              "p95_ms": 0.1115,
+              "p99_ms": 0.1158
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0289,
+              "p95_ms": 0.032,
+              "p99_ms": 0.0358
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0504,
+              "p95_ms": 0.055,
+              "p99_ms": 0.0615
+            }
+          }
+        },
+        "32": {
+          "reader_rss_mib": 5.94,
+          "timing": {
+            "forward": {
+              "n": 64,
+              "p50_ms": 0.106,
+              "p95_ms": 0.1167,
+              "p99_ms": 0.1481
+            },
+            "point": {
+              "n": 64,
+              "p50_ms": 0.0278,
+              "p95_ms": 0.035,
+              "p99_ms": 0.0488
+            },
+            "reverse": {
+              "n": 64,
+              "p50_ms": 0.0315,
+              "p95_ms": 0.0368,
+              "p99_ms": 0.046
+            }
+          }
+        }
+      },
+      "durability": "Buffer",
+      "harness_sha256": "853a9d6461ba4f0cf34030f281f3092f6a00a0e379653f0b305485b1c8846ccf",
+      "percentiles": "nearest rank",
+      "sparse": {
+        "reader_rss_mib": 6.69,
+        "timing": {
+          "empty_128": {
+            "n": 128,
+            "p50_ms": 0.0341,
+            "p95_ms": 0.037,
+            "p99_ms": 0.038
+          },
+          "empty_page": {
+            "n": 128,
+            "p50_ms": 0.0253,
+            "p95_ms": 0.0277,
+            "p99_ms": 0.0292
+          },
+          "ordinary": {
+            "n": 128,
+            "p50_ms": 0.026,
+            "p95_ms": 0.0292,
+            "p99_ms": 0.0302
+          },
+          "point_ordinary_hit": {
+            "n": 128,
+            "p50_ms": 0.0273,
+            "p95_ms": 0.0304,
+            "p99_ms": 0.0338
+          },
+          "point_ordinary_miss": {
+            "n": 128,
+            "p50_ms": 0.025,
+            "p95_ms": 0.0285,
+            "p99_ms": 0.0309
+          },
+          "point_sparse_hit": {
+            "n": 128,
+            "p50_ms": 0.0265,
+            "p95_ms": 0.03,
+            "p99_ms": 0.0315
+          },
+          "point_sparse_miss": {
+            "n": 128,
+            "p50_ms": 0.0252,
+            "p95_ms": 0.0277,
+            "p99_ms": 0.0304
+          },
+          "sparse_128": {
+            "n": 128,
+            "p50_ms": 0.0346,
+            "p95_ms": 0.0387,
+            "p99_ms": 0.0412
+          }
+        }
+      },
+      "transport": "MCP stdio"
+    }
+  },
+  "gate_lifecycle_runs": [
+    {
+      "discard_at_or_above_1ms": 1,
+      "discard_commit_at_or_above_1ms": 0,
+      "discard_max_correlated": {
+        "bulk_call_overlap": true,
+        "commit_ns": 14042,
+        "lock_wait_ns": 2302750,
+        "ordinal": 112,
+        "revision": 1465,
+        "start_ns": 351500041,
+        "total_ns": 2322959
+      },
+      "discard_overlapping_bulk_call": 216,
+      "discard_p95_correlated": {
+        "bulk_call_overlap": true,
+        "commit_ns": 50167,
+        "lock_wait_ns": 467208,
+        "ordinal": 222,
+        "revision": 2264,
+        "start_ns": 697132666,
+        "total_ns": 534334
+      },
+      "discard_samples": [
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38583,
+          "lock_wait_ns": 232250,
+          "ordinal": 1,
+          "revision": 656,
+          "start_ns": 4099000,
+          "total_ns": 287166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 39000,
+          "lock_wait_ns": 213750,
+          "ordinal": 2,
+          "revision": 664,
+          "start_ns": 7508333,
+          "total_ns": 270042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31416,
+          "lock_wait_ns": 36292,
+          "ordinal": 3,
+          "revision": 671,
+          "start_ns": 10261291,
+          "total_ns": 81959
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 34542,
+          "lock_wait_ns": 250,
+          "ordinal": 4,
+          "revision": 679,
+          "start_ns": 13937375,
+          "total_ns": 48583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28250,
+          "lock_wait_ns": 205792,
+          "ordinal": 5,
+          "revision": 686,
+          "start_ns": 17236375,
+          "total_ns": 251000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29416,
+          "lock_wait_ns": 333,
+          "ordinal": 6,
+          "revision": 692,
+          "start_ns": 19560333,
+          "total_ns": 45000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8042,
+          "lock_wait_ns": 226417,
+          "ordinal": 7,
+          "revision": 701,
+          "start_ns": 23535666,
+          "total_ns": 239875
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 62291,
+          "lock_wait_ns": 333,
+          "ordinal": 8,
+          "revision": 707,
+          "start_ns": 26578125,
+          "total_ns": 77833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42584,
+          "lock_wait_ns": 237208,
+          "ordinal": 9,
+          "revision": 713,
+          "start_ns": 28806625,
+          "total_ns": 297583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35042,
+          "lock_wait_ns": 32959,
+          "ordinal": 10,
+          "revision": 721,
+          "start_ns": 33122458,
+          "total_ns": 82333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 46791,
+          "lock_wait_ns": 250,
+          "ordinal": 11,
+          "revision": 727,
+          "start_ns": 36022958,
+          "total_ns": 71333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 51333,
+          "lock_wait_ns": 85458,
+          "ordinal": 12,
+          "revision": 733,
+          "start_ns": 38496291,
+          "total_ns": 165542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38959,
+          "lock_wait_ns": 487167,
+          "ordinal": 13,
+          "revision": 741,
+          "start_ns": 42463833,
+          "total_ns": 541625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29333,
+          "lock_wait_ns": 291,
+          "ordinal": 14,
+          "revision": 748,
+          "start_ns": 45674041,
+          "total_ns": 45667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12166,
+          "lock_wait_ns": 333,
+          "ordinal": 15,
+          "revision": 757,
+          "start_ns": 49763625,
+          "total_ns": 120708
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 40125,
+          "lock_wait_ns": 292,
+          "ordinal": 16,
+          "revision": 766,
+          "start_ns": 53597958,
+          "total_ns": 61250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44958,
+          "lock_wait_ns": 238792,
+          "ordinal": 17,
+          "revision": 773,
+          "start_ns": 56209791,
+          "total_ns": 301959
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 34833,
+          "lock_wait_ns": 375,
+          "ordinal": 18,
+          "revision": 779,
+          "start_ns": 58458541,
+          "total_ns": 49792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29834,
+          "lock_wait_ns": 93333,
+          "ordinal": 19,
+          "revision": 787,
+          "start_ns": 61781458,
+          "total_ns": 139208
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 41917,
+          "lock_wait_ns": 334,
+          "ordinal": 20,
+          "revision": 794,
+          "start_ns": 64621625,
+          "total_ns": 56041
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 35625,
+          "lock_wait_ns": 292,
+          "ordinal": 21,
+          "revision": 802,
+          "start_ns": 68541958,
+          "total_ns": 52250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31209,
+          "lock_wait_ns": 397291,
+          "ordinal": 22,
+          "revision": 810,
+          "start_ns": 71805625,
+          "total_ns": 444125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34084,
+          "lock_wait_ns": 307000,
+          "ordinal": 23,
+          "revision": 817,
+          "start_ns": 75014791,
+          "total_ns": 358209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43083,
+          "lock_wait_ns": 522041,
+          "ordinal": 24,
+          "revision": 823,
+          "start_ns": 77173791,
+          "total_ns": 580750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30292,
+          "lock_wait_ns": 253500,
+          "ordinal": 25,
+          "revision": 831,
+          "start_ns": 80636625,
+          "total_ns": 297916
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30416,
+          "lock_wait_ns": 250,
+          "ordinal": 26,
+          "revision": 837,
+          "start_ns": 83689666,
+          "total_ns": 47750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45833,
+          "lock_wait_ns": 167,
+          "ordinal": 27,
+          "revision": 845,
+          "start_ns": 87317375,
+          "total_ns": 63250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33000,
+          "lock_wait_ns": 515833,
+          "ordinal": 28,
+          "revision": 853,
+          "start_ns": 90409875,
+          "total_ns": 566375
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 33875,
+          "lock_wait_ns": 333,
+          "ordinal": 29,
+          "revision": 859,
+          "start_ns": 93454541,
+          "total_ns": 49709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30416,
+          "lock_wait_ns": 291,
+          "ordinal": 30,
+          "revision": 868,
+          "start_ns": 96788166,
+          "total_ns": 45459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34083,
+          "lock_wait_ns": 188250,
+          "ordinal": 31,
+          "revision": 877,
+          "start_ns": 99722208,
+          "total_ns": 237042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28375,
+          "lock_wait_ns": 153041,
+          "ordinal": 32,
+          "revision": 883,
+          "start_ns": 102264875,
+          "total_ns": 193041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 41333,
+          "lock_wait_ns": 250,
+          "ordinal": 33,
+          "revision": 891,
+          "start_ns": 105862541,
+          "total_ns": 56250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 10583,
+          "lock_wait_ns": 235084,
+          "ordinal": 34,
+          "revision": 899,
+          "start_ns": 108720791,
+          "total_ns": 269792
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 30250,
+          "lock_wait_ns": 250,
+          "ordinal": 35,
+          "revision": 904,
+          "start_ns": 111061916,
+          "total_ns": 47625
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 39084,
+          "lock_wait_ns": 334,
+          "ordinal": 36,
+          "revision": 911,
+          "start_ns": 114349625,
+          "total_ns": 57000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44250,
+          "lock_wait_ns": 291,
+          "ordinal": 37,
+          "revision": 918,
+          "start_ns": 117095500,
+          "total_ns": 61541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 146917,
+          "lock_wait_ns": 238375,
+          "ordinal": 38,
+          "revision": 927,
+          "start_ns": 121022333,
+          "total_ns": 401042
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 7750,
+          "lock_wait_ns": 208,
+          "ordinal": 39,
+          "revision": 935,
+          "start_ns": 124807291,
+          "total_ns": 12542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 79333,
+          "lock_wait_ns": 171458,
+          "ordinal": 40,
+          "revision": 943,
+          "start_ns": 127929708,
+          "total_ns": 271042
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 119000,
+          "lock_wait_ns": 334,
+          "ordinal": 41,
+          "revision": 949,
+          "start_ns": 130348541,
+          "total_ns": 133750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36625,
+          "lock_wait_ns": 292,
+          "ordinal": 42,
+          "revision": 956,
+          "start_ns": 133884250,
+          "total_ns": 53541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29167,
+          "lock_wait_ns": 291,
+          "ordinal": 43,
+          "revision": 963,
+          "start_ns": 136908500,
+          "total_ns": 44208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33666,
+          "lock_wait_ns": 60542,
+          "ordinal": 44,
+          "revision": 971,
+          "start_ns": 140862375,
+          "total_ns": 110875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20542,
+          "lock_wait_ns": 195333,
+          "ordinal": 45,
+          "revision": 979,
+          "start_ns": 144543875,
+          "total_ns": 222916
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 43291,
+          "lock_wait_ns": 375,
+          "ordinal": 46,
+          "revision": 985,
+          "start_ns": 147208666,
+          "total_ns": 59042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34833,
+          "lock_wait_ns": 157042,
+          "ordinal": 47,
+          "revision": 991,
+          "start_ns": 149120625,
+          "total_ns": 210750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8375,
+          "lock_wait_ns": 208,
+          "ordinal": 48,
+          "revision": 998,
+          "start_ns": 152383291,
+          "total_ns": 30417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 48375,
+          "lock_wait_ns": 204334,
+          "ordinal": 49,
+          "revision": 1005,
+          "start_ns": 154911333,
+          "total_ns": 270167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 67167,
+          "lock_wait_ns": 487250,
+          "ordinal": 50,
+          "revision": 1014,
+          "start_ns": 158818208,
+          "total_ns": 576750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 57792,
+          "lock_wait_ns": 303416,
+          "ordinal": 51,
+          "revision": 1022,
+          "start_ns": 163070541,
+          "total_ns": 384542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 73125,
+          "lock_wait_ns": 43417,
+          "ordinal": 52,
+          "revision": 1028,
+          "start_ns": 165743041,
+          "total_ns": 133750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32000,
+          "lock_wait_ns": 63292,
+          "ordinal": 53,
+          "revision": 1036,
+          "start_ns": 169520750,
+          "total_ns": 109791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 39834,
+          "lock_wait_ns": 375,
+          "ordinal": 54,
+          "revision": 1043,
+          "start_ns": 172310125,
+          "total_ns": 55500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14541,
+          "lock_wait_ns": 226375,
+          "ordinal": 55,
+          "revision": 1049,
+          "start_ns": 174797500,
+          "total_ns": 250666
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45834,
+          "lock_wait_ns": 216000,
+          "ordinal": 56,
+          "revision": 1057,
+          "start_ns": 178440166,
+          "total_ns": 280167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 41834,
+          "lock_wait_ns": 417,
+          "ordinal": 57,
+          "revision": 1064,
+          "start_ns": 181828583,
+          "total_ns": 57250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29709,
+          "lock_wait_ns": 309542,
+          "ordinal": 58,
+          "revision": 1071,
+          "start_ns": 184136291,
+          "total_ns": 352209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8458,
+          "lock_wait_ns": 334,
+          "ordinal": 59,
+          "revision": 1078,
+          "start_ns": 187947125,
+          "total_ns": 32708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 47167,
+          "lock_wait_ns": 292,
+          "ordinal": 60,
+          "revision": 1085,
+          "start_ns": 190751958,
+          "total_ns": 65875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43084,
+          "lock_wait_ns": 375,
+          "ordinal": 61,
+          "revision": 1092,
+          "start_ns": 193106125,
+          "total_ns": 57041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 41500,
+          "lock_wait_ns": 333,
+          "ordinal": 62,
+          "revision": 1100,
+          "start_ns": 196449208,
+          "total_ns": 57667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38542,
+          "lock_wait_ns": 377833,
+          "ordinal": 63,
+          "revision": 1108,
+          "start_ns": 199466916,
+          "total_ns": 432375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33667,
+          "lock_wait_ns": 249625,
+          "ordinal": 64,
+          "revision": 1115,
+          "start_ns": 201880791,
+          "total_ns": 298125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34750,
+          "lock_wait_ns": 292,
+          "ordinal": 65,
+          "revision": 1124,
+          "start_ns": 205473916,
+          "total_ns": 48959
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 12000,
+          "lock_wait_ns": 250,
+          "ordinal": 66,
+          "revision": 1130,
+          "start_ns": 208071416,
+          "total_ns": 19917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9167,
+          "lock_wait_ns": 77583,
+          "ordinal": 67,
+          "revision": 1139,
+          "start_ns": 211821166,
+          "total_ns": 104167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34625,
+          "lock_wait_ns": 291,
+          "ordinal": 68,
+          "revision": 1146,
+          "start_ns": 215183375,
+          "total_ns": 54375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 71958,
+          "lock_wait_ns": 250,
+          "ordinal": 69,
+          "revision": 1153,
+          "start_ns": 218276833,
+          "total_ns": 90958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44958,
+          "lock_wait_ns": 281292,
+          "ordinal": 70,
+          "revision": 1160,
+          "start_ns": 220753583,
+          "total_ns": 342250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 71708,
+          "lock_wait_ns": 131166,
+          "ordinal": 71,
+          "revision": 1168,
+          "start_ns": 224207333,
+          "total_ns": 221208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9208,
+          "lock_wait_ns": 104708,
+          "ordinal": 72,
+          "revision": 1174,
+          "start_ns": 226852416,
+          "total_ns": 225000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14750,
+          "lock_wait_ns": 247916,
+          "ordinal": 73,
+          "revision": 1182,
+          "start_ns": 230686916,
+          "total_ns": 268542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 59125,
+          "lock_wait_ns": 26292,
+          "ordinal": 74,
+          "revision": 1190,
+          "start_ns": 233948250,
+          "total_ns": 103333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 51542,
+          "lock_wait_ns": 33083,
+          "ordinal": 75,
+          "revision": 1196,
+          "start_ns": 236516666,
+          "total_ns": 103667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 57541,
+          "lock_wait_ns": 383291,
+          "ordinal": 76,
+          "revision": 1204,
+          "start_ns": 240205958,
+          "total_ns": 457625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30792,
+          "lock_wait_ns": 226583,
+          "ordinal": 77,
+          "revision": 1212,
+          "start_ns": 243583916,
+          "total_ns": 273417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13667,
+          "lock_wait_ns": 166459,
+          "ordinal": 78,
+          "revision": 1218,
+          "start_ns": 246091875,
+          "total_ns": 186250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34667,
+          "lock_wait_ns": 158834,
+          "ordinal": 79,
+          "revision": 1227,
+          "start_ns": 249297000,
+          "total_ns": 211541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23792,
+          "lock_wait_ns": 291,
+          "ordinal": 80,
+          "revision": 1235,
+          "start_ns": 252289375,
+          "total_ns": 42166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35500,
+          "lock_wait_ns": 291,
+          "ordinal": 81,
+          "revision": 1242,
+          "start_ns": 255135666,
+          "total_ns": 49709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34375,
+          "lock_wait_ns": 282708,
+          "ordinal": 82,
+          "revision": 1250,
+          "start_ns": 258591541,
+          "total_ns": 332375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37791,
+          "lock_wait_ns": 333,
+          "ordinal": 83,
+          "revision": 1257,
+          "start_ns": 262439958,
+          "total_ns": 55083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 49500,
+          "lock_wait_ns": 242000,
+          "ordinal": 84,
+          "revision": 1263,
+          "start_ns": 264558125,
+          "total_ns": 311958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8666,
+          "lock_wait_ns": 250,
+          "ordinal": 85,
+          "revision": 1271,
+          "start_ns": 268464916,
+          "total_ns": 16084
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 41584,
+          "lock_wait_ns": 250,
+          "ordinal": 86,
+          "revision": 1277,
+          "start_ns": 271039750,
+          "total_ns": 59375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33167,
+          "lock_wait_ns": 250,
+          "ordinal": 87,
+          "revision": 1284,
+          "start_ns": 273904375,
+          "total_ns": 48250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 226209,
+          "lock_wait_ns": 291750,
+          "ordinal": 88,
+          "revision": 1292,
+          "start_ns": 277375458,
+          "total_ns": 531083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 41542,
+          "lock_wait_ns": 375,
+          "ordinal": 89,
+          "revision": 1299,
+          "start_ns": 280531333,
+          "total_ns": 58458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32334,
+          "lock_wait_ns": 278208,
+          "ordinal": 90,
+          "revision": 1308,
+          "start_ns": 284469875,
+          "total_ns": 330625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27667,
+          "lock_wait_ns": 102958,
+          "ordinal": 91,
+          "revision": 1316,
+          "start_ns": 288162375,
+          "total_ns": 145500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 164500,
+          "lock_wait_ns": 333,
+          "ordinal": 92,
+          "revision": 1322,
+          "start_ns": 290832125,
+          "total_ns": 184541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36250,
+          "lock_wait_ns": 333,
+          "ordinal": 93,
+          "revision": 1328,
+          "start_ns": 292849208,
+          "total_ns": 52083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14583,
+          "lock_wait_ns": 180125,
+          "ordinal": 94,
+          "revision": 1336,
+          "start_ns": 295986625,
+          "total_ns": 201375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 49834,
+          "lock_wait_ns": 239583,
+          "ordinal": 95,
+          "revision": 1343,
+          "start_ns": 298607625,
+          "total_ns": 306541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35291,
+          "lock_wait_ns": 206458,
+          "ordinal": 96,
+          "revision": 1353,
+          "start_ns": 302639083,
+          "total_ns": 257042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14458,
+          "lock_wait_ns": 285958,
+          "ordinal": 97,
+          "revision": 1362,
+          "start_ns": 305918291,
+          "total_ns": 319084
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 43750,
+          "lock_wait_ns": 334,
+          "ordinal": 98,
+          "revision": 1369,
+          "start_ns": 308618875,
+          "total_ns": 58791
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 32833,
+          "lock_wait_ns": 334,
+          "ordinal": 99,
+          "revision": 1375,
+          "start_ns": 311207250,
+          "total_ns": 49625
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 15083,
+          "lock_wait_ns": 250,
+          "ordinal": 100,
+          "revision": 1381,
+          "start_ns": 314224208,
+          "total_ns": 21750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 7500,
+          "lock_wait_ns": 132083,
+          "ordinal": 101,
+          "revision": 1387,
+          "start_ns": 316764333,
+          "total_ns": 144167
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 41000,
+          "lock_wait_ns": 292,
+          "ordinal": 102,
+          "revision": 1395,
+          "start_ns": 320391958,
+          "total_ns": 57917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 62750,
+          "lock_wait_ns": 292,
+          "ordinal": 103,
+          "revision": 1403,
+          "start_ns": 323809500,
+          "total_ns": 79166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55208,
+          "lock_wait_ns": 333,
+          "ordinal": 104,
+          "revision": 1409,
+          "start_ns": 326210291,
+          "total_ns": 68875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 48375,
+          "lock_wait_ns": 399250,
+          "ordinal": 105,
+          "revision": 1417,
+          "start_ns": 330046416,
+          "total_ns": 465542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 59375,
+          "lock_wait_ns": 804333,
+          "ordinal": 106,
+          "revision": 1423,
+          "start_ns": 333314541,
+          "total_ns": 882334
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32875,
+          "lock_wait_ns": 333,
+          "ordinal": 107,
+          "revision": 1429,
+          "start_ns": 336472833,
+          "total_ns": 48625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13000,
+          "lock_wait_ns": 253625,
+          "ordinal": 108,
+          "revision": 1438,
+          "start_ns": 340139041,
+          "total_ns": 272459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33583,
+          "lock_wait_ns": 377958,
+          "ordinal": 109,
+          "revision": 1445,
+          "start_ns": 343092875,
+          "total_ns": 427791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30375,
+          "lock_wait_ns": 273791,
+          "ordinal": 110,
+          "revision": 1451,
+          "start_ns": 345585416,
+          "total_ns": 317542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33583,
+          "lock_wait_ns": 333,
+          "ordinal": 111,
+          "revision": 1458,
+          "start_ns": 348808416,
+          "total_ns": 48542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14042,
+          "lock_wait_ns": 2302750,
+          "ordinal": 112,
+          "revision": 1465,
+          "start_ns": 351500041,
+          "total_ns": 2322959
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 67042,
+          "lock_wait_ns": 26708,
+          "ordinal": 113,
+          "revision": 1474,
+          "start_ns": 357594708,
+          "total_ns": 115125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27792,
+          "lock_wait_ns": 272083,
+          "ordinal": 114,
+          "revision": 1482,
+          "start_ns": 361112041,
+          "total_ns": 312709
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 16667,
+          "lock_wait_ns": 375,
+          "ordinal": 115,
+          "revision": 1487,
+          "start_ns": 363994500,
+          "total_ns": 39208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42333,
+          "lock_wait_ns": 116041,
+          "ordinal": 116,
+          "revision": 1493,
+          "start_ns": 366451583,
+          "total_ns": 172333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9375,
+          "lock_wait_ns": 199792,
+          "ordinal": 117,
+          "revision": 1501,
+          "start_ns": 369776500,
+          "total_ns": 214541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55708,
+          "lock_wait_ns": 333,
+          "ordinal": 118,
+          "revision": 1507,
+          "start_ns": 372656750,
+          "total_ns": 73291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44625,
+          "lock_wait_ns": 333,
+          "ordinal": 119,
+          "revision": 1515,
+          "start_ns": 376411666,
+          "total_ns": 61500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33500,
+          "lock_wait_ns": 375,
+          "ordinal": 120,
+          "revision": 1523,
+          "start_ns": 379549041,
+          "total_ns": 49667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38042,
+          "lock_wait_ns": 252833,
+          "ordinal": 121,
+          "revision": 1530,
+          "start_ns": 382200625,
+          "total_ns": 307166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17000,
+          "lock_wait_ns": 200542,
+          "ordinal": 122,
+          "revision": 1536,
+          "start_ns": 384256583,
+          "total_ns": 224750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8459,
+          "lock_wait_ns": 334,
+          "ordinal": 123,
+          "revision": 1543,
+          "start_ns": 387688041,
+          "total_ns": 127209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 46333,
+          "lock_wait_ns": 334,
+          "ordinal": 124,
+          "revision": 1551,
+          "start_ns": 390634916,
+          "total_ns": 61875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 50875,
+          "lock_wait_ns": 333,
+          "ordinal": 125,
+          "revision": 1560,
+          "start_ns": 394460041,
+          "total_ns": 69459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 54875,
+          "lock_wait_ns": 70958,
+          "ordinal": 126,
+          "revision": 1569,
+          "start_ns": 397759875,
+          "total_ns": 144000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 39666,
+          "lock_wait_ns": 586167,
+          "ordinal": 127,
+          "revision": 1577,
+          "start_ns": 400403250,
+          "total_ns": 640791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30458,
+          "lock_wait_ns": 61042,
+          "ordinal": 128,
+          "revision": 1585,
+          "start_ns": 404541666,
+          "total_ns": 104292
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30292,
+          "lock_wait_ns": 285375,
+          "ordinal": 129,
+          "revision": 1593,
+          "start_ns": 407463666,
+          "total_ns": 330375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33458,
+          "lock_wait_ns": 24666,
+          "ordinal": 130,
+          "revision": 1599,
+          "start_ns": 410022125,
+          "total_ns": 73791
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 15083,
+          "lock_wait_ns": 208,
+          "ordinal": 131,
+          "revision": 1606,
+          "start_ns": 413019791,
+          "total_ns": 21334
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 47459,
+          "lock_wait_ns": 292,
+          "ordinal": 132,
+          "revision": 1613,
+          "start_ns": 415684166,
+          "total_ns": 62000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33542,
+          "lock_wait_ns": 123875,
+          "ordinal": 133,
+          "revision": 1619,
+          "start_ns": 417898083,
+          "total_ns": 173250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13750,
+          "lock_wait_ns": 723042,
+          "ordinal": 134,
+          "revision": 1627,
+          "start_ns": 421308666,
+          "total_ns": 742667
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 51250,
+          "lock_wait_ns": 334,
+          "ordinal": 135,
+          "revision": 1634,
+          "start_ns": 424959666,
+          "total_ns": 66792
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 35750,
+          "lock_wait_ns": 333,
+          "ordinal": 136,
+          "revision": 1642,
+          "start_ns": 429004625,
+          "total_ns": 50500
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 51792,
+          "lock_wait_ns": 250,
+          "ordinal": 137,
+          "revision": 1650,
+          "start_ns": 432272333,
+          "total_ns": 68917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32958,
+          "lock_wait_ns": 334,
+          "ordinal": 138,
+          "revision": 1656,
+          "start_ns": 434906125,
+          "total_ns": 48958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 58000,
+          "lock_wait_ns": 375,
+          "ordinal": 139,
+          "revision": 1662,
+          "start_ns": 436879500,
+          "total_ns": 76250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43375,
+          "lock_wait_ns": 118708,
+          "ordinal": 140,
+          "revision": 1670,
+          "start_ns": 440380666,
+          "total_ns": 177209
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 32667,
+          "lock_wait_ns": 250,
+          "ordinal": 141,
+          "revision": 1677,
+          "start_ns": 443121375,
+          "total_ns": 50291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14833,
+          "lock_wait_ns": 286291,
+          "ordinal": 142,
+          "revision": 1685,
+          "start_ns": 447069250,
+          "total_ns": 306583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35500,
+          "lock_wait_ns": 99875,
+          "ordinal": 143,
+          "revision": 1693,
+          "start_ns": 450729333,
+          "total_ns": 149667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12875,
+          "lock_wait_ns": 250,
+          "ordinal": 144,
+          "revision": 1699,
+          "start_ns": 453600166,
+          "total_ns": 131750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37958,
+          "lock_wait_ns": 228084,
+          "ordinal": 145,
+          "revision": 1705,
+          "start_ns": 455859875,
+          "total_ns": 280541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 250000,
+          "lock_wait_ns": 306167,
+          "ordinal": 146,
+          "revision": 1713,
+          "start_ns": 459493875,
+          "total_ns": 574125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26542,
+          "lock_wait_ns": 95417,
+          "ordinal": 147,
+          "revision": 1721,
+          "start_ns": 463145958,
+          "total_ns": 137333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40541,
+          "lock_wait_ns": 22584,
+          "ordinal": 148,
+          "revision": 1730,
+          "start_ns": 467182250,
+          "total_ns": 78583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32666,
+          "lock_wait_ns": 85459,
+          "ordinal": 149,
+          "revision": 1737,
+          "start_ns": 470317583,
+          "total_ns": 131875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42375,
+          "lock_wait_ns": 30834,
+          "ordinal": 150,
+          "revision": 1743,
+          "start_ns": 472859500,
+          "total_ns": 89291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40292,
+          "lock_wait_ns": 166,
+          "ordinal": 151,
+          "revision": 1749,
+          "start_ns": 476491458,
+          "total_ns": 63333
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 35792,
+          "lock_wait_ns": 250,
+          "ordinal": 152,
+          "revision": 1757,
+          "start_ns": 480138583,
+          "total_ns": 50833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 202917,
+          "lock_wait_ns": 294750,
+          "ordinal": 153,
+          "revision": 1763,
+          "start_ns": 482404291,
+          "total_ns": 513875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9417,
+          "lock_wait_ns": 292,
+          "ordinal": 154,
+          "revision": 1771,
+          "start_ns": 486264666,
+          "total_ns": 64792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12167,
+          "lock_wait_ns": 49250,
+          "ordinal": 155,
+          "revision": 1779,
+          "start_ns": 489662583,
+          "total_ns": 67417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 39416,
+          "lock_wait_ns": 333,
+          "ordinal": 156,
+          "revision": 1785,
+          "start_ns": 492115791,
+          "total_ns": 56167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29208,
+          "lock_wait_ns": 291,
+          "ordinal": 157,
+          "revision": 1792,
+          "start_ns": 495531250,
+          "total_ns": 44166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37417,
+          "lock_wait_ns": 333,
+          "ordinal": 158,
+          "revision": 1799,
+          "start_ns": 498426208,
+          "total_ns": 51542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34041,
+          "lock_wait_ns": 221042,
+          "ordinal": 159,
+          "revision": 1805,
+          "start_ns": 500628250,
+          "total_ns": 269458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9709,
+          "lock_wait_ns": 334,
+          "ordinal": 160,
+          "revision": 1813,
+          "start_ns": 504461208,
+          "total_ns": 139708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 64542,
+          "lock_wait_ns": 245333,
+          "ordinal": 161,
+          "revision": 1820,
+          "start_ns": 506996625,
+          "total_ns": 327458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12792,
+          "lock_wait_ns": 193959,
+          "ordinal": 162,
+          "revision": 1827,
+          "start_ns": 509361333,
+          "total_ns": 212333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36541,
+          "lock_wait_ns": 333,
+          "ordinal": 163,
+          "revision": 1836,
+          "start_ns": 512774000,
+          "total_ns": 50291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38375,
+          "lock_wait_ns": 398416,
+          "ordinal": 164,
+          "revision": 1842,
+          "start_ns": 515431500,
+          "total_ns": 452291
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 40333,
+          "lock_wait_ns": 250,
+          "ordinal": 165,
+          "revision": 1849,
+          "start_ns": 519817583,
+          "total_ns": 57708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 70916,
+          "lock_wait_ns": 333,
+          "ordinal": 166,
+          "revision": 1856,
+          "start_ns": 523188958,
+          "total_ns": 88458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 11917,
+          "lock_wait_ns": 248333,
+          "ordinal": 167,
+          "revision": 1865,
+          "start_ns": 526735416,
+          "total_ns": 267625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14125,
+          "lock_wait_ns": 292,
+          "ordinal": 168,
+          "revision": 1871,
+          "start_ns": 529124000,
+          "total_ns": 19333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55667,
+          "lock_wait_ns": 127750,
+          "ordinal": 169,
+          "revision": 1880,
+          "start_ns": 532372541,
+          "total_ns": 203125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14000,
+          "lock_wait_ns": 208,
+          "ordinal": 170,
+          "revision": 1889,
+          "start_ns": 535827875,
+          "total_ns": 19208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 254417,
+          "lock_wait_ns": 333,
+          "ordinal": 171,
+          "revision": 1899,
+          "start_ns": 539525166,
+          "total_ns": 275917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13292,
+          "lock_wait_ns": 344458,
+          "ordinal": 172,
+          "revision": 1906,
+          "start_ns": 543420916,
+          "total_ns": 365667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 415875,
+          "lock_wait_ns": 296041,
+          "ordinal": 173,
+          "revision": 1913,
+          "start_ns": 546062208,
+          "total_ns": 727833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16083,
+          "lock_wait_ns": 167,
+          "ordinal": 174,
+          "revision": 1921,
+          "start_ns": 550707291,
+          "total_ns": 22834
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35083,
+          "lock_wait_ns": 195916,
+          "ordinal": 175,
+          "revision": 1930,
+          "start_ns": 553722666,
+          "total_ns": 251334
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 121042,
+          "lock_wait_ns": 333,
+          "ordinal": 176,
+          "revision": 1937,
+          "start_ns": 556214416,
+          "total_ns": 141792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44292,
+          "lock_wait_ns": 299833,
+          "ordinal": 177,
+          "revision": 1946,
+          "start_ns": 560619166,
+          "total_ns": 361167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 59792,
+          "lock_wait_ns": 267458,
+          "ordinal": 178,
+          "revision": 1954,
+          "start_ns": 564105958,
+          "total_ns": 345417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38708,
+          "lock_wait_ns": 81291,
+          "ordinal": 179,
+          "revision": 1961,
+          "start_ns": 566963416,
+          "total_ns": 136375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15834,
+          "lock_wait_ns": 291,
+          "ordinal": 180,
+          "revision": 1968,
+          "start_ns": 570447333,
+          "total_ns": 23125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42959,
+          "lock_wait_ns": 69750,
+          "ordinal": 181,
+          "revision": 1975,
+          "start_ns": 573204750,
+          "total_ns": 129458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31875,
+          "lock_wait_ns": 334,
+          "ordinal": 182,
+          "revision": 1981,
+          "start_ns": 575456500,
+          "total_ns": 46333
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 31083,
+          "lock_wait_ns": 333,
+          "ordinal": 183,
+          "revision": 1989,
+          "start_ns": 578886708,
+          "total_ns": 45333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45167,
+          "lock_wait_ns": 130625,
+          "ordinal": 184,
+          "revision": 1997,
+          "start_ns": 581891208,
+          "total_ns": 192583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38292,
+          "lock_wait_ns": 20667,
+          "ordinal": 185,
+          "revision": 2002,
+          "start_ns": 584122750,
+          "total_ns": 74458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42250,
+          "lock_wait_ns": 292,
+          "ordinal": 186,
+          "revision": 2009,
+          "start_ns": 587474500,
+          "total_ns": 60041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 67500,
+          "lock_wait_ns": 292,
+          "ordinal": 187,
+          "revision": 2017,
+          "start_ns": 591026416,
+          "total_ns": 86125
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 39208,
+          "lock_wait_ns": 375,
+          "ordinal": 188,
+          "revision": 2026,
+          "start_ns": 595221000,
+          "total_ns": 54166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 59375,
+          "lock_wait_ns": 23750,
+          "ordinal": 189,
+          "revision": 2033,
+          "start_ns": 598451291,
+          "total_ns": 99084
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36625,
+          "lock_wait_ns": 291,
+          "ordinal": 190,
+          "revision": 2039,
+          "start_ns": 601037541,
+          "total_ns": 51292
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 12375,
+          "lock_wait_ns": 209,
+          "ordinal": 191,
+          "revision": 2045,
+          "start_ns": 603243708,
+          "total_ns": 19500
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 40583,
+          "lock_wait_ns": 292,
+          "ordinal": 192,
+          "revision": 2052,
+          "start_ns": 606397250,
+          "total_ns": 55375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 24333,
+          "lock_wait_ns": 292,
+          "ordinal": 193,
+          "revision": 2058,
+          "start_ns": 608949125,
+          "total_ns": 38291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30708,
+          "lock_wait_ns": 333,
+          "ordinal": 194,
+          "revision": 2066,
+          "start_ns": 612721875,
+          "total_ns": 47083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28833,
+          "lock_wait_ns": 267042,
+          "ordinal": 195,
+          "revision": 2073,
+          "start_ns": 616102666,
+          "total_ns": 309875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 48958,
+          "lock_wait_ns": 250,
+          "ordinal": 196,
+          "revision": 2079,
+          "start_ns": 618863041,
+          "total_ns": 65959
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34750,
+          "lock_wait_ns": 218416,
+          "ordinal": 197,
+          "revision": 2085,
+          "start_ns": 621054291,
+          "total_ns": 265959
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 49625,
+          "lock_wait_ns": 59583,
+          "ordinal": 198,
+          "revision": 2093,
+          "start_ns": 624275083,
+          "total_ns": 127083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33125,
+          "lock_wait_ns": 208875,
+          "ordinal": 199,
+          "revision": 2100,
+          "start_ns": 626874541,
+          "total_ns": 256709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42417,
+          "lock_wait_ns": 292,
+          "ordinal": 200,
+          "revision": 2108,
+          "start_ns": 630675583,
+          "total_ns": 57042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 68709,
+          "lock_wait_ns": 245875,
+          "ordinal": 201,
+          "revision": 2116,
+          "start_ns": 633814500,
+          "total_ns": 332250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 62500,
+          "lock_wait_ns": 257458,
+          "ordinal": 202,
+          "revision": 2122,
+          "start_ns": 636156958,
+          "total_ns": 336750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 71875,
+          "lock_wait_ns": 333,
+          "ordinal": 203,
+          "revision": 2130,
+          "start_ns": 639923125,
+          "total_ns": 90000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29917,
+          "lock_wait_ns": 167,
+          "ordinal": 204,
+          "revision": 2137,
+          "start_ns": 642800958,
+          "total_ns": 45542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38167,
+          "lock_wait_ns": 381125,
+          "ordinal": 205,
+          "revision": 2143,
+          "start_ns": 644898041,
+          "total_ns": 435042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 65000,
+          "lock_wait_ns": 375,
+          "ordinal": 206,
+          "revision": 2151,
+          "start_ns": 648865625,
+          "total_ns": 84375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35625,
+          "lock_wait_ns": 171125,
+          "ordinal": 207,
+          "revision": 2158,
+          "start_ns": 651716458,
+          "total_ns": 219792
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 35125,
+          "lock_wait_ns": 292,
+          "ordinal": 208,
+          "revision": 2164,
+          "start_ns": 654002208,
+          "total_ns": 49458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 59625,
+          "lock_wait_ns": 209,
+          "ordinal": 209,
+          "revision": 2170,
+          "start_ns": 656712333,
+          "total_ns": 75792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38666,
+          "lock_wait_ns": 292,
+          "ordinal": 210,
+          "revision": 2177,
+          "start_ns": 659487583,
+          "total_ns": 51750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 64958,
+          "lock_wait_ns": 66958,
+          "ordinal": 211,
+          "revision": 2185,
+          "start_ns": 663473708,
+          "total_ns": 151417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43375,
+          "lock_wait_ns": 131959,
+          "ordinal": 212,
+          "revision": 2193,
+          "start_ns": 667050750,
+          "total_ns": 191208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55333,
+          "lock_wait_ns": 334,
+          "ordinal": 213,
+          "revision": 2199,
+          "start_ns": 669794875,
+          "total_ns": 70208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29250,
+          "lock_wait_ns": 333,
+          "ordinal": 214,
+          "revision": 2205,
+          "start_ns": 671852750,
+          "total_ns": 44625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35125,
+          "lock_wait_ns": 311708,
+          "ordinal": 215,
+          "revision": 2213,
+          "start_ns": 675359625,
+          "total_ns": 363875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38959,
+          "lock_wait_ns": 275416,
+          "ordinal": 216,
+          "revision": 2221,
+          "start_ns": 678263666,
+          "total_ns": 329542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25708,
+          "lock_wait_ns": 142041,
+          "ordinal": 217,
+          "revision": 2230,
+          "start_ns": 682266333,
+          "total_ns": 184375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38750,
+          "lock_wait_ns": 334,
+          "ordinal": 218,
+          "revision": 2238,
+          "start_ns": 685489208,
+          "total_ns": 53000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16292,
+          "lock_wait_ns": 250,
+          "ordinal": 219,
+          "revision": 2244,
+          "start_ns": 688765750,
+          "total_ns": 23000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18167,
+          "lock_wait_ns": 267625,
+          "ordinal": 220,
+          "revision": 2250,
+          "start_ns": 690449833,
+          "total_ns": 291708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14625,
+          "lock_wait_ns": 941458,
+          "ordinal": 221,
+          "revision": 2258,
+          "start_ns": 693868208,
+          "total_ns": 962708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 50167,
+          "lock_wait_ns": 467208,
+          "ordinal": 222,
+          "revision": 2264,
+          "start_ns": 697132666,
+          "total_ns": 534334
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37209,
+          "lock_wait_ns": 132584,
+          "ordinal": 223,
+          "revision": 2271,
+          "start_ns": 701227375,
+          "total_ns": 186125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 147792,
+          "lock_wait_ns": 250,
+          "ordinal": 224,
+          "revision": 2279,
+          "start_ns": 704650708,
+          "total_ns": 167167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 50625,
+          "lock_wait_ns": 250,
+          "ordinal": 225,
+          "revision": 2285,
+          "start_ns": 707120458,
+          "total_ns": 67125
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 26333,
+          "lock_wait_ns": 250,
+          "ordinal": 226,
+          "revision": 2292,
+          "start_ns": 710699125,
+          "total_ns": 41541
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 9583,
+          "lock_wait_ns": 250,
+          "ordinal": 227,
+          "revision": 2298,
+          "start_ns": 713552500,
+          "total_ns": 16625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40000,
+          "lock_wait_ns": 280542,
+          "ordinal": 228,
+          "revision": 2304,
+          "start_ns": 715716416,
+          "total_ns": 337834
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34583,
+          "lock_wait_ns": 292,
+          "ordinal": 229,
+          "revision": 2310,
+          "start_ns": 719425666,
+          "total_ns": 50417
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 33750,
+          "lock_wait_ns": 292,
+          "ordinal": 230,
+          "revision": 2318,
+          "start_ns": 722649208,
+          "total_ns": 47667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 58917,
+          "lock_wait_ns": 721375,
+          "ordinal": 231,
+          "revision": 2324,
+          "start_ns": 724882750,
+          "total_ns": 798541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 11500,
+          "lock_wait_ns": 74792,
+          "ordinal": 232,
+          "revision": 2330,
+          "start_ns": 729054250,
+          "total_ns": 93875
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 40625,
+          "lock_wait_ns": 333,
+          "ordinal": 233,
+          "revision": 2337,
+          "start_ns": 732067291,
+          "total_ns": 56584
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 31791,
+          "lock_wait_ns": 333,
+          "ordinal": 234,
+          "revision": 2345,
+          "start_ns": 736082458,
+          "total_ns": 46917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 48167,
+          "lock_wait_ns": 43667,
+          "ordinal": 235,
+          "revision": 2352,
+          "start_ns": 739408416,
+          "total_ns": 108917
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 15709,
+          "lock_wait_ns": 375,
+          "ordinal": 236,
+          "revision": 2358,
+          "start_ns": 742397291,
+          "total_ns": 22375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45791,
+          "lock_wait_ns": 114584,
+          "ordinal": 237,
+          "revision": 2364,
+          "start_ns": 744272833,
+          "total_ns": 175750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13000,
+          "lock_wait_ns": 280416,
+          "ordinal": 238,
+          "revision": 2371,
+          "start_ns": 747305625,
+          "total_ns": 299958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43459,
+          "lock_wait_ns": 64833,
+          "ordinal": 239,
+          "revision": 2377,
+          "start_ns": 750291416,
+          "total_ns": 124834
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 52333,
+          "lock_wait_ns": 194500,
+          "ordinal": 240,
+          "revision": 2386,
+          "start_ns": 754364583,
+          "total_ns": 263833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 66625,
+          "lock_wait_ns": 93666,
+          "ordinal": 241,
+          "revision": 2394,
+          "start_ns": 757717458,
+          "total_ns": 176667
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 56333,
+          "lock_wait_ns": 333,
+          "ordinal": 242,
+          "revision": 2401,
+          "start_ns": 760325041,
+          "total_ns": 72125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35792,
+          "lock_wait_ns": 477584,
+          "ordinal": 243,
+          "revision": 2407,
+          "start_ns": 762483083,
+          "total_ns": 530125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43208,
+          "lock_wait_ns": 243833,
+          "ordinal": 244,
+          "revision": 2415,
+          "start_ns": 766031750,
+          "total_ns": 301416
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38500,
+          "lock_wait_ns": 30584,
+          "ordinal": 245,
+          "revision": 2421,
+          "start_ns": 768740500,
+          "total_ns": 86583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 46292,
+          "lock_wait_ns": 48791,
+          "ordinal": 246,
+          "revision": 2430,
+          "start_ns": 772560250,
+          "total_ns": 112625
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 35584,
+          "lock_wait_ns": 209,
+          "ordinal": 247,
+          "revision": 2437,
+          "start_ns": 776148791,
+          "total_ns": 50625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31667,
+          "lock_wait_ns": 292,
+          "ordinal": 248,
+          "revision": 2443,
+          "start_ns": 778598125,
+          "total_ns": 47958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40542,
+          "lock_wait_ns": 109709,
+          "ordinal": 249,
+          "revision": 2451,
+          "start_ns": 781672250,
+          "total_ns": 167041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37541,
+          "lock_wait_ns": 292,
+          "ordinal": 250,
+          "revision": 2458,
+          "start_ns": 784702333,
+          "total_ns": 52292
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 41208,
+          "lock_wait_ns": 230584,
+          "ordinal": 251,
+          "revision": 2464,
+          "start_ns": 787574416,
+          "total_ns": 288834
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 62917,
+          "lock_wait_ns": 375,
+          "ordinal": 252,
+          "revision": 2472,
+          "start_ns": 791658583,
+          "total_ns": 80458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29333,
+          "lock_wait_ns": 37416,
+          "ordinal": 253,
+          "revision": 2479,
+          "start_ns": 794500875,
+          "total_ns": 80458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40375,
+          "lock_wait_ns": 250,
+          "ordinal": 254,
+          "revision": 2484,
+          "start_ns": 797285125,
+          "total_ns": 61666
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35167,
+          "lock_wait_ns": 109250,
+          "ordinal": 255,
+          "revision": 2494,
+          "start_ns": 801618333,
+          "total_ns": 160083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29750,
+          "lock_wait_ns": 258666,
+          "ordinal": 256,
+          "revision": 2503,
+          "start_ns": 804641666,
+          "total_ns": 305584
+        }
+      ],
+      "discard_wait_at_or_above_1ms": 1,
+      "elapsed_seconds_including_load": 66.45,
+      "fresh_idle_rss_kib": 78720,
+      "measures": [
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "intersection3",
+          "p50_ms": "0.243",
+          "p95_ms": "0.424",
+          "p99_ms": "0.574",
+          "samples": "13784"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "batch10000",
+          "p50_ms": "0.521",
+          "p95_ms": "0.940",
+          "p99_ms": "1.241",
+          "samples": "1085"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "write-original",
+          "p50_ms": "0.119",
+          "p95_ms": "0.593",
+          "p99_ms": "0.823",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "fork",
+          "p50_ms": "0.091",
+          "p95_ms": "0.527",
+          "p99_ms": "0.838",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard",
+          "p50_ms": "0.110",
+          "p95_ms": "0.534",
+          "p99_ms": "0.882",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard-writer-wait",
+          "p50_ms": "0.031",
+          "p95_ms": "0.399",
+          "p99_ms": "0.804",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard-commit",
+          "p50_ms": "0.037",
+          "p95_ms": "0.072",
+          "p99_ms": "0.250",
+          "samples": "256"
+        }
+      ],
+      "sha256": "1e0489ddd8c766b98e73a8805e86ff8da033ec25b079fd6e85f27a8a2bde038c",
+      "whole_process_max_rss_bytes": 969015296
+    },
+    {
+      "discard_at_or_above_1ms": 5,
+      "discard_commit_at_or_above_1ms": 0,
+      "discard_max_correlated": {
+        "bulk_call_overlap": true,
+        "commit_ns": 7958,
+        "lock_wait_ns": 2293583,
+        "ordinal": 173,
+        "revision": 2007,
+        "start_ns": 566040125,
+        "total_ns": 2307000
+      },
+      "discard_overlapping_bulk_call": 222,
+      "discard_p95_correlated": {
+        "bulk_call_overlap": true,
+        "commit_ns": 26459,
+        "lock_wait_ns": 723334,
+        "ordinal": 244,
+        "revision": 2546,
+        "start_ns": 791005083,
+        "total_ns": 764292
+      },
+      "discard_samples": [
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40916,
+          "lock_wait_ns": 129333,
+          "ordinal": 1,
+          "revision": 659,
+          "start_ns": 5116708,
+          "total_ns": 187750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 46583,
+          "lock_wait_ns": 170958,
+          "ordinal": 2,
+          "revision": 668,
+          "start_ns": 8629542,
+          "total_ns": 237750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55417,
+          "lock_wait_ns": 334,
+          "ordinal": 3,
+          "revision": 676,
+          "start_ns": 11431375,
+          "total_ns": 74625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42666,
+          "lock_wait_ns": 334,
+          "ordinal": 4,
+          "revision": 686,
+          "start_ns": 15415833,
+          "total_ns": 58042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44459,
+          "lock_wait_ns": 73000,
+          "ordinal": 5,
+          "revision": 695,
+          "start_ns": 18418167,
+          "total_ns": 131458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31209,
+          "lock_wait_ns": 106375,
+          "ordinal": 6,
+          "revision": 703,
+          "start_ns": 20990750,
+          "total_ns": 154708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38833,
+          "lock_wait_ns": 375,
+          "ordinal": 7,
+          "revision": 713,
+          "start_ns": 24914333,
+          "total_ns": 55084
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 21292,
+          "lock_wait_ns": 483000,
+          "ordinal": 8,
+          "revision": 719,
+          "start_ns": 29197667,
+          "total_ns": 512708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 58375,
+          "lock_wait_ns": 65333,
+          "ordinal": 9,
+          "revision": 726,
+          "start_ns": 31981583,
+          "total_ns": 141792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 54416,
+          "lock_wait_ns": 13250,
+          "ordinal": 10,
+          "revision": 736,
+          "start_ns": 35686417,
+          "total_ns": 85000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 58542,
+          "lock_wait_ns": 190916,
+          "ordinal": 11,
+          "revision": 745,
+          "start_ns": 38598750,
+          "total_ns": 265125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55875,
+          "lock_wait_ns": 103417,
+          "ordinal": 12,
+          "revision": 753,
+          "start_ns": 41277000,
+          "total_ns": 177000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33875,
+          "lock_wait_ns": 333,
+          "ordinal": 13,
+          "revision": 763,
+          "start_ns": 44997375,
+          "total_ns": 49458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27500,
+          "lock_wait_ns": 291,
+          "ordinal": 14,
+          "revision": 771,
+          "start_ns": 47558167,
+          "total_ns": 41333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31625,
+          "lock_wait_ns": 159958,
+          "ordinal": 15,
+          "revision": 782,
+          "start_ns": 51496625,
+          "total_ns": 207125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29292,
+          "lock_wait_ns": 112458,
+          "ordinal": 16,
+          "revision": 792,
+          "start_ns": 55142333,
+          "total_ns": 156875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29667,
+          "lock_wait_ns": 57459,
+          "ordinal": 17,
+          "revision": 800,
+          "start_ns": 57774458,
+          "total_ns": 102209
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 17958,
+          "lock_wait_ns": 250,
+          "ordinal": 18,
+          "revision": 806,
+          "start_ns": 59528333,
+          "total_ns": 26125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35084,
+          "lock_wait_ns": 121125,
+          "ordinal": 19,
+          "revision": 815,
+          "start_ns": 62596542,
+          "total_ns": 167791
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 49708,
+          "lock_wait_ns": 250,
+          "ordinal": 20,
+          "revision": 822,
+          "start_ns": 65045500,
+          "total_ns": 61667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18625,
+          "lock_wait_ns": 1094000,
+          "ordinal": 21,
+          "revision": 828,
+          "start_ns": 68813542,
+          "total_ns": 1121125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29333,
+          "lock_wait_ns": 334,
+          "ordinal": 22,
+          "revision": 833,
+          "start_ns": 73541583,
+          "total_ns": 46750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14333,
+          "lock_wait_ns": 167,
+          "ordinal": 23,
+          "revision": 839,
+          "start_ns": 76654083,
+          "total_ns": 18875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12917,
+          "lock_wait_ns": 166,
+          "ordinal": 24,
+          "revision": 845,
+          "start_ns": 78360083,
+          "total_ns": 20625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 39833,
+          "lock_wait_ns": 170000,
+          "ordinal": 25,
+          "revision": 854,
+          "start_ns": 81349000,
+          "total_ns": 226167
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 28292,
+          "lock_wait_ns": 292,
+          "ordinal": 26,
+          "revision": 862,
+          "start_ns": 84208000,
+          "total_ns": 42833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 24208,
+          "lock_wait_ns": 333,
+          "ordinal": 27,
+          "revision": 872,
+          "start_ns": 87825458,
+          "total_ns": 38000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 39125,
+          "lock_wait_ns": 176084,
+          "ordinal": 28,
+          "revision": 881,
+          "start_ns": 90758625,
+          "total_ns": 230958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13458,
+          "lock_wait_ns": 127792,
+          "ordinal": 29,
+          "revision": 888,
+          "start_ns": 92891458,
+          "total_ns": 151250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30459,
+          "lock_wait_ns": 277792,
+          "ordinal": 30,
+          "revision": 898,
+          "start_ns": 96412875,
+          "total_ns": 323542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8000,
+          "lock_wait_ns": 260125,
+          "ordinal": 31,
+          "revision": 907,
+          "start_ns": 99545875,
+          "total_ns": 272917
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 35666,
+          "lock_wait_ns": 333,
+          "ordinal": 32,
+          "revision": 914,
+          "start_ns": 101967417,
+          "total_ns": 50875
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 25791,
+          "lock_wait_ns": 292,
+          "ordinal": 33,
+          "revision": 919,
+          "start_ns": 105381833,
+          "total_ns": 41334
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42500,
+          "lock_wait_ns": 106625,
+          "ordinal": 34,
+          "revision": 926,
+          "start_ns": 108416750,
+          "total_ns": 164708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40333,
+          "lock_wait_ns": 39875,
+          "ordinal": 35,
+          "revision": 933,
+          "start_ns": 110646333,
+          "total_ns": 95125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 5416,
+          "lock_wait_ns": 41,
+          "ordinal": 36,
+          "revision": 943,
+          "start_ns": 114303708,
+          "total_ns": 9125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30750,
+          "lock_wait_ns": 951333,
+          "ordinal": 37,
+          "revision": 948,
+          "start_ns": 116985125,
+          "total_ns": 995875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8042,
+          "lock_wait_ns": 125,
+          "ordinal": 38,
+          "revision": 956,
+          "start_ns": 121900042,
+          "total_ns": 12375
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 13000,
+          "lock_wait_ns": 125,
+          "ordinal": 39,
+          "revision": 961,
+          "start_ns": 125050333,
+          "total_ns": 18500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40958,
+          "lock_wait_ns": 48209,
+          "ordinal": 40,
+          "revision": 968,
+          "start_ns": 128626125,
+          "total_ns": 106875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9625,
+          "lock_wait_ns": 116333,
+          "ordinal": 41,
+          "revision": 975,
+          "start_ns": 130678667,
+          "total_ns": 132000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 65166,
+          "lock_wait_ns": 96208,
+          "ordinal": 42,
+          "revision": 984,
+          "start_ns": 133868833,
+          "total_ns": 180000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42834,
+          "lock_wait_ns": 375,
+          "ordinal": 43,
+          "revision": 991,
+          "start_ns": 136299792,
+          "total_ns": 61500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28792,
+          "lock_wait_ns": 1482958,
+          "ordinal": 44,
+          "revision": 998,
+          "start_ns": 141382250,
+          "total_ns": 1527750
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 16334,
+          "lock_wait_ns": 250,
+          "ordinal": 45,
+          "revision": 1003,
+          "start_ns": 146058958,
+          "total_ns": 21625
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 42417,
+          "lock_wait_ns": 334,
+          "ordinal": 46,
+          "revision": 1010,
+          "start_ns": 148427542,
+          "total_ns": 58291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12583,
+          "lock_wait_ns": 166,
+          "ordinal": 47,
+          "revision": 1015,
+          "start_ns": 151594875,
+          "total_ns": 18500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12958,
+          "lock_wait_ns": 118000,
+          "ordinal": 48,
+          "revision": 1024,
+          "start_ns": 154786708,
+          "total_ns": 138125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29083,
+          "lock_wait_ns": 209,
+          "ordinal": 49,
+          "revision": 1031,
+          "start_ns": 157247708,
+          "total_ns": 40834
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16834,
+          "lock_wait_ns": 1100375,
+          "ordinal": 50,
+          "revision": 1037,
+          "start_ns": 160842583,
+          "total_ns": 1123792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 11958,
+          "lock_wait_ns": 208,
+          "ordinal": 51,
+          "revision": 1045,
+          "start_ns": 165097625,
+          "total_ns": 20208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 10333,
+          "lock_wait_ns": 137042,
+          "ordinal": 52,
+          "revision": 1054,
+          "start_ns": 173670833,
+          "total_ns": 152167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 7875,
+          "lock_wait_ns": 375,
+          "ordinal": 53,
+          "revision": 1063,
+          "start_ns": 177234292,
+          "total_ns": 36458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 7875,
+          "lock_wait_ns": 250,
+          "ordinal": 54,
+          "revision": 1069,
+          "start_ns": 181203917,
+          "total_ns": 35208
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 16000,
+          "lock_wait_ns": 209,
+          "ordinal": 55,
+          "revision": 1077,
+          "start_ns": 184914417,
+          "total_ns": 22041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42625,
+          "lock_wait_ns": 163750,
+          "ordinal": 56,
+          "revision": 1087,
+          "start_ns": 188148458,
+          "total_ns": 225375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 54209,
+          "lock_wait_ns": 541,
+          "ordinal": 57,
+          "revision": 1095,
+          "start_ns": 191175458,
+          "total_ns": 333667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17834,
+          "lock_wait_ns": 221834,
+          "ordinal": 58,
+          "revision": 1101,
+          "start_ns": 195569500,
+          "total_ns": 249750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35917,
+          "lock_wait_ns": 486208,
+          "ordinal": 59,
+          "revision": 1106,
+          "start_ns": 198621750,
+          "total_ns": 536458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29750,
+          "lock_wait_ns": 250,
+          "ordinal": 60,
+          "revision": 1111,
+          "start_ns": 201883958,
+          "total_ns": 43125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36125,
+          "lock_wait_ns": 108125,
+          "ordinal": 61,
+          "revision": 1118,
+          "start_ns": 204374375,
+          "total_ns": 160167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 51709,
+          "lock_wait_ns": 238208,
+          "ordinal": 62,
+          "revision": 1128,
+          "start_ns": 207892500,
+          "total_ns": 306208
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 9208,
+          "lock_wait_ns": 84,
+          "ordinal": 63,
+          "revision": 1136,
+          "start_ns": 210835875,
+          "total_ns": 14792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16458,
+          "lock_wait_ns": 208,
+          "ordinal": 64,
+          "revision": 1143,
+          "start_ns": 212721208,
+          "total_ns": 23334
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12500,
+          "lock_wait_ns": 208,
+          "ordinal": 65,
+          "revision": 1152,
+          "start_ns": 215849958,
+          "total_ns": 16750
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 14417,
+          "lock_wait_ns": 209,
+          "ordinal": 66,
+          "revision": 1160,
+          "start_ns": 218534792,
+          "total_ns": 21416
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9000,
+          "lock_wait_ns": 196292,
+          "ordinal": 67,
+          "revision": 1171,
+          "start_ns": 222239750,
+          "total_ns": 211167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 57292,
+          "lock_wait_ns": 51792,
+          "ordinal": 68,
+          "revision": 1180,
+          "start_ns": 225467125,
+          "total_ns": 125333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19334,
+          "lock_wait_ns": 109250,
+          "ordinal": 69,
+          "revision": 1186,
+          "start_ns": 228339583,
+          "total_ns": 139709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12250,
+          "lock_wait_ns": 12250,
+          "ordinal": 70,
+          "revision": 1192,
+          "start_ns": 231186917,
+          "total_ns": 29166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25958,
+          "lock_wait_ns": 291,
+          "ordinal": 71,
+          "revision": 1201,
+          "start_ns": 234530875,
+          "total_ns": 44875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9125,
+          "lock_wait_ns": 167,
+          "ordinal": 72,
+          "revision": 1209,
+          "start_ns": 238909417,
+          "total_ns": 15541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 98375,
+          "lock_wait_ns": 418000,
+          "ordinal": 73,
+          "revision": 1216,
+          "start_ns": 242454083,
+          "total_ns": 537584
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30500,
+          "lock_wait_ns": 333,
+          "ordinal": 74,
+          "revision": 1225,
+          "start_ns": 247038292,
+          "total_ns": 46250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45042,
+          "lock_wait_ns": 64125,
+          "ordinal": 75,
+          "revision": 1233,
+          "start_ns": 249497833,
+          "total_ns": 122792
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 31958,
+          "lock_wait_ns": 291,
+          "ordinal": 76,
+          "revision": 1243,
+          "start_ns": 253333042,
+          "total_ns": 47333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20000,
+          "lock_wait_ns": 878667,
+          "ordinal": 77,
+          "revision": 1249,
+          "start_ns": 257067083,
+          "total_ns": 909959
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25167,
+          "lock_wait_ns": 269166,
+          "ordinal": 78,
+          "revision": 1255,
+          "start_ns": 260592500,
+          "total_ns": 307833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40167,
+          "lock_wait_ns": 523041,
+          "ordinal": 79,
+          "revision": 1261,
+          "start_ns": 264227333,
+          "total_ns": 580042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 24500,
+          "lock_wait_ns": 149292,
+          "ordinal": 80,
+          "revision": 1266,
+          "start_ns": 267735083,
+          "total_ns": 186625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35042,
+          "lock_wait_ns": 199250,
+          "ordinal": 81,
+          "revision": 1273,
+          "start_ns": 271577583,
+          "total_ns": 249750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16333,
+          "lock_wait_ns": 579042,
+          "ordinal": 82,
+          "revision": 1281,
+          "start_ns": 276210917,
+          "total_ns": 600375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28125,
+          "lock_wait_ns": 123833,
+          "ordinal": 83,
+          "revision": 1289,
+          "start_ns": 279511917,
+          "total_ns": 165708
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 32458,
+          "lock_wait_ns": 292,
+          "ordinal": 84,
+          "revision": 1295,
+          "start_ns": 281327417,
+          "total_ns": 48583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26125,
+          "lock_wait_ns": 169292,
+          "ordinal": 85,
+          "revision": 1303,
+          "start_ns": 284677000,
+          "total_ns": 209250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35834,
+          "lock_wait_ns": 154459,
+          "ordinal": 86,
+          "revision": 1311,
+          "start_ns": 287281625,
+          "total_ns": 204125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40041,
+          "lock_wait_ns": 51667,
+          "ordinal": 87,
+          "revision": 1318,
+          "start_ns": 289508917,
+          "total_ns": 107083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14916,
+          "lock_wait_ns": 208,
+          "ordinal": 88,
+          "revision": 1326,
+          "start_ns": 292895833,
+          "total_ns": 20334
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17541,
+          "lock_wait_ns": 168083,
+          "ordinal": 89,
+          "revision": 1335,
+          "start_ns": 296140917,
+          "total_ns": 190708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 73125,
+          "lock_wait_ns": 375,
+          "ordinal": 90,
+          "revision": 1345,
+          "start_ns": 300261750,
+          "total_ns": 100792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 54167,
+          "lock_wait_ns": 172667,
+          "ordinal": 91,
+          "revision": 1356,
+          "start_ns": 305091000,
+          "total_ns": 245750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9417,
+          "lock_wait_ns": 167,
+          "ordinal": 92,
+          "revision": 1364,
+          "start_ns": 307978750,
+          "total_ns": 14625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45042,
+          "lock_wait_ns": 334,
+          "ordinal": 93,
+          "revision": 1371,
+          "start_ns": 310042208,
+          "total_ns": 60667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37084,
+          "lock_wait_ns": 334,
+          "ordinal": 94,
+          "revision": 1377,
+          "start_ns": 313211542,
+          "total_ns": 53041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40042,
+          "lock_wait_ns": 334,
+          "ordinal": 95,
+          "revision": 1385,
+          "start_ns": 315902750,
+          "total_ns": 56208
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 38833,
+          "lock_wait_ns": 250,
+          "ordinal": 96,
+          "revision": 1391,
+          "start_ns": 319711208,
+          "total_ns": 51917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34250,
+          "lock_wait_ns": 250,
+          "ordinal": 97,
+          "revision": 1399,
+          "start_ns": 322560708,
+          "total_ns": 50375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28750,
+          "lock_wait_ns": 57000,
+          "ordinal": 98,
+          "revision": 1407,
+          "start_ns": 325129125,
+          "total_ns": 98083
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 7958,
+          "lock_wait_ns": 167,
+          "ordinal": 99,
+          "revision": 1413,
+          "start_ns": 326958250,
+          "total_ns": 13667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27792,
+          "lock_wait_ns": 72667,
+          "ordinal": 100,
+          "revision": 1422,
+          "start_ns": 329855250,
+          "total_ns": 113417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 47833,
+          "lock_wait_ns": 292,
+          "ordinal": 101,
+          "revision": 1429,
+          "start_ns": 332563208,
+          "total_ns": 64250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12500,
+          "lock_wait_ns": 278541,
+          "ordinal": 102,
+          "revision": 1435,
+          "start_ns": 336168958,
+          "total_ns": 295459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 11458,
+          "lock_wait_ns": 208,
+          "ordinal": 103,
+          "revision": 1440,
+          "start_ns": 339647250,
+          "total_ns": 18792
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 7208,
+          "lock_wait_ns": 125,
+          "ordinal": 104,
+          "revision": 1448,
+          "start_ns": 342371708,
+          "total_ns": 12584
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28750,
+          "lock_wait_ns": 292,
+          "ordinal": 105,
+          "revision": 1458,
+          "start_ns": 346102542,
+          "total_ns": 42916
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12542,
+          "lock_wait_ns": 125,
+          "ordinal": 106,
+          "revision": 1466,
+          "start_ns": 349960875,
+          "total_ns": 20083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37458,
+          "lock_wait_ns": 37042,
+          "ordinal": 107,
+          "revision": 1474,
+          "start_ns": 352534667,
+          "total_ns": 92041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45083,
+          "lock_wait_ns": 263333,
+          "ordinal": 108,
+          "revision": 1486,
+          "start_ns": 357102042,
+          "total_ns": 324791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 38542,
+          "lock_wait_ns": 375,
+          "ordinal": 109,
+          "revision": 1494,
+          "start_ns": 360142583,
+          "total_ns": 55834
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32458,
+          "lock_wait_ns": 141125,
+          "ordinal": 110,
+          "revision": 1502,
+          "start_ns": 363052667,
+          "total_ns": 189000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 7166,
+          "lock_wait_ns": 326125,
+          "ordinal": 111,
+          "revision": 1513,
+          "start_ns": 367274750,
+          "total_ns": 340708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43291,
+          "lock_wait_ns": 253417,
+          "ordinal": 112,
+          "revision": 1523,
+          "start_ns": 370682958,
+          "total_ns": 311209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 65500,
+          "lock_wait_ns": 189834,
+          "ordinal": 113,
+          "revision": 1534,
+          "start_ns": 374841917,
+          "total_ns": 271875
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 16666,
+          "lock_wait_ns": 208,
+          "ordinal": 114,
+          "revision": 1542,
+          "start_ns": 378122333,
+          "total_ns": 22459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9583,
+          "lock_wait_ns": 208916,
+          "ordinal": 115,
+          "revision": 1550,
+          "start_ns": 380362917,
+          "total_ns": 225000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 46708,
+          "lock_wait_ns": 223458,
+          "ordinal": 116,
+          "revision": 1558,
+          "start_ns": 383088375,
+          "total_ns": 284292
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29875,
+          "lock_wait_ns": 250500,
+          "ordinal": 117,
+          "revision": 1565,
+          "start_ns": 386453375,
+          "total_ns": 295917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34916,
+          "lock_wait_ns": 292,
+          "ordinal": 118,
+          "revision": 1573,
+          "start_ns": 389473833,
+          "total_ns": 51709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35208,
+          "lock_wait_ns": 71584,
+          "ordinal": 119,
+          "revision": 1582,
+          "start_ns": 393883250,
+          "total_ns": 124000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31875,
+          "lock_wait_ns": 291,
+          "ordinal": 120,
+          "revision": 1591,
+          "start_ns": 397086667,
+          "total_ns": 46208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 52709,
+          "lock_wait_ns": 375,
+          "ordinal": 121,
+          "revision": 1599,
+          "start_ns": 399684625,
+          "total_ns": 70250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13375,
+          "lock_wait_ns": 167,
+          "ordinal": 122,
+          "revision": 1605,
+          "start_ns": 401523333,
+          "total_ns": 24459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32792,
+          "lock_wait_ns": 292,
+          "ordinal": 123,
+          "revision": 1614,
+          "start_ns": 404547917,
+          "total_ns": 47916
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27750,
+          "lock_wait_ns": 302709,
+          "ordinal": 124,
+          "revision": 1620,
+          "start_ns": 408515208,
+          "total_ns": 346000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36750,
+          "lock_wait_ns": 157000,
+          "ordinal": 125,
+          "revision": 1628,
+          "start_ns": 412408458,
+          "total_ns": 210000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 47333,
+          "lock_wait_ns": 250,
+          "ordinal": 126,
+          "revision": 1636,
+          "start_ns": 415501667,
+          "total_ns": 70625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44708,
+          "lock_wait_ns": 65750,
+          "ordinal": 127,
+          "revision": 1644,
+          "start_ns": 419106375,
+          "total_ns": 127292
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 7625,
+          "lock_wait_ns": 167,
+          "ordinal": 128,
+          "revision": 1654,
+          "start_ns": 422904625,
+          "total_ns": 12958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28417,
+          "lock_wait_ns": 182709,
+          "ordinal": 129,
+          "revision": 1663,
+          "start_ns": 425744667,
+          "total_ns": 225208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12917,
+          "lock_wait_ns": 125,
+          "ordinal": 130,
+          "revision": 1670,
+          "start_ns": 428133750,
+          "total_ns": 19958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 5708,
+          "lock_wait_ns": 42,
+          "ordinal": 131,
+          "revision": 1680,
+          "start_ns": 431675417,
+          "total_ns": 8833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14125,
+          "lock_wait_ns": 176083,
+          "ordinal": 132,
+          "revision": 1688,
+          "start_ns": 434317958,
+          "total_ns": 196209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13792,
+          "lock_wait_ns": 209,
+          "ordinal": 133,
+          "revision": 1695,
+          "start_ns": 436597542,
+          "total_ns": 18916
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42042,
+          "lock_wait_ns": 333,
+          "ordinal": 134,
+          "revision": 1703,
+          "start_ns": 440213500,
+          "total_ns": 60083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35625,
+          "lock_wait_ns": 581459,
+          "ordinal": 135,
+          "revision": 1709,
+          "start_ns": 443388292,
+          "total_ns": 634291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 46333,
+          "lock_wait_ns": 257458,
+          "ordinal": 136,
+          "revision": 1720,
+          "start_ns": 448043583,
+          "total_ns": 319459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35500,
+          "lock_wait_ns": 192958,
+          "ordinal": 137,
+          "revision": 1730,
+          "start_ns": 451860583,
+          "total_ns": 242375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29750,
+          "lock_wait_ns": 250,
+          "ordinal": 138,
+          "revision": 1738,
+          "start_ns": 454762750,
+          "total_ns": 43750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13333,
+          "lock_wait_ns": 209,
+          "ordinal": 139,
+          "revision": 1743,
+          "start_ns": 456900708,
+          "total_ns": 19959
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23333,
+          "lock_wait_ns": 792583,
+          "ordinal": 140,
+          "revision": 1749,
+          "start_ns": 460031708,
+          "total_ns": 829125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25500,
+          "lock_wait_ns": 292,
+          "ordinal": 141,
+          "revision": 1754,
+          "start_ns": 463636958,
+          "total_ns": 40167
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 58000,
+          "lock_wait_ns": 292,
+          "ordinal": 142,
+          "revision": 1760,
+          "start_ns": 467387583,
+          "total_ns": 81000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14417,
+          "lock_wait_ns": 604708,
+          "ordinal": 143,
+          "revision": 1766,
+          "start_ns": 470577083,
+          "total_ns": 625209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13250,
+          "lock_wait_ns": 211958,
+          "ordinal": 144,
+          "revision": 1772,
+          "start_ns": 473578708,
+          "total_ns": 231250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12584,
+          "lock_wait_ns": 125,
+          "ordinal": 145,
+          "revision": 1778,
+          "start_ns": 475622083,
+          "total_ns": 19917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 47000,
+          "lock_wait_ns": 155791,
+          "ordinal": 146,
+          "revision": 1788,
+          "start_ns": 479082792,
+          "total_ns": 219125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44250,
+          "lock_wait_ns": 334,
+          "ordinal": 147,
+          "revision": 1796,
+          "start_ns": 482005458,
+          "total_ns": 61875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33916,
+          "lock_wait_ns": 333,
+          "ordinal": 148,
+          "revision": 1806,
+          "start_ns": 485686458,
+          "total_ns": 48542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31917,
+          "lock_wait_ns": 179542,
+          "ordinal": 149,
+          "revision": 1815,
+          "start_ns": 488651125,
+          "total_ns": 226583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31583,
+          "lock_wait_ns": 87917,
+          "ordinal": 150,
+          "revision": 1823,
+          "start_ns": 491413375,
+          "total_ns": 133333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9375,
+          "lock_wait_ns": 249541,
+          "ordinal": 151,
+          "revision": 1833,
+          "start_ns": 495041625,
+          "total_ns": 263083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 43708,
+          "lock_wait_ns": 584541,
+          "ordinal": 152,
+          "revision": 1839,
+          "start_ns": 498321458,
+          "total_ns": 644084
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42417,
+          "lock_wait_ns": 88625,
+          "ordinal": 153,
+          "revision": 1844,
+          "start_ns": 501362917,
+          "total_ns": 146791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30250,
+          "lock_wait_ns": 34375,
+          "ordinal": 154,
+          "revision": 1854,
+          "start_ns": 505167417,
+          "total_ns": 78208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29000,
+          "lock_wait_ns": 73500,
+          "ordinal": 155,
+          "revision": 1862,
+          "start_ns": 507902000,
+          "total_ns": 115708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44583,
+          "lock_wait_ns": 333,
+          "ordinal": 156,
+          "revision": 1869,
+          "start_ns": 510150083,
+          "total_ns": 84459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9834,
+          "lock_wait_ns": 202667,
+          "ordinal": 157,
+          "revision": 1876,
+          "start_ns": 513581292,
+          "total_ns": 216083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9458,
+          "lock_wait_ns": 125,
+          "ordinal": 158,
+          "revision": 1884,
+          "start_ns": 516640917,
+          "total_ns": 14791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36583,
+          "lock_wait_ns": 61791,
+          "ordinal": 159,
+          "revision": 1892,
+          "start_ns": 519194875,
+          "total_ns": 111917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 39667,
+          "lock_wait_ns": 32541,
+          "ordinal": 160,
+          "revision": 1902,
+          "start_ns": 522822417,
+          "total_ns": 88166
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 14459,
+          "lock_wait_ns": 208,
+          "ordinal": 161,
+          "revision": 1910,
+          "start_ns": 525564708,
+          "total_ns": 21000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30833,
+          "lock_wait_ns": 250,
+          "ordinal": 162,
+          "revision": 1915,
+          "start_ns": 527532708,
+          "total_ns": 45000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 45042,
+          "lock_wait_ns": 156708,
+          "ordinal": 163,
+          "revision": 1921,
+          "start_ns": 530695125,
+          "total_ns": 218875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13625,
+          "lock_wait_ns": 125,
+          "ordinal": 164,
+          "revision": 1929,
+          "start_ns": 533761000,
+          "total_ns": 18083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 48417,
+          "lock_wait_ns": 334,
+          "ordinal": 165,
+          "revision": 1939,
+          "start_ns": 537467375,
+          "total_ns": 66917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 42333,
+          "lock_wait_ns": 333,
+          "ordinal": 166,
+          "revision": 1951,
+          "start_ns": 542664875,
+          "total_ns": 57542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29041,
+          "lock_wait_ns": 292,
+          "ordinal": 167,
+          "revision": 1959,
+          "start_ns": 545541708,
+          "total_ns": 41042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32375,
+          "lock_wait_ns": 129625,
+          "ordinal": 168,
+          "revision": 1966,
+          "start_ns": 547374792,
+          "total_ns": 176166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35958,
+          "lock_wait_ns": 119417,
+          "ordinal": 169,
+          "revision": 1976,
+          "start_ns": 550975750,
+          "total_ns": 170000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14625,
+          "lock_wait_ns": 369833,
+          "ordinal": 170,
+          "revision": 1984,
+          "start_ns": 553988875,
+          "total_ns": 392458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31042,
+          "lock_wait_ns": 291,
+          "ordinal": 171,
+          "revision": 1997,
+          "start_ns": 559936417,
+          "total_ns": 45125
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 22208,
+          "lock_wait_ns": 292,
+          "ordinal": 172,
+          "revision": 2002,
+          "start_ns": 563140667,
+          "total_ns": 35708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 7958,
+          "lock_wait_ns": 2293583,
+          "ordinal": 173,
+          "revision": 2007,
+          "start_ns": 566040125,
+          "total_ns": 2307000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8792,
+          "lock_wait_ns": 483583,
+          "ordinal": 174,
+          "revision": 2017,
+          "start_ns": 571806417,
+          "total_ns": 498416
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 46792,
+          "lock_wait_ns": 142458,
+          "ordinal": 175,
+          "revision": 2027,
+          "start_ns": 575702125,
+          "total_ns": 204333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30250,
+          "lock_wait_ns": 292,
+          "ordinal": 176,
+          "revision": 2035,
+          "start_ns": 578420625,
+          "total_ns": 46125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 6875,
+          "lock_wait_ns": 84,
+          "ordinal": 177,
+          "revision": 2045,
+          "start_ns": 582026750,
+          "total_ns": 12708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34791,
+          "lock_wait_ns": 274042,
+          "ordinal": 178,
+          "revision": 2054,
+          "start_ns": 584963250,
+          "total_ns": 322417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26541,
+          "lock_wait_ns": 112125,
+          "ordinal": 179,
+          "revision": 2062,
+          "start_ns": 587715417,
+          "total_ns": 152333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55167,
+          "lock_wait_ns": 375,
+          "ordinal": 180,
+          "revision": 2071,
+          "start_ns": 591246250,
+          "total_ns": 75958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18917,
+          "lock_wait_ns": 943042,
+          "ordinal": 181,
+          "revision": 2077,
+          "start_ns": 595166042,
+          "total_ns": 968208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 49209,
+          "lock_wait_ns": 292,
+          "ordinal": 182,
+          "revision": 2083,
+          "start_ns": 598145417,
+          "total_ns": 68625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 51000,
+          "lock_wait_ns": 47625,
+          "ordinal": 183,
+          "revision": 2093,
+          "start_ns": 601810208,
+          "total_ns": 127667
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 31291,
+          "lock_wait_ns": 291,
+          "ordinal": 184,
+          "revision": 2101,
+          "start_ns": 604627417,
+          "total_ns": 43708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 32750,
+          "lock_wait_ns": 136792,
+          "ordinal": 185,
+          "revision": 2107,
+          "start_ns": 607935333,
+          "total_ns": 184334
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34334,
+          "lock_wait_ns": 333,
+          "ordinal": 186,
+          "revision": 2116,
+          "start_ns": 611349625,
+          "total_ns": 50750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29667,
+          "lock_wait_ns": 291,
+          "ordinal": 187,
+          "revision": 2124,
+          "start_ns": 614296333,
+          "total_ns": 42834
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 11500,
+          "lock_wait_ns": 166,
+          "ordinal": 188,
+          "revision": 2132,
+          "start_ns": 618086375,
+          "total_ns": 17958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18625,
+          "lock_wait_ns": 823166,
+          "ordinal": 189,
+          "revision": 2142,
+          "start_ns": 621493167,
+          "total_ns": 848041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9542,
+          "lock_wait_ns": 167,
+          "ordinal": 190,
+          "revision": 2149,
+          "start_ns": 624820417,
+          "total_ns": 14208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33125,
+          "lock_wait_ns": 452041,
+          "ordinal": 191,
+          "revision": 2156,
+          "start_ns": 626662042,
+          "total_ns": 503875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12708,
+          "lock_wait_ns": 209,
+          "ordinal": 192,
+          "revision": 2165,
+          "start_ns": 631894333,
+          "total_ns": 18042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27416,
+          "lock_wait_ns": 292250,
+          "ordinal": 193,
+          "revision": 2172,
+          "start_ns": 634531833,
+          "total_ns": 332209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44917,
+          "lock_wait_ns": 232542,
+          "ordinal": 194,
+          "revision": 2180,
+          "start_ns": 638881417,
+          "total_ns": 294291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 65000,
+          "lock_wait_ns": 271875,
+          "ordinal": 195,
+          "revision": 2189,
+          "start_ns": 642026500,
+          "total_ns": 353333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 9666,
+          "lock_wait_ns": 209,
+          "ordinal": 196,
+          "revision": 2196,
+          "start_ns": 644461583,
+          "total_ns": 15625
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 7834,
+          "lock_wait_ns": 83,
+          "ordinal": 197,
+          "revision": 2202,
+          "start_ns": 646195583,
+          "total_ns": 12417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27750,
+          "lock_wait_ns": 360667,
+          "ordinal": 198,
+          "revision": 2207,
+          "start_ns": 649044000,
+          "total_ns": 403792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27333,
+          "lock_wait_ns": 250,
+          "ordinal": 199,
+          "revision": 2211,
+          "start_ns": 651713042,
+          "total_ns": 41250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17791,
+          "lock_wait_ns": 1018750,
+          "ordinal": 200,
+          "revision": 2217,
+          "start_ns": 655264375,
+          "total_ns": 1043167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13959,
+          "lock_wait_ns": 250,
+          "ordinal": 201,
+          "revision": 2221,
+          "start_ns": 659142000,
+          "total_ns": 18375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13750,
+          "lock_wait_ns": 133750,
+          "ordinal": 202,
+          "revision": 2227,
+          "start_ns": 661267167,
+          "total_ns": 153458
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 6541,
+          "lock_wait_ns": 167,
+          "ordinal": 203,
+          "revision": 2236,
+          "start_ns": 664755667,
+          "total_ns": 10583
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 73334,
+          "lock_wait_ns": 333,
+          "ordinal": 204,
+          "revision": 2245,
+          "start_ns": 667873500,
+          "total_ns": 91167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14250,
+          "lock_wait_ns": 125,
+          "ordinal": 205,
+          "revision": 2252,
+          "start_ns": 670079167,
+          "total_ns": 20541
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 59916,
+          "lock_wait_ns": 334,
+          "ordinal": 206,
+          "revision": 2261,
+          "start_ns": 673367833,
+          "total_ns": 77167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27500,
+          "lock_wait_ns": 225083,
+          "ordinal": 207,
+          "revision": 2266,
+          "start_ns": 676194792,
+          "total_ns": 265041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25917,
+          "lock_wait_ns": 324541,
+          "ordinal": 208,
+          "revision": 2271,
+          "start_ns": 679507208,
+          "total_ns": 364959
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15875,
+          "lock_wait_ns": 607583,
+          "ordinal": 209,
+          "revision": 2276,
+          "start_ns": 682731125,
+          "total_ns": 629875
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 29583,
+          "lock_wait_ns": 291,
+          "ordinal": 210,
+          "revision": 2283,
+          "start_ns": 685842958,
+          "total_ns": 43042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13208,
+          "lock_wait_ns": 167,
+          "ordinal": 211,
+          "revision": 2290,
+          "start_ns": 689963417,
+          "total_ns": 17416
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40042,
+          "lock_wait_ns": 42959,
+          "ordinal": 212,
+          "revision": 2299,
+          "start_ns": 693096167,
+          "total_ns": 100583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 10334,
+          "lock_wait_ns": 125,
+          "ordinal": 213,
+          "revision": 2306,
+          "start_ns": 695335750,
+          "total_ns": 16083
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 10250,
+          "lock_wait_ns": 209,
+          "ordinal": 214,
+          "revision": 2312,
+          "start_ns": 697029042,
+          "total_ns": 15750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 71291,
+          "lock_wait_ns": 416,
+          "ordinal": 215,
+          "revision": 2321,
+          "start_ns": 700088500,
+          "total_ns": 90250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30875,
+          "lock_wait_ns": 773500,
+          "ordinal": 216,
+          "revision": 2326,
+          "start_ns": 702680625,
+          "total_ns": 816458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13792,
+          "lock_wait_ns": 375,
+          "ordinal": 217,
+          "revision": 2331,
+          "start_ns": 707300958,
+          "total_ns": 19709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 47167,
+          "lock_wait_ns": 116666,
+          "ordinal": 218,
+          "revision": 2340,
+          "start_ns": 710324542,
+          "total_ns": 201083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33583,
+          "lock_wait_ns": 291,
+          "ordinal": 219,
+          "revision": 2348,
+          "start_ns": 713029875,
+          "total_ns": 46875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 66750,
+          "lock_wait_ns": 292,
+          "ordinal": 220,
+          "revision": 2354,
+          "start_ns": 714802542,
+          "total_ns": 111500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 49375,
+          "lock_wait_ns": 110500,
+          "ordinal": 221,
+          "revision": 2364,
+          "start_ns": 718146833,
+          "total_ns": 174667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29584,
+          "lock_wait_ns": 291,
+          "ordinal": 222,
+          "revision": 2373,
+          "start_ns": 721469083,
+          "total_ns": 43542
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 52125,
+          "lock_wait_ns": 292,
+          "ordinal": 223,
+          "revision": 2383,
+          "start_ns": 725046167,
+          "total_ns": 71458
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 14208,
+          "lock_wait_ns": 208,
+          "ordinal": 224,
+          "revision": 2388,
+          "start_ns": 728111958,
+          "total_ns": 20667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16750,
+          "lock_wait_ns": 38166,
+          "ordinal": 225,
+          "revision": 2395,
+          "start_ns": 730288875,
+          "total_ns": 62125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13042,
+          "lock_wait_ns": 208208,
+          "ordinal": 226,
+          "revision": 2405,
+          "start_ns": 733737875,
+          "total_ns": 226583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16167,
+          "lock_wait_ns": 257833,
+          "ordinal": 227,
+          "revision": 2414,
+          "start_ns": 736864167,
+          "total_ns": 279791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34750,
+          "lock_wait_ns": 353125,
+          "ordinal": 228,
+          "revision": 2421,
+          "start_ns": 739212333,
+          "total_ns": 404417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14834,
+          "lock_wait_ns": 819708,
+          "ordinal": 229,
+          "revision": 2427,
+          "start_ns": 743095792,
+          "total_ns": 840416
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 10416,
+          "lock_wait_ns": 229625,
+          "ordinal": 230,
+          "revision": 2435,
+          "start_ns": 746624083,
+          "total_ns": 244209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 8917,
+          "lock_wait_ns": 46750,
+          "ordinal": 231,
+          "revision": 2442,
+          "start_ns": 748864417,
+          "total_ns": 59958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 61041,
+          "lock_wait_ns": 334,
+          "ordinal": 232,
+          "revision": 2451,
+          "start_ns": 752148583,
+          "total_ns": 76709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 44333,
+          "lock_wait_ns": 292,
+          "ordinal": 233,
+          "revision": 2458,
+          "start_ns": 755095917,
+          "total_ns": 60000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28708,
+          "lock_wait_ns": 42000,
+          "ordinal": 234,
+          "revision": 2467,
+          "start_ns": 759130167,
+          "total_ns": 84833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 197834,
+          "lock_wait_ns": 381042,
+          "ordinal": 235,
+          "revision": 2475,
+          "start_ns": 762591125,
+          "total_ns": 594417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 54333,
+          "lock_wait_ns": 334,
+          "ordinal": 236,
+          "revision": 2482,
+          "start_ns": 765732708,
+          "total_ns": 83292
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 40167,
+          "lock_wait_ns": 97375,
+          "ordinal": 237,
+          "revision": 2489,
+          "start_ns": 768237750,
+          "total_ns": 154000
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 42708,
+          "lock_wait_ns": 292,
+          "ordinal": 238,
+          "revision": 2497,
+          "start_ns": 771849750,
+          "total_ns": 58000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34958,
+          "lock_wait_ns": 266583,
+          "ordinal": 239,
+          "revision": 2505,
+          "start_ns": 774435167,
+          "total_ns": 315958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 106625,
+          "lock_wait_ns": 333,
+          "ordinal": 240,
+          "revision": 2515,
+          "start_ns": 778550000,
+          "total_ns": 130792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 58625,
+          "lock_wait_ns": 292,
+          "ordinal": 241,
+          "revision": 2524,
+          "start_ns": 782648167,
+          "total_ns": 75125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 47042,
+          "lock_wait_ns": 334,
+          "ordinal": 242,
+          "revision": 2530,
+          "start_ns": 785204583,
+          "total_ns": 68084
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 55208,
+          "lock_wait_ns": 417,
+          "ordinal": 243,
+          "revision": 2537,
+          "start_ns": 787594375,
+          "total_ns": 73792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26459,
+          "lock_wait_ns": 723334,
+          "ordinal": 244,
+          "revision": 2546,
+          "start_ns": 791005083,
+          "total_ns": 764292
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 11542,
+          "lock_wait_ns": 166,
+          "ordinal": 245,
+          "revision": 2553,
+          "start_ns": 794354208,
+          "total_ns": 18209
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 34708,
+          "lock_wait_ns": 333,
+          "ordinal": 246,
+          "revision": 2561,
+          "start_ns": 797896583,
+          "total_ns": 51084
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37541,
+          "lock_wait_ns": 333,
+          "ordinal": 247,
+          "revision": 2568,
+          "start_ns": 800953083,
+          "total_ns": 53584
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34958,
+          "lock_wait_ns": 171625,
+          "ordinal": 248,
+          "revision": 2575,
+          "start_ns": 803329375,
+          "total_ns": 222500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36333,
+          "lock_wait_ns": 114708,
+          "ordinal": 249,
+          "revision": 2584,
+          "start_ns": 807128125,
+          "total_ns": 165333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31125,
+          "lock_wait_ns": 247375,
+          "ordinal": 250,
+          "revision": 2592,
+          "start_ns": 810296125,
+          "total_ns": 293208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 36541,
+          "lock_wait_ns": 35042,
+          "ordinal": 251,
+          "revision": 2599,
+          "start_ns": 813082000,
+          "total_ns": 88042
+        },
+        {
+          "bulk_call_overlap": false,
+          "commit_ns": 33875,
+          "lock_wait_ns": 292,
+          "ordinal": 252,
+          "revision": 2607,
+          "start_ns": 816702292,
+          "total_ns": 50958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 10958,
+          "lock_wait_ns": 166,
+          "ordinal": 253,
+          "revision": 2614,
+          "start_ns": 819678583,
+          "total_ns": 21125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 49458,
+          "lock_wait_ns": 288333,
+          "ordinal": 254,
+          "revision": 2622,
+          "start_ns": 822388500,
+          "total_ns": 355375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 37666,
+          "lock_wait_ns": 23917,
+          "ordinal": 255,
+          "revision": 2629,
+          "start_ns": 825748125,
+          "total_ns": 74958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 138583,
+          "lock_wait_ns": 334,
+          "ordinal": 256,
+          "revision": 2637,
+          "start_ns": 828948083,
+          "total_ns": 153834
+        }
+      ],
+      "discard_wait_at_or_above_1ms": 5,
+      "elapsed_seconds_including_load": 66.05,
+      "fresh_idle_rss_kib": 78736,
+      "measures": [
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "intersection3",
+          "p50_ms": "0.238",
+          "p95_ms": "0.374",
+          "p99_ms": "0.539",
+          "samples": "14996"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "batch10000",
+          "p50_ms": "0.407",
+          "p95_ms": "1.360",
+          "p99_ms": "1.628",
+          "samples": "1220"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "write-original",
+          "p50_ms": "0.117",
+          "p95_ms": "0.848",
+          "p99_ms": "1.957",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "fork",
+          "p50_ms": "0.092",
+          "p95_ms": "0.656",
+          "p99_ms": "1.128",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard",
+          "p50_ms": "0.091",
+          "p95_ms": "0.764",
+          "p99_ms": "1.124",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard-writer-wait",
+          "p50_ms": "0.033",
+          "p95_ms": "0.723",
+          "p99_ms": "1.100",
+          "samples": "256"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard-commit",
+          "p50_ms": "0.030",
+          "p95_ms": "0.060",
+          "p99_ms": "0.107",
+          "samples": "256"
+        }
+      ],
+      "sha256": "1e0489ddd8c766b98e73a8805e86ff8da033ec25b079fd6e85f27a8a2bde038c",
+      "whole_process_max_rss_bytes": 1035206656
+    }
+  ],
+  "gate_protocol": {
+    "initial_edges": 5000000,
+    "initial_nodes": 1000000,
+    "mode": "Buffer",
+    "official_option": "--graph-buffer",
+    "percentile": "nearest rank, per run. discard_p95_correlated identifies phases measured on the very same call",
+    "readers": 8,
+    "seed": "0xa4c00001",
+    "separate_synthetic_vaults": true,
+    "supplement_option": "--graph-lifecycle",
+    "supplement_workload": "one continuous writer of 10k-edge batches and one writer of 256 original/fork/discard cycles; eight readers compare the three-predicate intersection with its initial result",
+    "writers": 2
+  },
+  "gate_standard": {
+    "elapsed_seconds_including_load": 71.37,
+    "fresh_idle_rss_kib": 78736,
+    "measures": [
+      {
+        "condition": "first-after-reopen",
+        "mode": "buffer",
+        "operation": "traverse4",
+        "p50_ms": "1.703",
+        "p95_ms": "1.703",
+        "p99_ms": "1.703",
+        "samples": "1"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "traverse4",
+        "p50_ms": "0.120",
+        "p95_ms": "0.467",
+        "p99_ms": "0.658",
+        "samples": "96"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "intersection3",
+        "p50_ms": "0.315",
+        "p95_ms": "0.372",
+        "p99_ms": "0.372",
+        "samples": "8"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "read-original",
+        "p50_ms": "0.469",
+        "p95_ms": "1.631",
+        "p99_ms": "2.000",
+        "samples": "96"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "batch10000",
+        "p50_ms": "0.629",
+        "p95_ms": "1.653",
+        "p99_ms": "1.653",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "write-original",
+        "p50_ms": "0.134",
+        "p95_ms": "1.587",
+        "p99_ms": "1.587",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-wait",
+        "p50_ms": "0.000",
+        "p95_ms": "0.691",
+        "p99_ms": "0.691",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-prepare",
+        "p50_ms": "0.345",
+        "p95_ms": "0.729",
+        "p99_ms": "0.729",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-postings",
+        "p50_ms": "0.022",
+        "p95_ms": "0.105",
+        "p99_ms": "0.105",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-commit",
+        "p50_ms": "0.019",
+        "p95_ms": "0.757",
+        "p99_ms": "0.757",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "fork",
+        "p50_ms": "0.011",
+        "p95_ms": "0.526",
+        "p99_ms": "0.526",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "discard",
+        "p50_ms": "0.010",
+        "p95_ms": "0.048",
+        "p99_ms": "0.048",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-serial",
+        "mode": "buffer",
+        "operation": "merge",
+        "p50_ms": "5448.896",
+        "p95_ms": "5448.896",
+        "p99_ms": "5448.896",
+        "samples": "1"
+      }
+    ],
+    "sha256": "1e0489ddd8c766b98e73a8805e86ff8da033ec25b079fd6e85f27a8a2bde038c",
+    "whole_process_max_rss_bytes": 2355331072
+  },
+  "gate_standard_replica": {
+    "elapsed_seconds_including_load": 70.93,
+    "fresh_idle_rss_kib": 78256,
+    "measures": [
+      {
+        "condition": "first-after-reopen",
+        "mode": "buffer",
+        "operation": "traverse4",
+        "p50_ms": "0.857",
+        "p95_ms": "0.857",
+        "p99_ms": "0.857",
+        "samples": "1"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "traverse4",
+        "p50_ms": "0.091",
+        "p95_ms": "0.476",
+        "p99_ms": "0.688",
+        "samples": "96"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "intersection3",
+        "p50_ms": "0.248",
+        "p95_ms": "0.393",
+        "p99_ms": "0.393",
+        "samples": "8"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "read-original",
+        "p50_ms": "0.455",
+        "p95_ms": "1.217",
+        "p99_ms": "1.555",
+        "samples": "96"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "batch10000",
+        "p50_ms": "0.567",
+        "p95_ms": "1.153",
+        "p99_ms": "1.153",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "write-original",
+        "p50_ms": "0.128",
+        "p95_ms": "1.144",
+        "p99_ms": "1.144",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-wait",
+        "p50_ms": "0.000",
+        "p95_ms": "0.382",
+        "p99_ms": "0.382",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-prepare",
+        "p50_ms": "0.358",
+        "p95_ms": "0.639",
+        "p99_ms": "0.639",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-postings",
+        "p50_ms": "0.027",
+        "p95_ms": "0.052",
+        "p99_ms": "0.052",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "writer-commit",
+        "p50_ms": "0.023",
+        "p95_ms": "0.844",
+        "p99_ms": "0.844",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "fork",
+        "p50_ms": "0.012",
+        "p95_ms": "0.156",
+        "p99_ms": "0.156",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-8r-2w",
+        "mode": "buffer",
+        "operation": "discard",
+        "p50_ms": "0.008",
+        "p95_ms": "0.082",
+        "p99_ms": "0.082",
+        "samples": "16"
+      },
+      {
+        "condition": "warm-serial",
+        "mode": "buffer",
+        "operation": "merge",
+        "p50_ms": "5348.507",
+        "p95_ms": "5348.507",
+        "p99_ms": "5348.507",
+        "samples": "1"
+      }
+    ],
+    "sha256": "1e0489ddd8c766b98e73a8805e86ff8da033ec25b079fd6e85f27a8a2bde038c",
+    "whole_process_max_rss_bytes": 2332557312
+  },
+  "legacy_upgrade": {
+    "after_reopen": "two identical complete reads of five historical cuts, current main, current child, and main between bulk commits",
+    "checks": {
+      "all_old_replies_identical": true,
+      "idempotent_reads_preserve_head": true,
+      "legacy_tombstone_still_absent": true,
+      "new_reverse_combines_old_and_both_compact_groups": true
+    },
+    "durability": "SyncAll",
+    "initial_nodes": 259,
+    "legacy_view_sha256": {
+      "child-after-removal": "eeb590aa5db36c777b465952e56db8c34b2875d59ab0379b1510fbe70a026aa0",
+      "child-at-fork": "a624ec3edb1ec9b389f476504a9b2c44d813e9c6fe5289344f93f4fe81a6fe0a",
+      "main-after-add": "516ce4a24b5a4a09d9a90e87779fe92809cfc3f736c1f9b086044af11efc4a7e",
+      "main-after-removal": "d0f121667cf1c03ce35cf65ddeadf64e1dd9a35957b662d7da7f532f14819818",
+      "old-three": "e8b5567802480e4b2a549ac6ca3945351cd0f58ffc9bd55f4150581ebd69d305"
+    },
+    "new_binary_sha256": "d774ddf4e80edab64259479bca6cc02ff1c9b7e9a8b5f0274862f9f8a9dc52f8",
+    "new_compact_groups": [
+      256,
+      128
+    ],
+    "new_head_view_sha256": "4e0afbb7ae2f6e50096b892eb0b1f8ab0c878c6811bdc2b1f5a0b5d5b371cc62",
+    "new_revisions": [
+      7,
+      8
+    ],
+    "old_binary_sha256": "f5f1a11b09495958ab9d65c94457c117c216ff4b5411dc4487996b8a87529e99",
+    "old_branch_views": [
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        5
+      ]
+    ],
+    "old_core_removal_helper_sha256": "4d825b1f1de52154db2377ec55c89a9a9f6bd4db53aa9ee26cd26a9581faec7c",
+    "query_responses_per_view": 20
+  },
+  "platform": {
+    "cpu": "Apple M2 Pro",
+    "fjall": "3.1.13",
+    "memory_gib": 16,
+    "rust": "1.90.0"
+  },
+  "scattered_control": {
+    "baseline": {
+      "above_or_equal_1ms": 64,
+      "discard_p95_correlated": {
+        "bulk_call_overlap": true,
+        "commit_ns": 30042,
+        "lock_wait_ns": 308464500,
+        "ordinal": 60,
+        "revision": 367,
+        "start_ns": 15953129041,
+        "total_ns": 308502250
+      },
+      "discard_samples": [
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17917,
+          "lock_wait_ns": 53332708,
+          "ordinal": 1,
+          "revision": 72,
+          "start_ns": 44105333,
+          "total_ns": 53357417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18709,
+          "lock_wait_ns": 64767208,
+          "ordinal": 2,
+          "revision": 77,
+          "start_ns": 161717750,
+          "total_ns": 64793416
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19958,
+          "lock_wait_ns": 76702666,
+          "ordinal": 3,
+          "revision": 82,
+          "start_ns": 304609791,
+          "total_ns": 76730917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18833,
+          "lock_wait_ns": 184610250,
+          "ordinal": 4,
+          "revision": 87,
+          "start_ns": 475865333,
+          "total_ns": 184637083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14375,
+          "lock_wait_ns": 65674167,
+          "ordinal": 5,
+          "revision": 92,
+          "start_ns": 721793041,
+          "total_ns": 65696542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 21083,
+          "lock_wait_ns": 80209500,
+          "ordinal": 6,
+          "revision": 97,
+          "start_ns": 873169708,
+          "total_ns": 80239458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15917,
+          "lock_wait_ns": 87417291,
+          "ordinal": 7,
+          "revision": 102,
+          "start_ns": 1040939958,
+          "total_ns": 87441125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33500,
+          "lock_wait_ns": 208247791,
+          "ordinal": 8,
+          "revision": 107,
+          "start_ns": 1225550875,
+          "total_ns": 208289625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 33750,
+          "lock_wait_ns": 85284958,
+          "ordinal": 9,
+          "revision": 112,
+          "start_ns": 1500662208,
+          "total_ns": 85326042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 24250,
+          "lock_wait_ns": 77444000,
+          "ordinal": 10,
+          "revision": 117,
+          "start_ns": 1661620750,
+          "total_ns": 77478791
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27000,
+          "lock_wait_ns": 105086958,
+          "ordinal": 11,
+          "revision": 122,
+          "start_ns": 1823864666,
+          "total_ns": 105127417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20958,
+          "lock_wait_ns": 209570292,
+          "ordinal": 12,
+          "revision": 127,
+          "start_ns": 2027202666,
+          "total_ns": 209598917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20125,
+          "lock_wait_ns": 65905500,
+          "ordinal": 13,
+          "revision": 132,
+          "start_ns": 2306178625,
+          "total_ns": 65933000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 31833,
+          "lock_wait_ns": 78119917,
+          "ordinal": 14,
+          "revision": 137,
+          "start_ns": 2449142583,
+          "total_ns": 78160083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30208,
+          "lock_wait_ns": 92200000,
+          "ordinal": 15,
+          "revision": 142,
+          "start_ns": 2617679333,
+          "total_ns": 92239792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25958,
+          "lock_wait_ns": 211907917,
+          "ordinal": 16,
+          "revision": 147,
+          "start_ns": 2810556083,
+          "total_ns": 211943958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26209,
+          "lock_wait_ns": 70808375,
+          "ordinal": 17,
+          "revision": 152,
+          "start_ns": 3085105791,
+          "total_ns": 70843625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18375,
+          "lock_wait_ns": 80885833,
+          "ordinal": 18,
+          "revision": 157,
+          "start_ns": 3233258791,
+          "total_ns": 80910917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23458,
+          "lock_wait_ns": 92456166,
+          "ordinal": 19,
+          "revision": 162,
+          "start_ns": 3406146208,
+          "total_ns": 92490917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26792,
+          "lock_wait_ns": 217896000,
+          "ordinal": 20,
+          "revision": 167,
+          "start_ns": 3601586375,
+          "total_ns": 217932500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26542,
+          "lock_wait_ns": 70976583,
+          "ordinal": 21,
+          "revision": 172,
+          "start_ns": 3886024875,
+          "total_ns": 71011458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17500,
+          "lock_wait_ns": 80508292,
+          "ordinal": 22,
+          "revision": 177,
+          "start_ns": 4037925750,
+          "total_ns": 80534291
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20125,
+          "lock_wait_ns": 130148375,
+          "ordinal": 23,
+          "revision": 182,
+          "start_ns": 4241396333,
+          "total_ns": 130178375
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 58375,
+          "lock_wait_ns": 235608625,
+          "ordinal": 24,
+          "revision": 187,
+          "start_ns": 4489213750,
+          "total_ns": 235687541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17209,
+          "lock_wait_ns": 103533167,
+          "ordinal": 25,
+          "revision": 192,
+          "start_ns": 4898198500,
+          "total_ns": 103558208
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20000,
+          "lock_wait_ns": 112644542,
+          "ordinal": 26,
+          "revision": 197,
+          "start_ns": 5110296666,
+          "total_ns": 112672250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16041,
+          "lock_wait_ns": 119557709,
+          "ordinal": 27,
+          "revision": 202,
+          "start_ns": 5344618458,
+          "total_ns": 119585250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 24208,
+          "lock_wait_ns": 237413917,
+          "ordinal": 28,
+          "revision": 207,
+          "start_ns": 5586671791,
+          "total_ns": 237447209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26708,
+          "lock_wait_ns": 99914458,
+          "ordinal": 29,
+          "revision": 212,
+          "start_ns": 5916612708,
+          "total_ns": 99949333
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17125,
+          "lock_wait_ns": 111548708,
+          "ordinal": 30,
+          "revision": 217,
+          "start_ns": 6123191750,
+          "total_ns": 111573500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 21708,
+          "lock_wait_ns": 126062875,
+          "ordinal": 31,
+          "revision": 222,
+          "start_ns": 6349477666,
+          "total_ns": 126092125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13333,
+          "lock_wait_ns": 229129791,
+          "ordinal": 32,
+          "revision": 227,
+          "start_ns": 6599175541,
+          "total_ns": 229152667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 11583,
+          "lock_wait_ns": 101829459,
+          "ordinal": 33,
+          "revision": 232,
+          "start_ns": 6923021083,
+          "total_ns": 101847167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14625,
+          "lock_wait_ns": 105280709,
+          "ordinal": 34,
+          "revision": 237,
+          "start_ns": 7131678708,
+          "total_ns": 105302625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16042,
+          "lock_wait_ns": 122464917,
+          "ordinal": 35,
+          "revision": 242,
+          "start_ns": 7353125750,
+          "total_ns": 122487833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17958,
+          "lock_wait_ns": 231903084,
+          "ordinal": 36,
+          "revision": 247,
+          "start_ns": 7605976291,
+          "total_ns": 231928875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 28625,
+          "lock_wait_ns": 99030209,
+          "ordinal": 37,
+          "revision": 252,
+          "start_ns": 7942671000,
+          "total_ns": 99071666
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 35333,
+          "lock_wait_ns": 113202375,
+          "ordinal": 38,
+          "revision": 257,
+          "start_ns": 8157112916,
+          "total_ns": 113245000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 24042,
+          "lock_wait_ns": 117931875,
+          "ordinal": 39,
+          "revision": 262,
+          "start_ns": 8395948666,
+          "total_ns": 117963750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 22541,
+          "lock_wait_ns": 269875041,
+          "ordinal": 40,
+          "revision": 267,
+          "start_ns": 8654907333,
+          "total_ns": 269906542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27000,
+          "lock_wait_ns": 100136667,
+          "ordinal": 41,
+          "revision": 272,
+          "start_ns": 9021481083,
+          "total_ns": 100174000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25500750,
+          "lock_wait_ns": 109830042,
+          "ordinal": 42,
+          "revision": 277,
+          "start_ns": 9229121500,
+          "total_ns": 135357458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19792,
+          "lock_wait_ns": 178839333,
+          "ordinal": 43,
+          "revision": 282,
+          "start_ns": 9505312041,
+          "total_ns": 178868250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13458,
+          "lock_wait_ns": 293771209,
+          "ordinal": 44,
+          "revision": 287,
+          "start_ns": 9874599333,
+          "total_ns": 293793167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16750,
+          "lock_wait_ns": 151871000,
+          "ordinal": 45,
+          "revision": 292,
+          "start_ns": 10325523291,
+          "total_ns": 151897292
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15792,
+          "lock_wait_ns": 158217625,
+          "ordinal": 46,
+          "revision": 297,
+          "start_ns": 10646912750,
+          "total_ns": 158242875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16292,
+          "lock_wait_ns": 182717708,
+          "ordinal": 47,
+          "revision": 302,
+          "start_ns": 10974403666,
+          "total_ns": 182741917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 5755334,
+          "lock_wait_ns": 304088834,
+          "ordinal": 48,
+          "revision": 307,
+          "start_ns": 11340980125,
+          "total_ns": 309869666
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15833,
+          "lock_wait_ns": 155974375,
+          "ordinal": 49,
+          "revision": 312,
+          "start_ns": 11821385041,
+          "total_ns": 155998417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15125,
+          "lock_wait_ns": 167127708,
+          "ordinal": 50,
+          "revision": 317,
+          "start_ns": 12143803375,
+          "total_ns": 167151166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16125,
+          "lock_wait_ns": 182565083,
+          "ordinal": 51,
+          "revision": 322,
+          "start_ns": 12484647875,
+          "total_ns": 182589958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18833,
+          "lock_wait_ns": 297522833,
+          "ordinal": 52,
+          "revision": 327,
+          "start_ns": 12851656416,
+          "total_ns": 297551500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 47541,
+          "lock_wait_ns": 152841417,
+          "ordinal": 53,
+          "revision": 332,
+          "start_ns": 13307945583,
+          "total_ns": 152908417
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 52417,
+          "lock_wait_ns": 187658416,
+          "ordinal": 54,
+          "revision": 337,
+          "start_ns": 13633895333,
+          "total_ns": 187731500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18167,
+          "lock_wait_ns": 193213417,
+          "ordinal": 55,
+          "revision": 342,
+          "start_ns": 14015100250,
+          "total_ns": 193242500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16458,
+          "lock_wait_ns": 309011875,
+          "ordinal": 56,
+          "revision": 347,
+          "start_ns": 14391881791,
+          "total_ns": 309037459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23292,
+          "lock_wait_ns": 173814334,
+          "ordinal": 57,
+          "revision": 352,
+          "start_ns": 14866642750,
+          "total_ns": 173845833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 21458,
+          "lock_wait_ns": 176631708,
+          "ordinal": 58,
+          "revision": 357,
+          "start_ns": 15219488250,
+          "total_ns": 176661708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30708,
+          "lock_wait_ns": 180467917,
+          "ordinal": 59,
+          "revision": 362,
+          "start_ns": 15591960166,
+          "total_ns": 180505959
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30042,
+          "lock_wait_ns": 308464500,
+          "ordinal": 60,
+          "revision": 367,
+          "start_ns": 15953129041,
+          "total_ns": 308502250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 24686542,
+          "lock_wait_ns": 165220375,
+          "ordinal": 61,
+          "revision": 372,
+          "start_ns": 16418262083,
+          "total_ns": 189930250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20292,
+          "lock_wait_ns": 233985167,
+          "ordinal": 62,
+          "revision": 377,
+          "start_ns": 16798397416,
+          "total_ns": 234017792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18333,
+          "lock_wait_ns": 232215625,
+          "ordinal": 63,
+          "revision": 382,
+          "start_ns": 17257654666,
+          "total_ns": 232242709
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16875,
+          "lock_wait_ns": 357411250,
+          "ordinal": 64,
+          "revision": 387,
+          "start_ns": 17739676125,
+          "total_ns": 357437083
+        }
+      ],
+      "max_rss_mib": 405.125,
+      "overlap_count": 64,
+      "seconds_from_launch_to_last_discard": 18.097113208,
+      "sha256": "6f7b993eba0ea3637fe14dbd50d58f8ba634dc8a42e19e6d9d0dc781ac310c59",
+      "timings": {
+        "batch10000": {
+          "n": 129,
+          "p50_ms": 121.222,
+          "p95_ms": 271.409,
+          "p99_ms": 310.812
+        },
+        "discard": {
+          "n": 64,
+          "p50_ms": 135.357,
+          "p95_ms": 308.502,
+          "p99_ms": 357.437
+        },
+        "discard-commit": {
+          "n": 64,
+          "p50_ms": 0.02,
+          "p95_ms": 0.058,
+          "p99_ms": 25.501
+        },
+        "discard-writer-wait": {
+          "n": 64,
+          "p50_ms": 130.148,
+          "p95_ms": 304.089,
+          "p99_ms": 357.411
+        },
+        "fork": {
+          "n": 64,
+          "p50_ms": 111.999,
+          "p95_ms": 191.182,
+          "p99_ms": 247.887
+        },
+        "intersection3": {
+          "n": 1151600,
+          "p50_ms": 0.114,
+          "p95_ms": 0.208,
+          "p99_ms": 0.229
+        },
+        "write-original": {
+          "n": 64,
+          "p50_ms": 0.067,
+          "p95_ms": 0.155,
+          "p99_ms": 5.93
+        }
+      }
+    },
+    "baseline_commit": "71ad0fc43d5e44dd5af0215af2a2ce26313782e6",
+    "bulk_shape": "10000 edges, one source, 10000 distinct odd target UIDs 1..19999; ordered, noncontiguous",
+    "candidate": {
+      "above_or_equal_1ms": 64,
+      "discard_p95_correlated": {
+        "bulk_call_overlap": true,
+        "commit_ns": 17750,
+        "lock_wait_ns": 360281667,
+        "ordinal": 27,
+        "revision": 204,
+        "start_ns": 6049678000,
+        "total_ns": 360308167
+      },
+      "discard_samples": [
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14292,
+          "lock_wait_ns": 46016125,
+          "ordinal": 1,
+          "revision": 72,
+          "start_ns": 42947375,
+          "total_ns": 46037625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15750,
+          "lock_wait_ns": 58665542,
+          "ordinal": 2,
+          "revision": 77,
+          "start_ns": 145080792,
+          "total_ns": 58688416
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 72750,
+          "lock_wait_ns": 77236500,
+          "ordinal": 3,
+          "revision": 82,
+          "start_ns": 271803167,
+          "total_ns": 77330166
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17417,
+          "lock_wait_ns": 320679167,
+          "ordinal": 4,
+          "revision": 87,
+          "start_ns": 428613000,
+          "total_ns": 320705792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15167,
+          "lock_wait_ns": 59578625,
+          "ordinal": 5,
+          "revision": 92,
+          "start_ns": 808819167,
+          "total_ns": 59601125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19625,
+          "lock_wait_ns": 74803208,
+          "ordinal": 6,
+          "revision": 97,
+          "start_ns": 939251042,
+          "total_ns": 74829916
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26208,
+          "lock_wait_ns": 92505125,
+          "ordinal": 7,
+          "revision": 102,
+          "start_ns": 1099538125,
+          "total_ns": 92539250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23000,
+          "lock_wait_ns": 325300708,
+          "ordinal": 8,
+          "revision": 107,
+          "start_ns": 1283409917,
+          "total_ns": 325331041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23125,
+          "lock_wait_ns": 65913208,
+          "ordinal": 9,
+          "revision": 112,
+          "start_ns": 1669225875,
+          "total_ns": 65943708
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14958,
+          "lock_wait_ns": 74377833,
+          "ordinal": 10,
+          "revision": 117,
+          "start_ns": 1811977292,
+          "total_ns": 74398125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26667,
+          "lock_wait_ns": 84682875,
+          "ordinal": 11,
+          "revision": 122,
+          "start_ns": 1968787667,
+          "total_ns": 84717458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27167,
+          "lock_wait_ns": 332045708,
+          "ordinal": 12,
+          "revision": 127,
+          "start_ns": 2148287708,
+          "total_ns": 332081875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19250,
+          "lock_wait_ns": 62886125,
+          "ordinal": 13,
+          "revision": 132,
+          "start_ns": 2537890292,
+          "total_ns": 62912833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 30625,
+          "lock_wait_ns": 76462291,
+          "ordinal": 14,
+          "revision": 137,
+          "start_ns": 2672073750,
+          "total_ns": 76502625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 34959,
+          "lock_wait_ns": 89790833,
+          "ordinal": 15,
+          "revision": 142,
+          "start_ns": 2834182250,
+          "total_ns": 89835250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26209,
+          "lock_wait_ns": 342657916,
+          "ordinal": 16,
+          "revision": 147,
+          "start_ns": 3022336042,
+          "total_ns": 342693500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25666,
+          "lock_wait_ns": 62436792,
+          "ordinal": 17,
+          "revision": 152,
+          "start_ns": 3431863375,
+          "total_ns": 62470917
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16500,
+          "lock_wait_ns": 77554750,
+          "ordinal": 18,
+          "revision": 157,
+          "start_ns": 3574479958,
+          "total_ns": 77578500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27500,
+          "lock_wait_ns": 89029125,
+          "ordinal": 19,
+          "revision": 162,
+          "start_ns": 3736995708,
+          "total_ns": 89067042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 21667,
+          "lock_wait_ns": 66500375,
+          "ordinal": 20,
+          "revision": 168,
+          "start_ns": 4258414167,
+          "total_ns": 66529083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20886542,
+          "lock_wait_ns": 68741458,
+          "ordinal": 21,
+          "revision": 173,
+          "start_ns": 4396906208,
+          "total_ns": 89662792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 22625,
+          "lock_wait_ns": 123928250,
+          "ordinal": 22,
+          "revision": 179,
+          "start_ns": 4689952542,
+          "total_ns": 123988916
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15583,
+          "lock_wait_ns": 347509292,
+          "ordinal": 23,
+          "revision": 184,
+          "start_ns": 4918286708,
+          "total_ns": 347533000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15583,
+          "lock_wait_ns": 87436792,
+          "ordinal": 24,
+          "revision": 189,
+          "start_ns": 5430810750,
+          "total_ns": 87460542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 14750,
+          "lock_wait_ns": 97530167,
+          "ordinal": 25,
+          "revision": 194,
+          "start_ns": 5617215458,
+          "total_ns": 97552167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20791,
+          "lock_wait_ns": 106593000,
+          "ordinal": 26,
+          "revision": 199,
+          "start_ns": 5823644625,
+          "total_ns": 106622792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17750,
+          "lock_wait_ns": 360281667,
+          "ordinal": 27,
+          "revision": 204,
+          "start_ns": 6049678000,
+          "total_ns": 360308167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29500,
+          "lock_wait_ns": 97292292,
+          "ordinal": 28,
+          "revision": 209,
+          "start_ns": 6502022750,
+          "total_ns": 97331000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 17333,
+          "lock_wait_ns": 105777750,
+          "ordinal": 29,
+          "revision": 214,
+          "start_ns": 6706114750,
+          "total_ns": 105804125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15208,
+          "lock_wait_ns": 108021334,
+          "ordinal": 30,
+          "revision": 219,
+          "start_ns": 6922369292,
+          "total_ns": 108043500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16750,
+          "lock_wait_ns": 353913208,
+          "ordinal": 31,
+          "revision": 224,
+          "start_ns": 7146862583,
+          "total_ns": 353937875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13625,
+          "lock_wait_ns": 89943625,
+          "ordinal": 32,
+          "revision": 229,
+          "start_ns": 7589048500,
+          "total_ns": 89965458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 12750,
+          "lock_wait_ns": 103396458,
+          "ordinal": 33,
+          "revision": 234,
+          "start_ns": 7779777625,
+          "total_ns": 103416042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 13917,
+          "lock_wait_ns": 115764291,
+          "ordinal": 34,
+          "revision": 239,
+          "start_ns": 7993287667,
+          "total_ns": 115784833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 22125,
+          "lock_wait_ns": 393490709,
+          "ordinal": 35,
+          "revision": 244,
+          "start_ns": 8226755042,
+          "total_ns": 393520541
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23084,
+          "lock_wait_ns": 94871083,
+          "ordinal": 36,
+          "revision": 249,
+          "start_ns": 8708932583,
+          "total_ns": 94904625
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23000,
+          "lock_wait_ns": 104703417,
+          "ordinal": 37,
+          "revision": 254,
+          "start_ns": 8902860958,
+          "total_ns": 104733167
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29083,
+          "lock_wait_ns": 112402333,
+          "ordinal": 38,
+          "revision": 259,
+          "start_ns": 9124202375,
+          "total_ns": 112440583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 26416,
+          "lock_wait_ns": 362638291,
+          "ordinal": 39,
+          "revision": 264,
+          "start_ns": 9359683875,
+          "total_ns": 362672542
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 21083,
+          "lock_wait_ns": 91942000,
+          "ordinal": 40,
+          "revision": 269,
+          "start_ns": 9810691000,
+          "total_ns": 91972458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 23214125,
+          "lock_wait_ns": 100391042,
+          "ordinal": 41,
+          "revision": 274,
+          "start_ns": 10002871625,
+          "total_ns": 123629875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19625,
+          "lock_wait_ns": 158461458,
+          "ordinal": 42,
+          "revision": 280,
+          "start_ns": 10426550333,
+          "total_ns": 158490667
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 22667,
+          "lock_wait_ns": 136496167,
+          "ordinal": 43,
+          "revision": 285,
+          "start_ns": 11000103583,
+          "total_ns": 136526209
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 29167,
+          "lock_wait_ns": 147899042,
+          "ordinal": 44,
+          "revision": 290,
+          "start_ns": 11288155125,
+          "total_ns": 147935958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20208,
+          "lock_wait_ns": 162242625,
+          "ordinal": 45,
+          "revision": 295,
+          "start_ns": 11589702417,
+          "total_ns": 162276833
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 5781625,
+          "lock_wait_ns": 425316541,
+          "ordinal": 46,
+          "revision": 301,
+          "start_ns": 12085613083,
+          "total_ns": 431123459
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20875,
+          "lock_wait_ns": 147774042,
+          "ordinal": 47,
+          "revision": 307,
+          "start_ns": 12835373417,
+          "total_ns": 147803958
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27042,
+          "lock_wait_ns": 159543167,
+          "ordinal": 48,
+          "revision": 312,
+          "start_ns": 13139727667,
+          "total_ns": 159579583
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 54458,
+          "lock_wait_ns": 173525125,
+          "ordinal": 49,
+          "revision": 317,
+          "start_ns": 13470637875,
+          "total_ns": 173603042
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 21625,
+          "lock_wait_ns": 146793125,
+          "ordinal": 50,
+          "revision": 322,
+          "start_ns": 14103470542,
+          "total_ns": 146827041
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19000,
+          "lock_wait_ns": 157418834,
+          "ordinal": 51,
+          "revision": 327,
+          "start_ns": 14407206833,
+          "total_ns": 157447000
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16875,
+          "lock_wait_ns": 172499209,
+          "ordinal": 52,
+          "revision": 332,
+          "start_ns": 14726699167,
+          "total_ns": 172523750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 22458,
+          "lock_wait_ns": 176237875,
+          "ordinal": 53,
+          "revision": 337,
+          "start_ns": 15061879167,
+          "total_ns": 176268250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 27791,
+          "lock_wait_ns": 138187709,
+          "ordinal": 54,
+          "revision": 342,
+          "start_ns": 15665473958,
+          "total_ns": 138223875
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 22375,
+          "lock_wait_ns": 151295250,
+          "ordinal": 55,
+          "revision": 347,
+          "start_ns": 15951520750,
+          "total_ns": 151325792
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20500,
+          "lock_wait_ns": 166741500,
+          "ordinal": 56,
+          "revision": 352,
+          "start_ns": 16261846625,
+          "total_ns": 166768500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 19209,
+          "lock_wait_ns": 176995250,
+          "ordinal": 57,
+          "revision": 357,
+          "start_ns": 16598395417,
+          "total_ns": 177023458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 25750,
+          "lock_wait_ns": 141087209,
+          "ordinal": 58,
+          "revision": 362,
+          "start_ns": 17200744583,
+          "total_ns": 141121250
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 20917,
+          "lock_wait_ns": 177279500,
+          "ordinal": 59,
+          "revision": 367,
+          "start_ns": 17516138708,
+          "total_ns": 177307750
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18958,
+          "lock_wait_ns": 204548791,
+          "ordinal": 60,
+          "revision": 372,
+          "start_ns": 17890509292,
+          "total_ns": 204576458
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 16708,
+          "lock_wait_ns": 222355333,
+          "ordinal": 61,
+          "revision": 377,
+          "start_ns": 18309100083,
+          "total_ns": 222380500
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15458,
+          "lock_wait_ns": 190084917,
+          "ordinal": 62,
+          "revision": 382,
+          "start_ns": 19006090583,
+          "total_ns": 190108125
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 18125,
+          "lock_wait_ns": 202341542,
+          "ordinal": 63,
+          "revision": 387,
+          "start_ns": 19393094250,
+          "total_ns": 202369083
+        },
+        {
+          "bulk_call_overlap": true,
+          "commit_ns": 15917,
+          "lock_wait_ns": 222322417,
+          "ordinal": 64,
+          "revision": 392,
+          "start_ns": 19809384542,
+          "total_ns": 222347083
+        }
+      ],
+      "max_rss_mib": 377.640625,
+      "overlap_count": 64,
+      "seconds_from_launch_to_last_discard": 20.031731625,
+      "sha256": "9f7b3f81bd79e7fe176198077e12b282c98eb483d95e61927987fe502da9ae3a",
+      "timings": {
+        "batch10000": {
+          "n": 134,
+          "p50_ms": 115.483,
+          "p95_ms": 394.686,
+          "p99_ms": 457.312
+        },
+        "discard": {
+          "n": 64,
+          "p50_ms": 123.989,
+          "p95_ms": 360.308,
+          "p99_ms": 431.123
+        },
+        "discard-commit": {
+          "n": 64,
+          "p50_ms": 0.021,
+          "p95_ms": 0.073,
+          "p99_ms": 23.214
+        },
+        "discard-writer-wait": {
+          "n": 64,
+          "p50_ms": 123.928,
+          "p95_ms": 360.282,
+          "p99_ms": 425.317
+        },
+        "fork": {
+          "n": 64,
+          "p50_ms": 107.083,
+          "p95_ms": 423.29,
+          "p99_ms": 471.425
+        },
+        "intersection3": {
+          "n": 1385246,
+          "p50_ms": 0.105,
+          "p95_ms": 0.2,
+          "p99_ms": 0.224
+        },
+        "write-original": {
+          "n": 64,
+          "p50_ms": 0.062,
+          "p95_ms": 91.043,
+          "p99_ms": 166.344
+        }
+      }
+    },
+    "candidate_core_sources_sha256": {
+      "crates/arco-core/src/acl.rs": "200a13d3e0e9b4c687a088dd912ea76e4e310905fbcb12e8a0c0db7b37540289",
+      "crates/arco-core/src/compact_fanout.rs": "a7a4a9c54d9a923204acb775cf60f883ee9d193691ec4bab2a17046c74abcb33",
+      "crates/arco-core/src/corpus.rs": "ebf473ec3bea387333176a64115bf328b0de3e67bd17d736f306eedf6e8765d1",
+      "crates/arco-core/src/evidence.rs": "4fda09fde18772a8997d705830fe453fc037a3e3e7ef70b318f1ff68bc9c2d3c",
+      "crates/arco-core/src/forward_read.rs": "6ffddce8a1f9c274a765dcf2f342d1417ec4af077cd9d0692f5fba06c98844a6",
+      "crates/arco-core/src/history.rs": "ad64212d072aeafdb28f76670447b109ef33cf0f18ea016068aabdd879031659",
+      "crates/arco-core/src/lib.rs": "605d6503ea5b81381daf51cc41a6a180756e6b1cb54af9e77dfe7e8f18ac523c",
+      "crates/arco-core/src/merge.rs": "6b2678861f17ec9a1bcbc706b297b2e630b6bf2bed8c20dbe20202f9feba676f",
+      "crates/arco-core/src/motif.rs": "bed7cd1597e5b096707b94f25dd224fcc9bc7bf09ab8f720bf764c13213c4a16",
+      "crates/arco-core/src/predicate_index.rs": "9b8b9fb8884e494fd5fa79b84fd11e5e68e7ed69aa6abc86eb6efe6687bf5487",
+      "crates/arco-core/src/projection.rs": "a3216f913a67238c319eee9afa1e62e063f0dfa3274dfa3b668e3b0bac14900e",
+      "crates/arco-core/src/query.rs": "3f71f7eb1315dd547daba5b5f382c0b7dcefd124e2a6d9779821867be83558aa",
+      "crates/arco-core/src/retention.rs": "f79af4e02f46c52f397fd1210ac84a4b77647b3594481d2cce976c293ca013df",
+      "crates/arco-core/src/scopes.rs": "aae0b09af6436e5c4c823c9b5ec1e5c59d53f21840324b96b91a0a364571a68d",
+      "crates/arco-core/src/search.rs": "6592219d82a7e5277ab04547958126f937360570dd8b0c41400407abf5d97c87",
+      "crates/arco-core/src/storage.rs": "a190c1fe489130dabc16c2d163e66f4c2349489e21cf1f7801ec9949fa45771e",
+      "crates/arco-core/src/text.rs": "7334a3521b198e5d39917b408a2df03e2af58020d38156b6beac3587258cf876",
+      "crates/arco-core/src/writer.rs": "6ea0c716a1a491e6e7c81b3ffc9fbfc43e8b69b3ad1c33bdc8f06387a9b900d7"
+    },
+    "candidate_partial": {
+      "discard_at_or_above_1ms": 64,
+      "measures": [
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "intersection3",
+          "p50_ms": "0.114",
+          "p95_ms": "0.203",
+          "p99_ms": "0.222",
+          "samples": "1311682"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "batch10000",
+          "p50_ms": "116.228",
+          "p95_ms": "416.578",
+          "p99_ms": "478.267",
+          "samples": "132"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "write-original",
+          "p50_ms": "0.068",
+          "p95_ms": "0.323",
+          "p99_ms": "112.237",
+          "samples": "64"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "fork",
+          "p50_ms": "114.915",
+          "p95_ms": "452.319",
+          "p99_ms": "500.887",
+          "samples": "64"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard",
+          "p50_ms": "118.248",
+          "p95_ms": "342.977",
+          "p99_ms": "373.379",
+          "samples": "64"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard-writer-wait",
+          "p50_ms": "118.222",
+          "p95_ms": "342.946",
+          "p99_ms": "368.135",
+          "samples": "64"
+        },
+        {
+          "condition": "warm-8r-1bulk-1lifecycle",
+          "mode": "buffer",
+          "operation": "discard-commit",
+          "p50_ms": "0.021",
+          "p95_ms": "0.075",
+          "p99_ms": "12.583",
+          "samples": "64"
+        }
+      ],
+      "reason": "macOS sandbox denied time -l sysctl; retained for latency only",
+      "sha256": "9f7b3f81bd79e7fe176198077e12b282c98eb483d95e61927987fe502da9ae3a",
+      "whole_process_max_rss_bytes": null
+    },
+    "durability": "Buffer",
+    "initial_edges": 75000,
+    "initial_nodes": 30000,
+    "mods": "--- a/crates/arco-bench/src/graph/lifecycle.rs\n+++ b/crates/arco-bench/src/graph/lifecycle.rs\n@@ -8,7 +8,7 @@\n use super::{BenchResult, EDGE_BATCH, PREDICATES, SAFE_PAYLOAD, edge, print_result};\n \n const READERS: usize = 8;\n-const TRIALS: usize = 256;\n+const TRIALS: usize = 64;\n const CONDITION: &str = \"warm-8r-1bulk-1lifecycle\";\n const LIMIT: Duration = Duration::from_millis(1);\n \n@@ -67,7 +67,7 @@\n                 let batch = GraphBatch {\n                     nodes: vec![],\n                     edges: (1..=EDGE_BATCH)\n-                        .map(|to| edge(source, to as u64, \"lifecycle-bulk\"))\n+                        .map(|to| edge(source, (2 * to - 1) as u64, \"lifecycle-bulk\"))\n                         .collect(),\n                 };\n                 let start = Instant::now();\n",
+    "readers": 8,
+    "seed": "0xa4c00001",
+    "trials": 64,
+    "writers": 2
+  }
+}

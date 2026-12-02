@@ -4,13 +4,16 @@ use std::path::Path;
 use arco_core::{PersistMode, Vault};
 use arco_proto::{Endpoint, GraphBatch, NewEdge, NewNode};
 
-pub fn run(path: &Path, mode: &str) -> Result<(), Box<dyn std::error::Error>> {
+pub fn run(path: &Path, mode: &str, fanout: bool) -> Result<(), Box<dyn std::error::Error>> {
     let mode = match mode {
         "sync-all" => PersistMode::SyncAll,
         "sync-data" => PersistMode::SyncData,
         _ => return Err("unsupported crash worker mode".into()),
     };
     let vault = Vault::open(path, mode)?;
+    if fanout {
+        return compact_fanouts(&vault);
+    }
     let root = vault.graph_put_batch(GraphBatch {
         nodes: vec![NewNode::public("root", b"confirmed".as_slice())],
         edges: vec![],
@@ -35,6 +38,40 @@ pub fn run(path: &Path, mode: &str) -> Result<(), Box<dyn std::error::Error>> {
             io::stdout().flush()?;
         }
         vault.graph_put_batch(batch)?;
+    }
+    Ok(())
+}
+
+fn compact_fanouts(vault: &Vault) -> Result<(), Box<dyn std::error::Error>> {
+    let nodes = vault.graph_put_batch(GraphBatch {
+        nodes: (0..256 + 1024)
+            .map(|_| NewNode::public("endpoint", b"fixture"))
+            .collect(),
+        edges: vec![],
+    })?;
+    let (sources, targets) = nodes.nodes.split_at(256);
+    for (index, &source) in sources.iter().enumerate() {
+        let batch = GraphBatch {
+            nodes: vec![],
+            edges: targets
+                .iter()
+                .map(|&target| NewEdge {
+                    properties: Default::default(),
+                    source: Endpoint::Existing(source),
+                    predicate: "feeds".into(),
+                    target: Endpoint::Existing(target),
+                })
+                .collect(),
+        };
+        if index == 1 {
+            println!("pending");
+            io::stdout().flush()?;
+        }
+        let commit = vault.graph_put_batch(batch)?;
+        if index == 0 {
+            println!("ack {} {source}", commit.revision);
+            io::stdout().flush()?;
+        }
     }
     Ok(())
 }

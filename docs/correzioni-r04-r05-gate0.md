@@ -49,6 +49,8 @@ Le ultime due colonne provengono dallo stesso eseguibile. Nella prima replica fi
 
 **Decisione.** Il Gate 0 resta aperto. Con batch continui occorre intervenire sul coordinatore di scrittura. Il prossimo intervento deve limitare l’attesa delle operazioni brevi e preservare la validazione sulla base corrente e il commit atomico cross-keyspace. Il criterio di chiusura richiede la ripetizione del profilo originario e di quello supplementare, insieme alle prove di aggiornamento concorrente, recupero dopo arresto, revisioni e ACL. Il singolo scarto storico di 8,706 ms era cronometrato soltanto a livello di chiamata.
 
+Il [confronto successivo del coordinatore](risultati-coordinatore-scritture.md) riprende queste due repliche come riferimento.
+
 ## Riproduzione
 
 Usare Rust 1.90, il Cargo.lock del checkout e Python 3. Gli eseguibili per il confronto vanno compilati in release dal checkpoint e dal candidato corretto. La suite del workspace usa porte HTTP/TLS di loopback. Il microbenchmark usa processi MCP stdio e directory temporanee.

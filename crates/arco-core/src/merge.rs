@@ -40,7 +40,7 @@ struct BitmapDelta {
 
 impl Vault {
     pub fn delete_node_on(&self, branch: BranchId, uid: Uid) -> Result<RevSeq> {
-        let mut turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let mut turn = self.writer.lock()?;
         turn.hints.clear_branch(branch);
         let view = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
         let mut record = branch_record(&view.inner, &self.keys, branch)?;
@@ -83,7 +83,7 @@ impl Vault {
         if child == MAIN {
             return Err(Error::Invalid("main has no merge destination"));
         }
-        let mut turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let mut turn = self.writer.lock()?;
         let snapshot = self.db.snapshot();
         let mut source = branch_record(&snapshot, &self.keys, child)?;
         let parent_id = source.parent_branch;
@@ -240,7 +240,7 @@ impl Vault {
             ));
         }
         let waiting = timings.as_ref().map(|_| Instant::now());
-        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let _turn = self.writer.lock()?;
         let writer_wait = waiting.map(|start| start.elapsed());
         let snapshot = self.db.snapshot();
         let mut record = branch_record(&snapshot, &self.keys, branch)?;
@@ -436,6 +436,9 @@ impl GraphState {
                     state.nodes.insert(uid, node);
                 }
             }
+            // In this layer compact fanouts are the first write for their
+            // source and predicate. Point versions below override that baseline.
+            view.expand_compact_edges(branch, at, &mut state.edges)?;
             for item in view.inner.prefix(&view.keys[EDGES], prefix) {
                 let (key, bytes) = item.into_inner()?;
                 let key: [u8; 36] = number(&key)?;
