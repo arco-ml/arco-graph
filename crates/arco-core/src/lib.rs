@@ -17,7 +17,7 @@ mod storage;
 mod text;
 
 pub use corpus::{
-    Claim, CorpusDocument, CorpusInput, Entity, ResolvedClaim, Segment, SourceLocation,
+    Claim, CorpusDocument, CorpusInput, Entity, EntityRef, ResolvedClaim, Segment, SourceLocation,
 };
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
@@ -90,6 +90,13 @@ pub struct BatchTimings {
     pub writer_wait: Duration,
     pub prepare: Duration,
     pub postings: Duration,
+    pub commit: Duration,
+}
+
+/// Time acquiring the write coordinator and committing a successful branch discard.
+#[derive(Debug, Default)]
+pub struct DiscardTimings {
+    pub writer_wait: Duration,
     pub commit: Duration,
 }
 
@@ -1054,11 +1061,7 @@ impl Vault {
         if self.acl_epochs {
             batch.insert(&keys[META], acl::EPOCH_HEAD, branch.head_rev.to_be_bytes());
         }
-        batch.insert(
-            &keys[META],
-            projection::INDEX_HEAD,
-            branch.head_rev.to_be_bytes(),
-        );
+        projection::publish_head(batch, keys, branch.head_rev);
         batch.insert(&keys[META], HEAD, branch.head_rev.to_be_bytes().to_vec());
         retention::stage_time(batch, keys, branch.head_rev);
         batch.insert(

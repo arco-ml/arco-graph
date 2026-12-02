@@ -17,7 +17,16 @@ pub(crate) const ACTIVE_DOCUMENT: u8 = 4;
 const OUT: u8 = 5;
 const IN: u8 = 6;
 const PREDICATE: u8 = 7;
-pub(crate) const INDEX_HEAD: &str = "corpus_projection_v1_head";
+const LEGACY_INDEX_HEAD: &str = "corpus_projection_v1_head";
+pub(crate) const INDEX_HEAD: &str = "corpus_projection_v2_head";
+
+pub(crate) fn publish_head(batch: &mut OwnedWriteBatch, keys: &Keyspaces, revision: RevSeq) {
+    // Both formats use the same posting layout. A read-only reopen by v1 must
+    // not replay its old, non-NFC keys after a v2 repair.
+    for head in [LEGACY_INDEX_HEAD, INDEX_HEAD] {
+        batch.insert(&keys[META], head, revision.to_be_bytes());
+    }
+}
 
 #[derive(Archive, Serialize, Deserialize, Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct CorpusCitation {
@@ -62,6 +71,28 @@ fn predicate_prefix(predicate: &str) -> Vec<u8> {
     key
 }
 
+fn posting_keys(
+    subject: Uid,
+    predicate: &str,
+    object: Uid,
+    version: &[u8; 49],
+    document: Uid,
+) -> [Vec<u8>; 3] {
+    let mut forward = incident_prefix(OUT, subject, Some(predicate));
+    forward.extend_from_slice(&object.to_be_bytes());
+    let mut reverse = incident_prefix(IN, object, Some(predicate));
+    reverse.extend_from_slice(&subject.to_be_bytes());
+    let mut by_predicate = predicate_prefix(predicate);
+    by_predicate.extend_from_slice(&subject.to_be_bytes());
+    by_predicate.extend_from_slice(&object.to_be_bytes());
+    let mut keys = [forward, reverse, by_predicate];
+    for key in &mut keys {
+        key.extend_from_slice(&version[9..41]);
+        key.extend_from_slice(&document.to_be_bytes());
+    }
+    keys
+}
+
 pub(crate) fn stage_document(
     batch: &mut OwnedWriteBatch,
     keys: &Keyspaces,
@@ -103,19 +134,8 @@ pub(crate) fn stage_document(
         }
     }
     for ((subject, predicate, object), relation) in groups {
-        let mut forward = incident_prefix(OUT, subject, Some(predicate));
-        forward.extend_from_slice(&object.to_be_bytes());
-        forward.extend_from_slice(&version[9..41]);
-        forward.extend_from_slice(&doc.uid.to_be_bytes());
-        let mut reverse = incident_prefix(IN, object, Some(predicate));
-        reverse.extend_from_slice(&subject.to_be_bytes());
-        reverse.extend_from_slice(&version[9..41]);
-        reverse.extend_from_slice(&doc.uid.to_be_bytes());
-        let mut by_predicate = predicate_prefix(predicate);
-        by_predicate.extend_from_slice(&subject.to_be_bytes());
-        by_predicate.extend_from_slice(&object.to_be_bytes());
-        by_predicate.extend_from_slice(&version[9..41]);
-        by_predicate.extend_from_slice(&doc.uid.to_be_bytes());
+        let [forward, reverse, by_predicate] =
+            posting_keys(subject, predicate, object, version, doc.uid);
 
         batch.insert(
             &keys[CORPUS],
@@ -133,19 +153,43 @@ pub(crate) fn prepare(db: &Database, keys: &Keyspaces, durability: PersistMode) 
     if crate::predicate_index::aligned_head(&snapshot, keys, INDEX_HEAD)? {
         return Ok(());
     }
-    // A restart replays immutable keys idempotently if the previous upgrade was interrupted.
+    let old_index_current =
+        crate::predicate_index::aligned_head(&snapshot, keys, LEGACY_INDEX_HEAD)?;
+    // Earlier writers lowercased after NFC, which can produce a decomposed name.
+    // Re-key just these claims when the previous index is already current. Never
+    // reconstruct missing case or spaces, or change any document or graph revision.
     for entry in snapshot.prefix(&keys[CORPUS], [DOCUMENT]) {
         let (key, bytes) = entry.into_inner()?;
-        let document = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?;
+        let version = number(&key)?;
+        let mut document = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?;
         let mut batch = db.batch().durability(Some(durability));
-        stage_document(&mut batch, keys, &number(&key)?, &document)?;
+        let mut changed = false;
+        for claim in &mut document.claims {
+            if !unicode_normalization::is_nfc(&claim.predicate) {
+                for obsolete in posting_keys(
+                    claim.subject_uid,
+                    &claim.predicate,
+                    claim.object_uid,
+                    &version,
+                    document.uid,
+                ) {
+                    batch.remove(&keys[CORPUS], obsolete);
+                }
+                claim.predicate = crate::text::canonical_label(&claim.predicate);
+                changed = true;
+            }
+        }
+        if old_index_current && !changed {
+            continue;
+        }
+        stage_document(&mut batch, keys, &version, &document)?;
         batch.commit()?;
     }
     let mut batch = db.batch().durability(Some(durability));
-    batch.insert(
-        &keys[META],
-        INDEX_HEAD,
-        crate::counter::<8>(&snapshot, keys, crate::HEAD)?,
+    publish_head(
+        &mut batch,
+        keys,
+        RevSeq::from_be_bytes(crate::counter::<8>(&snapshot, keys, crate::HEAD)?),
     );
     batch.commit()?;
     Ok(())
@@ -385,6 +429,8 @@ impl GraphSnapshot<'_> {
         hops: usize,
         direction: Direction,
     ) -> Result<Vec<CorpusRelation>> {
+        let canonical = predicate.map(crate::text::canonical_label);
+        let predicate = canonical.as_deref();
         let visible = self.read_visibility()?;
         let mut frontier = vec![start];
         let mut visited = BTreeSet::from([start]);
@@ -445,6 +491,108 @@ mod tests {
     use arco_proto::{AccessRing, Pattern};
 
     #[test]
+    fn legacy_predicates_keep_the_archived_spelling_until_explicit_reimport() {
+        let dir = tempfile::tempdir().unwrap();
+        let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+        let submitted = "J\u{30c}  Ora";
+        let v1_spelling = "j\u{30c} ora";
+        let stored_nfc = "ǰ ora";
+        let input = || CorpusInput {
+            key: "drawing".into(),
+            title: "Drawing".into(),
+            original: b"original".to_vec(),
+            ring: AccessRing::Public,
+            scope: 0,
+            segments: vec![Segment {
+                location: SourceLocation::Page(1),
+                text: "two parts".into(),
+            }],
+            claims: vec![Claim {
+                subject: Entity {
+                    kind: "part".into(),
+                    name: "A".into(),
+                },
+                predicate: submitted.into(),
+                object: Entity {
+                    kind: "part".into(),
+                    name: "B".into(),
+                },
+                segment: 0,
+            }],
+        };
+        let (mut doc, _) = vault.import_document(0, input()).unwrap();
+        let child = vault.fork(0, "archive", "pin the old predicate").unwrap();
+        let snapshot = vault.db.snapshot();
+        let key = snapshot
+            .prefix(&vault.keys[CORPUS], [DOCUMENT])
+            .next()
+            .unwrap()
+            .key()
+            .unwrap();
+        let version = number(&key).unwrap();
+        let (source, target) = (doc.claims[0].subject_uid, doc.claims[0].object_uid);
+        // Recreate v1 exactly, including its non-NFC posting digest and active watermark.
+        let mut batch = vault.db.batch();
+        for key in posting_keys(source, submitted, target, &version, doc.uid) {
+            batch.remove(&vault.keys[CORPUS], key);
+        }
+        doc.claims[0].predicate = v1_spelling.into();
+        batch.insert(
+            &vault.keys[CORPUS],
+            &key[..],
+            rkyv::to_bytes::<ArchiveError>(&doc).unwrap().as_ref(),
+        );
+        stage_document(&mut batch, &vault.keys, &version, &doc).unwrap();
+        batch.remove(&vault.keys[META], INDEX_HEAD);
+        batch.insert(
+            &vault.keys[META],
+            LEGACY_INDEX_HEAD,
+            crate::counter::<8>(&snapshot, &vault.keys, crate::HEAD).unwrap(),
+        );
+        batch.commit().unwrap();
+        drop(snapshot);
+        drop(vault);
+
+        let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+        let (updated, written) = vault.import_document(0, input()).unwrap();
+        assert!(written);
+        assert!(updated.revision > doc.revision);
+        assert_eq!(updated.claims[0].predicate, submitted);
+        assert!(!vault.import_document(0, input()).unwrap().1);
+        drop(vault);
+        let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+        for view in [
+            vault.snapshot_on(0, Some(doc.revision)).unwrap(),
+            vault.snapshot_on(child.branch_id, None).unwrap(),
+        ] {
+            let rows = view.corpus_relations(None, 10).unwrap();
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].predicate, stored_nfc);
+            for name in [v1_spelling, stored_nfc] {
+                assert_eq!(
+                    view.corpus_edge_sources(source, name, target).unwrap()[0].document,
+                    doc.uid
+                );
+            }
+            assert!(
+                view.corpus_edge_sources(source, submitted, target)
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+        let view = vault.snapshot().unwrap();
+        assert_eq!(
+            view.corpus_edge_sources(source, submitted, target).unwrap()[0].document,
+            updated.uid
+        );
+        assert!(
+            view.corpus_edge_sources(source, stored_nfc, target)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
     fn opening_legacy_data_rebuilds_retained_versions_without_changing_heads() {
         let dir = tempfile::tempdir().unwrap();
         let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
@@ -494,7 +642,8 @@ mod tests {
                 batch.remove(&vault.keys[CORPUS], entry.key().unwrap());
             }
         }
-        batch.insert(&vault.keys[META], INDEX_HEAD, 0_u64.to_be_bytes());
+        batch.remove(&vault.keys[META], LEGACY_INDEX_HEAD);
+        batch.remove(&vault.keys[META], INDEX_HEAD);
         batch.commit().unwrap();
         drop(vault);
         let reopened = Vault::open(dir.path(), PersistMode::Buffer).unwrap();

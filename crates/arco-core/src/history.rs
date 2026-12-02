@@ -2,12 +2,15 @@ use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
-use arco_proto::{ArchivedPostingPatch, BranchId, BranchRecord, PostingPatch, PredId, RevSeq, Uid};
+use arco_proto::{
+    ArchivedPostingPatch, BranchId, BranchRecord, GuardHint, PostingPatch, PredId, ReadContext,
+    RevSeq, Uid,
+};
 use fjall::{Readable, Snapshot};
 use roaring::RoaringTreemap;
 
 use crate::storage::{ACL, BRANCHES, Keyspaces, bitmap_bytes, posting_key, revised};
-use crate::{ArchiveError, Error, GraphSnapshot, MAIN, Result, aligned};
+use crate::{ArchiveError, Error, GraphSnapshot, MAIN, Result, Vault, acl, aligned};
 
 const CHECKPOINT_INTERVAL: usize = 8;
 // Dense updates amortize fewer checkpoint constructions over the same sorted range.
@@ -28,6 +31,33 @@ pub(crate) fn branch_record(
         return Err(Error::Corrupt("branch ID does not match its key"));
     }
     Ok(record)
+}
+
+impl Vault {
+    /// Reads the anchor on its branch and the trial catalog as of the same visible instant.
+    pub fn orthogonal_guard_for(
+        &self,
+        branch: BranchId,
+        revision: Option<RevSeq>,
+        anchor: Uid,
+        context: &ReadContext,
+    ) -> Result<Vec<GuardHint>> {
+        let mut view = self.snapshot_for(branch, None, context)?;
+        if let Some(at) = revision {
+            if at < view.revision {
+                view = GraphSnapshot::open(view.inner, &self.keys, branch, Some(at))?;
+                view.context = Some(context.clone());
+            } else if at > view.revision {
+                // A private branch advancing the vault clock cannot make a previously
+                // invalid revision query succeed for a reader who cannot see that branch.
+                if at > view.catalog_revision || !view.visible_branch_reaches(at, context)? {
+                    return Err(Error::Invalid("revision outside branch history"));
+                }
+            }
+            view.catalog_revision = at;
+        }
+        view.orthogonal_guard(anchor)
+    }
 }
 
 #[derive(Clone, Default)]
@@ -196,6 +226,16 @@ impl PostingRange {
 }
 
 impl<'a> GraphSnapshot<'a> {
+    fn visible_branch_reaches(&self, revision: RevSeq, context: &ReadContext) -> Result<bool> {
+        for entry in self.inner.iter(&self.keys[BRANCHES]) {
+            let record = rkyv::from_bytes::<BranchRecord, ArchiveError>(&aligned(&entry.value()?))?;
+            if record.head_rev >= revision && acl::branch_visible(&record, context) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
     pub(crate) fn open(
         inner: Snapshot,
         keys: &'a Keyspaces,

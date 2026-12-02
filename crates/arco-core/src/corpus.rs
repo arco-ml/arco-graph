@@ -58,6 +58,14 @@ pub struct Entity {
     pub name: String,
 }
 
+/// A writer's explicit confirmation that a mention denotes an existing visible node.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntityRef {
+    pub entity: Entity,
+    pub uid: Uid,
+}
+
 #[derive(
     Archive,
     Serialize,
@@ -157,6 +165,17 @@ fn normalized(label: &str) -> String {
         .join(" ")
 }
 
+// Older imports discarded case and condensed whitespace. A caller resubmitting
+// the original claims can restore their exact names in a new revision.
+fn same_predicates(previous: &[ResolvedClaim], submitted: &[Claim]) -> bool {
+    previous.len() == submitted.len()
+        && previous.iter().zip(submitted).all(|(stored, input)| {
+            stored.predicate == input.predicate
+                || crate::text::canonical_label(&stored.predicate)
+                    == crate::text::canonical_label(&input.predicate)
+        })
+}
+
 fn entity_id(entity: &Entity, ring: AccessRing, scope: ScopeId) -> [u8; 32] {
     let kind = normalized(&entity.kind);
     let name = normalized(&entity.name);
@@ -194,7 +213,18 @@ impl Vault {
         branch: BranchId,
         input: CorpusInput,
     ) -> Result<(CorpusDocument, bool)> {
-        self.store_document(branch, input, None)
+        self.store_document(branch, input, None, &[])
+    }
+
+    /// Binds mentions in this document to known endpoints without reclassifying the
+    /// endpoints or sharing the binding with other documents.
+    pub fn import_document_with_refs(
+        &self,
+        branch: BranchId,
+        input: CorpusInput,
+        refs: &[EntityRef],
+    ) -> Result<(CorpusDocument, bool)> {
+        self.store_document(branch, input, None, refs)
     }
 
     /// Replaces the document only if its current UID still matches the expected version.
@@ -204,7 +234,7 @@ impl Vault {
         input: CorpusInput,
         expected: Option<Uid>,
     ) -> Result<(CorpusDocument, bool)> {
-        self.store_document(branch, input, Some(expected))
+        self.store_document(branch, input, Some(expected), &[])
     }
 
     fn store_document(
@@ -212,6 +242,7 @@ impl Vault {
         branch: BranchId,
         input: CorpusInput,
         expected: Option<Option<Uid>>,
+        refs: &[EntityRef],
     ) -> Result<(CorpusDocument, bool)> {
         if input.key.trim().is_empty() || input.title.trim().is_empty() {
             return Err(Error::Invalid("document key and title are required"));
@@ -231,7 +262,7 @@ impl Vault {
                 || normalized(&claim.subject.name).is_empty()
                 || normalized(&claim.object.kind).is_empty()
                 || normalized(&claim.object.name).is_empty()
-                || normalized(&claim.predicate).is_empty()
+                || claim.predicate.trim().is_empty()
             {
                 return Err(Error::Invalid("invalid corpus claim"));
             }
@@ -260,13 +291,40 @@ impl Vault {
                 "document changed during synchronization",
             ));
         }
-        if let Some(previous) = previous {
-            if previous.ring != input.ring || previous.scope != input.scope {
-                return Err(Error::AclBranchViolation);
+        if let Some(previous) = &previous
+            && (previous.ring != input.ring || previous.scope != input.scope)
+        {
+            return Err(Error::AclBranchViolation);
+        }
+        let current = previous.as_ref().filter(|_| live_uid.is_some());
+        let same_input = current
+            .is_some_and(|doc| doc.digest == digest && same_predicates(&doc.claims, &input.claims));
+        if same_input && refs.is_empty() {
+            return Ok((previous.expect("matching live document"), false));
+        }
+        let mut confirmed = BTreeMap::new();
+        if let Some(doc) = current {
+            for claim in &doc.claims {
+                confirmed.insert(
+                    entity_id(&claim.subject, input.ring, input.scope),
+                    claim.subject_uid,
+                );
+                confirmed.insert(
+                    entity_id(&claim.object, input.ring, input.scope),
+                    claim.object_uid,
+                );
             }
-            if previous.digest == digest && live_uid.is_some() {
-                return Ok((previous, false));
+        }
+        if !refs.is_empty() {
+            let specified = base.confirmed_entity_refs(&input, refs)?;
+            if same_input
+                && specified
+                    .iter()
+                    .all(|(id, uid)| confirmed.get(id) == Some(uid))
+            {
+                return Ok((previous.expect("matching live document"), false));
             }
+            confirmed.extend(specified);
         }
 
         let CorpusInput {
@@ -295,10 +353,25 @@ impl Vault {
             if entities.contains_key(&id) {
                 continue;
             }
+            if let Some(uid) = confirmed.get(&id)
+                && base.node(*uid)?.is_some()
+            {
+                entities.insert(id, EntityNode::Existing(*uid));
+                continue;
+            }
             let prior = base
                 .corpus_version(ENTITY, &id)?
                 .map(|raw| crate::number(&raw).map(Uid::from_be_bytes))
                 .transpose()?;
+            if let Some(&old_uid) = confirmed.get(&id)
+                && prior != Some(old_uid)
+            {
+                // A formerly confirmed endpoint disappeared. Resolving by the
+                // mention's local name would silently select a different node.
+                return Err(Error::Invalid(
+                    "confirmed corpus endpoint requires a new reference",
+                ));
+            }
             let item = if let Some(uid) = prior
                 && base.node(uid)?.is_some()
             {
@@ -345,7 +418,7 @@ impl Vault {
                             entities[&entity_id(&claim.object, ring, scope)].uid(&commit.nodes)?;
                         Ok(ResolvedClaim {
                             subject_uid,
-                            predicate: normalized(&claim.predicate),
+                            predicate: crate::text::canonical_label(&claim.predicate),
                             object_uid,
                             segment: claim.segment,
                             subject: claim.subject,
@@ -424,6 +497,50 @@ impl Vault {
 type DocumentVersion = ([u8; 49], fjall::UserValue);
 
 impl GraphSnapshot<'_> {
+    fn confirmed_entity_refs(
+        &self,
+        input: &CorpusInput,
+        refs: &[EntityRef],
+    ) -> Result<BTreeMap<[u8; 32], Uid>> {
+        let mentions: std::collections::BTreeSet<_> = input
+            .claims
+            .iter()
+            .flat_map(|claim| [&claim.subject, &claim.object])
+            .map(|entity| entity_id(entity, input.ring, input.scope))
+            .collect();
+        let mut confirmed = BTreeMap::new();
+        for reference in refs {
+            let id = entity_id(&reference.entity, input.ring, input.scope);
+            if !mentions.contains(&id)
+                || confirmed
+                    .insert(id, reference.uid)
+                    .is_some_and(|prior| prior != reference.uid)
+            {
+                return Err(Error::Invalid(
+                    "unused or conflicting corpus entity reference",
+                ));
+            }
+            // Only a live corpus identity already visible at the document's own
+            // classification can be cited. An explicitly confirmed UID never
+            // becomes the implicit dictionary entry of a different compartment.
+            let error = || Error::Invalid("invalid corpus entity reference");
+            let node = self.node(reference.uid)?.ok_or_else(error)?;
+            if node.access_ring > input.ring || (node.scope_id != 0 && node.scope_id != input.scope)
+            {
+                return Err(error());
+            }
+            let target = entity_id(&reference.entity, node.access_ring, node.scope_id);
+            let uid = self
+                .corpus_version(ENTITY, &target)?
+                .map(|bytes| crate::number(&bytes).map(Uid::from_be_bytes))
+                .transpose()?;
+            if uid != Some(reference.uid) {
+                return Err(error());
+            }
+        }
+        Ok(confirmed)
+    }
+
     pub(crate) fn document_index(&self, key: &[u8; 49]) -> Result<Option<DocumentIndex>> {
         self.inner
             .get(&self.keys[CORPUS], index_key(*key))?

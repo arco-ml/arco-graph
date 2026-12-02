@@ -125,6 +125,7 @@
         <a class="spec" href="./analisi-scostamenti-e-riallineamento.md">Analisi scostamenti e riallineamento</a>
         <a class="spec" href="./verifica-revisione-gemini.md">Verifica dei rilievi di Gemini</a>
         <a class="spec" href="./collaudo-r05-r04.md">Collaudo R05 e R04</a>
+        <a class="spec" href="./correzioni-r04-r05-gate0.md">Verifica delle correzioni e attesa delle scritture</a>
       </nav>
     </header>
     <main>
@@ -366,7 +367,9 @@
         tasks: [
           "Confronta il p95 warm/Buffer/8R+2W con 25 ms per 10.000 archi, 2 ms per traversal, 1 ms per fork/discard e 1,5 ms per intersezione.",
           "Confronta RSS a riposo con 150 MB e allega alle evidenze gli esiti release e Clippy.",
-          "Fermati per la revisione del Gate 0 e registra l’esito favorevole prima di sbloccare le fasi successive."
+          "Fermati per la revisione del Gate 0 e registra l’esito favorevole prima di sbloccare le fasi successive.",
+          "Misura attesa del coordinatore e commit su almeno 200 scarti mentre uno scrittore indipendente invia batch da 10.000 archi.",
+          "Riduci la coda delle scritture senza perdere atomicità, ripeti entrambi i profili 8R/2W e verifica le prove di concorrenza 0A."
         ],
         acceptance: "Le due repliche rispettano le soglie. La revisione del Gate 0 registra la decisione sul passaggio operativo alle fasi successive."
       },
@@ -550,7 +553,8 @@
           "Misura latenza e RAM di CorpusGraph::build su 100, 1.000 e 5.000 documenti per quantificare il collo di bottiglia attuale.",
           "Proietta le relazioni documentali con citazioni nelle posting list versionate (o indice persistente condiviso) eliminando la ricostruzione in RAM a ogni query.",
           "Consenti a graph_traverse, graph_pattern_intersect, graph_federated_neighbors e ricerca testuale di operare in modo coerente sui due strati.",
-          "Importa due documenti che dichiarano «Pompa alimenta Vasca». Verifica l’arco e le due citazioni, poi ritira una fonte alla volta e rileggi anche la revisione iniziale con entrambi i profili ACL."
+          "Importa due documenti che dichiarano «Pompa alimenta Vasca». Verifica l’arco e le due citazioni, poi ritira una fonte alla volta e rileggi anche la revisione iniziale con entrambi i profili ACL.",
+          "Verifica i predicati NFC anche su un vault precedente e conferma esplicitamente gli UID quando due fonti a classificazione diversa sostengono la stessa tripla. Controlla ritiro e storico per entrambi i lettori."
         ],
         acceptance: "La traversata nativa e quella documentale trovano la stessa vasca. Per un lettore abilitato a entrambe le fonti, le citazioni correnti passano da due a una e l’arco derivato scompare al ritiro dell’ultima fonte. La vista storica conserva le due citazioni. Ogni lettore vede solo ciò che le sue fonti autorizzate sostengono. corpus_traverse e corpus_relations rispondono senza ricostruire l’intero corpus a ogni richiesta."
       },
@@ -562,7 +566,8 @@
           "Estendi NewNode e NewEdge con campi opzionali retrocompatibili per EpistemicStatus, horizon, weight_cost, confidence e attrs_json e aggiorna apply_edges.",
           "Aggiungi anchor_uid a BranchAction::Fork in arco-graphd verificando la visibilità dell’ancora e collegandolo a Vault::fork_for_node.",
           "Esponi graph_index_motif in service.rs e nel catalogo MCP e verifica end-to-end fork ancorato -> discard -> graph_orthogonal_guard.",
-          "Parti da un problema pubblico. Registra un tentativo in un ramo riservato, rileggi lo stato Inferred e l’orizzonte 9, scarta il ramo con un motivo e riavvia il servizio. Conserva richieste e risposte per una verifica indipendente sul binario."
+          "Parti da un problema pubblico. Registra un tentativo in un ramo riservato, rileggi lo stato Inferred e l’orizzonte 9, scarta il ramo con un motivo e riavvia il servizio. Conserva richieste e risposte per una verifica indipendente sul binario.",
+          "Verifica la guardia storica su main fermo con un secondo lettore escluso, la ritenzione e la corrispondenza tra tools/list e i parametri accettati."
         ],
         acceptance: "Via MCP, HTTP e CLI i metadati cognitivi riletti coincidono con quelli inviati e i motivi si possono indicizzare e interrogare nel rispetto delle ACL. Dopo il riavvio, la guardia sul problema restituisce premessa ed esito del tentativo al lettore autorizzato. Alla revisione precedente allo scarto lo mostra ancora attivo. Per il lettore escluso dal ramo, la risposta sullo stesso problema resta identica a quella precedente al tentativo."
       },
@@ -583,7 +588,8 @@
         tasks: [
           "Rimuovi il rifiuto sui nodi con status != Extracted o horizon != 0 e conserva tutti i metadati di NodeEnvelope ed EdgeMeta nel pacchetto.",
           "Aggiungi un selettore di esportazione per nodi, documenti, predicati o distanza k che includa estremi e fonti autorizzate.",
-          "Supporta esportazione incrementale basata su GlobalNodeId con firma crittografica e opzione di trasferimento rami/revisioni."
+          "Supporta esportazione incrementale basata su GlobalNodeId con firma crittografica e opzione di trasferimento rami/revisioni.",
+          "Conserva i riferimenti confermati a entità con ACL diverse da quelle della fonte e verifica visibilità e citazioni dopo il ripristino."
         ],
         acceptance: "Un sottografo o bundle incrementale con nodi DeadEnd/Approved si esporta e si ripristina con verifica crittografica, quarantena scope e citazioni integre."
       },
@@ -641,7 +647,7 @@
     for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04"]) {
       verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
     }
-    verifiedItems.G0 = { stage: "review", checked: [0, 1] };
+    verifiedItems.G0 = { stage: "review", checked: [0, 1, 3] };
     const state = readState();
     let activeId = null;
 

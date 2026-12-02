@@ -4,6 +4,8 @@
 
 **Esito delle prove di logica.** Tutti i 54 test del workspace sono passati in release su macOS ARM64, compresi HTTP e TLS su loopback, recupero dopo arresto forzato, test generativi e round-trip dei dati precedenti. Superati anche il controllo di formato e Clippy su tutti i target Cargo del workspace con gli avvisi trattati come errori. Le due repliche MCP sul candidato hanno superato le verifiche di R05 e R04 a ogni scala. La fase di sviluppo ha intercettato anche un parametro `limit` rifiutato e un predicato documentale lungo che la traversata nativa respingeva. Il collaudo finale esercita entrambi i casi.
 
+La [verifica delle correzioni successive](correzioni-r04-r05-gate0.md) documenta il seguito dei rilievi sul checkpoint.
+
 ## Esito della revisione indipendente del candidato
 
 | Area | Rilievo aperto |

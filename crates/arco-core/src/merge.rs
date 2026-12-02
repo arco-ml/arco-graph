@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Instant;
 
 use arco_proto::{
     BranchId, BranchState, EdgeCitation, EdgeMeta, EpistemicStatus, NodeEnvelope, PredId,
@@ -214,12 +215,33 @@ impl Vault {
     }
 
     pub fn discard(&self, branch: BranchId, outcome: &str) -> Result<RevSeq> {
+        self.discard_inner(branch, outcome, None)
+    }
+
+    pub fn discard_profiled(
+        &self,
+        branch: BranchId,
+        outcome: &str,
+    ) -> Result<(RevSeq, crate::DiscardTimings)> {
+        let mut timings = crate::DiscardTimings::default();
+        let revision = self.discard_inner(branch, outcome, Some(&mut timings))?;
+        Ok((revision, timings))
+    }
+
+    fn discard_inner(
+        &self,
+        branch: BranchId,
+        outcome: &str,
+        timings: Option<&mut crate::DiscardTimings>,
+    ) -> Result<RevSeq> {
         if branch == MAIN || outcome.trim().is_empty() {
             return Err(Error::Invalid(
                 "discard requires a child branch and outcome",
             ));
         }
+        let waiting = timings.as_ref().map(|_| Instant::now());
         let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let writer_wait = waiting.map(|start| start.elapsed());
         let snapshot = self.db.snapshot();
         let mut record = branch_record(&snapshot, &self.keys, branch)?;
         if record.state != BranchState::Active {
@@ -230,7 +252,13 @@ impl Vault {
         record.outcome_note = outcome.to_owned();
         let mut batch = self.db.batch().durability(Some(self.durability));
         self.publish(&mut batch, &record)?;
+        let committing = timings.as_ref().map(|_| Instant::now());
         batch.commit()?;
+        if let Some(((timings, writer_wait), committing)) = timings.zip(writer_wait).zip(committing)
+        {
+            timings.writer_wait = writer_wait;
+            timings.commit = committing.elapsed();
+        }
         Ok(record.head_rev)
     }
 }

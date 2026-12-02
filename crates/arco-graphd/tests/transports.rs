@@ -2,7 +2,7 @@ use std::{
     io::{BufRead, BufReader, Read, Write},
     net::TcpStream,
     path::Path,
-    process::{Child, Command, Stdio},
+    process::{Child, Command, Output, Stdio},
     time::Duration,
 };
 
@@ -31,7 +31,17 @@ fn fixture(path: &Path) {
 }
 
 fn call(path: &Path, user: &str, method: &str, params: Value) -> Value {
-    let result = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+    let result = cli_output(path, user, method, params);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    serde_json::from_slice(&result.stdout).unwrap()
+}
+
+fn cli_output(path: &Path, user: &str, method: &str, params: Value) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
         .args([
             "cli",
             path.to_str().unwrap(),
@@ -41,13 +51,13 @@ fn call(path: &Path, user: &str, method: &str, params: Value) -> Value {
             &params.to_string(),
         ])
         .output()
-        .unwrap();
-    assert!(
-        result.status.success(),
-        "{}",
-        String::from_utf8_lossy(&result.stderr)
-    );
-    serde_json::from_slice(&result.stdout).unwrap()
+        .unwrap()
+}
+
+fn call_error(path: &Path, user: &str, method: &str, params: Value) -> String {
+    let result = cli_output(path, user, method, params);
+    assert!(!result.status.success());
+    String::from_utf8(result.stderr).unwrap()
 }
 
 fn batch() -> Value {
@@ -165,6 +175,9 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
         json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"graph_traverse","arguments":{"vault":"alpha","uid":1,"predicate":"relation","hops":1,"direction":"Forward"}}}),
         json!({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_raw_blob","arguments":{"vault":"alpha","branch":branch,"uid":1}}}),
         json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_raw_blob","arguments":{"vault":"beta","uid":1}}}),
+        json!({"jsonrpc":"2.0","id":5,"method":"tools/list"}),
+        json!({"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"graph_orthogonal_guard","arguments":{"vault":"alpha","uid":1,"limit":10}}}),
+        json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"graph_get_node","arguments":{"vault":"alpha","uid":1,"subject":1}}}),
     ];
     let mut input = mcp.stdin.take().unwrap();
     for request in requests {
@@ -178,13 +191,66 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    assert_eq!(replies.len(), 4);
+    assert_eq!(replies.len(), 7);
     assert_eq!(replies[0]["result"]["protocolVersion"], "2025-11-25");
     let mcp_traverse: Value =
         serde_json::from_str(replies[1]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(mcp_traverse["uids"], json!([2]));
     assert_eq!(replies[2]["result"]["isError"], true);
     assert_eq!(replies[3]["result"]["isError"], true);
+    let tools = replies[4]["result"]["tools"].as_array().unwrap();
+    for tool in tools {
+        let name = tool["name"].as_str().unwrap();
+        let schema = &tool["inputSchema"];
+        let props = schema["properties"].as_object().unwrap();
+        assert_eq!(schema["additionalProperties"], false, "{name}");
+        assert!(props.contains_key("vault"), "{name}");
+        assert_eq!(
+            props.contains_key("limit"),
+            matches!(
+                name,
+                "corpus_relations"
+                    | "corpus_search"
+                    | "corpus_similar"
+                    | "graph_federated_neighbors"
+            ),
+            "{name}"
+        );
+        assert_eq!(
+            props.contains_key("subject"),
+            name == "corpus_relations",
+            "{name}"
+        );
+        assert_eq!(
+            props.contains_key("entity_refs"),
+            name == "corpus_import",
+            "{name}"
+        );
+        assert_eq!(
+            props.contains_key("include_native"),
+            name == "corpus_search",
+            "{name}"
+        );
+        if name == "branch_control" {
+            let variants = schema["oneOf"].as_array().unwrap();
+            assert_eq!(variants.len(), 7);
+            for variant in variants {
+                let fields = variant["properties"].as_object().unwrap();
+                let action = &fields["action"]["const"];
+                assert_eq!(fields.contains_key("anchor_uid"), action == "fork");
+                assert_eq!(fields.contains_key("keep_last_revs"), action == "prune");
+            }
+        }
+    }
+    for reply in &replies[5..] {
+        assert_eq!(reply["result"]["isError"], true);
+        assert!(
+            reply["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("unknown field")
+        );
+    }
 
     let (_server, address) = start_http(&config);
     let addr = &address;
@@ -633,6 +699,14 @@ fn cognitive_metadata_and_anchored_trials_survive_service_restarts() {
         "nodes":[{"kind":"problem","original":[65],"access_ring":"Public","scope_id":0}],"edges":[]}}))["nodes"][0].clone();
     assert_eq!(anchor, 1);
     let before = call(&config, "visitor", "graph_orthogonal_guard", params.clone());
+    let historical_on_main = json!({"vault":"alpha","uid":anchor,"branch":0,"revision":3});
+    let hidden_revision = call_error(
+        &config,
+        "visitor",
+        "graph_orthogonal_guard",
+        historical_on_main.clone(),
+    );
+    assert!(hidden_revision.contains("revision outside branch history"));
     let trial = invoke(
         "branch_control",
         json!({"vault":"alpha","action":"fork","branch":0,
@@ -717,10 +791,53 @@ fn cognitive_metadata_and_anchored_trials_survive_service_restarts() {
     );
     assert_eq!(active[0]["state"], "Active");
     assert_eq!(active[0]["outcome"], "");
+    assert_eq!(write["revision"], 3);
+    assert_eq!(
+        invoke("graph_orthogonal_guard", historical_on_main.clone()),
+        active
+    );
+    assert_eq!(
+        call_error(
+            &config,
+            "visitor",
+            "graph_orthogonal_guard",
+            historical_on_main.clone()
+        ),
+        hidden_revision
+    );
+    assert!(
+        call_error(
+            &config,
+            "staff",
+            "graph_get_node",
+            historical_on_main.clone()
+        )
+        .contains("revision outside branch history")
+    );
     assert_eq!(
         call(&config, "visitor", "graph_orthogonal_guard", params),
         before
     );
+
+    // Once main advances, an unpinned compacted revision stays unavailable,
+    // while a pin preserves the anchor and catalog history at the selected cut.
+    invoke("graph_put_batch", json!({"vault":"alpha","batch":batch()}));
+    invoke(
+        "branch_control",
+        json!({"vault":"alpha","action":"pin","branch":0,"revision":3}),
+    );
+    invoke(
+        "branch_control",
+        json!({"vault":"alpha","action":"prune","branch":0,"keep_last_revs":1,"keep_duration_ms":0}),
+    );
+    assert_eq!(invoke("graph_orthogonal_guard", historical_on_main), active);
+    let compacted = call_error(
+        &config,
+        "staff",
+        "graph_orthogonal_guard",
+        json!({"vault":"alpha","uid":anchor,"branch":0,"revision":4}),
+    );
+    assert!(compacted.contains("RevisionCompacted"), "{compacted}");
 }
 
 #[test]
@@ -822,4 +939,123 @@ fn federated_local_neighbors_include_only_active_document_citations() {
         call(&config, "visitor", "graph_get_edge", details),
         json!({"edge":null})
     );
+}
+
+#[test]
+fn confirmed_document_endpoints_keep_each_sources_acl_and_history() {
+    // Each CLI call reopens the same vault with the named session.
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("config.json");
+    fixture(&path);
+    let doc = |key: &str, ring: &str, scope: u32| {
+        json!({
+            "key":key, "title":key, "original":[65], "ring":ring, "scope":scope,
+            "segments":[{"text":"pump feeds tank","location":{"Page":1}}],
+            "claims":[{"subject":{"kind":"part","name":"pump"},"predicate":"feeds",
+                       "object":{"kind":"part","name":"tank"},"segment":0}]
+        })
+    };
+    let public = doc("drawing", "Public", 0);
+    let secret = doc("inspection", "Secret", 2);
+    let write = |branch: u64, document: &Value, refs: Value| {
+        call(
+            &path,
+            "staff",
+            "corpus_import",
+            json!({
+                "vault":"alpha","branch":branch,"document":document,"entity_refs":refs
+            }),
+        )
+    };
+    write(0, &public, json!([]));
+    let rows = call(
+        &path,
+        "visitor",
+        "corpus_relations",
+        json!({"vault":"alpha"}),
+    );
+    let relation = &rows["relations"][0];
+    let edge = json!({"vault":"alpha","source":relation["subject_uid"],
+                      "predicate":"feeds","target":relation["object_uid"]});
+    let refs = json!([{"entity":relation["subject"],"uid":edge["source"]},
+                      {"entity":relation["object"],"uid":edge["target"]}]);
+    let read = |session: &str, branch: u64, revision: Option<u64>| {
+        let mut args = edge.clone();
+        args["branch"] = json!(branch);
+        args["revision"] = json!(revision);
+        call(&path, session, "graph_get_edge", args)
+    };
+    let public_before = read("visitor", 0, None);
+    let fork = call(
+        &path,
+        "staff",
+        "branch_control",
+        json!({"vault":"alpha","action":"fork",
+            "branch":0,"name":"maintenance","premise":"inspection","policy":{"ring":"Secret","scopes":[2]}}),
+    );
+    let branch = fork["branch_id"].as_u64().unwrap();
+    // A previous import with equal spelling alone keeps its compartment's UIDs.
+    let old = write(branch, &secret, json!([]))["revision"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(read("staff", branch, Some(old)), public_before);
+    let linked = write(branch, &secret, refs.clone());
+    let both_at = linked["revision"].as_u64().unwrap();
+    assert!(both_at > old);
+    assert_eq!(write(branch, &secret, refs)["written"], false);
+    let both = read("staff", branch, None);
+    let keys = |row: &Value| {
+        row["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["key"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(keys(&both), ["drawing", "inspection"]);
+    assert_eq!(read("visitor", 0, None), public_before);
+    let mut invalid = edge.clone();
+    invalid["branch"] = json!(branch);
+    assert!(call_error(&path, "visitor", "graph_get_edge", invalid).contains("unknown branch"));
+
+    // Ordinary re-extraction of the same key preserves its confirmed endpoints.
+    let mut update = secret;
+    update["original"] = json!([66]);
+    write(branch, &update, json!([]));
+    assert_eq!(
+        keys(&read("staff", branch, None)),
+        ["drawing", "inspection"]
+    );
+    update["claims"] = json!([]);
+    write(branch, &update, json!([]));
+    assert_eq!(read("staff", branch, None), public_before);
+    assert_eq!(read("visitor", 0, None), public_before);
+    assert_eq!(read("staff", branch, Some(both_at)), both);
+    assert_eq!(read("staff", branch, Some(old)), public_before);
+
+    // A privileged writer cannot attach a public claim to a secret or mismatched UID.
+    let mut crossed = json!({"vault":"alpha","branch":branch,"document":public,
+        "entity_refs":[{"entity":relation["subject"],"uid":edge["target"]}]});
+    assert!(
+        call_error(&path, "staff", "corpus_import", crossed.clone())
+            .contains("invalid corpus entity reference")
+    );
+    let historic = call(
+        &path,
+        "staff",
+        "corpus_relations",
+        json!({"vault":"alpha","branch":branch,"revision":old}),
+    );
+    let private = historic["relations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["sources"][0]["key"] == "inspection")
+        .unwrap();
+    crossed["entity_refs"][0]["uid"] = private["subject_uid"].clone();
+    assert!(
+        call_error(&path, "staff", "corpus_import", crossed)
+            .contains("invalid corpus entity reference")
+    );
+    assert_eq!(read("visitor", 0, None), public_before);
 }

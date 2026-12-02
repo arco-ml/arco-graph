@@ -1,6 +1,7 @@
 use std::{
     io::{BufRead, Read, Write},
     net::SocketAddr,
+    sync::LazyLock,
 };
 
 use serde::Deserialize;
@@ -21,134 +22,260 @@ struct Rpc {
     params: Value,
 }
 
-const TOOLS: &[(&str, &str, &[&str])] = &[
-    ("vault_mount", "Mount an authorized configured vault", &[]),
-    ("vault_status", "Report vault status", &[]),
-    (
+struct Tool {
+    name: &'static str,
+    description: &'static str,
+    required: &'static [&'static str],
+    optional: &'static [&'static str],
+}
+
+const fn tool(
+    name: &'static str,
+    description: &'static str,
+    required: &'static [&'static str],
+    optional: &'static [&'static str],
+) -> Tool {
+    Tool {
+        name,
+        description,
+        required,
+        optional,
+    }
+}
+
+const VIEW: &[&str] = &["branch", "revision"];
+const TOOLS: &[Tool] = &[
+    tool(
+        "vault_mount",
+        "Mount an authorized configured vault",
+        &[],
+        &[],
+    ),
+    tool("vault_status", "Report vault status", &[], &[]),
+    tool(
         "scope_register",
         "Register a named scope for an authorized operator",
         &["name"],
+        &[],
     ),
-    ("vault_unmount", "Unmount a configured vault", &[]),
-    (
+    tool("vault_unmount", "Unmount a configured vault", &[], &[]),
+    tool(
         "graph_put_batch",
         "Commit a graph batch with cognitive node and edge metadata",
         &["batch"],
+        &["branch"],
     ),
-    (
+    tool(
         "graph_update_node",
         "Update the epistemic status or horizon of a visible node",
         &["uid"],
+        &["branch", "status", "horizon"],
     ),
-    (
+    tool(
         "graph_get_node",
         "Read a visible node and its cognitive metadata",
         &["uid"],
+        VIEW,
     ),
-    (
+    tool(
         "graph_get_edge",
         "Read visible edge properties",
         &["source", "predicate", "target"],
+        VIEW,
     ),
-    (
+    tool(
         "graph_index_motif",
         "Index a visible witness path",
         &["vertices", "predicates"],
+        &["branch"],
     ),
-    (
+    tool(
         "graph_traverse",
         "Traverse by predicate",
         &["uid", "predicate", "hops", "direction"],
+        VIEW,
     ),
-    (
+    tool(
         "graph_pattern_intersect",
         "Evaluate a boolean graph pattern",
         &["pattern"],
+        VIEW,
     ),
-    (
+    tool(
         "graph_orthogonal_guard",
         "Find visible trials for an anchor node",
         &["uid"],
+        VIEW,
     ),
-    (
+    tool(
         "graph_federated_neighbors",
         "List local and authorized remote outgoing neighbors",
         &["uid", "predicate"],
+        &["branch", "revision", "limit"],
     ),
-    (
+    tool(
         "graph_federation_probe",
         "Confirm a visible node at a pinned revision",
         &["authority", "branch", "revision", "uid"],
+        &[],
     ),
-    ("get_raw_blob", "Return authorized original bytes", &["uid"]),
-    (
+    tool(
+        "get_raw_blob",
+        "Return authorized original bytes",
+        &["uid"],
+        VIEW,
+    ),
+    tool(
         "branch_control",
         "List, fork, merge, discard, pin, diff or prune branches",
         &["action"],
+        &[],
     ),
-    (
+    tool(
         "corpus_search",
         "Search indexed document passages",
         &["query"],
+        &["branch", "revision", "limit", "include_native"],
     ),
-    (
+    tool(
         "corpus_similar",
         "Rank authorized passages by lexical similarity",
         &["query"],
+        &["branch", "revision", "limit"],
     ),
-    (
+    tool(
         "corpus_traverse",
         "Traverse the extracted graph with source citations",
         &["uid", "hops", "direction"],
+        &["branch", "revision", "predicate"],
     ),
-    (
+    tool(
         "corpus_relations",
         "Query claims with source citations",
         &[],
+        &["branch", "revision", "subject", "limit"],
     ),
-    (
+    tool(
         "corpus_import",
         "Replace one document projection",
         &["document"],
+        &["branch", "entity_refs"],
     ),
 ];
 
-fn tool_catalog() -> Value {
-    Value::Array(TOOLS.iter().map(|(name, description, fields)| {
-        let mut required = vec!["vault"];
-        required.extend_from_slice(fields);
-        let mut properties = serde_json::Map::new();
-        for field in &required {
-            let schema = match *field {
-                "uid" | "source" | "target" | "hops" | "branch" | "revision" => json!({"type":"integer","minimum":0}),
-                "batch" => json!({"type":"object","required":["nodes","edges"], "properties":{
-                    "nodes":{"type":"array","description":"Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255)."},
-                    "edges":{"type":"array","description":"Each edge takes source, predicate, target, optional status, weight_cost, confidence (0–100) and attrs_json (JSON bytes). Endpoints use {New:index} or {Existing:uid}."}
-                }}),
-                "pattern" | "document" => json!({"type":"object"}),
-                "vertices" => json!({"type":"array","items":{"type":"integer","minimum":0}}),
-                "predicates" => json!({"type":"array","items":{"type":"string"}}),
-                "direction" => json!({"type":"string","enum":["Forward","Reverse","Both"]}),
-                _ => json!({"type":"string"}),
-            };
-            properties.insert((*field).into(),schema);
+fn field_schema(field: &str) -> Value {
+    match field {
+        "uid" | "source" | "target" | "branch" | "revision" | "anchor_uid" | "subject"
+        | "limit" | "against_branch" | "against_revision" | "keep_duration_ms" => {
+            json!({"type":"integer","minimum":0})
         }
-        for field in ["branch","revision","limit","subject"] {
-            properties.insert(field.into(),json!({"type":"integer","minimum":0}));
+        "keep_last_revs" => json!({"type":"integer","minimum":1}),
+        "hops" => json!({"type":"integer","minimum":0,"maximum":32}),
+        "batch" => json!({"type":"object","required":["nodes","edges"], "properties":{
+            "nodes":{"type":"array","description":"Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255)."},
+            "edges":{"type":"array","description":"Each edge takes source, predicate, target, optional status, weight_cost, confidence (0–100) and attrs_json (JSON bytes). Endpoints use {New:index} or {Existing:uid}."}
+        }}),
+        "pattern" | "document" => json!({"type":"object"}),
+        "vertices" => json!({"type":"array","items":{"type":"integer","minimum":0}}),
+        "predicates" => json!({"type":"array","items":{"type":"string"}}),
+        "direction" => json!({"type":"string","enum":["Forward","Reverse","Both"]}),
+        "status" => {
+            json!({"type":"string","enum":["Extracted","Inferred","Approved","DeadEnd","RolledBack"]})
         }
-        if *name == "corpus_search" {
-            properties.insert("include_native".into(), json!({"type":"boolean","description":"Also return matching native node UIDs in this view."}));
+        "horizon" => json!({"type":"integer","minimum":0,"maximum":255}),
+        "include_native" => {
+            json!({"type":"boolean","description":"Also return matching native node UIDs in this view."})
         }
-        if *name == "graph_update_node" {
-            properties.insert("status".into(),json!({"type":"string","enum":["Extracted","Inferred","Approved","DeadEnd","RolledBack"]}));
-            properties.insert("horizon".into(),json!({"type":"integer","minimum":0,"maximum":255}));
+        "entity_refs" => {
+            json!({"type":"array","items":{"type":"object","required":["entity","uid"],"properties":{
+                "entity":{"type":"object","required":["kind","name"],"properties":{"kind":{"type":"string"},"name":{"type":"string"}}},
+                "uid":{"type":"integer","minimum":0}
+            }}})
         }
-        if *name == "branch_control" {
-            properties.insert("anchor_uid".into(),json!({"type":"integer","minimum":0}));
-        }
-        json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":properties,"required":required}})
-    }).collect())
+        "policy" => json!({"type":"object","required":["ring","scopes"],"properties":{
+            "ring":{"enum":["Public","Operational","Coordination","Secret"]},
+            "scopes":{"type":"array","items":{"type":"integer","minimum":0,"maximum":u32::MAX}}
+        }}),
+        _ => json!({"type":"string"}),
+    }
 }
+
+fn input_schema(fields: &[&str], optional: &[&str]) -> Value {
+    let required = std::iter::once("vault")
+        .chain(fields.iter().copied())
+        .collect::<Vec<_>>();
+    let properties = required
+        .iter()
+        .chain(optional)
+        .map(|name| (name.to_string(), field_schema(name)))
+        .collect::<serde_json::Map<_, _>>();
+    json!({"type":"object","properties":properties,"required":required,"additionalProperties":false})
+}
+
+fn branch_schema() -> Value {
+    let actions: &[(&str, &[&str], &[&str])] = &[
+        ("list", &[], &[]),
+        (
+            "fork",
+            &["branch", "name", "premise"],
+            &["anchor_uid", "policy"],
+        ),
+        ("merge", &["branch"], &[]),
+        ("discard", &["branch", "outcome"], &[]),
+        ("pin", &["branch", "revision"], &[]),
+        (
+            "diff",
+            &["branch", "revision", "against_branch"],
+            &["against_revision"],
+        ),
+        (
+            "prune",
+            &["branch", "keep_last_revs", "keep_duration_ms"],
+            &[],
+        ),
+    ];
+    let variants = actions
+        .iter()
+        .map(|(action, required, optional)| {
+            let fields = std::iter::once("action")
+                .chain(required.iter().copied())
+                .collect::<Vec<_>>();
+            let mut variant = input_schema(&fields, optional);
+            variant["properties"]["action"] = json!({"type":"string", "const":action});
+            variant
+        })
+        .collect::<Vec<_>>();
+    // Keep the full field list discoverable to MCP clients, and constrain each
+    // operation to its own required and optional arguments.
+    let fields = actions
+        .iter()
+        .flat_map(|(_, required, optional)| required.iter().chain(*optional).copied())
+        .collect::<Vec<_>>();
+    let mut schema = input_schema(&["action"], &fields);
+    schema["properties"]["action"] =
+        json!({"type":"string","enum":actions.iter().map(|(name,_,_)| name).collect::<Vec<_>>()});
+    schema["oneOf"] = Value::Array(variants);
+    schema
+}
+
+static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
+    Value::Array(
+        TOOLS
+            .iter()
+            .map(|tool| {
+                let mut schema = input_schema(tool.required, tool.optional);
+                match tool.name {
+                    "branch_control" => schema = branch_schema(),
+                    "graph_update_node" => {
+                        schema["anyOf"] = json!([{"required":["status"]},{"required":["horizon"]}])
+                    }
+                    _ => {}
+                }
+                json!({"name":tool.name,"description":tool.description,"inputSchema":schema})
+            })
+            .collect(),
+    )
+});
 
 fn response(id: Value, payload: Result<Value>) -> Value {
     match payload {
@@ -227,7 +354,7 @@ pub(crate) fn dispatch(
                 return Some(error_response(id, -32002, "MCP session is not initialized"));
             }
             "ping" => json!({}),
-            "tools/list" => json!({"tools":tool_catalog()}),
+            "tools/list" => json!({"tools":*TOOL_CATALOG}),
             "tools/call" => {
                 let Some(name) = request.params.get("name").and_then(Value::as_str) else {
                     return Some(error_response(id, -32602, "missing tool name"));
@@ -237,7 +364,7 @@ pub(crate) fn dispatch(
                     .get("arguments")
                     .cloned()
                     .unwrap_or_else(|| json!({}));
-                if !TOOLS.iter().any(|(known, _, _)| *known == name) {
+                if !TOOLS.iter().any(|tool| tool.name == name) {
                     return Some(error_response(id, -32602, "unknown tool"));
                 }
                 match service.execute(session, name, arguments) {
@@ -251,7 +378,7 @@ pub(crate) fn dispatch(
         };
         Some(response(id, Ok(result)))
     } else {
-        if !TOOLS.iter().any(|(name, _, _)| *name == request.method) {
+        if !TOOLS.iter().any(|tool| tool.name == request.method) {
             return Some(error_response(id, -32601, "method not found"));
         }
         Some(response(

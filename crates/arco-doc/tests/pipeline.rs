@@ -517,3 +517,63 @@ fn new_document_relations_respect_forks_revisions_and_scope_after_reopen() {
         ["HTTP", "UART"],
     );
 }
+
+#[test]
+fn snapshot_v2_rejects_reclassifying_confirmed_endpoints() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let (public, _) = vault.import_document(0, input("one", A)).unwrap();
+    let physical = &public.claims[0];
+    let refs = [arco_core::EntityRef {
+        entity: physical.subject.clone(),
+        uid: physical.subject_uid,
+    }];
+    let branch = vault
+        .fork_with_policy(
+            0,
+            "staff",
+            "inspection",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let staff = ReadContext {
+        max_ring: AccessRing::Secret,
+        allowed_scopes: vec![],
+    };
+    let mut secret = input("two", A);
+    secret.ring = AccessRing::Secret;
+    vault
+        .import_document_with_refs(branch, secret, &refs)
+        .unwrap();
+    assert!(
+        export_pack(&vault, branch, None, &staff, "test")
+            .unwrap_err()
+            .to_string()
+            .contains("cannot restore cross-ACL")
+    );
+    let bytes = export_pack(&vault, 0, None, &staff, "test").unwrap();
+    let mut wrong_acl: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let nodes = wrong_acl["nodes"].as_array_mut().unwrap();
+    nodes
+        .iter_mut()
+        .find(|node| node["uid"] == public.uid)
+        .unwrap()["ring"] = serde_json::json!("Secret");
+    let before = vault.branches_for(&staff).unwrap().len();
+    assert!(
+        import_pack(
+            &vault,
+            0,
+            &staff,
+            &serde_json::to_vec(&wrong_acl).unwrap(),
+            &ScopeMapping::default()
+        )
+        .unwrap_err()
+        .to_string()
+        .contains("cannot restore cross-ACL")
+    );
+    assert_eq!(vault.branches_for(&staff).unwrap().len(), before);
+}

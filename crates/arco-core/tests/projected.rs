@@ -334,6 +334,93 @@ fn merge_rejects_projected_evidence_racing_an_endpoint_deletion() {
 }
 
 #[test]
+fn native_and_document_predicates_share_nfc_but_preserve_case_and_spaces() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let raw = "Cafe\u{301}  Ora";
+    let nfc = "Café  Ora";
+    let input = || {
+        let mut input = document("labels", true);
+        input.claims[0].predicate = raw.into();
+        input
+    };
+    let (doc, _) = vault.import_document(0, input()).unwrap();
+    let (source, target) = (doc.claims[0].subject_uid, doc.claims[0].object_uid);
+    assert_eq!(doc.claims[0].predicate, nfc);
+    assert!(!vault.import_document(0, input()).unwrap().1);
+    let written = vault
+        .graph_put_batch(GraphBatch {
+            nodes: vec![],
+            edges: vec![NewEdge {
+                source: Endpoint::Existing(source),
+                target: Endpoint::Existing(target),
+                predicate: nfc.into(),
+                properties: Default::default(),
+            }],
+        })
+        .unwrap();
+    let child = vault.fork(0, "fixed", "keep support").unwrap();
+    vault.import_document(0, document("labels", false)).unwrap();
+    drop(vault);
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    for view in [
+        vault.snapshot_on(0, Some(written.revision)).unwrap(),
+        vault.snapshot_on(child.branch_id, None).unwrap(),
+    ] {
+        for spelling in [nfc, raw, "café  ora", "Café Ora"] {
+            let exact = spelling == nfc || spelling == raw;
+            assert_eq!(
+                view.edge_properties(source, spelling, target)
+                    .unwrap()
+                    .is_some(),
+                exact
+            );
+            assert_eq!(
+                view.corpus_edge_sources(source, spelling, target)
+                    .unwrap()
+                    .len(),
+                usize::from(exact)
+            );
+            assert_eq!(
+                view.incoming(target, spelling).unwrap().contains(source),
+                exact
+            );
+            assert_eq!(
+                view.traverse(source, spelling, 1, Direction::Forward)
+                    .unwrap()
+                    .contains(target),
+                exact
+            );
+            assert_eq!(
+                view.pattern_intersect(&Pattern::Predicate(spelling.into()))
+                    .unwrap()
+                    .contains(source),
+                exact
+            );
+            assert_eq!(
+                view.corpus_traverse(target, Some(spelling), 1, Direction::Reverse)
+                    .unwrap()
+                    .len(),
+                usize::from(exact)
+            );
+        }
+    }
+    let current = vault.snapshot().unwrap();
+    assert!(
+        current
+            .corpus_edge_sources(source, raw, target)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        current
+            .edge_properties(source, raw, target)
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[test]
 fn limited_relation_page_preserves_predicate_order_and_long_labels() {
     let directory = tempfile::tempdir().unwrap();
     let vault = Vault::open(directory.path(), PersistMode::Buffer).unwrap();
@@ -375,4 +462,44 @@ fn limited_relation_page_preserves_predicate_order_and_long_labels() {
             .unwrap()
             .contains(a)
     );
+}
+
+#[test]
+fn deleted_confirmed_endpoint_is_not_replaced_by_a_namesake_on_reimport() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let (public, _) = vault.import_document(0, document("public", true)).unwrap();
+    let claim = &public.claims[0];
+    let branch = vault
+        .fork_with_policy(
+            0,
+            "inspection",
+            "reserved source",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let input = |text: &[u8]| {
+        let mut doc = document("inspection", true);
+        doc.original = text.to_vec();
+        doc.ring = AccessRing::Secret;
+        doc
+    };
+    let refs = [arco_core::EntityRef {
+        entity: claim.subject.clone(),
+        uid: claim.subject_uid,
+    }];
+    vault
+        .import_document_with_refs(branch, input(b"A"), &refs)
+        .unwrap();
+    vault.delete_node_on(branch, claim.subject_uid).unwrap();
+    let err = vault.import_document(branch, input(b"B")).unwrap_err();
+    assert!(err.to_string().contains("requires a new reference"));
+    // A replacement with no claim withdraws the obsolete assertion.
+    let mut retired = input(b"C");
+    retired.claims.clear();
+    assert!(vault.import_document(branch, retired).unwrap().1);
 }

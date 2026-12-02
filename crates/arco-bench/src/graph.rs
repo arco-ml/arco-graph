@@ -2,6 +2,8 @@ use std::path::Path;
 use std::sync::Barrier;
 use std::time::{Duration, Instant};
 
+mod lifecycle;
+
 use arco_core::{BatchTimings, PersistMode, Vault};
 use arco_proto::{
     AccessRing, BranchId, BranchPolicy, Direction, Endpoint, GraphBatch, NewEdge, NewNode, Pattern,
@@ -18,7 +20,14 @@ const PREDICATES: [&str; 3] = ["mentions", "supports", "relates"];
 const SAFE_PAYLOAD: &[u8] = b"Benchmark fixture";
 const SEED: u64 = 0xa4c0_0001;
 
-pub(crate) fn run(nodes: usize, edges: usize, buffer_only: bool) -> BenchResult<()> {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Profile {
+    AllModes,
+    Buffer,
+    Lifecycle,
+}
+
+pub(crate) fn run(nodes: usize, edges: usize, profile: Profile) -> BenchResult<()> {
     if nodes < 2 * EDGE_BATCH + BRANCHES || edges > (nodes - BRANCHES) * MAX_DEGREE {
         return Err("invalid scale for the fixed degree cap and batch size".into());
     }
@@ -39,12 +48,16 @@ pub(crate) fn run(nodes: usize, edges: usize, buffer_only: bool) -> BenchResult<
     }
     eprintln!("{}", std::str::from_utf8(&probe.stdout)?.trim());
     println!("mode,condition,operation,samples,p50_ms,p95_ms,p99_ms");
+    if profile == Profile::Lifecycle {
+        let vault = Vault::open(directory.path(), PersistMode::Buffer)?;
+        return lifecycle::measure(&vault, &read_context, branch, base_nodes);
+    }
     for (label, mode) in [
         ("buffer", PersistMode::Buffer),
         ("sync-data", PersistMode::SyncData),
         ("sync-all", PersistMode::SyncAll),
     ] {
-        if buffer_only && label != "buffer" {
+        if profile == Profile::Buffer && label != "buffer" {
             break;
         }
         let vault = Vault::open(directory.path(), mode)?;

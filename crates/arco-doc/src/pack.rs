@@ -29,6 +29,14 @@ struct Node {
     scope: String,
 }
 
+// Snapshot v2 restores each mention at the document's own classification.
+fn check_projection_acl(doc: &Node, endpoint: &Node) -> Result<()> {
+    if doc.ring != endpoint.ring || doc.scope != endpoint.scope {
+        return Err("snapshot v2 cannot restore cross-ACL corpus entity references".into());
+    }
+    Ok(())
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Document {
@@ -134,20 +142,24 @@ pub fn export_pack(
             citation,
         });
     }
-    let documents = view
-        .corpus_documents()?
-        .into_iter()
-        .map(|doc| {
-            included_policies.insert(doc.branch);
-            Document {
-                uid: doc.uid,
-                key: doc.key,
-                title: doc.title,
-                segments: doc.segments,
-                claims: doc.claims,
+    let mut documents = Vec::new();
+    for doc in view.corpus_documents()? {
+        let owner = nodes.get(&doc.uid).ok_or("missing document in snapshot")?;
+        for claim in &doc.claims {
+            for uid in [claim.subject_uid, claim.object_uid] {
+                let entity = nodes.get(&uid).ok_or("missing corpus entity in snapshot")?;
+                check_projection_acl(owner, entity)?;
             }
-        })
-        .collect();
+        }
+        included_policies.insert(doc.branch);
+        documents.push(Document {
+            uid: doc.uid,
+            key: doc.key,
+            title: doc.title,
+            segments: doc.segments,
+            claims: doc.claims,
+        });
+    }
     let mut ring = selected.branch_ring;
     let mut required_scopes = BTreeSet::new();
     for branch in included_policies {
@@ -177,10 +189,10 @@ fn validate(pack: &Pack) -> Result<()> {
     if pack.schema != SCHEMA || pack.namespace.trim().is_empty() || pack.nodes.is_empty() {
         return Err("invalid or unsupported arcopack".into());
     }
-    let mut ids = BTreeSet::new();
+    let mut nodes = BTreeMap::new();
     for node in &pack.nodes {
         if node.uid == 0
-            || !ids.insert(node.uid)
+            || nodes.insert(node.uid, node).is_some()
             || node.kind.trim().is_empty()
             || node.scope.trim().is_empty()
             || blake3::hash(&node.original).to_hex().as_str() != node.hash
@@ -191,28 +203,32 @@ fn validate(pack: &Pack) -> Result<()> {
     let mut doc_keys = BTreeSet::new();
     let mut doc_uids = BTreeSet::new();
     for doc in &pack.documents {
-        if !ids.contains(&doc.uid)
+        if !nodes.contains_key(&doc.uid)
             || !doc_uids.insert(doc.uid)
             || !doc_keys.insert(&doc.key)
             || doc.key.trim().is_empty()
             || doc.title.trim().is_empty()
             || doc.claims.iter().any(|claim| {
-                !ids.contains(&claim.subject_uid)
-                    || !ids.contains(&claim.object_uid)
+                !nodes.contains_key(&claim.subject_uid)
+                    || !nodes.contains_key(&claim.object_uid)
                     || claim.segment as usize >= doc.segments.len()
             })
         {
             return Err("invalid document projection in arcopack".into());
         }
+        for claim in &doc.claims {
+            check_projection_acl(nodes[&doc.uid], nodes[&claim.subject_uid])?;
+            check_projection_acl(nodes[&doc.uid], nodes[&claim.object_uid])?;
+        }
     }
     let mut edges = BTreeSet::new();
     for edge in &pack.edges {
-        if !ids.contains(&edge.source)
-            || !ids.contains(&edge.target)
+        if !nodes.contains_key(&edge.source)
+            || !nodes.contains_key(&edge.target)
             || edge.predicate.trim().is_empty()
             || !edges.insert((edge.source, &edge.predicate, edge.target))
             || edge.citation.is_some_and(|(doc, lines)| {
-                !ids.contains(&doc) || lines.first == 0 || lines.last < lines.first
+                !nodes.contains_key(&doc) || lines.first == 0 || lines.last < lines.first
             })
         {
             return Err("invalid graph relationship in arcopack".into());

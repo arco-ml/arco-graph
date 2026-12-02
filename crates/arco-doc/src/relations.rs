@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use arco_core::GraphSnapshot;
 pub use arco_core::{CorpusCitation as Citation, CorpusRelation as Relation};
 use arco_proto::{Direction, Uid};
+use unicode_normalization::UnicodeNormalization;
 
 /// Projected relations, grouped by canonical identities in a single authorized view.
 pub struct CorpusGraph {
@@ -41,6 +42,8 @@ impl CorpusGraph {
         hops: usize,
         direction: Direction,
     ) -> Vec<&Relation> {
+        let canonical = predicate.map(|name| name.nfc().collect::<String>());
+        let predicate = canonical.as_deref();
         let mut reached = BTreeSet::new();
         let mut visited = BTreeSet::from([start]);
         let mut frontier = BTreeSet::from([start]);

@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use arco_core::{CorpusInput, PersistMode, Vault, Windowed};
+use arco_core::{CorpusInput, EntityRef, PersistMode, Vault, Windowed};
 use arco_doc::SearchIndex;
 use arco_proto::{
     BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq, Uid,
@@ -422,9 +422,12 @@ impl Service {
             }
             "graph_orthogonal_guard" => {
                 let p: Node = serde_json::from_value(parameters)?;
-                Ok(serde_json::to_value(
-                    p.view.open(vault, context)?.orthogonal_guard(p.uid)?,
-                )?)
+                Ok(serde_json::to_value(vault.orthogonal_guard_for(
+                    p.view.branch,
+                    p.view.revision,
+                    p.uid,
+                    context,
+                )?)?)
             }
             "scope_register" => {
                 must_manage(permission)?;
@@ -441,7 +444,8 @@ impl Service {
                 if p.view.revision.is_some() {
                     return Err("mutations target the current branch".into());
                 }
-                let (doc, written) = vault.import_document(p.view.branch, p.document)?;
+                let (doc, written) =
+                    vault.import_document_with_refs(p.view.branch, p.document, &p.entity_refs)?;
                 Ok(
                     json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
                 )
@@ -616,6 +620,8 @@ struct Document {
     #[serde(flatten)]
     view: View,
     document: CorpusInput,
+    #[serde(default)]
+    entity_refs: Vec<EntityRef>,
 }
 fn default_limit() -> usize {
     50

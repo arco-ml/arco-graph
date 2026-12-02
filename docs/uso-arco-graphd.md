@@ -53,7 +53,7 @@ arco-graphd cli config.json operatore call branch_control '{"vault":"prova","act
 arco-graphd cli config.json lettore call graph_orthogonal_guard '{"vault":"prova","uid":1}'
 ```
 
-`graph_update_node` aggiorna lo stato o l’orizzonte di un nodo del ramo attivo conservandone UID e originale. Ripetere la stessa modifica restituisce la revisione corrente. Un tentativo scartato conserva la propria premessa e la nota di esito. Lo stato delle singole ipotesi si assegna esplicitamente prima di scartare il ramo. La guardia restituisce i tentativi consentiti anche dopo la riapertura. Per ricostruire il momento precedente allo scarto si specificano il ramo e una sua revisione interrogabile.
+`graph_update_node` aggiorna lo stato o l’orizzonte di un nodo del ramo attivo conservandone UID e originale. Ripetere la stessa modifica restituisce la revisione corrente. Un tentativo scartato conserva la propria premessa e la nota di esito. Lo stato delle singole ipotesi si assegna esplicitamente prima di scartare il ramo. La guardia restituisce i tentativi consentiti anche dopo la riapertura. Per ricostruire il momento precedente allo scarto con `graph_orthogonal_guard`, indica il ramo del problema e la revisione del tentativo. Anche se il ramo del problema è rimasto fermo, la guardia usa il catalogo dei tentativi visibili a quell’istante. Le letture storiche del ramo rispettano la ritenzione e i pin. Un tentativo riservato resta invisibile anche per chi specifica esplicitamente la sua revisione.
 
 `graph_index_motif` richiede scrittura e un cammino di archi nativi visibili con stato epistemico. L’hash restituito si interroga con `graph_pattern_intersect`, usando il pattern `{"Motif":[…]}` con i 16 byte ricevuti. Un cambiamento successivo dello stato di un nodo o di un arco del cammino può invalidare quell’occorrenza nella nuova revisione.
 
@@ -121,6 +121,16 @@ arco-graphd cli config.json lettore call corpus_relations '{"vault":"prova","lim
 
 `import` carica un file e `derive` rilegge un originale già presente nel vault. Lo stesso identificatore di documento crea una nuova versione quando il contenuto o le relazioni cambiano. Le citazioni usano riga Markdown, pagina PDF o foglio e riga. L’identità delle entità combina tipo, nome normalizzato e classificazione.
 
+Per confermare che un altro documento cita due entità già identificate, usa gli UID restituiti da `corpus_relations`. Aggiungi al livello principale della chiamata `corpus_import` un campo come il seguente.
+
+```json
+{"entity_refs":[{"entity":{"kind":"part","name":"Pompa"},"uid":2},{"entity":{"kind":"part","name":"Vasca"},"uid":3}]}
+```
+
+Entrambi i riferimenti devono appartenere al ramo o alla sua base ed essere compatibili con tipo, nome e classificazione del documento. L’operatore può così confermare, per esempio, che una scheda riservata cita la stessa pompa della guida pubblica. Il lettore abilitato alla scheda trova entrambe le citazioni nel ramo riservato. Il lettore della guida su `main` vede soltanto quella pubblica. Il controllo ACL del ramo precede la lettura. I successivi aggiornamenti della stessa chiave conservano gli UID confermati. Se uno di questi viene cancellato, per mantenere l’asserzione indicando un sostituto occorre confermare il nuovo UID. L’import ordinario continua a distinguere gli omonimi fra classificazioni.
+
+I predicati degli archi nativi e delle asserzioni documentali usano Unicode NFC. Maiuscole e spazi interni sono significativi. Nei vecchi vault una revisione conserva la grafia effettivamente archiviata, spesso minuscola e con gli spazi contratti. Reimportare il documento con la grafia originale la registra nella vista corrente e conserva la revisione precedente. La riapertura aggiorna automaticamente l’indice delle proiezioni.
+
 `graph_traverse` e `graph_pattern_intersect` includono le relazioni dei documenti attive nella vista richiesta. `corpus_traverse` e `corpus_relations` restituiscono le citazioni. Con soggetto, predicato e oggetto noti, `graph_get_edge` restituisce in `sources` le fonti documentali visibili della tripla. Il campo `edge` contiene gli eventuali metadati scritti sull’arco nativo. Per ritirare l’asserzione di una fonte, reimporta la stessa chiave con il testo aggiornato. Se la stessa tripla ha un’altra fonte visibile, rimane percorribile. Un arco nativo scritto indipendentemente continua a esistere anche dopo il ritiro di tutte le fonti documentali.
 
 `corpus_search` accetta `"include_native":true`. In una sola risposta `hits` contiene i passaggi documentali correnti alla revisione richiesta e `node_uids` gli identificativi dei nodi visibili con testo normalizzato corrispondente. Quest’ultima ricerca comprende anche gli originali che esistono ancora come nodi nel grafo. Il limite si applica separatamente ai due elenchi. A parità di vista, gli UID corrispondono alla ricerca nativa con `Pattern::Text` sulla stringa privata degli spazi iniziali e finali, fino al limite richiesto.
@@ -148,3 +158,5 @@ arco-graphd cli config.json operatore restore prova 0 ./prova.arcopack ./scope-m
 `sync` opera una volta. Un intervallo in secondi abilita il controllo periodico. Due modifiche divergenti producono un conflitto. L’originale conserva BOM e CRLF. Lo stato è legato al vault, al ramo, all’identificatore e al percorso del documento.
 
 Il pacchetto esporta uno snapshot autorizzato con originali verificati da hash, nodi, archi nativi, citazioni e proiezioni. Il ripristino usa nuovi UID locali in un ramo dedicato. Il metodo `scope_register` registra i nomi in un vault con permesso di gestione. La mappa degli scope usa un oggetto JSON `{"scopes":{}}`. Gli scope senza mapping ricevono un compartimento di quarantena. I mapping espliciti puntano a scope già registrati e autorizzati. Le citazioni sono rimappate alla copia locale della fonte. I riferimenti a originali esterni allo snapshot e i metadati nativi privi di un formato di ripristino causano il rifiuto dell’esportazione.
+
+Il formato snapshot v2 ricrea le entità a partire dalla classificazione di ciascun documento. Quando un documento riservato cita esplicitamente UID di un’altra classificazione, esportazione e importazione v2 rifiutano quel pacchetto per preservare l’identità e i permessi.
