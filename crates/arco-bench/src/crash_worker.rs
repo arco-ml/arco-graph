@@ -51,10 +51,16 @@ fn compact_fanouts(vault: &Vault) -> Result<(), Box<dyn std::error::Error>> {
     })?;
     let (sources, targets) = nodes.nodes.split_at(256);
     for (index, &source) in sources.iter().enumerate() {
+        // The first commit seeds a dense interval. Subsequent sources select
+        // alternating sparse subsets of those same targets.
+        let stride = if index == 0 { 1 } else { 2 };
+        let offset = index.saturating_sub(1) % 2;
         let batch = GraphBatch {
             nodes: vec![],
             edges: targets
                 .iter()
+                .skip(offset)
+                .step_by(stride)
                 .map(|&target| NewEdge {
                     properties: Default::default(),
                     source: Endpoint::Existing(source),
@@ -63,12 +69,12 @@ fn compact_fanouts(vault: &Vault) -> Result<(), Box<dyn std::error::Error>> {
                 })
                 .collect(),
         };
-        if index == 1 {
+        if index == 2 {
             println!("pending");
             io::stdout().flush()?;
         }
         let commit = vault.graph_put_batch(batch)?;
-        if index == 0 {
+        if index == 1 {
             println!("ack {} {source}", commit.revision);
             io::stdout().flush()?;
         }

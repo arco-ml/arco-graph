@@ -3,6 +3,7 @@ use std::sync::Barrier;
 use std::time::{Duration, Instant};
 
 mod lifecycle;
+pub(crate) use lifecycle::Targets;
 
 use arco_core::{BatchTimings, PersistMode, Vault};
 use arco_proto::{
@@ -24,7 +25,16 @@ const SEED: u64 = 0xa4c0_0001;
 pub(crate) enum Profile {
     AllModes,
     Buffer,
-    Lifecycle,
+    Lifecycle { targets: Targets, trials: usize },
+}
+
+impl Profile {
+    pub(crate) fn lifecycle(targets: Targets) -> Self {
+        Self::Lifecycle {
+            targets,
+            trials: 256,
+        }
+    }
 }
 
 pub(crate) fn run(nodes: usize, edges: usize, profile: Profile) -> BenchResult<()> {
@@ -48,9 +58,9 @@ pub(crate) fn run(nodes: usize, edges: usize, profile: Profile) -> BenchResult<(
     }
     eprintln!("{}", std::str::from_utf8(&probe.stdout)?.trim());
     println!("mode,condition,operation,samples,p50_ms,p95_ms,p99_ms");
-    if profile == Profile::Lifecycle {
+    if let Profile::Lifecycle { targets, trials } = profile {
         let vault = Vault::open(directory.path(), PersistMode::Buffer)?;
-        return lifecycle::measure(&vault, &read_context, branch, base_nodes);
+        return lifecycle::measure(&vault, &read_context, branch, base_nodes, targets, trials);
     }
     for (label, mode) in [
         ("buffer", PersistMode::Buffer),

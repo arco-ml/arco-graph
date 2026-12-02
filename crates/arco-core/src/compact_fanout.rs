@@ -1,6 +1,10 @@
-//! A first set of contiguous destinations with uniform default metadata can be
-//! stored as a single interval. The regular forward posting remains authoritative.
-//! Later edits to the same source/predicate use the usual point records.
+//! First writes of a uniform fanout keep a versioned forward posting, plus a
+//! compact birth record. Later mutations override individual edges as usual.
+#[cfg(test)]
+mod preflight_tests;
+mod sparse;
+use sparse::SparseShape;
+
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -13,8 +17,8 @@ use roaring::RoaringTreemap;
 
 use crate::storage::{FORWARD, META, posting_key, revised};
 use crate::{
-    ArchiveError, BatchTimings, Error, GraphSnapshot, NEXT_PRED, Result, Vault, counter, history,
-    next_revision, number, predicate_index, timestamp_ms,
+    BatchTimings, Error, GraphSnapshot, NEXT_PRED, Result, Vault, counter, history, next_revision,
+    number, predicate_index, timestamp_ms,
 };
 
 const SOURCES: &[u8] = b"fanout_source_v1:";
@@ -24,11 +28,14 @@ const SOURCE_BLOCK: u64 = 256;
 // Source offset (1), first and last target offsets (2 each), birth RevSeq (8).
 const PAGE_ENTRY: usize = 13;
 
-/// State-independent part of an ordered fanout, computed before requesting a writer turn.
+/// Initial posting and optional endpoint check prepared before the writer turn.
 pub(crate) struct PreparedFanout {
     source: Uid,
     predicate: String,
     targets: RoaringTreemap,
+    sparse: Option<SparseShape>,
+    checked_lineage: Option<Vec<(BranchId, RevSeq)>>,
+    forward_delta: fjall::UserValue,
 }
 
 impl PreparedFanout {
@@ -41,28 +48,79 @@ impl PreparedFanout {
         else {
             return None;
         };
-        let last = start.checked_add(u64::try_from(input.edges.len() - 1).ok()?)?;
         let defaults = arco_proto::EdgeProperties::default();
-        for (edge, uid) in input.edges.iter().zip(start..=last) {
+        let mut contiguous = true;
+        for (index, edge) in input.edges.iter().enumerate() {
+            let Endpoint::Existing(uid) = edge.target else {
+                return None;
+            };
             if edge.source != first.source
-                || edge.target != Endpoint::Existing(uid)
                 || edge.predicate != first.predicate
                 || edge.properties != defaults
             {
                 return None;
             }
+            contiguous &= start.checked_add(index as u64) == Some(uid);
         }
         let predicate = crate::text::canonical_label(&first.predicate);
         if predicate.trim().is_empty() || predicate.len() >= u16::MAX as usize {
             return None;
         }
-        let mut targets = RoaringTreemap::new();
-        targets.insert_range(start..=last);
+        let (targets, sparse) = if contiguous {
+            let mut bitmap = RoaringTreemap::new();
+            bitmap.insert_range(start..=start.checked_add((input.edges.len() - 1) as u64)?);
+            (bitmap, None)
+        } else {
+            let mut ids: Vec<_> = input
+                .edges
+                .iter()
+                .map(|edge| match edge.target {
+                    Endpoint::Existing(uid) => uid,
+                    Endpoint::New(_) => unreachable!("all targets were checked"),
+                })
+                .collect();
+            ids.sort_unstable();
+            ids.dedup();
+            if ids.len() < 128 {
+                return None;
+            }
+            let bitmap = RoaringTreemap::from_sorted_iter(ids.iter().copied()).ok()?;
+            let sparse = (ids[ids.len() - 1] - ids[0] != (ids.len() - 1) as u64)
+                .then(|| SparseShape::prepare(&ids, &bitmap));
+            (bitmap, sparse)
+        };
+        let forward_delta = history::encode_delta(&targets, &RoaringTreemap::new())
+            .ok()?
+            .into();
         Some(Self {
+            forward_delta,
             source,
             predicate,
             targets,
+            sparse,
+            checked_lineage: None,
         })
+    }
+
+    fn endpoints_present(&self, visible: &RoaringTreemap) -> bool {
+        visible.contains(self.source) && self.targets.is_subset(visible)
+    }
+
+    // Only keep a positive result. Missing endpoints, branches and storage
+    // errors all get an authoritative retry under the writer turn.
+    pub(crate) fn precheck_endpoints(&mut self, vault: &Vault, branch: BranchId) {
+        let inner = vault.db.snapshot();
+        if let Ok(record) = history::branch_record(&inner, &vault.keys, branch)
+            && record.state == BranchState::Active
+            && let Ok(mut view) = GraphSnapshot::open(inner, &vault.keys, branch, None)
+        {
+            view.series = Some(&vault.series);
+            if let Ok(visible) = vault.writable_endpoints(&view, &record)
+                && self.endpoints_present(&visible)
+            {
+                self.checked_lineage = Some(view.lineage);
+            }
+        }
     }
 }
 
@@ -105,14 +163,18 @@ impl Interval {
     }
 
     fn metadata(&self) -> EdgeMeta {
-        EdgeMeta {
-            status: EpistemicStatus::Extracted,
-            weight_cost: 0.0,
-            confidence: 100,
-            attrs_json: Vec::new(),
-            updated_at_ms: self.timestamp,
-            is_deleted: false,
-        }
+        default_metadata(self.timestamp)
+    }
+}
+
+fn default_metadata(timestamp: i64) -> EdgeMeta {
+    EdgeMeta {
+        status: EpistemicStatus::Extracted,
+        weight_cost: 0.0,
+        confidence: 100,
+        attrs_json: Vec::new(),
+        updated_at_ms: timestamp,
+        is_deleted: false,
     }
 }
 
@@ -132,9 +194,6 @@ impl Vault {
             return Ok(None);
         };
         let last = fanout.targets.max().expect("nonempty targets");
-        if last - first != fanout.targets.len() - 1 {
-            return Ok(None);
-        }
         let branch = base.branch_id();
         let mut record = history::branch_record(&base.inner, &self.keys, branch)?;
         if record.state != BranchState::Active {
@@ -168,52 +227,39 @@ impl Vault {
                 id
             }
         };
-        let visible = self.writable_endpoints(base, &record)?;
-        if !visible.contains(fanout.source) || !visible.contains_range(first..=last) {
+        // The current branch head covers node and ACL mutations. Ancestor cuts
+        // are part of the proof as well. A changed cut forces a full check.
+        if fanout.checked_lineage.as_deref() != Some(base.lineage.as_slice())
+            && !fanout.endpoints_present(&self.writable_endpoints(base, &record)?)
+        {
             return Err(Error::Invalid("unknown persisted node"));
         }
 
         let revision = next_revision(&base.inner, &self.keys)?;
-        let interval = Interval {
-            first,
-            last,
-            born: revision,
-            timestamp: timestamp_ms(),
-        }
-        .encode();
         let prepared = profile.as_ref().map(|_| Instant::now());
-        batch.insert(
-            &self.keys[META],
-            lookup_key(SOURCES, branch, pred, fanout.source),
-            interval.as_slice(),
-        );
-        for page in first / PAGE..=last / PAGE {
-            let mut key = lookup_key(TARGET_PAGES, branch, pred, page);
-            key.extend_from_slice(&(fanout.source / SOURCE_BLOCK).to_be_bytes());
-            // A source can be born only once per branch/predicate. Preserve all
-            // earlier births in this bounded block, including for historical reads.
-            let mut rows = base
-                .inner
-                .get(&self.keys[META], &key)?
-                .map_or_else(Vec::new, |v| v.to_vec());
-            if rows.len() % PAGE_ENTRY != 0 || rows.len() / PAGE_ENTRY >= SOURCE_BLOCK as usize {
-                return Err(Error::Corrupt("invalid compact reverse block"));
-            }
-            let start = page * PAGE;
-            let lo = first.saturating_sub(start) as u16;
-            let hi = (last - start).min(PAGE - 1) as u16;
-            rows.push((fanout.source % SOURCE_BLOCK) as u8);
-            rows.extend_from_slice(&lo.to_be_bytes());
-            rows.extend_from_slice(&hi.to_be_bytes());
-            rows.extend_from_slice(&revision.to_be_bytes());
-            batch.insert(&self.keys[META], key, rows);
+        let timestamp = timestamp_ms();
+        if let Some(sparse) = &fanout.sparse {
+            sparse.stage(base, &mut batch, pred, fanout.source, revision, timestamp)?;
+        } else {
+            self.stage_interval(
+                base,
+                &mut batch,
+                pred,
+                fanout.source,
+                Interval {
+                    first,
+                    last,
+                    born: revision,
+                    timestamp,
+                },
+            )?;
         }
         let empty = RoaringTreemap::new();
-        let patch = base.posting_patch(FORWARD, pred, fanout.source, &fanout.targets, &empty)?;
+        // The physical history check above proves this is the initial delta.
         batch.insert(
             &self.keys[FORWARD],
             revised(&posting_key(branch, pred, fanout.source), revision),
-            rkyv::to_bytes::<ArchiveError>(&patch)?.as_slice(),
+            fanout.forward_delta.clone(),
         );
         let mut predicates =
             predicate_index::PredicateChanges::new(self.predicate_index, self.posting_touches);
@@ -234,6 +280,49 @@ impl Vault {
             nodes: vec![],
         }))
     }
+    fn stage_interval(
+        &self,
+        base: &GraphSnapshot<'_>,
+        batch: &mut fjall::OwnedWriteBatch,
+        pred: PredId,
+        source: Uid,
+        interval: Interval,
+    ) -> Result<()> {
+        let branch = base.branch_id();
+        let Interval {
+            first,
+            last,
+            born: revision,
+            ..
+        } = interval;
+        batch.insert(
+            &self.keys[META],
+            lookup_key(SOURCES, branch, pred, source),
+            interval.encode().as_slice(),
+        );
+        for page in first / PAGE..=last / PAGE {
+            let mut key = lookup_key(TARGET_PAGES, branch, pred, page);
+            key.extend_from_slice(&(source / SOURCE_BLOCK).to_be_bytes());
+            // A source can be born only once per branch/predicate. Preserve all
+            // earlier births in this bounded block, including for historical reads.
+            let mut rows = base
+                .inner
+                .get(&self.keys[META], &key)?
+                .map_or_else(Vec::new, |v| v.to_vec());
+            if rows.len() % PAGE_ENTRY != 0 || rows.len() / PAGE_ENTRY >= SOURCE_BLOCK as usize {
+                return Err(Error::Corrupt("invalid compact reverse block"));
+            }
+            let start = page * PAGE;
+            let lo = first.saturating_sub(start) as u16;
+            let hi = (last - start).min(PAGE - 1) as u16;
+            rows.push((source % SOURCE_BLOCK) as u8);
+            rows.extend_from_slice(&lo.to_be_bytes());
+            rows.extend_from_slice(&hi.to_be_bytes());
+            rows.extend_from_slice(&revision.to_be_bytes());
+            batch.insert(&self.keys[META], key, rows);
+        }
+        Ok(())
+    }
 }
 
 impl GraphSnapshot<'_> {
@@ -251,6 +340,9 @@ impl GraphSnapshot<'_> {
         else {
             return Ok(None);
         };
+        if bytes.len() == sparse::BIRTH_LENGTH {
+            return sparse::metadata(self, branch, at, pred, target, &bytes);
+        }
         let interval = Interval::decode(&bytes)?;
         Ok(interval.contains(target, at).then(|| interval.metadata()))
     }
@@ -284,7 +376,7 @@ impl GraphSnapshot<'_> {
                 }
             }
         }
-        Ok(())
+        sparse::add_reverse(self, branch, at, pred, target, matching)
     }
 
     pub(crate) fn expand_compact_edges(
@@ -296,14 +388,18 @@ impl GraphSnapshot<'_> {
         let prefix = [SOURCES, &branch.to_be_bytes()].concat();
         for entry in self.inner.prefix(&self.keys[META], &prefix) {
             let (key, bytes) = entry.into_inner()?;
-            let interval = Interval::decode(&bytes)?;
-            if interval.born <= at {
-                let suffix: [u8; 12] = number(&key[prefix.len()..])?;
-                let pred = PredId::from_be_bytes(number(&suffix[..4])?);
-                let source = Uid::from_be_bytes(number(&suffix[4..])?);
-                let meta = interval.metadata();
-                for target in interval.first..=interval.last {
-                    edges.insert((source, pred, target), meta.clone());
+            let suffix: [u8; 12] = number(&key[prefix.len()..])?;
+            let pred = PredId::from_be_bytes(number(&suffix[..4])?);
+            let source = Uid::from_be_bytes(number(&suffix[4..])?);
+            if bytes.len() == sparse::BIRTH_LENGTH {
+                sparse::expand(self, branch, at, pred, source, &bytes, edges)?;
+            } else {
+                let interval = Interval::decode(&bytes)?;
+                if interval.born <= at {
+                    let meta = interval.metadata();
+                    for target in interval.first..=interval.last {
+                        edges.insert((source, pred, target), meta.clone());
+                    }
                 }
             }
         }

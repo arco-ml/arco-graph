@@ -69,6 +69,10 @@ fn forced_process_stop_recovers_whole_batches() {
     }
 }
 
+fn in_committed_fanout(source: u64, target: u64) -> bool {
+    source == 1 || (target - 257) % 2 == (source - 2) % 2
+}
+
 #[test]
 fn forced_process_stop_recovers_whole_compact_fanouts() {
     for (argument, mode) in [
@@ -76,13 +80,13 @@ fn forced_process_stop_recovers_whole_compact_fanouts() {
         ("sync-data", PersistMode::SyncData),
     ] {
         let folder = tempfile::tempdir().unwrap();
-        stop_after_ack("--crash-worker-fanout", folder.path(), argument, "ack 2 1");
+        stop_after_ack("--crash-worker-fanout", folder.path(), argument, "ack 3 2");
         let vault = Vault::open(folder.path(), mode).unwrap();
         let head = vault.snapshot().unwrap();
         let targets = 257..=1280;
         // Revision 1 holds the endpoints. Every later revision publishes exactly
-        // one entire fanout, in source UID order, including the acknowledged one.
-        assert!((2..=257).contains(&head.revision()));
+        // one entire fanout, in source UID order. Dense and sparse groups are acknowledged.
+        assert!((3..=257).contains(&head.revision()));
         for rev in 1..=head.revision() {
             let view = vault.snapshot_on(0, Some(rev)).unwrap();
             let count = rev - 1;
@@ -91,18 +95,25 @@ fn forced_process_stop_recovers_whole_compact_fanouts() {
             for source in 1..=256 {
                 let arcs = view.outgoing(source, "feeds").unwrap();
                 if source <= count {
-                    assert!(arcs.iter().eq(targets.clone()));
+                    assert!(
+                        arcs.iter()
+                            .eq(targets.clone().filter(|&t| in_committed_fanout(source, t)))
+                    );
                 } else {
                     assert!(arcs.is_empty());
                 }
             }
             for target in targets.clone() {
                 let sources = view.incoming(target, "feeds").unwrap();
-                assert!(sources.iter().eq(1..=count));
+                assert!(
+                    sources
+                        .iter()
+                        .eq((1..=count).filter(|&source| in_committed_fanout(source, target)))
+                );
                 if count != 0 {
                     assert_eq!(
                         view.edge_properties(count, "feeds", target).unwrap(),
-                        Some(EdgeProperties::default())
+                        in_committed_fanout(count, target).then(EdgeProperties::default)
                     );
                 }
                 if count < 256 {
@@ -115,15 +126,23 @@ fn forced_process_stop_recovers_whole_compact_fanouts() {
         }
         // Check metadata enumeration independently of the two adjacency indices.
         let recovered = head.native_snapshot().unwrap();
-        assert_eq!(recovered.edges.len() as u64, (head.revision() - 1) * 1024);
-        for (index, edge) in recovered.edges.iter().enumerate() {
-            assert_eq!(
-                (edge.source, edge.target),
-                (1 + index as u64 / 1024, 257 + index as u64 % 1024)
-            );
-            assert_eq!(edge.predicate, "feeds");
-            assert!(edge.citation.is_none());
-        }
+        let expected = (1..head.revision()).flat_map(|source| {
+            targets
+                .clone()
+                .filter(move |&target| in_committed_fanout(source, target))
+                .map(move |target| (source, target))
+        });
+        assert!(
+            recovered
+                .edges
+                .iter()
+                .map(|edge| {
+                    assert_eq!(edge.predicate, "feeds");
+                    assert!(edge.citation.is_none());
+                    (edge.source, edge.target)
+                })
+                .eq(expected)
+        );
         // Advancing the recovered head must not reveal unpublished records
         // from the interrupted fanout under its would-be revision.
         let next = vault
@@ -145,7 +164,7 @@ fn forced_process_stop_recovers_whole_compact_fanouts() {
                     .incoming(target, "feeds")
                     .unwrap()
                     .iter()
-                    .eq(1..head.revision())
+                    .eq((1..head.revision()).filter(|&source| in_committed_fanout(source, target)))
             );
         }
     }

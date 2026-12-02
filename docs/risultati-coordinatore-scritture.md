@@ -86,6 +86,8 @@ Nel controllo sparso superano la soglia 64 scarti su 64 sul checkpoint e 64 su 6
 
 Un’esecuzione aggiuntiva dello stesso candidato ha registrato uno scarto p95 di 342,977 ms e 64 superamenti su 64. In quella esecuzione il sistema ha impedito la misura RSS.
 
+Il [collaudo B06 sulle destinazioni sparse](risultati-fanout-sparsi.md) riprende questo caso e aggiunge gruppi diversi per sorgente distribuiti sull’intero milione di nodi.
+
 ## Prove di correttezza
 
 La suite completa conta **64 test superati in release**. Sono passati anche il controllo di formato e Clippy con gli avvisi trattati come errori.

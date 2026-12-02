@@ -127,6 +127,7 @@
         <a class="spec" href="./collaudo-r05-r04.md">Collaudo R05 e R04</a>
         <a class="spec" href="./correzioni-r04-r05-gate0.md">Verifica delle correzioni e attesa delle scritture</a>
         <a class="spec" href="./risultati-coordinatore-scritture.md">Fork e scarto sotto scrittura continua</a>
+        <a class="spec" href="./risultati-fanout-sparsi.md">B06 · Batch con destinazioni sparse</a>
       </nav>
     </header>
     <main>
@@ -652,7 +653,7 @@
     const phaseNav = document.getElementById("phases");
     const details = document.getElementById("details");
     const statusSelect = document.getElementById("detail-status");
-    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "B01", "B02", "B03", "B04", "B05", "C01", "C02", "C03", "F41", "F42", "F45"]);
+    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "B01", "B02", "B03", "B04", "B05", "B06", "C01", "C02", "C03", "F41", "F42", "F45"]);
     const verifiedItems = Object.fromEntries(stories.filter(story => verifiedStories.has(story.id)).map(story => [
       story.id, { stage: "done", checked: story.tasks.map((_, index) => index) }
     ]));
@@ -668,16 +669,18 @@
         const saved = JSON.parse(localStorage.getItem(storageKey));
         if (saved && saved.items && typeof saved.items === "object") {
           const items = { ...verifiedItems, ...saved.items };
-          // Apply the new measurement once to previously saved boards and preserve subsequent user edits.
-          if (!saved.writerResultsReviewed && Array.isArray(saved.items.G0?.checked)) {
+          // Import new project evidence once and preserve subsequent manual edits.
+          const version = saved.evidenceVersion ?? (saved.writerResultsReviewed ? 1 : 0);
+          if (version < 1 && Array.isArray(saved.items.G0?.checked)) {
             items.G0 = { ...items.G0, checked: [...new Set([...items.G0.checked, 4])] };
           }
-          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, writerResultsReviewed: true };
+          if (version < 2) items.B06 = verifiedItems.B06;
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: 2 };
         }
       } catch {
         document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
       }
-      return { phase: "0B", items: { ...verifiedItems }, writerResultsReviewed: true };
+      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 2 };
     }
 
     function saveState() {

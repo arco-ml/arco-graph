@@ -19,17 +19,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let graph_profile = match mode.to_str() {
             Some("--graph") => Some(graph::Profile::AllModes),
             Some("--graph-buffer") => Some(graph::Profile::Buffer),
-            Some("--graph-lifecycle") => Some(graph::Profile::Lifecycle),
+            Some("--graph-lifecycle") => {
+                Some(graph::Profile::lifecycle(graph::Targets::Consecutive))
+            }
+            Some("--graph-lifecycle-odd") => Some(graph::Profile::lifecycle(graph::Targets::Odd)),
+            Some("--graph-lifecycle-spread") => {
+                Some(graph::Profile::lifecycle(graph::Targets::Spread))
+            }
             _ => None,
         };
-        if let Some(profile) = graph_profile {
+        if let Some(mut profile) = graph_profile {
             let mut size = |default| -> Result<usize, Box<dyn std::error::Error>> {
                 match args.next() {
                     Some(value) => Ok(value.to_str().ok_or("invalid graph size")?.parse()?),
                     None => Ok(default),
                 }
             };
-            return graph::run(size(1_000_000)?, size(5_000_000)?, profile);
+            let nodes = size(1_000_000)?;
+            let edges = size(5_000_000)?;
+            if let graph::Profile::Lifecycle { trials, .. } = &mut profile {
+                *trials = size(*trials)?;
+                if *trials == 0 {
+                    return Err("at least one lifecycle trial is required".into());
+                }
+            }
+            if args.next().is_some() {
+                return Err("unexpected graph profile argument".into());
+            }
+            return graph::run(nodes, edges, profile);
         }
         if mode == "--rfid-query" {
             let path = args.next().ok_or("missing vault path")?;

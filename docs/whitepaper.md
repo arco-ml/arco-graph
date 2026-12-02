@@ -73,7 +73,9 @@ Su **1 milione di nodi e 5 milioni di archi sintetici**, con modalità `Buffer`,
 
 Nel profilo sintetico la memoria residente a riposo era circa 77 MiB. La suite release successiva all’estensione documentale ha superato 41 test. Il Gate 0 resta in revisione per la decisione di rilascio. [Metodologia e misure del motore](risultati-quattro-blocchi.md#gate-0) · [Verifica dell’ultima estensione](risultati-estrazione-multi-ambito.md#controlli-di-accesso-fork-e-storico) · [Board](board-sviluppo.html)
 
-Con lo scrittore continuo di batch da 10.000 archi verso UID consecutivi, due prove da 256 cicli sul coordinatore FIFO hanno misurato un p95 del fork di **0,527 e 0,656 ms** e dello scarto di **0,534 e 0,764 ms**. Il motore conserva un primo gruppo omogeneo come intervallo versionato e indicizza le destinazioni per pagina. Nel profilo originario il p95 del batch è sceso da 23,573 ms a 1,653 e 1,153 ms. I batch con UID sparsi usano ancora la rappresentazione puntuale e restano il limite emerso dal controllo. [Misure, compatibilità dei vault e prove di recupero](risultati-coordinatore-scritture.md)
+Con lo scrittore continuo di batch da 10.000 archi verso UID consecutivi, due prove da 256 cicli sul coordinatore FIFO hanno misurato un p95 del fork di **0,527 e 0,656 ms** e dello scarto di **0,534 e 0,764 ms**. Il motore conserva un primo gruppo omogeneo come intervallo versionato e indicizza le destinazioni per pagina. Nel profilo originario il p95 del batch è sceso da 23,573 ms a 1,653 e 1,153 ms. In quel candidato i batch con UID sparsi usavano ancora la rappresentazione puntuale. [Misure, compatibilità dei vault e prove di recupero](risultati-coordinatore-scritture.md)
+
+Per gruppi iniziali con destinazioni sparse, il motore indicizza l’insieme esatto dei destinatari. Nelle due prove con 10.000 archi per sorgente distribuiti su 977 pagine del vault, il p95 del fork è stato 0,372 e 0,606 ms, quello dello scarto 0,433 e 0,338 ms. Il costo della ricerca inversa dipende da quanti insiemi distinti insistono sulla stessa regione. [Collaudo B06 e costi delle letture](risultati-fanout-sparsi.md)
 
 ### Corpus reale
 

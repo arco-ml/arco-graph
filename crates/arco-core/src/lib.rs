@@ -474,11 +474,14 @@ impl Vault {
         sourcing: Option<evidence::Sourcing>,
     ) -> Result<(Commit, bool)> {
         let start = timings.as_ref().map(|_| Instant::now());
-        let fanout = if !remove && sourcing.is_none() {
+        let mut fanout = if !remove && sourcing.is_none() {
             compact_fanout::PreparedFanout::from_batch(&input)
         } else {
             None
         };
+        if let Some(prepared) = &mut fanout {
+            prepared.precheck_endpoints(self, branch);
+        }
         let waiting = start.map(|_| Instant::now());
         let mut turn = self.writer.lock()?;
         let acquired = waiting.map(|_| Instant::now());

@@ -74,6 +74,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 - [Specifica tecnica e requisiti del Gate 0](docs/specifica_tecnica_arco_graph.md)
 - [Risultati del Gate 0 e confronto delle prestazioni](docs/risultati-quattro-blocchi.md)
 - [Fork e scarto sotto scrittura continua, compatibilità dei vault e misure del coordinatore](docs/risultati-coordinatore-scritture.md)
+- [Batch con destinazioni sparse e costo delle letture inverse](docs/risultati-fanout-sparsi.md)
 - [Misure dell’indice persistente](docs/risultati-indice-ricerca.md)
 - [Estrazione verificata su documenti reali](docs/risultati-estrazione-multi-ambito.md)
 - [Board di sviluppo](docs/board-sviluppo.html)

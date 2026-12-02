@@ -595,7 +595,7 @@ fn patch_with_overlay(
     local.encode(true)
 }
 
-fn encode_delta(added: &RoaringTreemap, removed: &RoaringTreemap) -> Result<Vec<u8>> {
+pub(crate) fn encode_delta(added: &RoaringTreemap, removed: &RoaringTreemap) -> Result<Vec<u8>> {
     let patch = PostingPatch {
         is_branch_checkpoint: false,
         added_bytes: bitmap_bytes(added)?,
