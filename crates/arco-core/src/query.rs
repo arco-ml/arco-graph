@@ -17,10 +17,10 @@ impl GraphSnapshot<'_> {
     ) -> Result<RoaringTreemap> {
         let visibility = self.read_visibility()?;
         let visible = &visibility.bitmap;
-        let Some(pred) = self.predicate_id(predicate)? else {
-            return Ok(RoaringTreemap::new());
-        };
-        if !visible.contains(start) {
+        let native = self.predicate_id(predicate)?;
+        let name = crate::text::canonical_label(predicate);
+        let projected = self.has_projected_predicate(&name)?;
+        if !visible.contains(start) || (native.is_none() && !projected) {
             return Ok(RoaringTreemap::new());
         }
         let spaces: &[&str] = match direction {
@@ -34,7 +34,8 @@ impl GraphSnapshot<'_> {
         let mut outgoing_sources = None;
         let mut touched = None;
         for _ in 0..max_hops {
-            if !checked_index
+            if let Some(pred) = native
+                && !checked_index
                 && (self.full_branch_access || frontier.len() >= 64)
                 && matches!(direction, Direction::Forward)
             {
@@ -48,10 +49,18 @@ impl GraphSnapshot<'_> {
             }
             if let Some(sources) = &outgoing_sources {
                 // Reached leaves remain in visited. They do not need storage lookups.
-                frontier &= sources;
+                if !projected {
+                    frontier &= sources;
+                }
             }
             let mut next = RoaringTreemap::new();
             for uid in frontier {
+                if projected {
+                    next |= self.projected_neighbors(uid, &name, direction, visible)?;
+                }
+                let Some(pred) = native else {
+                    continue;
+                };
                 if let Some(layers) = &touched {
                     let mut matches = layers.iter().filter(|layer| layer.sources.contains(uid));
                     let Some(first) = matches.next() else {
@@ -107,6 +116,37 @@ impl GraphSnapshot<'_> {
         let visible = self.read_visibility()?;
         let mut can_use_index = None;
         self.evaluate(pattern, &visible.bitmap, &visible, &mut can_use_index)
+    }
+
+    /// Bounded text search over the native nodes in this authorized snapshot.
+    pub fn search_node_text(&self, query: &str, limit: usize) -> Result<RoaringTreemap> {
+        let query = query.trim();
+        if query.is_empty() || limit == 0 {
+            return Ok(RoaringTreemap::new());
+        }
+        self.text_matches(&self.read_visibility()?.bitmap, query, limit)
+    }
+
+    fn text_matches(
+        &self,
+        candidates: &RoaringTreemap,
+        query: &str,
+        limit: usize,
+    ) -> Result<RoaringTreemap> {
+        let needle = crate::text::canonical_label(query).to_lowercase();
+        let mut result = RoaringTreemap::new();
+        for uid in candidates {
+            if self.normalized_text(uid)?.is_some_and(|record| {
+                record.normalized_body.to_lowercase().contains(&needle)
+                    || record.canonical_title.to_lowercase().contains(&needle)
+            }) {
+                result.insert(uid);
+                if result.len() >= limit as u64 {
+                    break;
+                }
+            }
+        }
+        Ok(result)
     }
 
     pub fn orthogonal_guard(&self, anchor: Uid) -> Result<Vec<GuardHint>> {
@@ -187,8 +227,12 @@ impl GraphSnapshot<'_> {
                 Ok(visible - self.evaluate(condition, visible, allowed_targets, can_use_index)?)
             }
             Pattern::Predicate(predicate) => {
+                let projected = self.projected_sources(
+                    &crate::text::canonical_label(predicate),
+                    &allowed_targets.bitmap,
+                )? & visible;
                 let Some(pred) = self.predicate_id(predicate)? else {
-                    return Ok(RoaringTreemap::new());
+                    return Ok(projected);
                 };
                 let indexed = match *can_use_index {
                     Some(indexed) => indexed,
@@ -200,16 +244,16 @@ impl GraphSnapshot<'_> {
                     }
                 };
                 if indexed {
-                    return Ok(self.indexed_predicate_sources(pred)? & visible);
+                    return Ok((self.indexed_predicate_sources(pred)? & visible) | projected);
                 }
-                self.sources_with_visible_targets(pred, visible, &allowed_targets.bitmap)
+                Ok(
+                    self.sources_with_visible_targets(pred, visible, &allowed_targets.bitmap)?
+                        | projected,
+                )
             }
-            Pattern::Status(_) | Pattern::Horizon(_) | Pattern::Text(_) => {
+            Pattern::Text(text) => self.text_matches(visible, text, usize::MAX),
+            Pattern::Status(_) | Pattern::Horizon(_) => {
                 let mut result = RoaringTreemap::new();
-                let text = match pattern {
-                    Pattern::Text(text) => crate::text::canonical_label(text).to_lowercase(),
-                    _ => String::new(),
-                };
                 for uid in visible {
                     let Some(node) = self.node(uid)? else {
                         return Err(Error::Corrupt("visibility index references missing node"));
@@ -217,10 +261,6 @@ impl GraphSnapshot<'_> {
                     let matches = match pattern {
                         Pattern::Status(status) => node.status == *status,
                         Pattern::Horizon(horizon) => node.horizon == *horizon,
-                        Pattern::Text(_) => self.normalized_text(uid)?.is_some_and(|record| {
-                            record.normalized_body.to_lowercase().contains(&text)
-                                || record.canonical_title.to_lowercase().contains(&text)
-                        }),
                         _ => false,
                     };
                     if matches {

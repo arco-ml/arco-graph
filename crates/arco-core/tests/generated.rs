@@ -50,7 +50,7 @@ proptest! {
             let revision=if add && states[slot].insert(edge) {
                 Some(vault.graph_put_batch_on(id,GraphBatch {
                     nodes:vec![],
-                    edges:vec![NewEdge{source:Endpoint::Existing(edge.0),predicate:"relation".into(),target:Endpoint::Existing(edge.1)}]
+                    edges:vec![NewEdge{properties:Default::default(),source:Endpoint::Existing(edge.0),predicate:"relation".into(),target:Endpoint::Existing(edge.1)}]
                 }).unwrap().revision)
             } else if !add && states[slot].remove(&edge) {
                 Some(vault.remove_edge_on(id,edge.0,"relation",edge.1).unwrap())
@@ -96,6 +96,7 @@ proptest! {
             ring:AccessRing::Operational,scopes:vec![7],
         })).unwrap().branch_id;
         let edges=|set:&BTreeSet<(u64,u64)>|set.iter().map(|&(source,target)| NewEdge {
+            properties: Default::default(),
             source:Endpoint::Existing(source),predicate:"rel".into(),target:Endpoint::Existing(target),
         }).collect();
         let mut nodes=vec![];

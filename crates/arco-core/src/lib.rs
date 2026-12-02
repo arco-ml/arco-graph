@@ -8,6 +8,7 @@ mod history;
 mod merge;
 mod motif;
 mod predicate_index;
+mod projection;
 mod query;
 mod retention;
 mod scopes;
@@ -20,6 +21,7 @@ pub use corpus::{
 };
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
+pub use projection::{CorpusCitation, CorpusRelation};
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
 
@@ -167,6 +169,7 @@ impl Vault {
             );
             batch.commit()?;
         }
+        projection::prepare(&db, &keys, durability)?;
         let snapshot = db.snapshot();
         let posting_touches =
             predicate_index::aligned_head(&snapshot, &keys, predicate_index::TOUCH_HEAD)?;
@@ -269,7 +272,7 @@ impl Vault {
         premise: &str,
         policy: Option<BranchPolicy>,
     ) -> Result<BranchRecord> {
-        self.create_branch(parent, name, premise, None, policy)
+        self.create_branch(parent, name, premise, None, policy, None)
     }
 
     pub fn fork_for_node(
@@ -280,7 +283,20 @@ impl Vault {
         anchor: Uid,
         policy: Option<BranchPolicy>,
     ) -> Result<BranchRecord> {
-        self.create_branch(parent, name, premise, Some(anchor), policy)
+        self.create_branch(parent, name, premise, Some(anchor), policy, None)
+    }
+
+    /// Authorizes the parent, anchor and child policy under the same writer turn as the fork.
+    pub fn fork_for_session(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        anchor_uid: Option<Uid>,
+        policy: Option<BranchPolicy>,
+        context: &ReadContext,
+    ) -> Result<BranchRecord> {
+        self.create_branch(parent, name, premise, anchor_uid, policy, Some(context))
     }
 
     fn create_branch(
@@ -290,19 +306,25 @@ impl Vault {
         premise: &str,
         anchor_uid: Option<Uid>,
         policy: Option<BranchPolicy>,
+        context: Option<&ReadContext>,
     ) -> Result<BranchRecord> {
         let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
         if name.trim().is_empty() || premise.trim().is_empty() {
             return Err(Error::Invalid("fork requires a name and premise"));
         }
         let snapshot = self.db.snapshot();
+        let parent = history::branch_record(&snapshot, &self.keys, parent)?;
+        if context.is_some_and(|c| !acl::branch_visible(&parent, c)) {
+            return Err(Error::Invalid("unknown branch"));
+        }
         if let Some(uid) = anchor_uid {
-            let view = GraphSnapshot::open(snapshot.clone(), &self.keys, parent, None)?;
+            let mut view =
+                GraphSnapshot::open(snapshot.clone(), &self.keys, parent.branch_id, None)?;
+            view.context = context.cloned();
             if view.node(uid)?.is_none() {
-                return Err(Error::Invalid("fork anchor does not exist on parent"));
+                return Err(Error::Invalid("unknown fork anchor"));
             }
         }
-        let parent = history::branch_record(&snapshot, &self.keys, parent)?;
         let branch_id = u64::from_be_bytes(counter(&snapshot, &self.keys, NEXT_BRANCH)?);
         let next_branch = branch_id
             .checked_add(1)
@@ -324,6 +346,9 @@ impl Vault {
             branch_ring: policy.ring,
             required_scopes: policy.scopes,
         };
+        if context.is_some_and(|c| !acl::branch_visible(&record, c)) {
+            return Err(Error::AclBranchViolation);
+        }
         let mut batch = self.db.batch().durability(Some(self.durability));
         batch.insert(
             &self.keys[META],
@@ -344,6 +369,48 @@ impl Vault {
             .map(|(commit, _)| commit)
     }
 
+    /// Updates the epistemic envelope on an active branch, keeping UID and blob identity stable.
+    pub fn update_node_cognition(
+        &self,
+        branch: BranchId,
+        uid: Uid,
+        status: Option<EpistemicStatus>,
+        horizon: Option<u8>,
+        context: &ReadContext,
+    ) -> Result<RevSeq> {
+        if status.is_none() && horizon.is_none() {
+            return Err(Error::Invalid("node update requires status or horizon"));
+        }
+        let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
+        let view = self.snapshot_for(branch, None, context)?;
+        let mut record = history::branch_record(&view.inner, &self.keys, branch)?;
+        if record.state != BranchState::Active {
+            return Err(Error::Invalid("branch is closed"));
+        }
+        let mut node = view.node(uid)?.ok_or(Error::Invalid("unknown node"))?;
+        if !acl::branch_accepts(&record, node.access_ring, node.scope_id) {
+            return Err(Error::AclBranchViolation);
+        }
+        let status = status.unwrap_or(node.status);
+        let horizon = horizon.unwrap_or(node.horizon);
+        if (node.status, node.horizon) == (status, horizon) {
+            return Ok(record.head_rev);
+        }
+        node.status = status;
+        node.horizon = horizon;
+        node.updated_at_ms = timestamp_ms();
+        record.head_rev = next_revision(&view.inner, &self.keys)?;
+        let mut batch = self.db.batch().durability(Some(self.durability));
+        batch.insert(
+            &self.keys[NODES],
+            revised(&node_key(branch, uid), record.head_rev),
+            rkyv::to_bytes::<ArchiveError>(&node)?.to_vec(),
+        );
+        self.publish(&mut batch, &record)?;
+        batch.commit()?;
+        Ok(record.head_rev)
+    }
+
     pub fn graph_put_batch_profiled_on(
         &self,
         branch: BranchId,
@@ -362,6 +429,7 @@ impl Vault {
         target: Uid,
     ) -> Result<RevSeq> {
         let edge = NewEdge {
+            properties: Default::default(),
             source: Endpoint::Existing(source),
             predicate: predicate.to_owned(),
             target: Endpoint::Existing(target),
@@ -532,8 +600,8 @@ impl Vault {
                 raw_blob_id: hash,
                 norm_text_id,
                 kind,
-                horizon: 0,
-                status: EpistemicStatus::Extracted,
+                horizon: node.horizon,
+                status: node.status,
                 access_ring: node.access_ring,
                 scope_id: node.scope_id,
                 updated_at_ms: timestamp,
@@ -603,7 +671,29 @@ impl Vault {
             is_deleted: remove,
         };
         let encoded_meta = fjall::UserValue::from(rkyv::to_bytes::<ArchiveError>(&meta)?.to_vec());
+        let default_properties = arco_proto::EdgeProperties::default();
+        let mut custom_edges = BTreeSet::new();
         for (index, edge) in input.edges.into_iter().enumerate() {
+            let properties = edge.properties;
+            let custom = properties != default_properties;
+            if custom {
+                if properties.confidence > 100 || !properties.weight_cost.is_finite() {
+                    return Err(Error::Invalid("invalid edge confidence or weight"));
+                }
+                if !properties.attrs_json.is_empty() {
+                    if sourcing.is_some() {
+                        return Err(Error::Invalid(
+                            "sourced edge attributes reserved for citation",
+                        ));
+                    }
+                    let value: serde_json::Value =
+                        serde_json::from_slice(&properties.attrs_json)
+                            .map_err(|_| Error::Invalid("invalid JSON edge attributes"))?;
+                    if value.get("arco_citation_v1").is_some() {
+                        return Err(Error::Invalid("reserved edge citation attribute"));
+                    }
+                }
+            }
             let predicate = if let Some(id) = predicates.get(&edge.predicate).copied() {
                 id
             } else {
@@ -647,8 +737,8 @@ impl Vault {
                 return Err(Error::Invalid("edge is not present"));
             }
             if !forward.entry((predicate, from)).or_default().insert(to) {
-                if sourcing.is_some() {
-                    return Err(Error::Invalid("duplicate sourced edge"));
+                if sourcing.is_some() || custom || custom_edges.contains(&(from, predicate, to)) {
+                    return Err(Error::Invalid("duplicate edge with metadata"));
                 }
                 continue;
             }
@@ -658,13 +748,24 @@ impl Vault {
                 reverse.entry((predicate, to)).or_default().insert(from);
             }
             let key = storage::edge_key(branch, predicate, from, to);
-            let value = match &sourcing {
-                Some(sourcing) => {
-                    let mut meta = meta.clone();
-                    meta.attrs_json = sourcing.citation_at(index, base.revision()).encode();
-                    rkyv::to_bytes::<ArchiveError>(&meta)?.to_vec().into()
+            let value = if custom || sourcing.is_some() {
+                if custom {
+                    custom_edges.insert((from, predicate, to));
                 }
-                None => encoded_meta.clone(),
+                let attrs_json = match &sourcing {
+                    Some(source) => source.citation_at(index, base.revision()).encode(),
+                    None => properties.attrs_json,
+                };
+                let metadata = EdgeMeta {
+                    status: properties.status,
+                    weight_cost: properties.weight_cost,
+                    confidence: properties.confidence,
+                    attrs_json,
+                    ..meta
+                };
+                rkyv::to_bytes::<ArchiveError>(&metadata)?.to_vec().into()
+            } else {
+                encoded_meta.clone()
             };
             batch.insert(&self.keys[EDGES], revised(&key, revision), value);
         }
@@ -834,7 +935,9 @@ impl GraphSnapshot<'_> {
     fn predicate_id(&self, predicate: &str) -> Result<Option<PredId>> {
         let predicate = text::canonical_label(predicate);
         if predicate.len() >= u16::MAX as usize {
-            return Err(Error::Invalid("invalid predicate length"));
+            // The native dictionary cannot contain this name. The projection index
+            // accepts arbitrary UTF-8 predicates through its fixed-width digest.
+            return Ok(None);
         }
         self.canonical_predicate_id(&predicate)
     }
@@ -847,18 +950,32 @@ impl GraphSnapshot<'_> {
     }
 
     fn postings(&self, space: &str, uid: Uid, predicate: &str) -> Result<RoaringTreemap> {
-        let Some(predicate) = self.predicate_id(predicate)? else {
-            return Ok(RoaringTreemap::new());
-        };
+        let native_predicate = self.predicate_id(predicate)?;
+        let native = |pred| self.adjacency(space, pred, uid, &self.lineage);
         if self.context.is_none() {
-            return self.adjacency(space, predicate, uid, &self.lineage);
+            return native_predicate
+                .map(native)
+                .transpose()
+                .map(Option::unwrap_or_default);
         }
         let visibility = self.read_visibility()?;
         let visible = &visibility.bitmap;
         if !visible.contains(uid) {
             return Ok(RoaringTreemap::new());
         }
-        Ok(self.adjacency(space, predicate, uid, &self.lineage)? & visible)
+        let mut result = native_predicate
+            .map(native)
+            .transpose()?
+            .unwrap_or_default()
+            & visible;
+        let direction = if space == FORWARD {
+            arco_proto::Direction::Forward
+        } else {
+            arco_proto::Direction::Reverse
+        };
+        result |=
+            self.projected_neighbors(uid, &text::canonical_label(predicate), direction, visible)?;
+        Ok(result)
     }
 }
 
@@ -937,6 +1054,11 @@ impl Vault {
         if self.acl_epochs {
             batch.insert(&keys[META], acl::EPOCH_HEAD, branch.head_rev.to_be_bytes());
         }
+        batch.insert(
+            &keys[META],
+            projection::INDEX_HEAD,
+            branch.head_rev.to_be_bytes(),
+        );
         batch.insert(&keys[META], HEAD, branch.head_rev.to_be_bytes().to_vec());
         retention::stage_time(batch, keys, branch.head_rev);
         batch.insert(

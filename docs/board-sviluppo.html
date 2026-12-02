@@ -121,6 +121,10 @@
         <a class="spec" href="./risultati-indice-ricerca.md">Misure indice persistente</a>
         <a class="spec" href="./risultati-estrazione-prosa.md">Prova estrazione da prosa</a>
         <a class="spec" href="./risultati-estrazione-multi-ambito.md">Misure estrazione multi-ambito</a>
+        <a class="spec" href="./piano-federazione.md">Piano federazione</a>
+        <a class="spec" href="./analisi-scostamenti-e-riallineamento.md">Analisi scostamenti e riallineamento</a>
+        <a class="spec" href="./verifica-revisione-gemini.md">Verifica dei rilievi di Gemini</a>
+        <a class="spec" href="./collaudo-r05-r04.md">Collaudo R05 e R04</a>
       </nav>
     </header>
     <main>
@@ -172,7 +176,9 @@
       "0B": "0B · Benchmark",
       "1": "1 · Storico",
       "2": "2 · Servizio",
-      "3": "3 · Ricerca e sync"
+      "3": "3 · Ricerca e sync",
+      "4": "4 · Federazione",
+      "5": "5 · Riallineamento"
     };
 
     // Le storie sono in ordine di dipendenza.
@@ -467,6 +473,151 @@
           "Esegui round-trip fra vault con ID locali diversi, scope sconosciuti e collisioni di identità."
         ],
         acceptance: "Originali e relazioni sono recuperabili, gli scope sconosciuti finiscono in quarantena e nessuna collisione allarga la visibilità."
+      },
+      {
+        id: "F41", phase: "4", feature: "Federazione", title: "Definire identità, revisioni e permessi fra vault",
+        story: "Come responsabile del grafo, voglio scegliere un modello distribuito che preservi l’autonomia degli ambiti.",
+        depends: [],
+        tasks: ["Confronta federazione, replica e sharding.", "Definisci identità, pin di revisione e ACL su entrambe le estremità."],
+        acceptance: "Il piano registra trasporto, confini di fiducia e criteri di prova."
+      },
+      {
+        id: "F42", phase: "4", feature: "Federazione", title: "Cercare i vicini su due processi",
+        story: "Come lettore, voglio consultare in una sola chiamata i vicini locali e quelli remoti che posso vedere.",
+        depends: ["F41"],
+        tasks: ["Collega le viste fissate e restituisci provenienza e citazioni.", "Controlla ACL sui collegamenti e presso il vault proprietario.", "Verifica accessi, revisioni e guasto remoto con due processi."],
+        acceptance: "Il lettore autorizzato vede il vicino remoto e un collegamento fuori ACL lascia invariato il contenuto della risposta."
+      },
+      {
+        id: "F45", phase: "4", feature: "Federazione", title: "Collegare i peer su HTTPS diretto",
+        story: "Come operatore, voglio configurare una porta protetta tra due installazioni Arco Graph.",
+        depends: ["F42"],
+        tasks: ["Incorpora il listener TLS con una porta configurabile e operazioni di sola lettura.", "Verifica CA, nome del peer, token e ACL con due processi."],
+        acceptance: "Il peer autorizzato risponde su HTTPS e una CA o identità errata viene rifiutata."
+      },
+      {
+        id: "F43", phase: "4", feature: "Federazione", title: "Misurare un salto su due computer",
+        story: "Come operatore, voglio verificare la federazione fra due ambiti fisicamente distinti.",
+        depends: ["F45"],
+        tasks: ["Configura la porta HTTPS su Windows e Linux con i certificati concordati.", "Misura latenza e comportamento durante indisponibilità e ripristino."],
+        acceptance: "La prova documenta hardware, topologia, permessi e misure su rete."
+      },
+      {
+        id: "F44", phase: "4", feature: "Federazione", title: "Versionare i collegamenti e attraversare più vault",
+        story: "Come lettore, voglio seguire percorsi di più salti fra ambiti alla versione corretta.",
+        depends: ["F43"],
+        tasks: ["Integra catalogo versionato, proiezioni documentali, deduplica e budget di visita.", "Definisci delega e diagnostica della rete per il rilascio operativo."],
+        acceptance: "Le visite storiche e multi-salto rispettano budget e permessi in ogni vault."
+      },
+      {
+        id: "R01", phase: "5", feature: "Verifica peggioramenti", title: "Verificare e rendere delta-only merge, delete e diff",
+        story: "Come revisore del Gate 0, voglio eliminare il costo O(N+E) di merge, delete_node_on e diff e misurare in modo completo i picchi RSS.",
+        depends: ["B05"],
+        tasks: [
+          "Estendi arco-bench per misurare merge (100 e 10.000 delta), delete_node_on, diff e campionamento continuo RSS su 1M nodi / 5M archi con >= 64 campioni.",
+          "Sostituisci GraphState::read su tutto il grafo in merge.rs con lettura delta-only su (fork_rev..head_rev] e posting list del singolo nodo.",
+          "Rendi configurabile il budget RAM di ForwardCache e allega il nuovo report alla decisione di chiusura di G0."
+        ],
+        acceptance: "Nessuna copia completa del grafo in RAM durante merge, delete_node_on o diff. Latenze, picco RSS e test release/proptest sono documentati e verdi."
+      },
+      {
+        id: "R03", phase: "5", feature: "Verifica peggioramenti", title: "Verificare l’overfitting e ripristinare l’agnosticismo in arco-doc",
+        story: "Come architetto, voglio mantenere arco-graph agnostico di dominio e misurare l’estrattore su documenti nuovi non visti in sviluppo.",
+        depends: ["C03"],
+        tasks: [
+          "Annota un corpus cieco di almeno 15 documenti di domini nuovi e misura precisione, recupero e falsi positivi senza cambiare il codice.",
+          "Sposta le regole cablate (ESP32, SH1106, MFRC522, RiBa/CBI, MAUI) da arco-doc a profili dichiarativi configurabili o estrattori esterni.",
+          "Allinea docs/specifica_tecnica_arco_graph.md ai crate e ai 14 keyspace reali del workspace."
+        ],
+        acceptance: "arco-core e il nucleo di arco-doc non contengono nomi di domini o hardware cablati. Il report sul corpus cieco documenta copertura e limiti reali."
+      },
+      {
+        id: "R02", phase: "5", feature: "Verifica peggioramenti", title: "Verificare la scalabilità della ricerca e isolare il fallback PDF",
+        story: "Come operatore, voglio che la ricerca resti rapida su migliaia di documenti e che l’estrazione PDF non fallisca silenziosamente su macchine senza Poppler.",
+        depends: ["F34"],
+        tasks: [
+          "Misura prima query, query a caldo e RSS su 500, 2.000 e 10.000 documenti con query selettive e frequenti e 4 profili ACL.",
+          "Sostituisci il caricamento integrale di tutti i DocumentIndex in SearchIndex::load con un indice invertito per trigramma su Fjall e cache limitata in byte.",
+          "Rendi esplicito e configurabile il fallback pdftotext con timeout/limiti e testa l’estrazione PDF senza Poppler nel PATH su macOS, Linux e Windows."
+        ],
+        acceptance: "La prima ricerca su 2.000+ documenti non carica l’intero corpus in RAM e rispetta non-interferenza ACL. L’assenza di pdftotext è gestita in modo deterministico."
+      },
+      {
+        id: "R04", phase: "5", feature: "Secondo collaudo di prodotto", title: "Seguire nel grafo una relazione estratta e risalire alle fonti",
+        story: "Come lettore, voglio interrogare con le stesse primitive e prestazioni sia gli archi nativi sia le relazioni estratte dai documenti.",
+        depends: ["G0", "R03"],
+        tasks: [
+          "Misura latenza e RAM di CorpusGraph::build su 100, 1.000 e 5.000 documenti per quantificare il collo di bottiglia attuale.",
+          "Proietta le relazioni documentali con citazioni nelle posting list versionate (o indice persistente condiviso) eliminando la ricostruzione in RAM a ogni query.",
+          "Consenti a graph_traverse, graph_pattern_intersect, graph_federated_neighbors e ricerca testuale di operare in modo coerente sui due strati.",
+          "Importa due documenti che dichiarano «Pompa alimenta Vasca». Verifica l’arco e le due citazioni, poi ritira una fonte alla volta e rileggi anche la revisione iniziale con entrambi i profili ACL."
+        ],
+        acceptance: "La traversata nativa e quella documentale trovano la stessa vasca. Per un lettore abilitato a entrambe le fonti, le citazioni correnti passano da due a una e l’arco derivato scompare al ritiro dell’ultima fonte. La vista storica conserva le due citazioni. Ogni lettore vede solo ciò che le sue fonti autorizzate sostengono. corpus_traverse e corpus_relations rispondono senza ricostruire l’intero corpus a ogni richiesta."
+      },
+      {
+        id: "R05", phase: "5", feature: "Primo collaudo di prodotto", title: "Ritrovare un tentativo scartato quando si ripresenta il problema",
+        story: "Come agente o utente Second Brain, voglio registrare ipotesi, vicoli ciechi, pesi, rami ancorati e motivi tramite MCP, HTTP e CLI.",
+        depends: ["F22"],
+        tasks: [
+          "Estendi NewNode e NewEdge con campi opzionali retrocompatibili per EpistemicStatus, horizon, weight_cost, confidence e attrs_json e aggiorna apply_edges.",
+          "Aggiungi anchor_uid a BranchAction::Fork in arco-graphd verificando la visibilità dell’ancora e collegandolo a Vault::fork_for_node.",
+          "Esponi graph_index_motif in service.rs e nel catalogo MCP e verifica end-to-end fork ancorato -> discard -> graph_orthogonal_guard.",
+          "Parti da un problema pubblico. Registra un tentativo in un ramo riservato, rileggi lo stato Inferred e l’orizzonte 9, scarta il ramo con un motivo e riavvia il servizio. Conserva richieste e risposte per una verifica indipendente sul binario."
+        ],
+        acceptance: "Via MCP, HTTP e CLI i metadati cognitivi riletti coincidono con quelli inviati e i motivi si possono indicizzare e interrogare nel rispetto delle ACL. Dopo il riavvio, la guardia sul problema restituisce premessa ed esito del tentativo al lettore autorizzato. Alla revisione precedente allo scarto lo mostra ancora attivo. Per il lettore escluso dal ramo, la risposta sullo stesso problema resta identica a quella precedente al tentativo."
+      },
+      {
+        id: "R06", phase: "5", feature: "Identità globale", title: "Attivare GlobalNodeId (ks_dict_g2u) e fusione conservativa",
+        story: "Come titolare di più vault, voglio riconoscere nodi identici nati su macchine diverse senza allargare i permessi.",
+        depends: ["G0"],
+        tasks: [
+          "Definisci il calcolo canonico di GlobalNodeId e popola atomicamente ks_dict_g2u nel VaultWriteCoordinator con backfill per vault esistenti.",
+          "Implementa la risoluzione di collisioni in importazione applicando max(ring_A, ring_B) e isolando gli scope divergenti."
+        ],
+        acceptance: "Due vault indipendenti con lo stesso nodo risolvono lo stesso GlobalNodeId, deduplicano senza conflitti di UID locali e non abbassano mai l’anello di riservatezza."
+      },
+      {
+        id: "R07", phase: "5", feature: "Portabilità avanzata", title: "Estendere .arcopack a metadati completi, sottografi e storico",
+        story: "Come titolare del vault, voglio esportare un blocco tematico mirato o un bundle incrementale preservando anche lo stato cognitivo.",
+        depends: ["F33", "R05", "R06"],
+        tasks: [
+          "Rimuovi il rifiuto sui nodi con status != Extracted o horizon != 0 e conserva tutti i metadati di NodeEnvelope ed EdgeMeta nel pacchetto.",
+          "Aggiungi un selettore di esportazione per nodi, documenti, predicati o distanza k che includa estremi e fonti autorizzate.",
+          "Supporta esportazione incrementale basata su GlobalNodeId con firma crittografica e opzione di trasferimento rami/revisioni."
+        ],
+        acceptance: "Un sottografo o bundle incrementale con nodi DeadEnd/Approved si esporta e si ripristina con verifica crittografica, quarantena scope e citazioni integre."
+      },
+      {
+        id: "R08", phase: "5", feature: "Ricerca semantica", title: "Aggiungere ricerca semantica con embedding locali sotto VisibleMask",
+        story: "Come lettore, voglio trovare concetti e ragionamenti simili anche se usano sinonimi o lingue diverse.",
+        depends: ["R02"],
+        tasks: [
+          "Definisci un adattatore embedder locale opzionale fuori dal core Pure Rust e salva vettori quantizzati versionati per nodo/passaggio.",
+          "Integra un indice approssimato (HNSW/IVF) vincolato a VisibleMask per garantire non-interferenza su risultati, punteggi e ordinamento.",
+          "Verifica la qualità su query con sinonimi e multilingue rispetto al solo hashing lessicale attuale."
+        ],
+        acceptance: "La ricerca semantica ritrova passaggi rilevanti privi di parole identiche e lascia invariate le risposte di un lettore ristretto dopo l’inserimento di contenuti Secret."
+      },
+      {
+        id: "R09", phase: "5", feature: "Second Brain Markdown", title: "Estendere il sync Markdown a cartelle, wikilink e frontmatter",
+        story: "Come autore di una wiki Markdown locale, voglio sincronizzare un’intera cartella generando automaticamente collegamenti nel grafo.",
+        depends: ["F32", "R03"],
+        tasks: [
+          "Aggiungi estrazione agnostica di frontmatter YAML e collegamenti [[wikilink]] / link relativi con citazione della riga sorgente.",
+          "Estendi sync_markdown da singolo file a directory con gestione di creazioni, rinomine, eliminazioni e conflitti senza cicli.",
+          "Verifica round-trip lossless (BOM/CRLF) e convergenza su modifiche concorrenti file/vault."
+        ],
+        acceptance: "Una cartella di note Markdown si sincronizza bidirezionalmente preservando i byte originali e proiettando [[wikilink]] e metadati come relazioni verificabili."
+      },
+      {
+        id: "R10", phase: "5", feature: "Multi-vault e integrazione", title: "Abilitare query multi-vault locali e contratto bridge AST/Arcoken",
+        story: "Come titolare, voglio interrogare insieme i miei vault locali (personale, impresa, progetto) e collegare orchestratori esterni senza contaminare il core.",
+        depends: ["F22", "R04", "R05"],
+        tasks: [
+          "Implementa query trasversali locali su più vault montati nello stesso processo (ricerca, guardia ortogonale, attraversamento) rispettando il ReadContext per vault.",
+          "Documenta il contratto per adattatori esterni (estrazione AST incrementale per hash del file e consolidamento asincrono hot/cold per Arcoken S28)."
+        ],
+        acceptance: "Una singola richiesta interroga 3 vault locali con permessi distinti restituendo riferimenti qualificati senza fughe ACL; il contratto bridge resta esterno al codice core."
       }
     ];
 
@@ -483,11 +634,11 @@
     const phaseNav = document.getElementById("phases");
     const details = document.getElementById("details");
     const statusSelect = document.getElementById("detail-status");
-    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "B01", "B02", "B03", "B04", "B05", "C01", "C02", "C03"]);
+    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "B01", "B02", "B03", "B04", "B05", "C01", "C02", "C03", "F41", "F42", "F45"]);
     const verifiedItems = Object.fromEntries(stories.filter(story => verifiedStories.has(story.id)).map(story => [
       story.id, { stage: "done", checked: story.tasks.map((_, index) => index) }
     ]));
-    for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33"]) {
+    for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04"]) {
       verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
     }
     verifiedItems.G0 = { stage: "review", checked: [0, 1] };

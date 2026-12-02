@@ -9,7 +9,7 @@ use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 use crate::service::{Result, Service, Session};
 
-const MAX_INPUT: u64 = 2 * 1024 * 1024;
+pub(crate) const MAX_INPUT: u64 = 2 * 1024 * 1024;
 const MCP_VERSION: &str = "2025-11-25";
 
 #[derive(Deserialize)]
@@ -30,7 +30,31 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
         &["name"],
     ),
     ("vault_unmount", "Unmount a configured vault", &[]),
-    ("graph_put_batch", "Commit a graph batch", &["batch"]),
+    (
+        "graph_put_batch",
+        "Commit a graph batch with cognitive node and edge metadata",
+        &["batch"],
+    ),
+    (
+        "graph_update_node",
+        "Update the epistemic status or horizon of a visible node",
+        &["uid"],
+    ),
+    (
+        "graph_get_node",
+        "Read a visible node and its cognitive metadata",
+        &["uid"],
+    ),
+    (
+        "graph_get_edge",
+        "Read visible edge properties",
+        &["source", "predicate", "target"],
+    ),
+    (
+        "graph_index_motif",
+        "Index a visible witness path",
+        &["vertices", "predicates"],
+    ),
     (
         "graph_traverse",
         "Traverse by predicate",
@@ -45,6 +69,16 @@ const TOOLS: &[(&str, &str, &[&str])] = &[
         "graph_orthogonal_guard",
         "Find visible trials for an anchor node",
         &["uid"],
+    ),
+    (
+        "graph_federated_neighbors",
+        "List local and authorized remote outgoing neighbors",
+        &["uid", "predicate"],
+    ),
+    (
+        "graph_federation_probe",
+        "Confirm a visible node at a pinned revision",
+        &["authority", "branch", "revision", "uid"],
     ),
     ("get_raw_blob", "Return authorized original bytes", &["uid"]),
     (
@@ -86,8 +120,14 @@ fn tool_catalog() -> Value {
         let mut properties = serde_json::Map::new();
         for field in &required {
             let schema = match *field {
-                "uid" | "hops" => json!({"type":"integer","minimum":0}),
-                "batch" | "pattern" | "document" => json!({"type":"object"}),
+                "uid" | "source" | "target" | "hops" | "branch" | "revision" => json!({"type":"integer","minimum":0}),
+                "batch" => json!({"type":"object","required":["nodes","edges"], "properties":{
+                    "nodes":{"type":"array","description":"Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255)."},
+                    "edges":{"type":"array","description":"Each edge takes source, predicate, target, optional status, weight_cost, confidence (0–100) and attrs_json (JSON bytes). Endpoints use {New:index} or {Existing:uid}."}
+                }}),
+                "pattern" | "document" => json!({"type":"object"}),
+                "vertices" => json!({"type":"array","items":{"type":"integer","minimum":0}}),
+                "predicates" => json!({"type":"array","items":{"type":"string"}}),
                 "direction" => json!({"type":"string","enum":["Forward","Reverse","Both"]}),
                 _ => json!({"type":"string"}),
             };
@@ -95,6 +135,16 @@ fn tool_catalog() -> Value {
         }
         for field in ["branch","revision","limit","subject"] {
             properties.insert(field.into(),json!({"type":"integer","minimum":0}));
+        }
+        if *name == "corpus_search" {
+            properties.insert("include_native".into(), json!({"type":"boolean","description":"Also return matching native node UIDs in this view."}));
+        }
+        if *name == "graph_update_node" {
+            properties.insert("status".into(),json!({"type":"string","enum":["Extracted","Inferred","Approved","DeadEnd","RolledBack"]}));
+            properties.insert("horizon".into(),json!({"type":"integer","minimum":0,"maximum":255}));
+        }
+        if *name == "branch_control" {
+            properties.insert("anchor_uid".into(),json!({"type":"integer","minimum":0}));
         }
         json!({"name":name,"description":description,"inputSchema":{"type":"object","properties":properties,"required":required}})
     }).collect())
@@ -112,17 +162,18 @@ fn error_response(id: Value, code: i32, message: &str) -> Value {
 }
 
 #[derive(PartialEq, Eq)]
-enum McpState {
+pub(crate) enum McpState {
     New,
     Initializing,
     Ready,
 }
 
-fn dispatch(
+pub(crate) fn dispatch(
     service: &Service,
     session: &Session,
     bytes: &[u8],
     mcp: Option<&mut McpState>,
+    federation_only: bool,
 ) -> Option<Value> {
     let value: Value = match serde_json::from_slice(bytes) {
         Ok(value) => value,
@@ -149,6 +200,14 @@ fn dispatch(
         }
         return None;
     };
+    if federation_only
+        && !matches!(
+            request.method.as_str(),
+            "graph_federation_probe" | "graph_federated_neighbors"
+        )
+    {
+        return Some(error_response(id, -32601, "method not found"));
+    }
     if let Some(state) = mcp {
         let result = match request.method.as_str() {
             "initialize" if *state == McpState::New => {
@@ -218,7 +277,7 @@ pub fn stdio(service: &Service, session: &Session) -> Result<()> {
         if line.len() as u64 > MAX_INPUT {
             return Err("stdio input exceeds limit".into());
         }
-        if let Some(message) = dispatch(service, session, &line, Some(&mut state)) {
+        if let Some(message) = dispatch(service, session, &line, Some(&mut state), false) {
             serde_json::to_writer(&mut output, &message)?;
             writeln!(output)?;
             output.flush()?;
@@ -284,7 +343,7 @@ pub fn http(service: &Service, addr: SocketAddr) -> Result<()> {
             let _ = request.respond(Response::empty(StatusCode(413)));
             continue;
         }
-        if let Some(result) = dispatch(service, session, &data, None) {
+        if let Some(result) = dispatch(service, session, &data, None, false) {
             let content = Header::from_bytes("Content-Type", "application/json")
                 .map_err(|_| "invalid response content type")?;
             let _ = request

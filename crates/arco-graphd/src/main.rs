@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+mod federation;
+mod https;
 mod service;
 mod transport;
 
@@ -23,7 +25,7 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let command = args
         .next()
-        .ok_or("expected cli, stdio, http or hash-token")?;
+        .ok_or("expected cli, stdio, http, https or hash-token")?;
     if command == "hash-token" {
         let mut token = String::new();
         std::io::stdin().take(1025).read_to_string(&mut token)?;
@@ -36,6 +38,10 @@ fn main() -> Result<()> {
     }
     let config = args.next().ok_or("missing configuration path")?;
     let service = Service::load(Path::new(&config))?;
+    if command == "https" {
+        no_arguments(args)?;
+        return https::serve(service);
+    }
     let selector = args.next().ok_or("missing session name or HTTP address")?;
     match command.as_str() {
         "stdio" => {

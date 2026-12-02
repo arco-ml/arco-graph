@@ -84,6 +84,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(|text| NewNode::public("note", text.as_bytes()))
                 .collect(),
             edges: vec![NewEdge {
+                properties: Default::default(),
                 source: Endpoint::New(0),
                 predicate: "mentions".into(),
                 target: Endpoint::New(1),

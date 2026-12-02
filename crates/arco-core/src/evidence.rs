@@ -1,6 +1,6 @@
 use arco_proto::{
-    BranchId, BranchRecord, Commit, EdgeCitation, GraphBatch, LineRange, ReadContext, RevSeq,
-    SourcedBatch, Uid,
+    BranchId, BranchRecord, Commit, EdgeCitation, EdgeProperties, GraphBatch, LineRange,
+    ReadContext, RevSeq, SourcedBatch, Uid,
 };
 use fjall::{OwnedWriteBatch, Readable};
 
@@ -19,6 +19,79 @@ pub(crate) struct Sourcing {
     lines: Vec<LineRange>,
 }
 
+/// The rkyv bytes of the original request were the receipt identity in existing vaults.
+/// Keep that representation for default metadata, including borrowed document bytes.
+fn receipt_digest(input: &SourcedBatch) -> Result<blake3::Hash> {
+    if input
+        .nodes
+        .iter()
+        .any(|n| n.horizon != 0 || n.status != arco_proto::EpistemicStatus::Extracted)
+        || input
+            .edges
+            .iter()
+            .any(|e| e.edge.properties != EdgeProperties::default())
+    {
+        let mut hash =
+            blake3::Hasher::new_derive_key("arco sourced batch with cognitive metadata v2");
+        hash.update(&rkyv::to_bytes::<ArchiveError>(input)?);
+        return Ok(hash.finalize());
+    }
+
+    #[derive(rkyv::Archive, rkyv::Serialize)]
+    struct NodeV1<'a> {
+        #[rkyv(with = rkyv::with::AsString)]
+        kind: &'a str,
+        #[rkyv(with = rkyv::with::AsVec)]
+        original: &'a [u8],
+        access_ring: arco_proto::AccessRing,
+        scope_id: arco_proto::ScopeId,
+    }
+    #[derive(rkyv::Archive, rkyv::Serialize)]
+    struct EdgeV1<'a> {
+        source: arco_proto::Endpoint,
+        #[rkyv(with = rkyv::with::AsString)]
+        predicate: &'a str,
+        target: arco_proto::Endpoint,
+    }
+    #[derive(rkyv::Archive, rkyv::Serialize)]
+    struct SourcedEdgeV1<'a> {
+        edge: EdgeV1<'a>,
+        lines: LineRange,
+    }
+    #[derive(rkyv::Archive, rkyv::Serialize)]
+    struct BatchV1<'a> {
+        document: Uid,
+        nodes: Vec<NodeV1<'a>>,
+        edges: Vec<SourcedEdgeV1<'a>>,
+    }
+    let request = BatchV1 {
+        document: input.document,
+        nodes: input
+            .nodes
+            .iter()
+            .map(|n| NodeV1 {
+                kind: &n.kind,
+                original: &n.original,
+                access_ring: n.access_ring,
+                scope_id: n.scope_id,
+            })
+            .collect(),
+        edges: input
+            .edges
+            .iter()
+            .map(|e| SourcedEdgeV1 {
+                edge: EdgeV1 {
+                    source: e.edge.source,
+                    predicate: &e.edge.predicate,
+                    target: e.edge.target,
+                },
+                lines: e.lines,
+            })
+            .collect(),
+    };
+    Ok(blake3::hash(&rkyv::to_bytes::<ArchiveError>(&request)?))
+}
+
 impl Vault {
     /// Returns the commit and whether this call wrote it. An exact retry on the
     /// same branch returns the original receipt without advancing its head.
@@ -30,10 +103,9 @@ impl Vault {
         if input.edges.is_empty() {
             return Err(Error::Invalid("sourced batch has no edges"));
         }
-        let encoded = rkyv::to_bytes::<ArchiveError>(&input)?;
         let mut receipt = b"arco_sourced_batch_v1:".to_vec();
         receipt.extend(branch.to_be_bytes());
-        receipt.extend(blake3::hash(&encoded).as_bytes());
+        receipt.extend(receipt_digest(&input)?.as_bytes());
         let (edges, lines) = input
             .edges
             .into_iter()
@@ -182,6 +254,42 @@ pub(crate) fn citation_visible(
 }
 
 impl GraphSnapshot<'_> {
+    /// Read public edge properties through the same endpoint and evidence ACLs as the graph.
+    pub fn edge_properties(
+        &self,
+        source: Uid,
+        predicate: &str,
+        target: Uid,
+    ) -> Result<Option<EdgeProperties>> {
+        let context = self
+            .context
+            .as_ref()
+            .ok_or(Error::Corrupt("read context missing"))?;
+        if self.node(source)?.is_none() || self.node(target)?.is_none() {
+            return Ok(None);
+        }
+        let Some(pred) = self.predicate_id(predicate)? else {
+            return Ok(None);
+        };
+        let Some(meta) = self.edge_meta(source, pred, target)? else {
+            return Ok(None);
+        };
+        let attrs_json = if let Some(citation) = CitationRecord::decode(&meta.attrs_json)? {
+            if !citation_visible(self, citation, context)? {
+                return Ok(None);
+            }
+            Vec::new()
+        } else {
+            meta.attrs_json
+        };
+        Ok(Some(EdgeProperties {
+            status: meta.status,
+            weight_cost: meta.weight_cost,
+            confidence: meta.confidence,
+            attrs_json,
+        }))
+    }
+
     pub fn edge_citation(
         &self,
         source: Uid,
@@ -205,5 +313,40 @@ impl GraphSnapshot<'_> {
             return Ok(None);
         };
         Ok(citation_visible(self, citation, context)?.then_some(citation))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use arco_proto::{Endpoint, NewEdge, NewNode, SourcedEdge};
+
+    #[test]
+    fn default_cognition_retains_the_original_receipt_identity() {
+        let input = SourcedBatch {
+            document: 17,
+            nodes: vec![NewNode::public(
+                "long component type label",
+                b"old receipt fixture",
+            )],
+            edges: vec![SourcedEdge {
+                edge: NewEdge {
+                    properties: Default::default(),
+                    source: Endpoint::Existing(17),
+                    target: Endpoint::New(0),
+                    predicate: "documents relationship".into(),
+                },
+                lines: LineRange { first: 3, last: 4 },
+            }],
+        };
+        // Computed with the unmodified v1 SourcedBatch schema from commit cbe21f1.
+        assert_eq!(
+            receipt_digest(&input).unwrap().to_hex().as_str(),
+            "2e20e442ba38f5bd724e45eea51cb89ae647d516ff4467da584bc2d2657caae0"
+        );
+        let before = receipt_digest(&input).unwrap();
+        let mut updated = input;
+        updated.nodes[0].status = arco_proto::EpistemicStatus::Approved;
+        assert_ne!(before, receipt_digest(&updated).unwrap());
     }
 }

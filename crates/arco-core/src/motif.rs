@@ -1,4 +1,6 @@
-use arco_proto::{BranchId, BranchState, EdgeMeta, EpistemicStatus, PredId, RevSeq, Uid};
+use arco_proto::{
+    BranchId, BranchState, EdgeMeta, EpistemicStatus, PredId, ReadContext, RevSeq, Uid,
+};
 use fjall::Readable;
 use rkyv::{Archive, Deserialize, Serialize};
 
@@ -36,13 +38,37 @@ impl Vault {
         vertices: &[Uid],
         predicates: &[&str],
     ) -> Result<MotifHash> {
+        self.write_motif(branch, vertices, predicates, None)
+    }
+
+    /// Checks branch and witness visibility on the same snapshot used for the mutation.
+    pub fn index_motif_for(
+        &self,
+        branch: BranchId,
+        vertices: &[Uid],
+        predicates: &[&str],
+        context: &ReadContext,
+    ) -> Result<MotifHash> {
+        self.write_motif(branch, vertices, predicates, Some(context))
+    }
+
+    fn write_motif(
+        &self,
+        branch: BranchId,
+        vertices: &[Uid],
+        predicates: &[&str],
+        context: Option<&ReadContext>,
+    ) -> Result<MotifHash> {
         if predicates.is_empty() || predicates.len().checked_add(1) != Some(vertices.len()) {
             return Err(Error::Invalid(
                 "motif requires a path with at least one edge",
             ));
         }
         let _turn = self.writer.lock().map_err(|_| Error::WriterPoisoned)?;
-        let snapshot = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
+        let snapshot = match context {
+            Some(context) => self.snapshot_for(branch, None, context)?,
+            None => GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?,
+        };
         let mut record = branch_record(&snapshot.inner, &self.keys, branch)?;
         if record.state != BranchState::Active {
             return Err(Error::Invalid("branch is closed"));

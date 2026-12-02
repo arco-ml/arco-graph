@@ -65,6 +65,28 @@ impl Drop for Running {
     }
 }
 
+fn start_http(config: &Path) -> (Running, String) {
+    start_server(config, "http", &["127.0.0.1:0"])
+}
+
+fn start_server(config: &Path, mode: &str, args: &[&str]) -> (Running, String) {
+    let mut server = Running(
+        Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .args([mode, config.to_str().unwrap()])
+            .args(args)
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut startup = String::new();
+    BufReader::new(server.0.stderr.take().unwrap())
+        .read_line(&mut startup)
+        .unwrap();
+    assert!(startup.contains("listening on"), "{startup}");
+    let addr = startup.split_whitespace().last().unwrap().to_owned();
+    (server, addr)
+}
+
 fn http(
     address: &str,
     token: Option<&str>,
@@ -164,18 +186,8 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
     assert_eq!(replies[2]["result"]["isError"], true);
     assert_eq!(replies[3]["result"]["isError"], true);
 
-    let mut server = Running(
-        Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
-            .args(["http", config.to_str().unwrap(), "127.0.0.1:0"])
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap(),
-    );
-    let mut startup = String::new();
-    BufReader::new(server.0.stderr.take().unwrap())
-        .read_line(&mut startup)
-        .unwrap();
-    let addr = startup.split_whitespace().last().unwrap();
+    let (_server, address) = start_http(&config);
+    let addr = &address;
     let rpc = json!({"jsonrpc":"2.0","id":10,"method":"graph_traverse","params":{"vault":"alpha","uid":1,"predicate":"relation","hops":1,"direction":"Forward"}});
     assert_eq!(http(addr, None, None, rpc.clone()).0, 401);
     assert_eq!(
@@ -191,6 +203,18 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
     let (code, reply) = http(addr, Some(TOKEN), None, rpc);
     assert_eq!(code, 200);
     assert_eq!(reply.unwrap()["result"], mcp_traverse);
+    let promote = json!({"jsonrpc":"2.0","id":11,"method":"graph_update_node",
+        "params":{"vault":"alpha","uid":1,"status":"Approved","horizon":17}});
+    let (_, reply) = http(addr, Some(TOKEN), None, promote);
+    assert!(reply.unwrap()["result"]["revision"].is_number());
+    let read = json!({"jsonrpc":"2.0","id":12,"method":"graph_get_node",
+        "params":{"vault":"alpha","uid":1}});
+    let (_, reply) = http(addr, Some(TOKEN), None, read);
+    let node = reply.unwrap()["result"]["node"].clone();
+    assert_eq!(
+        (node["status"].as_str(), node["horizon"].as_u64()),
+        (Some("Approved"), Some(17))
+    );
 }
 
 #[test]
@@ -220,6 +244,14 @@ fn search_responses_stay_equal_for_a_reader_after_private_import_and_restart() {
     let visible = call(&config, "visitor", "corpus_search", args.clone());
     let ranked = call(&config, "visitor", "corpus_similar", args.clone());
     assert_eq!(visible["hits"][0]["location"], json!({"Page":2}));
+    assert!(visible.get("node_uids").is_none());
+    let combined_query = json!({"vault":"alpha","query":"esp32","include_native":true});
+    let combined = call(&config, "visitor", "corpus_search", combined_query.clone());
+    assert_eq!(combined["hits"], visible["hits"]);
+    assert_eq!(
+        combined["node_uids"],
+        json!([visible["hits"][0]["document"]])
+    );
     let private = call(
         &config,
         "staff",
@@ -261,6 +293,31 @@ fn search_responses_stay_equal_for_a_reader_after_private_import_and_restart() {
         call(&config, "visitor", "corpus_search", args.clone())
     );
     assert_eq!(ranked, call(&config, "visitor", "corpus_similar", args));
+    assert_eq!(
+        combined,
+        call(&config, "visitor", "corpus_search", combined_query)
+    );
+    let native = call(
+        &config,
+        "staff",
+        "graph_put_batch",
+        json!({"vault":"alpha","branch":private,"batch":{"nodes":[{
+            "kind":"note","original":"esp32 native".as_bytes(),"access_ring":"Secret","scope_id":2
+        }],"edges":[]}}),
+    );
+    let both = call(
+        &config,
+        "staff",
+        "corpus_search",
+        json!({"vault":"alpha","branch":private,"query":"ESP32","include_native":true}),
+    );
+    assert!(
+        both["node_uids"]
+            .as_array()
+            .unwrap()
+            .contains(&native["nodes"][0])
+    );
+    assert_eq!(both["hits"].as_array().unwrap().len(), 2);
     let allowed = call(
         &config,
         "staff",
@@ -269,4 +326,500 @@ fn search_responses_stay_equal_for_a_reader_after_private_import_and_restart() {
     );
     assert_eq!(allowed["hits"][0]["key"], "private");
     assert_eq!(allowed["hits"][1]["key"], "public");
+}
+
+struct TestSigningKey {
+    key: ed25519_dalek::SigningKey,
+    public_key: [u8; 32],
+}
+
+impl TestSigningKey {
+    fn new(seed: u8) -> Self {
+        let key = ed25519_dalek::SigningKey::from_bytes(&[seed; 32]);
+        Self {
+            public_key: key.verifying_key().to_bytes(),
+            key,
+        }
+    }
+}
+
+impl rcgen::PublicKeyData for TestSigningKey {
+    fn der_bytes(&self) -> &[u8] {
+        &self.public_key
+    }
+
+    fn algorithm(&self) -> &'static rcgen::SignatureAlgorithm {
+        &rcgen::PKCS_ED25519
+    }
+}
+
+impl rcgen::SigningKey for TestSigningKey {
+    fn sign(&self, message: &[u8]) -> Result<Vec<u8>, rcgen::Error> {
+        use ed25519_dalek::Signer;
+        Ok(self.key.sign(message).to_bytes().to_vec())
+    }
+}
+
+fn test_ca(seed: u8) -> rcgen::CertifiedIssuer<'static, TestSigningKey> {
+    let mut params = rcgen::CertificateParams::default();
+    params.serial_number = Some(u64::from(seed).into());
+    params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Unconstrained);
+    params
+        .distinguished_name
+        .push(rcgen::DnType::CommonName, format!("Arco test CA {seed}"));
+    rcgen::CertifiedIssuer::self_signed(params, TestSigningKey::new(seed)).unwrap()
+}
+
+fn private_file(path: &Path, bytes: impl AsRef<[u8]>) {
+    std::fs::write(path, bytes).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
+}
+
+fn test_tls_files(root: &Path) -> String {
+    use ed25519_dalek::pkcs8::{EncodePrivateKey, spki::der::pem::LineEnding};
+    let ca = test_ca(11);
+    let server_key = TestSigningKey::new(12);
+    let mut params = rcgen::CertificateParams::new(vec!["127.0.0.1".to_string()]).unwrap();
+    params.serial_number = Some(12_u64.into());
+    let server = params.signed_by(&server_key, &ca).unwrap();
+    let pem = ca.pem();
+    std::fs::write(root.join("peer-ca.pem"), &pem).unwrap();
+    std::fs::write(root.join("server.pem"), server.pem()).unwrap();
+    let key = server_key.key.to_pkcs8_pem(LineEnding::LF).unwrap();
+    private_file(&root.join("server.key"), key.as_bytes());
+    pem
+}
+
+fn tls_rpc(address: &str, ca: &str, token: &str, message: Value) -> Result<Value, ureq::Error> {
+    use ureq::tls::{Certificate, RootCerts, TlsConfig};
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .proxy(None)
+        .max_redirects(0)
+        .timeout_global(Some(Duration::from_secs(6)))
+        .tls_config(
+            TlsConfig::builder()
+                .root_certs(RootCerts::new_with_certs(&[Certificate::from_pem(
+                    ca.as_bytes(),
+                )
+                .unwrap()]))
+                .unversioned_rustls_crypto_provider(rustls_pure::provider().into())
+                .build(),
+        )
+        .build()
+        .into();
+    let body = message.to_string();
+    let mut response = agent
+        .post(format!("https://{address}/rpc"))
+        .header("Content-Type", "application/json")
+        .header("Authorization", format!("Bearer {token}"))
+        .send(body.as_bytes())?;
+    Ok(serde_json::from_str(&response.body_mut().read_to_string()?).unwrap())
+}
+
+#[test]
+fn federated_neighbors_require_both_authorities_and_keep_pinned_views() {
+    federated_roundtrip(false);
+}
+
+#[test]
+fn direct_https_federation_verifies_identity_and_limits_rpc_access() {
+    federated_roundtrip(true);
+}
+
+fn federated_roundtrip(use_https: bool) {
+    const REMOTE_PUBLIC: &str = "fixture-remote-public-read-token-01234567";
+    const REMOTE_RESTRICTED: &str = "fixture-remote-scoped-read-token-01234567";
+    const LOCAL_DENIED: &str = "fixture-local-denied-read-token-012345678";
+    const LOCAL_ALLOWED: &str = "fixture-local-scoped-read-token-012345678";
+    const LOCAL_ONLY: &str = "fixture-local-no-peer-token-012345678901";
+    let root = tempfile::tempdir().unwrap();
+    let remote_config = root.path().join("remote.json");
+    let local_config = root.path().join("local.json");
+
+    let token_hash = |token: &str| blake3::hash(token.as_bytes()).to_hex().to_string();
+    let save = |path: &Path, config: &Value| std::fs::write(path, config.to_string()).unwrap();
+    let token_file = |name: &str, token: &str| private_file(&root.path().join(name), token);
+    token_file("remote-public.token", REMOTE_PUBLIC);
+    token_file("remote-scoped.token", REMOTE_RESTRICTED);
+
+    let mut remote_settings = json!({
+        "federation":{"authority":"software"},
+        "vaults":{"code":{"path":"code","durability":"buffer","create":true}},
+        "sessions":{
+          "writer":{"vaults":{"code":{"manage":true,"write":true,"context":{"max_ring":"Secret","allowed_scopes":[7]}}}},
+          "reader":{"token_hash":token_hash(REMOTE_PUBLIC),"vaults":{"code":{}}},
+          "scoped":{"token_hash":token_hash(REMOTE_RESTRICTED),"vaults":{"code":{"context":{"max_ring":"Secret","allowed_scopes":[7]}}}}
+        }
+    });
+
+    let ca = use_https.then(|| {
+        remote_settings["https"] = json!({"bind":"127.0.0.1:0","host":"127.0.0.1","certificate":"server.pem","private_key":"server.key"});
+        test_tls_files(root.path())
+    });
+    save(&remote_config, &remote_settings);
+    let remote_main = call(
+        &remote_config,
+        "writer",
+        "graph_put_batch",
+        json!({"vault":"code","batch":batch()}),
+    );
+    let restricted = call(
+        &remote_config,
+        "writer",
+        "branch_control",
+        json!({"vault":"code","action":"fork","branch":0,"name":"restricted","premise":"integration fixture","policy":{"ring":"Secret","scopes":[7]}}),
+    );
+    let remote_private = call(
+        &remote_config,
+        "writer",
+        "graph_put_batch",
+        json!({"vault":"code","branch":restricted["branch_id"],"batch":{
+          "nodes":[{"kind":"note","original":[90],"access_ring":"Secret","scope_id":7}],"edges":[]
+        }}),
+    );
+    let remote_later = call(
+        &remote_config,
+        "writer",
+        "graph_put_batch",
+        json!({"vault":"code","batch":{"nodes":[{"kind":"note","original":[91],"access_ring":"Public","scope_id":0}],"edges":[]}}),
+    );
+    assert!(remote_later["revision"].as_u64().unwrap() > remote_main["revision"].as_u64().unwrap());
+    let (remote, remote_addr) = if use_https {
+        start_server(&remote_config, "https", &[])
+    } else {
+        start_http(&remote_config)
+    };
+    let peer = if use_https {
+        json!({"address":remote_addr,"ca_certificate":"peer-ca.pem"})
+    } else {
+        json!(remote_addr)
+    };
+
+    let mut config = json!({
+        "federation":{"authority":"hardware","peers":{"software":peer}},
+        "vaults":{"devices":{"path":"devices","durability":"buffer","create":true}},
+        "sessions":{
+          "writer":{"vaults":{"devices":{"manage":true,"write":true}}},
+          "local":{"token_hash":token_hash(LOCAL_ONLY),"vaults":{"devices":{}}},
+          "denied":{"token_hash":token_hash(LOCAL_DENIED),"peer_token_files":{"software":"remote-public.token"},"vaults":{"devices":{}}},
+          "allowed":{"token_hash":token_hash(LOCAL_ALLOWED),"peer_token_files":{"software":"remote-scoped.token"},"vaults":{"devices":{"context":{"max_ring":"Operational","allowed_scopes":[2]}}}}
+        }
+    });
+    if use_https {
+        config["https"] = remote_settings["https"].clone();
+    }
+    save(&local_config, &config);
+    let local_main = call(
+        &local_config,
+        "writer",
+        "graph_put_batch",
+        json!({"vault":"devices","batch":batch()}),
+    );
+    assert_eq!(local_main["nodes"][0], remote_main["nodes"][0]);
+    let source = json!({"vault":"devices","branch":0,"revision":local_main["revision"],"uid":local_main["nodes"][0]});
+    let secret_target = json!({"authority":"software","vault":"code","branch":restricted["branch_id"],"revision":remote_private["revision"],"uid":remote_private["nodes"][0]});
+    let scope_target = json!({"authority":"software","vault":"code","branch":0,"revision":remote_main["revision"],"uid":remote_main["nodes"][0]});
+    let missing_target = json!({"authority":"software","vault":"code","branch":0,"revision":remote_main["revision"],"uid":999});
+    let uncitable_target = json!({"authority":"software","vault":"code","branch":0,"revision":remote_main["revision"],"uid":remote_main["nodes"][1]});
+    config["federation"]["links"] = json!([
+        {"source":source,"predicate":"relation","target":secret_target,"ring":"Public"},
+        {"source":source,"predicate":"relation","target":scope_target,"ring":"Operational","required_scopes":[2],"citation":{"document":local_main["nodes"][1],"lines":{"first":1,"last":1}}},
+        {"source":source,"predicate":"relation","target":missing_target,"ring":"Public"},
+        {"source":source,"predicate":"relation","target":uncitable_target,"ring":"Public","citation":{"document":local_main["nodes"][1],"lines":{"first":2,"last":3}}}
+    ]);
+    save(&local_config, &config);
+
+    // Advance the owner. Remote links stay pinned to the explicitly configured source view.
+    let later = call(
+        &local_config,
+        "writer",
+        "graph_put_batch",
+        json!({"vault":"devices","batch":{"nodes":[{"kind":"note","original":[80],"access_ring":"Public","scope_id":0}],"edges":[]}}),
+    );
+    let (_local, local_addr) = if use_https {
+        start_server(&local_config, "https", &[])
+    } else {
+        start_http(&local_config)
+    };
+    let query = |token, revision: Value| {
+        let message = json!({"jsonrpc":"2.0","id":1,"method":"graph_federated_neighbors","params":{
+            "vault":"devices","branch":0,"revision":revision,"uid":local_main["nodes"][0],"predicate":"relation"
+        }});
+        let reply = if let Some(ca) = &ca {
+            tls_rpc(&local_addr, ca, token, message).unwrap()
+        } else {
+            let (status, response) = http(&local_addr, Some(token), None, message);
+            assert_eq!(status, 200);
+            response.unwrap()
+        };
+        assert!(reply.get("error").is_none(), "{reply}");
+        reply["result"].clone()
+    };
+    let base = query(LOCAL_ONLY, local_main["revision"].clone());
+    assert_eq!(base["neighbors"].as_array().unwrap().len(), 1);
+    assert_eq!(query(LOCAL_DENIED, local_main["revision"].clone()), base);
+    let allowed = query(LOCAL_ALLOWED, local_main["revision"].clone());
+    let neighbors = allowed["neighbors"].as_array().unwrap();
+    assert_eq!(neighbors.len(), 3);
+    assert_eq!(neighbors[0]["target"]["authority"], "hardware");
+    assert_eq!(neighbors[1]["target"], secret_target);
+    assert_eq!(neighbors[2]["target"], scope_target);
+    assert_eq!(
+        neighbors[2]["citation"]["document"]["revision"],
+        local_main["revision"]
+    );
+    assert_eq!(
+        neighbors[2]["citation"]["lines"],
+        json!({"first":1,"last":1})
+    );
+    let latest = query(LOCAL_ALLOWED, Value::Null);
+    assert_eq!(latest["source"]["revision"], later["revision"]);
+    assert_eq!(latest["neighbors"].as_array().unwrap().len(), 1);
+
+    let probe_request = |target: Value| json!({"jsonrpc":"2.0","id":1,"method":"graph_federation_probe","params":target});
+    let probe = |target| {
+        let request = probe_request(target);
+        if let Some(ca) = &ca {
+            tls_rpc(&remote_addr, ca, REMOTE_PUBLIC, request).unwrap()
+        } else {
+            http(&remote_addr, Some(REMOTE_PUBLIC), None, request)
+                .1
+                .unwrap()
+        }
+    };
+    assert_eq!(probe(secret_target)["result"], Value::Null);
+    assert_eq!(probe(missing_target)["result"], Value::Null);
+    assert_eq!(probe(scope_target.clone())["result"], scope_target);
+    if let Some(ca) = &ca {
+        let request = probe_request(scope_target);
+        let untrusted = test_ca(13).pem();
+        assert!(tls_rpc(&remote_addr, &untrusted, REMOTE_PUBLIC, request.clone()).is_err());
+        let port = remote_addr.parse::<std::net::SocketAddr>().unwrap().port();
+        assert!(
+            tls_rpc(
+                &format!("localhost:{port}"),
+                ca,
+                REMOTE_PUBLIC,
+                request.clone()
+            )
+            .is_err()
+        );
+        assert!(matches!(
+            tls_rpc(&remote_addr, ca, LOCAL_DENIED, request),
+            Err(ureq::Error::StatusCode(401))
+        ));
+        let unavailable = tls_rpc(&remote_addr, ca, REMOTE_PUBLIC,
+            json!({"jsonrpc":"2.0","id":1,"method":"get_raw_blob","params":{"vault":"code","uid":1}})).unwrap();
+        assert_eq!(unavailable["error"]["code"], -32601);
+    }
+
+    drop(remote);
+    assert_eq!(query(LOCAL_ALLOWED, local_main["revision"].clone()), base);
+}
+
+#[test]
+fn cognitive_metadata_and_anchored_trials_survive_service_restarts() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("config.json");
+    fixture(&config);
+    // Each CLI invocation reopens the vault in a new service process.
+    let invoke = |method, params| call(&config, "staff", method, params);
+    let params = json!({"vault":"alpha","uid":1});
+    let anchor = invoke("graph_put_batch", json!({"vault":"alpha","batch":{
+        "nodes":[{"kind":"problem","original":[65],"access_ring":"Public","scope_id":0}],"edges":[]}}))["nodes"][0].clone();
+    assert_eq!(anchor, 1);
+    let before = call(&config, "visitor", "graph_orthogonal_guard", params.clone());
+    let trial = invoke(
+        "branch_control",
+        json!({"vault":"alpha","action":"fork","branch":0,
+        "anchor_uid":anchor,"name":"trial","premise":"Try a different route","policy":{"ring":"Secret","scopes":[2]}}),
+    );
+    assert_eq!(trial["anchor_uid"], anchor);
+    let branch = &trial["branch_id"];
+    let edge_attrs = b"{\"cost_unit\":\"tokens\"}";
+    let write = invoke(
+        "graph_put_batch",
+        json!({"vault":"alpha","branch":branch,"batch":{
+            "nodes":[{"kind":"hypothesis","original":[72],"access_ring":"Secret","scope_id":2,"status":"Inferred","horizon":9}],
+            "edges":[{"source":{"Existing":anchor},"target":{"New":0},"predicate":"tests","status":"Inferred","weight_cost":1.5,"confidence":75,"attrs_json":edge_attrs}]
+        }}),
+    );
+    let uid = &write["nodes"][0];
+    let node = invoke(
+        "graph_get_node",
+        json!({"vault":"alpha","branch":branch,"uid":uid}),
+    );
+    assert_eq!(
+        (
+            node["node"]["status"].as_str(),
+            node["node"]["horizon"].as_u64()
+        ),
+        (Some("Inferred"), Some(9))
+    );
+    let edge = invoke(
+        "graph_get_edge",
+        json!({"vault":"alpha","branch":branch,"source":anchor,"predicate":"tests","target":uid}),
+    );
+    assert_eq!(
+        edge["edge"],
+        json!({"status":"Inferred","weight_cost":1.5,"confidence":75,"attrs_json":edge_attrs})
+    );
+    let motif = invoke(
+        "graph_index_motif",
+        json!({"vault":"alpha","branch":branch,"vertices":[anchor,uid],"predicates":["tests"]}),
+    );
+    let motif_query = json!({"vault":"alpha","branch":branch,"pattern":{"Motif":motif["hash"]}});
+    let historical = invoke("graph_pattern_intersect", motif_query.clone());
+    assert_eq!(historical["uids"], json!([anchor]));
+    let promoted = invoke(
+        "graph_update_node",
+        json!({"vault":"alpha","branch":branch,"uid":uid,"status":"DeadEnd"}),
+    );
+    assert_eq!(
+        invoke(
+            "graph_update_node",
+            json!({"vault":"alpha","branch":branch,"uid":uid,"status":"DeadEnd"})
+        ),
+        promoted
+    );
+    assert_eq!(
+        invoke("graph_pattern_intersect", motif_query)["uids"],
+        json!([])
+    );
+    let old_node = invoke(
+        "graph_get_node",
+        json!({"vault":"alpha","branch":branch,"uid":uid,"revision":historical["revision"]}),
+    );
+    assert_eq!(old_node, node);
+    let dead = invoke(
+        "graph_get_node",
+        json!({"vault":"alpha","branch":branch,"uid":uid}),
+    );
+    assert_eq!(dead["node"]["status"], "DeadEnd");
+    assert_eq!(dead["node"]["horizon"], 9);
+    invoke(
+        "branch_control",
+        json!({"vault":"alpha","branch":branch,"action":"discard","outcome":"Too expensive"}),
+    );
+    assert_eq!(
+        invoke("graph_orthogonal_guard", params.clone()),
+        json!([{
+            "name":"trial","premise":"Try a different route","outcome":"Too expensive","state":"Discarded"
+        }])
+    );
+    let active = invoke(
+        "graph_orthogonal_guard",
+        json!({"vault":"alpha","branch":branch,"uid":anchor,"revision":write["revision"]}),
+    );
+    assert_eq!(active[0]["state"], "Active");
+    assert_eq!(active[0]["outcome"], "");
+    assert_eq!(
+        call(&config, "visitor", "graph_orthogonal_guard", params),
+        before
+    );
+}
+
+#[test]
+fn federated_local_neighbors_include_only_active_document_citations() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("config.json");
+    fixture(&config);
+    let mut settings: Value = serde_json::from_slice(&std::fs::read(&config).unwrap()).unwrap();
+    settings["federation"] = json!({"authority":"diagrams"});
+    std::fs::write(&config, settings.to_string()).unwrap();
+    let document = |key: &str| {
+        json!({"key":key, "title":key, "ring":"Public", "scope":0,
+        "original":[65], "segments":[{"location":{"Page":2},"text":"A feeds B"}],
+        "claims":[{"subject":{"kind":"component","name":"A"}, "predicate":"feeds",
+                   "object":{"kind":"component","name":"B"},"segment":0}]})
+    };
+    let first = call(
+        &config,
+        "staff",
+        "corpus_import",
+        json!({"vault":"alpha","document":document("a")}),
+    );
+    let second = call(
+        &config,
+        "staff",
+        "corpus_import",
+        json!({"vault":"alpha","document":document("b")}),
+    );
+    let rows = call(
+        &config,
+        "visitor",
+        "corpus_relations",
+        json!({"vault":"alpha"}),
+    );
+    let edge = &rows["relations"][0];
+    let mut request = json!({"vault":"alpha","uid":edge["subject_uid"],"predicate":"feeds","revision":second["revision"]});
+    let response = call(
+        &config,
+        "visitor",
+        "graph_federated_neighbors",
+        request.clone(),
+    );
+    let neighbor = &response["neighbors"][0];
+    assert_eq!(neighbor["target"]["uid"], edge["object_uid"]);
+    assert_eq!(neighbor["sources"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        neighbor["sources"][0]["document"],
+        json!({"authority":"diagrams","vault":"alpha","branch":0,"revision":first["revision"],"uid":first["document"]})
+    );
+    assert_eq!(neighbor["sources"][0]["location"], json!({"Page":2}));
+    let mut details = json!({"vault":"alpha","source":edge["subject_uid"],"predicate":"feeds","target":edge["object_uid"],"revision":second["revision"]});
+    let exact = call(&config, "visitor", "graph_get_edge", details.clone());
+    assert_eq!(exact["edge"], Value::Null);
+    assert_eq!(exact["sources"], edge["sources"]);
+    let mut withdrawn = document("a");
+    withdrawn["claims"] = json!([]);
+    call(
+        &config,
+        "staff",
+        "corpus_import",
+        json!({"vault":"alpha","document":withdrawn}),
+    );
+    assert_eq!(
+        call(
+            &config,
+            "visitor",
+            "graph_federated_neighbors",
+            request.clone()
+        ),
+        response
+    );
+    assert_eq!(
+        call(&config, "visitor", "graph_get_edge", details.clone()),
+        exact
+    );
+    details.as_object_mut().unwrap().remove("revision");
+    let single = call(&config, "visitor", "graph_get_edge", details.clone());
+    assert_eq!(single["sources"].as_array().unwrap().len(), 1);
+    assert_eq!(single["sources"][0]["document"], second["document"]);
+    request.as_object_mut().unwrap().remove("revision");
+    let current = call(&config, "visitor", "graph_federated_neighbors", request);
+    assert_eq!(
+        current["neighbors"][0]["sources"].as_array().unwrap().len(),
+        1
+    );
+    assert_eq!(
+        current["neighbors"][0]["sources"][0]["document"]["uid"],
+        second["document"]
+    );
+    let mut withdrawn = document("b");
+    withdrawn["claims"] = json!([]);
+    call(
+        &config,
+        "staff",
+        "corpus_import",
+        json!({"vault":"alpha","document":withdrawn}),
+    );
+    assert_eq!(
+        call(&config, "visitor", "graph_get_edge", details),
+        json!({"edge":null})
+    );
 }

@@ -35,6 +35,81 @@ arco-graphd http config.json 127.0.0.1:8765
 
 HTTP accetta JSON-RPC su `POST /rpc`. I metodi includono montaggio, stato e smontaggio, commit batch, attraversamento, pattern, originali, guardia e gestione dei rami. L’azione `prune` richiede il permesso di gestione e una finestra esplicita.
 
+## Ipotesi e tentativi precedenti
+
+Un nodo di un batch accetta `status` e `horizon` (0–255). Un arco accetta `status`, `weight_cost` finito, `confidence` (0–100) e `attrs_json` come byte di un valore JSON. I campi omessi prendono i valori `Extracted`, orizzonte 0, costo 0, confidenza 100 e attributi vuoti. Lo spazio dei nomi `arco_citation_v1` è riservato alle citazioni verificate. `graph_get_node` e `graph_get_edge` restituiscono i metadati visibili nella vista richiesta.
+
+I batch JSON precedenti continuano a usare i valori predefiniti. Nel client Rust embedded, chi costruisce direttamente `NewNode` aggiunge `status: Default::default()` e `horizon: 0`, oppure usa `NewNode::public` per un nodo pubblico. Il letterale `NewEdge` richiede `properties: Default::default()` per i metadati predefiniti.
+
+Per ricordare un tentativo si passa a `branch_control` il nodo del problema come `anchor_uid`. La policy del ramo deve rientrare nei permessi della sessione. L’esempio usa UID e ID di ramo illustrativi. Nelle chiamate successive si usano gli identificativi ricevuti da `graph_put_batch` e dal fork.
+
+```sh
+arco-graphd cli config.json operatore call branch_control '{"vault":"prova","action":"fork","branch":0,"anchor_uid":1,"name":"tentativo A","premise":"Verificare il percorso alternativo"}'
+arco-graphd cli config.json operatore call graph_put_batch '{"vault":"prova","branch":1,"batch":{"nodes":[{"kind":"ipotesi","original":[65],"access_ring":"Public","scope_id":0,"status":"Inferred","horizon":9}],"edges":[{"source":{"Existing":1},"predicate":"verifica","target":{"New":0},"status":"Inferred","confidence":75}]}}'
+arco-graphd cli config.json operatore call graph_get_edge '{"vault":"prova","branch":1,"source":1,"predicate":"verifica","target":2}'
+arco-graphd cli config.json operatore call graph_index_motif '{"vault":"prova","branch":1,"vertices":[1,2],"predicates":["verifica"]}'
+arco-graphd cli config.json operatore call graph_update_node '{"vault":"prova","branch":1,"uid":2,"status":"DeadEnd"}'
+arco-graphd cli config.json operatore call branch_control '{"vault":"prova","action":"discard","branch":1,"outcome":"Il percorso supera il costo previsto"}'
+arco-graphd cli config.json lettore call graph_orthogonal_guard '{"vault":"prova","uid":1}'
+```
+
+`graph_update_node` aggiorna lo stato o l’orizzonte di un nodo del ramo attivo conservandone UID e originale. Ripetere la stessa modifica restituisce la revisione corrente. Un tentativo scartato conserva la propria premessa e la nota di esito. Lo stato delle singole ipotesi si assegna esplicitamente prima di scartare il ramo. La guardia restituisce i tentativi consentiti anche dopo la riapertura. Per ricostruire il momento precedente allo scarto si specificano il ramo e una sua revisione interrogabile.
+
+`graph_index_motif` richiede scrittura e un cammino di archi nativi visibili con stato epistemico. L’hash restituito si interroga con `graph_pattern_intersect`, usando il pattern `{"Motif":[…]}` con i 16 byte ricevuti. Un cambiamento successivo dello stato di un nodo o di un arco del cammino può invalidare quell’occorrenza nella nuova revisione.
+
+## Vicini federati
+
+`graph_federated_neighbors` restituisce i vicini uscenti per un predicato. Nel vault di partenza segue archi nativi e relazioni sostenute da documenti visibili. Per queste ultime il vicino riporta in `sources` la chiave e la posizione delle fonti autorizzate con il riferimento qualificato al documento. Un collegamento remoto dichiarato abilita un salto tra due autorità, con ramo e revisione fissati a entrambe le estremità. Il proprietario configura catalogo e indirizzi. La sessione seleziona le credenziali.
+
+Sul computer remoto configura l’autorità `"federation":{"authority":"software"}` e una sessione di sola lettura per il vault destinatario. Il comando `hash-token` prepara il suo `token_hash`. Aggiungi alla stessa configurazione una sezione `https` con l’indirizzo della macchina, la porta e il nome DNS o l’IP riportato nel certificato.
+
+```json
+{
+  "bind": "192.0.2.25:9766",
+  "host": "software.example.test",
+  "certificate": "server.pem",
+  "private_key": "server.key"
+}
+```
+
+I valori illustrati sono segnaposto. Il certificato e la chiave PEM sono relativi alla configurazione e usano Ed25519 o ECDSA. Su Unix la chiave deve avere accesso limitato al proprietario. Su Windows usa le ACL del file per dare accesso all’account che esegue Arco Graph. Il destinatario esegue un singolo processo.
+
+```sh
+arco-graphd https config.json
+```
+
+La porta HTTPS serve i metodi federati `graph_federation_probe` e `graph_federated_neighbors`. Il destinatario verifica il token e le ACL, mentre il chiamante verifica il nome o l’IP e la catena del certificato. Limita l’apertura della porta nel firewall ai computer autorizzati quando la rete lo consente. [Identità del servizio TLS](https://www.rfc-editor.org/rfc/rfc9525.html)
+
+Sul servizio di partenza puoi aggiungere questa configurazione, adattando UID, revisioni e nomi ai due vault. In questo esempio il documento 7 sostiene il collegamento da riga 3 a riga 4. Il campo `citation` è facoltativo. Quando è presente, il collegamento richiede un originale UTF-8 visibile con le righe indicate.
+
+```json
+{
+  "authority": "elettronica",
+  "peers": {"software": {"address": "software.example.test:9766", "ca_certificate": "software-ca.pem"}},
+  "links": [
+    {
+      "source": {"vault": "schede", "branch": 0, "revision": 12, "uid": 4},
+      "predicate": "usa_driver",
+      "target": {"authority": "software", "vault": "codice", "branch": 0, "revision": 8, "uid": 5},
+      "ring": "Operational",
+      "required_scopes": [2],
+      "citation": {"document": 7, "lines": {"first": 3, "last": 4}}
+    }
+  ]
+}
+```
+
+Inserisci l’oggetto sotto la chiave `federation`. Nella sessione di partenza aggiungi `"peer_token_files":{"software":"software.token"}`. Il percorso è relativo alla configurazione. Su Unix il file deve essere privato al suo proprietario, per esempio con permessi `0600`. Il token deve identificare una sessione di sola lettura sul vault remoto. Gli scope del collegamento sono identificativi del vault di partenza.
+
+Il chiamante deve avere il certificato della CA che firma il peer, in formato PEM. L’indirizzo del peer deve riportare lo stesso nome o indirizzo IP presente nel certificato. La configurazione stringa di un peer, per esempio `"127.0.0.1:9766"`, resta disponibile per prove HTTP in loopback.
+
+```sh
+arco-graphd cli config.json lettore call graph_federated_neighbors \
+  '{"vault":"schede","branch":0,"revision":12,"uid":4,"predicate":"usa_driver","limit":20}'
+```
+
+La risposta conserva il riferimento alla vista di partenza e la provenienza dei vicini. Un collegamento compare solo se sono autorizzati la sorgente, il collegamento, l’eventuale citazione e il nodo di destinazione. Quando il peer è indisponibile, restano i vicini già confermati. Il limite massimo è 100 risultati e la configurazione può dichiarare fino a otto collegamenti remoti per nodo, predicato e vista. [Piano federazione](piano-federazione.md)
+
 ## Documenti e relazioni
 
 ```sh
@@ -44,7 +119,11 @@ arco-graphd cli config.json lettore call corpus_similar '{"vault":"prova","query
 arco-graphd cli config.json lettore call corpus_relations '{"vault":"prova","limit":20}'
 ```
 
-`import` carica un file e `derive` rilegge un originale già presente nel vault. Lo stesso identificatore di documento crea una nuova versione quando il contenuto o le relazioni cambiano. Le citazioni usano riga Markdown, pagina PDF o foglio e riga. L’identità delle entità combina tipo, nome normalizzato e classificazione. `corpus_traverse` segue le relazioni estratte e restituisce tutte le fonti per arco.
+`import` carica un file e `derive` rilegge un originale già presente nel vault. Lo stesso identificatore di documento crea una nuova versione quando il contenuto o le relazioni cambiano. Le citazioni usano riga Markdown, pagina PDF o foglio e riga. L’identità delle entità combina tipo, nome normalizzato e classificazione.
+
+`graph_traverse` e `graph_pattern_intersect` includono le relazioni dei documenti attive nella vista richiesta. `corpus_traverse` e `corpus_relations` restituiscono le citazioni. Con soggetto, predicato e oggetto noti, `graph_get_edge` restituisce in `sources` le fonti documentali visibili della tripla. Il campo `edge` contiene gli eventuali metadati scritti sull’arco nativo. Per ritirare l’asserzione di una fonte, reimporta la stessa chiave con il testo aggiornato. Se la stessa tripla ha un’altra fonte visibile, rimane percorribile. Un arco nativo scritto indipendentemente continua a esistere anche dopo il ritiro di tutte le fonti documentali.
+
+`corpus_search` accetta `"include_native":true`. In una sola risposta `hits` contiene i passaggi documentali correnti alla revisione richiesta e `node_uids` gli identificativi dei nodi visibili con testo normalizzato corrispondente. Quest’ultima ricerca comprende anche gli originali che esistono ancora come nodi nel grafo. Il limite si applica separatamente ai due elenchi. A parità di vista, gli UID corrispondono alla ricerca nativa con `Pattern::Text` sulla stringa privata degli spazi iniziali e finali, fino al limite richiesto.
 
 Le regole coprono tabelle di relazioni dichiarate, schemi selezionati ESP32, campi PDF «Master Chip» e fogli pinout. Il testo estraibile dai documenti supportati entra nell’indice. In PDF, Markdown e TXT alcune formulazioni esplicite della prosa tecnica generano anche relazioni fra viste, comandi, proprietà e interfacce. [Verifica sul corpus OneDrive](./risultati-estrazione-prosa.md). Le regole riconoscono inoltre dichiarazioni su protocolli e trasporti, funzioni dei pin con modello identificato e codici dei record di testa e coda RiBa. Ogni risultato cita la pagina o riga originale. [Campione e misure in tre ambiti](./risultati-estrazione-multi-ambito.md). Quando il lettore PDF Rust fallisce, il programma può usare `pdftotext` da Poppler tramite stdin. La similarità confronta conteggi di termini quantizzati con hashing. I risultati dipendono dai documenti visibili allo snapshot della sessione.
 

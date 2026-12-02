@@ -10,6 +10,7 @@ fn sourced(document: Uid, source: Endpoint, target: Endpoint, lines: LineRange) 
         nodes: vec![],
         edges: vec![SourcedEdge {
             edge: NewEdge {
+                properties: Default::default(),
                 source,
                 predicate: "uses".into(),
                 target,
@@ -239,4 +240,42 @@ fn invalid_evidence_leaves_the_graph_and_allocators_unchanged() {
         })
         .unwrap();
     assert_eq!(next.nodes[0], document + 1);
+}
+
+#[test]
+fn invalid_edge_metadata_cannot_publish_graph_data_or_forge_citations() {
+    use arco_proto::EdgeProperties;
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let before = vault.snapshot().unwrap().revision();
+    for properties in [
+        EdgeProperties {
+            confidence: 101,
+            ..Default::default()
+        },
+        EdgeProperties {
+            weight_cost: f32::NAN,
+            ..Default::default()
+        },
+        EdgeProperties {
+            attrs_json: b"bad JSON".to_vec(),
+            ..Default::default()
+        },
+        EdgeProperties {
+            attrs_json: br#"{ "arco_citation_v1": [1,0,1,1,1] }"#.to_vec(),
+            ..Default::default()
+        },
+    ] {
+        let written = vault.graph_put_batch(GraphBatch {
+            nodes: vec![NewNode::public("example", b"fixture")],
+            edges: vec![NewEdge {
+                source: Endpoint::New(0),
+                target: Endpoint::New(0),
+                predicate: "points_to".into(),
+                properties,
+            }],
+        });
+        assert!(matches!(written, Err(Error::Invalid(_))));
+        assert_eq!(vault.snapshot().unwrap().revision(), before);
+    }
 }

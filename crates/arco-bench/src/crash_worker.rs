@@ -24,6 +24,7 @@ pub fn run(path: &Path, mode: &str) -> Result<(), Box<dyn std::error::Error>> {
         let batch = GraphBatch {
             nodes: vec![NewNode::public("note", vec![value; 16 * 1024])],
             edges: vec![NewEdge {
+                properties: Default::default(),
                 source: Endpoint::Existing(anchor),
                 predicate: "mentions".into(),
                 target: Endpoint::New(0),

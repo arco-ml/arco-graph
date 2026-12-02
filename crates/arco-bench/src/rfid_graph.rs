@@ -102,6 +102,8 @@ fn batch(document: Uid, text: &str, ring: AccessRing, scope_id: u32) -> Result<S
         .into_iter()
         .enumerate()
         .map(|(index, label)| NewNode {
+            status: Default::default(),
+            horizon: 0,
             kind: if index == 0 { "project" } else { "component" }.into(),
             original: label.as_bytes().to_vec(),
             access_ring: ring,
@@ -118,6 +120,7 @@ fn batch(document: Uid, text: &str, ring: AccessRing, scope_id: u32) -> Result<S
         .zip(evidence)
         .map(|((predicate, source, target), lines)| SourcedEdge {
             edge: NewEdge {
+                properties: Default::default(),
                 source: Endpoint::New(source),
                 predicate: predicate.into(),
                 target: Endpoint::New(target),

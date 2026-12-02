@@ -1,27 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use arco_core::{Entity, GraphSnapshot, SourceLocation};
-use arco_proto::{BranchId, Direction, RevSeq, Uid};
-use serde::Serialize;
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Citation {
-    pub document: Uid,
-    pub key: String,
-    pub branch: BranchId,
-    pub revision: RevSeq,
-    pub location: SourceLocation,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Relation {
-    pub subject_uid: Uid,
-    pub subject: Entity,
-    pub predicate: String,
-    pub object_uid: Uid,
-    pub object: Entity,
-    pub sources: Vec<Citation>,
-}
+use arco_core::GraphSnapshot;
+pub use arco_core::{CorpusCitation as Citation, CorpusRelation as Relation};
+use arco_proto::{Direction, Uid};
 
 /// Projected relations, grouped by canonical identities in a single authorized view.
 pub struct CorpusGraph {
@@ -32,37 +13,9 @@ pub struct CorpusGraph {
 
 impl CorpusGraph {
     pub fn build(view: &GraphSnapshot<'_>) -> arco_core::Result<Self> {
-        let mut grouped = BTreeMap::new();
-        for document in view.corpus_documents()? {
-            for claim in document.claims {
-                let Some(segment) = document.segments.get(claim.segment as usize) else {
-                    return Err(arco_core::Error::Corrupt("missing claim segment"));
-                };
-                let entry = grouped
-                    .entry((claim.subject_uid, claim.predicate.clone(), claim.object_uid))
-                    .or_insert_with(|| Relation {
-                        subject_uid: claim.subject_uid,
-                        subject: claim.subject,
-                        predicate: claim.predicate,
-                        object_uid: claim.object_uid,
-                        object: claim.object,
-                        sources: Vec::new(),
-                    });
-                let citation = Citation {
-                    document: document.uid,
-                    key: document.key.clone(),
-                    branch: document.branch,
-                    revision: document.revision,
-                    location: segment.location.clone(),
-                };
-                if !entry.sources.contains(&citation) {
-                    entry.sources.push(citation);
-                }
-            }
-        }
+        let relations = view.corpus_relations(None, usize::MAX)?;
         let mut outgoing: BTreeMap<Uid, Vec<usize>> = BTreeMap::new();
         let mut incoming: BTreeMap<Uid, Vec<usize>> = BTreeMap::new();
-        let relations: Vec<_> = grouped.into_values().collect();
         for (index, relation) in relations.iter().enumerate() {
             outgoing
                 .entry(relation.subject_uid)

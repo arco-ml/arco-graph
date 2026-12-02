@@ -116,6 +116,26 @@ impl Vault {
             )?,
         };
 
+        if parent_view.revision() != base_view.revision() && child_view.has_projected_supports()? {
+            for uid in base
+                .nodes
+                .keys()
+                .filter(|uid| !parent.nodes.contains_key(uid))
+            {
+                if child_view.added_incident_support(&base_view, *uid)? {
+                    return Err(Error::MergeConflict(
+                        "document relation references a deleted endpoint",
+                    ));
+                }
+            }
+            for (uid, node) in &changes.nodes {
+                if node.is_none() && parent_view.added_incident_support(&base_view, *uid)? {
+                    return Err(Error::MergeConflict(
+                        "deleted endpoint has a new document relation",
+                    ));
+                }
+            }
+        }
         let resulting_node = |uid: Uid| {
             changes
                 .nodes

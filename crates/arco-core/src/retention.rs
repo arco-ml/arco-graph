@@ -134,7 +134,12 @@ impl Vault {
                 patch,
             )?;
         }
-        for tag in [1, 2, crate::corpus::DOCUMENT_INDEX] {
+        for tag in [
+            1,
+            2,
+            crate::corpus::DOCUMENT_INDEX,
+            crate::projection::ACTIVE_DOCUMENT,
+        ] {
             deleted += prune_series(
                 &snapshot,
                 &mut batch,

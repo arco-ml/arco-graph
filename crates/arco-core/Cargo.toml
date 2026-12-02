@@ -6,6 +6,7 @@ rust-version.workspace = true
 
 [dependencies]
 serde.workspace = true
+serde_json.workspace = true
 arco-proto.workspace = true
 blake3.workspace = true
 fjall.workspace = true

@@ -4,6 +4,8 @@ Arco Graph è un database a grafo local-first con rami, revisioni e citazioni al
 
 **Stato del progetto.** La versione locale è disponibile per prove. Il Gate 0 è in revisione per la decisione di rilascio. Il [whitepaper](docs/whitepaper.md) descrive l’architettura, le misure e il perimetro attuale.
 
+Il servizio registra ipotesi e tentativi scartati e li ritrova per nodo problema dopo un riavvio. Le query del grafo seguono anche le relazioni estratte dai documenti, finché almeno una fonte attiva è visibile al lettore. [Collaudo e benchmark di R05 e R04](docs/collaudo-r05-r04.md)
+
 ## Prima prova
 
 Serve Rust **1.90**. Il file `rust-toolchain.toml` seleziona la versione del workspace. I comandi qui sotto usano una shell POSIX e creano un vault di prova temporaneo.
@@ -48,7 +50,7 @@ La ricerca restituisce l’estratto con la riga di origine. La query del grafo r
 
 - **Grafi autonomi.** Lo stesso servizio può montare più vault. Ogni vault ha dati, revisioni e permessi propri.
 - **Lavoro condiviso.** Più persone o agenti possono partire dalla stessa revisione in rami separati e integrare le modifiche con un merge a tre vie.
-- **Lettura corale.** Ogni chiamata seleziona un vault. Per cercare in più grafi, il client interroga i vault autorizzati e aggrega le risposte. La query federata in una sola chiamata resta da implementare.
+- **Vicini su più grafi.** Il pilota `graph_federated_neighbors` riunisce in una chiamata i vicini uscenti locali e quelli remoti confermati dai rispettivi vault. Si parte da un nodo identificato e da un predicato. Tra computer, i peer si collegano su una porta HTTPS configurabile. [Guida alla federazione](docs/uso-arco-graphd.md#vicini-federati)
 
 `.arcopack` trasferisce lo snapshot autorizzato di un ramo, compresi i dati visibili ereditati dal padre. Per avere pacchetti tematici autonomi oggi puoi organizzare un vault per blocco. La selezione a richiesta per nodi, documenti, predicati o distanza nel grafo resta da implementare. [Modello e perimetro dell’esportazione](docs/whitepaper.md#portabilità-ed-esportazione-a-blocchi)
 
@@ -74,3 +76,5 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 - [Misure dell’indice persistente](docs/risultati-indice-ricerca.md)
 - [Estrazione verificata su documenti reali](docs/risultati-estrazione-multi-ambito.md)
 - [Board di sviluppo](docs/board-sviluppo.html)
+- [Piano di federazione tra computer](docs/piano-federazione.md)
+- [Analisi degli scostamenti, verifiche e piano di riallineamento](docs/analisi-scostamenti-e-riallineamento.md)

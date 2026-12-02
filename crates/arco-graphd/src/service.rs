@@ -6,12 +6,14 @@ use std::{
 };
 
 use arco_core::{CorpusInput, PersistMode, Vault, Windowed};
-use arco_doc::{CorpusGraph, SearchIndex};
+use arco_doc::SearchIndex;
 use arco_proto::{
     BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq, Uid,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
+
+use crate::federation::{Federation, Neighbors, NodeRef};
 
 pub type Result<T> = arco_doc::Result<T>;
 
@@ -57,6 +59,8 @@ pub struct Permission {
 #[serde(deny_unknown_fields)]
 pub struct Session {
     token_hash: Option<String>,
+    #[serde(default)]
+    peer_token_files: BTreeMap<String, PathBuf>,
     vaults: BTreeMap<String, Permission>,
 }
 
@@ -71,6 +75,8 @@ impl Session {
 struct Config {
     vaults: BTreeMap<String, VaultConfig>,
     sessions: BTreeMap<String, Session>,
+    federation: Option<Federation>,
+    https: Option<crate::https::Listener>,
 }
 
 struct SearchEntry {
@@ -151,6 +157,12 @@ impl Service {
                 return Err("configuration aliases the same vault more than once".into());
             }
         }
+        if let Some(federation) = &mut config.federation {
+            federation.validate(&root, |vault| config.vaults.contains_key(vault))?;
+        }
+        if let Some(listener) = &mut config.https {
+            listener.resolve(&root)?;
+        }
         let mut tokens = Vec::new();
         for (name, session) in &mut config.sessions {
             for (vault, permission) in &mut session.vaults {
@@ -159,6 +171,16 @@ impl Service {
                 }
                 permission.context.allowed_scopes.sort_unstable();
                 permission.context.allowed_scopes.dedup();
+            }
+            for (authority, path) in &mut session.peer_token_files {
+                if !config
+                    .federation
+                    .as_ref()
+                    .is_some_and(|federation| federation.has_peer(authority))
+                {
+                    return Err("session references an unknown federation peer".into());
+                }
+                *path = root.join(&*path);
             }
             if let Some(raw) = &session.token_hash {
                 let hash = blake3::Hash::from_hex(raw)?;
@@ -173,6 +195,14 @@ impl Service {
             tokens,
             mounted: Mutex::new(BTreeMap::new()),
         })
+    }
+
+    pub(crate) fn https_listener(&self) -> Result<&crate::https::Listener> {
+        Ok(self
+            .config
+            .https
+            .as_ref()
+            .ok_or("HTTPS listener is not configured")?)
     }
 
     pub fn session(&self, name: &str) -> Result<&Session> {
@@ -261,6 +291,31 @@ impl Service {
                 self.vault(session, &name)?;
                 return Ok(json!({"mounted":true}));
             }
+            "graph_federation_probe" => {
+                let node: NodeRef = serde_json::from_value(parameters)?;
+                if permission.write
+                    || permission.manage
+                    || self
+                        .config
+                        .federation
+                        .as_ref()
+                        .is_none_or(|federation| federation.authority() != node.authority())
+                {
+                    return Ok(Value::Null);
+                }
+                let mounted = self.vault(session, &name)?;
+                return match mounted.vault.snapshot_for(
+                    node.branch(),
+                    Some(node.revision()),
+                    &permission.context,
+                ) {
+                    Ok(view) => node.probe(&view),
+                    Err(
+                        arco_core::Error::Invalid(_) | arco_core::Error::RevisionCompacted { .. },
+                    ) => Ok(Value::Null),
+                    Err(error) => Err(error.into()),
+                };
+            }
             "vault_status" => {
                 serde_json::from_value::<VaultParams>(parameters)?;
                 let mounts = self
@@ -306,6 +361,16 @@ impl Service {
                     .collect();
                 Ok(json!({"revision":view.revision(),"uids":uids}))
             }
+            "graph_federated_neighbors" => {
+                let federation = self
+                    .config
+                    .federation
+                    .as_ref()
+                    .ok_or("federation is not configured")?;
+                let query: Neighbors = serde_json::from_value(parameters)?;
+                let view = vault.snapshot_for(query.branch, query.revision, context)?;
+                federation.neighbors(query, &view, context, &session.peer_token_files)
+            }
             "get_raw_blob" => {
                 let p: Node = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
@@ -317,6 +382,43 @@ impl Service {
                 Ok(
                     json!({"revision":view.revision(),"uids":view.pattern_intersect(&p.pattern)?.into_iter().collect::<Vec<_>>()}),
                 )
+            }
+            "graph_update_node" => {
+                must_write(permission)?;
+                let p: UpdateNode = serde_json::from_value(parameters)?;
+                if p.view.revision.is_some() {
+                    return Err("mutations target the current branch".into());
+                }
+                Ok(
+                    json!({"revision":vault.update_node_cognition(p.view.branch,p.uid,p.status,p.horizon,context)?}),
+                )
+            }
+            "graph_get_node" => {
+                let p: Node = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let node = view.node(p.uid)?.map(|n| json!({"kind":n.kind,"status":n.status,"horizon":n.horizon,"access_ring":n.access_ring,"scope_id":n.scope_id}));
+                Ok(json!({"node":node}))
+            }
+            "graph_get_edge" => {
+                let p: Edge = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let mut result =
+                    json!({"edge":view.edge_properties(p.source,&p.predicate,p.target)?});
+                let sources = view.corpus_edge_sources(p.source, &p.predicate, p.target)?;
+                if !sources.is_empty() {
+                    result["sources"] = serde_json::to_value(sources)?;
+                }
+                Ok(result)
+            }
+            "graph_index_motif" => {
+                must_write(permission)?;
+                let p: MotifPath = serde_json::from_value(parameters)?;
+                if p.view.revision.is_some() {
+                    return Err("mutations target the current branch".into());
+                }
+                let names = p.predicates.iter().map(String::as_str).collect::<Vec<_>>();
+                let hash = vault.index_motif_for(p.view.branch, &p.vertices, &names, context)?;
+                Ok(json!({"hash":hash}))
             }
             "graph_orthogonal_guard" => {
                 let p: Node = serde_json::from_value(parameters)?;
@@ -347,13 +449,7 @@ impl Service {
             "corpus_relations" => {
                 let p: Relations = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
-                let graph = CorpusGraph::build(&view)?;
-                let rows = graph
-                    .relations()
-                    .iter()
-                    .filter(|claim| p.subject.is_none_or(|uid| uid == claim.subject_uid))
-                    .take(p.limit.min(1000))
-                    .collect::<Vec<_>>();
+                let rows = view.corpus_relations(p.subject, p.limit.min(1000))?;
                 Ok(json!({"revision":view.revision(),"relations":rows}))
             }
             "corpus_traverse" => {
@@ -362,21 +458,30 @@ impl Service {
                     return Err("hop limit exceeded".into());
                 }
                 let view = p.view.open(vault, context)?;
-                let graph = CorpusGraph::build(&view)?;
-                Ok(
-                    json!({"revision":view.revision(),"relations":graph.traverse(p.uid,p.predicate.as_deref(),p.hops,p.direction)}),
-                )
+                let rows =
+                    view.corpus_traverse(p.uid, p.predicate.as_deref(), p.hops, p.direction)?;
+                Ok(json!({"revision": view.revision(), "relations": rows}))
             }
             "corpus_search" => {
                 let p: Search = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
                 let index = mounted.index(&view, context)?;
-                Ok(
-                    json!({"revision":view.revision(),"hits":index.search(&p.query,p.limit.min(200))}),
-                )
+                let limit = p.limit.min(200);
+                let mut results = json!({
+                    "revision": view.revision(),
+                    "hits": index.search(&p.query, limit)
+                });
+                if p.include_native {
+                    let uids = view.search_node_text(&p.query, limit)?;
+                    results["node_uids"] = json!(uids.into_iter().collect::<Vec<_>>());
+                }
+                Ok(results)
             }
             "corpus_similar" => {
                 let p: Search = serde_json::from_value(parameters)?;
+                if p.include_native {
+                    return Err("include_native is available for corpus_search".into());
+                }
                 let view = p.view.open(vault, context)?;
                 let index = mounted.index(&view, context)?;
                 Ok(
@@ -464,6 +569,35 @@ struct Node {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct UpdateNode {
+    #[serde(flatten)]
+    view: View,
+    uid: Uid,
+    status: Option<arco_proto::EpistemicStatus>,
+    horizon: Option<u8>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Edge {
+    #[serde(flatten)]
+    view: View,
+    source: Uid,
+    predicate: String,
+    target: Uid,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MotifPath {
+    #[serde(flatten)]
+    view: View,
+    vertices: Vec<Uid>,
+    predicates: Vec<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Intersect {
     #[serde(flatten)]
     view: View,
@@ -494,6 +628,8 @@ struct Search {
     query: String,
     #[serde(default = "default_limit")]
     limit: usize,
+    #[serde(default)]
+    include_native: bool,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -513,6 +649,7 @@ enum BranchAction {
         branch: BranchId,
         name: String,
         premise: String,
+        anchor_uid: Option<Uid>,
         policy: Option<BranchPolicy>,
     },
     Merge {
@@ -547,22 +684,13 @@ fn branch_control(vault: &Vault, permission: &Permission, action: BranchAction) 
             branch,
             name,
             premise,
+            anchor_uid,
             policy,
         } => {
             must_write(permission)?;
-            vault.snapshot_for(branch, None, context)?;
-            if policy.as_ref().is_some_and(|policy| {
-                policy.ring > context.max_ring
-                    || policy
-                        .scopes
-                        .iter()
-                        .any(|scope| *scope != 0 && !context.allowed_scopes.contains(scope))
-            }) {
-                return Err("branch policy exceeds session".into());
-            }
-            Ok(serde_json::to_value(
-                vault.fork_with_policy(branch, &name, &premise, policy)?,
-            )?)
+            let record =
+                vault.fork_for_session(branch, &name, &premise, anchor_uid, policy, context)?;
+            Ok(serde_json::to_value(record)?)
         }
         BranchAction::Merge { branch } => {
             must_write(permission)?;

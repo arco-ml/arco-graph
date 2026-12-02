@@ -2,7 +2,7 @@
 
 **Un grafo documentale locale con fonti verificabili, rami e revisioni**
 
-Whitepaper della versione 0.1.0 · 24 novembre 2026
+Whitepaper della versione 0.1.0 · aggiornato il 2 dicembre 2026
 
 ## Sintesi
 
@@ -15,6 +15,8 @@ La versione attuale dimostra questo flusso su un corpus di prova proveniente da 
 Un vault è una directory autonoma gestita dal motore di storage Fjall. I byte originali di un file sono identificati dal loro BLAKE3 e possono essere deduplicati. La compressione LZ4 opera sui blocchi di storage. Il recupero verifica l’integrità dell’originale e ne conserva anche BOM, terminatori di riga e formattazione. L’involucro del nodo contiene invece i metadati contestuali, fra cui tipo, classificazione e scope. Una vista testuale separata serve alla ricerca.
 
 Il grafo espone archi nativi e relazioni proiettate dai documenti. Un arco nativo descrive un collegamento scritto nel grafo. Una relazione proiettata raggruppa asserzioni con lo stesso soggetto, predicato e oggetto nella vista autorizzata. Ogni asserzione rinvia a una versione della fonte e a una posizione precisa, come una pagina PDF, una riga di testo o una riga di foglio di calcolo. Più fonti possono sostenere lo stesso arco. Se una fonte viene aggiornata o ritirata, le altre continuano a sostenerlo. [Modello e contratto di archiviazione](specifica_tecnica_arco_graph.md#3-modello-dati-originali-lossless-e-layout-fisico-su-disco) · [Guida operativa](uso-arco-graphd.md#documenti-e-relazioni)
+
+Le interrogazioni native attraversano entrambi i tipi di arco nello stesso snapshot. Un indice persistente collega ogni tripla alle versioni dei documenti che la sostengono. La query verifica la fonte attiva, la visibilità degli estremi e i permessi sulla fonte. Le versioni storiche dei vault precedenti ricevono l’indice alla prima apertura con il nuovo motore.
 
 ```mermaid
 flowchart LR
@@ -33,13 +35,15 @@ flowchart LR
 
 Un fork registra la revisione del padre da cui eredita i dati. Le scritture successive sul padre lasciano intatta quella base. Le posting list versionate e i checkpoint riducono il lavoro necessario per ricostruire una vista storica. Il merge confronta base comune, padre e figlio, valida i vincoli del ramo di destinazione e rileva conflitti strutturali. Le scritture sono serializzate per vault e la revisione pubblica dati, contatori e indici coinvolti in un unico batch atomico. Le letture lavorano su uno snapshot.
 
+Un agente può registrare un nodo come ipotesi, indicarne l’orizzonte e collegare il ramo di un tentativo al problema. La guardia restituisce le premesse già esplorate e, dopo lo scarto, il motivo dichiarato. Una lettura storica prima dello scarto conserva il tentativo ancora attivo. Un aggiornamento esplicito dello stato di un nodo conserva il suo UID e i byte originali.
+
 Il contesto di lettura combina anello massimo e scope autorizzati. Il motore usa questo contesto per l’accesso a rami, nodi, relazioni, risultati della ricerca e originali. Il lettore recupera un blob tramite un nodo visibile. La manutenzione a finestra è esplicita e preserva, fra le altre, le revisioni protette da pin, basi dei fork e citazioni. Le prove includono concorrenza, riapertura, crash recovery e casi di non-interferenza per lettori con permessi ristretti. [Contratto di concorrenza e ACL](specifica_tecnica_arco_graph.md#4-contratto-formale-di-concorrenza-storico-merge-e-non-interferenza) · [Risultati di correttezza](risultati-gate-0.md)
 
 ## Grafi autonomi e lavoro condiviso
 
 Un'istanza di `arco-graphd` può montare più vault, per esempio `elettronica`, `software` e `banche`. Ogni vault ha uno spazio di identificativi, uno storico e permessi di sessione propri. Un ramo rappresenta invece una linea di lavoro dentro lo stesso vault. Più persone o agenti possono partire da una base comune, lavorare in rami distinti e integrare modifiche compatibili con il merge del vault.
 
-Le query del servizio ricevono il nome di un vault. Un client che cerca in più grafi può inviare una richiesta a ogni vault autorizzato e aggregare le risposte, conservando per ciascun risultato il vault, il ramo, la revisione e la citazione. Una federazione nativa in lettura automatizzerebbe questa operazione in una sola richiesta e resta un’estensione. [Configurazione multi-vault e sessioni](uso-arco-graphd.md#configurazione)
+Le query del servizio ricevono il nome del vault di partenza. Il pilota `graph_federated_neighbors` combina in una sola chiamata i vicini uscenti locali e quelli raggiungibili attraverso un collegamento esplicito tra vault. Il proprietario controlla l’accesso al nodo sorgente e al collegamento. Il servizio remoto conferma la visibilità della destinazione secondo le proprie ACL. Ogni risultato identifica autorità, vault, ramo e revisione, con la citazione quando disponibile. I peer possono collegarsi su una porta HTTPS configurata nel servizio Arco Graph. La prova Windows–Linux e l’attraversamento a più salti sono tracciati nella board. [Guida ai vicini federati](uso-arco-graphd.md#vicini-federati) · [Piano e criteri di verifica](piano-federazione.md)
 
 ## Portabilità ed esportazione a blocchi
 
@@ -55,9 +59,11 @@ La ricerca lessicale usa trigrammi persistenti per versione del documento. La si
 
 ## Evidenze
 
+Il [collaudo di R05 e R04](collaudo-r05-r04.md) misura la rilettura di un tentativo dopo riavvio e la ricerca di relazioni documentali su 100, 1.000 e 5.000 documenti sintetici. Include i costi della scrittura e la memoria dei processi di import e consultazione.
+
 ### Motore del grafo
 
-Su **1 milione di nodi e 5 milioni di archi sintetici**, con modalità `Buffer`, otto lettori e due scrittori, due repliche hanno misurato i p95 seguenti. Le soglie appartengono a quel profilo di prova.
+Su **1 milione di nodi e 5 milioni di archi sintetici**, con modalità `Buffer`, otto lettori e due scrittori, le due repliche di novembre hanno misurato i p95 seguenti. Le misure del candidato R05/R04 del 2 dicembre sono riportate nel [controllo a scala piena](collaudo-r05-r04.md#controllo-del-motore-a-scala-piena), incluso uno scarto di ramo oltre soglia in una delle due repliche.
 
 | Operazione | p95 osservato | Soglia |
 |---|---:|---:|

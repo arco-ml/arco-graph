@@ -131,7 +131,7 @@ pub struct CorpusDocument {
     digest: [u8; 32],
 }
 
-const DOCUMENT: u8 = 1;
+pub(crate) const DOCUMENT: u8 = 1;
 const ENTITY: u8 = 2;
 // A new index format must use a new tag so old vaults can be backfilled.
 pub(crate) const DOCUMENT_INDEX: u8 = 3;
@@ -279,6 +279,8 @@ impl Vault {
             claims,
         } = input;
         let mut nodes = vec![NewNode {
+            status: Default::default(),
+            horizon: 0,
             kind: "document".into(),
             original,
             access_ring: ring,
@@ -304,6 +306,8 @@ impl Vault {
             } else {
                 let item = EntityNode::Pending(nodes.len());
                 nodes.push(NewNode {
+                    status: Default::default(),
+                    horizon: 0,
                     kind: crate::text::canonical_label(&entity.kind),
                     original: entity.name.as_bytes().to_vec(),
                     access_ring: ring,
@@ -372,6 +376,12 @@ impl Vault {
                     index_key(crate::number(&version_key)?),
                     encode_index(&result)?,
                 );
+                crate::projection::stage_document(
+                    batch,
+                    &self.keys,
+                    &crate::number(&version_key)?,
+                    &result,
+                )?;
                 written = Some(result);
                 Ok(())
             },
@@ -424,7 +434,11 @@ impl GraphSnapshot<'_> {
             .transpose()
     }
 
-    fn corpus_version(&self, tag: u8, id: &[u8; 32]) -> Result<Option<fjall::UserValue>> {
+    pub(crate) fn corpus_version(
+        &self,
+        tag: u8,
+        id: &[u8; 32],
+    ) -> Result<Option<fjall::UserValue>> {
         for &(branch, at) in self.lineage.iter().rev() {
             if let Some(version) =
                 latest(&self.inner, &self.keys[CORPUS], &named(tag, branch, id), at)?
@@ -515,6 +529,13 @@ pub(crate) fn merge_changes(
                 return Err(Error::AclBranchViolation);
             }
             if tag == DOCUMENT {
+                let active = child
+                    .corpus_version(crate::projection::ACTIVE_DOCUMENT, &id)?
+                    .ok_or(Error::Corrupt("missing active corpus version"))?;
+                changes.push((
+                    named(crate::projection::ACTIVE_DOCUMENT, target.branch_id, &id),
+                    active,
+                ));
                 let index = match child.inner.get(&child.keys[CORPUS], index_key(key))? {
                     Some(index) => index,
                     None => {

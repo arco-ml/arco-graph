@@ -18,6 +18,7 @@ fn committed_graph_and_original_are_consistent_after_reopen() {
             .graph_put_batch(GraphBatch {
                 nodes: vec![original("note", bytes), original("note", b"Secondo")],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::New(0),
                     predicate: "mentions".into(),
                     target: Endpoint::New(1),
@@ -72,11 +73,13 @@ fn rejected_batch_changes_neither_graph_nor_allocators() {
         nodes: vec![original("note", b"rifiutato")],
         edges: vec![
             NewEdge {
+                properties: Default::default(),
                 source: Endpoint::Existing(present),
                 predicate: "mentions".into(),
                 target: Endpoint::New(0),
             },
             NewEdge {
+                properties: Default::default(),
                 source: Endpoint::New(0),
                 predicate: "other".into(),
                 target: Endpoint::New(1),
@@ -95,6 +98,7 @@ fn rejected_batch_changes_neither_graph_nor_allocators() {
         .graph_put_batch(GraphBatch {
             nodes: vec![original("note", b"secondo")],
             edges: vec![NewEdge {
+                properties: Default::default(),
                 source: Endpoint::Existing(present),
                 predicate: "mentions".into(),
                 target: Endpoint::New(0),
@@ -129,6 +133,7 @@ fn fork_replays_its_fixed_base_and_keeps_inherited_removals_after_checkpoint() {
             .graph_put_batch(GraphBatch {
                 nodes: vec![original("note", b"source"), original("note", b"base")],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::New(0),
                     predicate: "mentions".into(),
                     target: Endpoint::New(1),
@@ -143,6 +148,7 @@ fn fork_replays_its_fixed_base_and_keeps_inherited_removals_after_checkpoint() {
             .graph_put_batch(GraphBatch {
                 nodes: vec![original("note", b"root later")],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: get(source),
                     predicate: "mentions".into(),
                     target: Endpoint::New(0),
@@ -161,6 +167,7 @@ fn fork_replays_its_fixed_base_and_keeps_inherited_removals_after_checkpoint() {
                     GraphBatch {
                         nodes: vec![original("note", b"child")],
                         edges: vec![NewEdge {
+                            properties: Default::default(),
                             source: get(source),
                             predicate: "mentions".into(),
                             target: Endpoint::New(0),
@@ -221,6 +228,7 @@ fn concurrent_writers_and_readers_share_hot_postings_without_partial_commits() {
             .graph_put_batch(GraphBatch {
                 nodes: vec![original("note", b"target")],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::New(0),
                     predicate: "mentions".into(),
                     target: Endpoint::Existing(source),
@@ -316,6 +324,7 @@ fn scoped_motif_validates_all_witnesses_and_respects_historical_removal() {
             GraphBatch {
                 nodes: vec![private],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::Existing(root),
                     predicate: "mentions".into(),
                     target: Endpoint::New(0),
@@ -426,6 +435,7 @@ fn three_way_merge_publishes_nodes_edges_and_motifs_in_one_revision() {
             GraphBatch {
                 nodes: vec![original("note", b"child node")],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::Existing(source),
                     predicate: "mentions".into(),
                     target: Endpoint::New(0),
@@ -483,6 +493,7 @@ fn merge_rejects_a_new_parent_edge_incident_to_a_deleted_node() {
         .graph_put_batch(GraphBatch {
             nodes: vec![],
             edges: vec![NewEdge {
+                properties: Default::default(),
                 source: Endpoint::Existing(ids[0]),
                 predicate: "mentions".into(),
                 target: Endpoint::Existing(ids[1]),
@@ -589,6 +600,7 @@ fn restricted_branch_does_not_change_observable_query_results() {
             GraphBatch {
                 nodes: vec![private],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::Existing(anchor),
                     predicate: "mentions".into(),
                     target: Endpoint::New(0),
@@ -650,6 +662,7 @@ fn three_predicate_intersection_keeps_fork_and_revision_semantics() {
                 ],
                 edges: ["a", "b", "c"]
                     .map(|label| NewEdge {
+                        properties: Default::default(),
                         source: Endpoint::New(0),
                         predicate: label.into(),
                         target: Endpoint::New(1),
@@ -666,6 +679,7 @@ fn three_predicate_intersection_keeps_fork_and_revision_semantics() {
             .graph_put_batch(GraphBatch {
                 nodes: vec![],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::Existing(source),
                     predicate: "c".into(),
                     target: Endpoint::Existing(alternative),
@@ -721,6 +735,7 @@ fn three_predicate_intersection_keeps_fork_and_revision_semantics() {
                 GraphBatch {
                     nodes: vec![hidden],
                     edges: vec![NewEdge {
+                        properties: Default::default(),
                         source: Endpoint::Existing(source),
                         predicate: "c".into(),
                         target: Endpoint::New(0),
@@ -843,6 +858,7 @@ fn contiguous_postings_keep_normalized_predicates_and_history_after_reopen() {
                 nodes: (0..67).map(|_| original("note", b"node")).collect(),
                 edges: (2..67)
                     .map(|target| NewEdge {
+                        properties: Default::default(),
                         source: Endpoint::New(1),
                         predicate: if target % 2 == 0 {
                             "café"
@@ -879,6 +895,7 @@ fn contiguous_postings_keep_normalized_predicates_and_history_after_reopen() {
                             .iter()
                             .enumerate()
                             .map(|(index, &target)| NewEdge {
+                                properties: Default::default(),
                                 source: Endpoint::Existing(source),
                                 predicate: if index % 2 == 0 {
                                     "café"
@@ -991,6 +1008,7 @@ fn bitmap_checkpoints_preserve_scope_and_last_edge_removals() {
                     nodes: vec![original("note", b"root"), private_node()],
                     edges: ["a", "b", "c"]
                         .map(|label| NewEdge {
+                            properties: Default::default(),
                             source: Endpoint::New(0),
                             predicate: label.into(),
                             target: Endpoint::New(1),
@@ -1013,6 +1031,7 @@ fn bitmap_checkpoints_preserve_scope_and_last_edge_removals() {
                     GraphBatch {
                         nodes: vec![private_node(), private_node()],
                         edges: vec![NewEdge {
+                            properties: Default::default(),
                             source: Endpoint::New(0),
                             predicate: "c".into(),
                             target: Endpoint::New(1),
@@ -1053,4 +1072,67 @@ fn bitmap_checkpoints_preserve_scope_and_last_edge_removals() {
         );
     }
     assert!(vault.snapshot_on(branch, None).is_err());
+}
+
+#[test]
+fn node_promotion_is_versioned_and_merged_without_copying_the_blob() {
+    use arco_proto::{EpistemicStatus, ReadContext};
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let context = ReadContext::default();
+    let root = vault
+        .graph_put_batch(GraphBatch {
+            nodes: vec![original("proposal", b"same original")],
+            edges: vec![],
+        })
+        .unwrap();
+    let uid = root.nodes[0];
+    let before = vault.snapshot().unwrap().node(uid).unwrap().unwrap();
+    let child = vault
+        .fork(0, "review", "verify the data")
+        .unwrap()
+        .branch_id;
+    vault
+        .update_node_cognition(
+            child,
+            uid,
+            Some(EpistemicStatus::Approved),
+            Some(17),
+            &context,
+        )
+        .unwrap();
+    assert_eq!(
+        vault.snapshot().unwrap().node(uid).unwrap().unwrap(),
+        before
+    );
+    vault.merge(child).unwrap();
+    let after = vault.snapshot().unwrap().node(uid).unwrap().unwrap();
+    assert_eq!(
+        (after.raw_blob_id, after.status, after.horizon),
+        (before.raw_blob_id, EpistemicStatus::Approved, 17)
+    );
+    let fork = vault
+        .fork(0, "other", "divergent classifications")
+        .unwrap()
+        .branch_id;
+    vault
+        .update_node_cognition(fork, uid, Some(EpistemicStatus::DeadEnd), None, &context)
+        .unwrap();
+    let parent_rev = vault
+        .update_node_cognition(0, uid, Some(EpistemicStatus::RolledBack), None, &context)
+        .unwrap();
+    assert!(matches!(
+        vault.merge(fork),
+        Err(arco_core::Error::MergeConflict(_))
+    ));
+    assert_eq!(vault.snapshot().unwrap().revision(), parent_rev);
+    assert_eq!(
+        vault
+            .snapshot_on(0, Some(root.revision))
+            .unwrap()
+            .node(uid)
+            .unwrap()
+            .unwrap(),
+        before
+    );
 }

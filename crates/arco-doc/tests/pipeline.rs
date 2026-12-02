@@ -223,6 +223,7 @@ fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
                 NewNode::public("component", b"Two"),
             ],
             edges: vec![NewEdge {
+                properties: Default::default(),
                 source: Endpoint::New(2),
                 predicate: "reverse".into(),
                 target: Endpoint::New(1),
@@ -237,6 +238,7 @@ fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
                 nodes: vec![],
                 edges: vec![SourcedEdge {
                     edge: NewEdge {
+                        properties: Default::default(),
                         source: Endpoint::Existing(ids.nodes[1]),
                         predicate: "uses".into(),
                         target: Endpoint::Existing(ids.nodes[2]),

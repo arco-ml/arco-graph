@@ -21,7 +21,9 @@ pub type RevSeq = u64; // Contatore monotono persistente assegnato dal VaultWrit
     serde::Deserialize,
 )]
 #[repr(u8)]
+#[derive(Default)]
 pub enum EpistemicStatus {
+    #[default]
     Extracted = 0,
     Inferred = 1,
     Approved = 2,
@@ -138,7 +140,12 @@ pub struct BranchRecord {
 }
 
 #[derive(Archive, Serialize, Deserialize, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct NewNode {
+    #[serde(default)]
+    pub status: EpistemicStatus,
+    #[serde(default)]
+    pub horizon: u8,
     pub kind: String,
     pub original: Vec<u8>,
     pub access_ring: AccessRing,
@@ -148,6 +155,8 @@ pub struct NewNode {
 impl NewNode {
     pub fn public(kind: impl Into<String>, original: impl Into<Vec<u8>>) -> Self {
         Self {
+            status: EpistemicStatus::Extracted,
+            horizon: 0,
             kind: kind.into(),
             original: original.into(),
             access_ring: AccessRing::Public,
@@ -175,9 +184,34 @@ pub enum Endpoint {
 
 #[derive(Archive, Serialize, Deserialize, Debug, serde::Serialize, serde::Deserialize)]
 pub struct NewEdge {
+    #[serde(flatten)]
+    pub properties: EdgeProperties,
     pub source: Endpoint,
     pub predicate: String,
     pub target: Endpoint,
+}
+
+/// Client-supplied edge metadata. The citation namespace is reserved for verified evidence.
+#[derive(
+    Archive, Serialize, Deserialize, Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize,
+)]
+#[serde(default, deny_unknown_fields)]
+pub struct EdgeProperties {
+    pub status: EpistemicStatus,
+    pub weight_cost: f32,
+    pub confidence: u8,
+    pub attrs_json: Vec<u8>,
+}
+
+impl Default for EdgeProperties {
+    fn default() -> Self {
+        Self {
+            status: EpistemicStatus::Extracted,
+            weight_cost: 0.0,
+            confidence: 100,
+            attrs_json: Vec::new(),
+        }
+    }
 }
 
 /// Inclusive, one-based line range in the original UTF-8 document.

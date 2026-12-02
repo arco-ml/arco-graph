@@ -13,6 +13,7 @@ fn packed_forward_pages_match_history_across_writes_forks_and_reopen() {
                 .collect(),
             edges: (0..count)
                 .map(|index| NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::New(index),
                     predicate: "path".into(),
                     target: Endpoint::New(index + 1),
@@ -107,6 +108,7 @@ fn dense_count_hints_survive_checkpoint_cycle_and_sparse_invalidation() {
         edges: nodes[1..]
             .iter()
             .map(|&uid| NewEdge {
+                properties: Default::default(),
                 source: Endpoint::Existing(source),
                 predicate: "out".into(),
                 target: Endpoint::Existing(uid),

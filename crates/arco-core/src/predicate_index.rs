@@ -210,6 +210,7 @@ mod tests {
                     GraphBatch {
                         nodes: vec![NewNode::public("note", vec![]), hidden],
                         edges: vec![NewEdge {
+                            properties: Default::default(),
                             source: Endpoint::New(0),
                             predicate: "c".into(),
                             target: Endpoint::New(1),

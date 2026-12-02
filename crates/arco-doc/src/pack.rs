@@ -291,6 +291,8 @@ fn stage_graph(
         let id = scope(&node);
         order.push(uid);
         pending.push(NewNode {
+            status: Default::default(),
+            horizon: 0,
             kind: node.kind,
             original: node.original,
             access_ring: node.ring,
@@ -301,6 +303,8 @@ fn stage_graph(
         let nodes = batch
             .iter()
             .map(|node| NewNode {
+                status: Default::default(),
+                horizon: 0,
                 kind: node.kind.clone(),
                 original: node.original.clone(),
                 access_ring: node.access_ring,
@@ -321,6 +325,7 @@ fn stage_graph(
     for edge in pack.edges {
         let lookup = |source| remapped.get(&source).copied().ok_or("missing remapped UID");
         let relation = NewEdge {
+            properties: Default::default(),
             source: Endpoint::Existing(lookup(edge.source)?),
             predicate: edge.predicate,
             target: Endpoint::Existing(lookup(edge.target)?),

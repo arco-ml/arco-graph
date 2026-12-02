@@ -241,6 +241,7 @@ impl Edges {
 
 fn edge(from: Uid, to: Uid, predicate: &str) -> NewEdge {
     NewEdge {
+        properties: Default::default(),
         source: Endpoint::Existing(from),
         predicate: predicate.into(),
         target: Endpoint::Existing(to),
@@ -407,6 +408,7 @@ fn measure(
         GraphBatch {
             nodes: vec![NewNode::public("note", SAFE_PAYLOAD)],
             edges: vec![NewEdge {
+                properties: Default::default(),
                 source: Endpoint::Existing(1),
                 predicate: "bench-merge".into(),
                 target: Endpoint::New(0),

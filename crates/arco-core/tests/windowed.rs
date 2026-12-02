@@ -26,6 +26,7 @@ fn physical_pruning_keeps_user_pins_fork_bases_and_document_citations() {
                 nodes: vec![],
                 edges: vec![SourcedEdge {
                     edge: NewEdge {
+                        properties: Default::default(),
                         source: Endpoint::Existing(source),
                         predicate: "relationship".into(),
                         target: Endpoint::Existing(target),
@@ -45,6 +46,7 @@ fn physical_pruning_keeps_user_pins_fork_bases_and_document_citations() {
         .graph_put_batch(GraphBatch {
             nodes: vec![],
             edges: vec![NewEdge {
+                properties: Default::default(),
                 source: Endpoint::Existing(source),
                 predicate: "toggle".into(),
                 target: Endpoint::Existing(target),
@@ -63,6 +65,7 @@ fn physical_pruning_keeps_user_pins_fork_bases_and_document_citations() {
             .graph_put_batch(GraphBatch {
                 nodes: vec![],
                 edges: vec![NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::Existing(source),
                     predicate: "toggle".into(),
                     target: Endpoint::Existing(target),

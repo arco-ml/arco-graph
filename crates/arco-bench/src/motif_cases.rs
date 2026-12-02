@@ -70,6 +70,7 @@ pub(crate) fn run() -> Result<()> {
                 .into_iter()
                 .enumerate()
                 .map(|(index, predicate)| NewEdge {
+                    properties: Default::default(),
                     source: Endpoint::New(index),
                     predicate: predicate.into(),
                     target: Endpoint::New(index + 1),
