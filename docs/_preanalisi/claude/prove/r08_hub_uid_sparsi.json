@@ -1,0 +1,93 @@
+{
+  "platform": "Windows-10-10.0.26300-SP0",
+  "binary_sha256": "af973f2db02ab111d7ff91ad60f2d38f58fb776c8947e159e373f0e684a8f99f",
+  "script_sha256": "2c6a0c545ffe81e7708dfff399cbae9e7d33f728ee62cb07b057dd7cc8665dbc",
+  "persist_mode": "Buffer",
+  "transport": "MCP stdio",
+  "trials": [
+    {
+      "source_spacing": 1,
+      "source_uid_range": [
+        2,
+        40001
+      ],
+      "chunks_of_65536": 1,
+      "max_sources_per_chunk": 40000,
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 10349808
+      },
+      "model_value_bytes": 9789808,
+      "commit_ms": {
+        "p50": 0.097,
+        "p95": 0.1569,
+        "p99": 0.2092,
+        "sum": 1054.8
+      }
+    },
+    {
+      "source_spacing": 17,
+      "source_uid_range": [
+        2,
+        679985
+      ],
+      "chunks_of_65536": 11,
+      "max_sources_per_chunk": 3856,
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 50717088
+      },
+      "model_value_bytes": 50110000,
+      "commit_ms": {
+        "p50": 0.0973,
+        "p95": 0.2922,
+        "p99": 0.4681,
+        "sum": 1299.4
+      }
+    },
+    {
+      "source_spacing": 1,
+      "source_uid_range": [
+        2,
+        40001
+      ],
+      "chunks_of_65536": 1,
+      "max_sources_per_chunk": 40000,
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 10349808
+      },
+      "model_value_bytes": 9789808,
+      "commit_ms": {
+        "p50": 0.0916,
+        "p95": 0.1512,
+        "p99": 0.2014,
+        "sum": 1004.3
+      }
+    },
+    {
+      "source_spacing": 17,
+      "source_uid_range": [
+        2,
+        679985
+      ],
+      "chunks_of_65536": 11,
+      "max_sources_per_chunk": 3856,
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 50717088
+      },
+      "model_value_bytes": 50110000,
+      "commit_ms": {
+        "p50": 0.1017,
+        "p95": 0.2883,
+        "p99": 0.4736,
+        "sum": 1286.9
+      }
+    }
+  ]
+}

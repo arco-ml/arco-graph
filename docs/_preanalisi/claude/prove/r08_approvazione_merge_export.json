@@ -1,0 +1,45 @@
+{
+  "platform": "Windows-10-10.0.26300-SP0",
+  "binary_sha256": "af973f2db02ab111d7ff91ad60f2d38f58fb776c8947e159e373f0e684a8f99f",
+  "script_sha256": "0fabca860592a6db8ec956324ca71cb36a77578b2deccb3da0ca774a6bbcfbc4",
+  "results": {
+    "parent_after_approval": {
+      "status": "Approved",
+      "confidence": 92,
+      "weight_cost": 0.0
+    },
+    "child_after_approval": {
+      "status": "Approved",
+      "confidence": 92,
+      "weight_cost": 0.0
+    },
+    "merge_control_different_edge": {
+      "ok": {
+        "revision": 7
+      }
+    },
+    "merge_same_approved_triple": {
+      "error": "branch_control: merge conflict: divergent edge updates"
+    },
+    "parent_after_replay_without_metadata": {
+      "status": "Extracted",
+      "confidence": 100,
+      "weight_cost": 0.0
+    },
+    "export_with_default_edge": {
+      "exit": 0,
+      "stdout": "{\"bytes\":683}",
+      "stderr": ""
+    },
+    "parent_after_restoring_approval": {
+      "status": "Approved",
+      "confidence": 92,
+      "weight_cost": 0.0
+    },
+    "export_with_approved_edge": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "Error: Invalid(\"unsupported native edge metadata for snapshot transfer\")"
+    }
+  }
+}
