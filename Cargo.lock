@@ -105,6 +105,7 @@ name = "arco-doc"
 version = "0.1.0"
 dependencies = [
  "arco-core",
+ "arco-extract-profiles",
  "arco-proto",
  "blake3",
  "calamine",
@@ -112,6 +113,15 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "arco-extract-profiles"
+version = "0.1.0"
+dependencies = [
+ "arco-core",
+ "arco-proto",
  "unicode-normalization",
 ]
 

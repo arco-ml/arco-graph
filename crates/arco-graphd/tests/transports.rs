@@ -60,6 +60,62 @@ fn call_error(path: &Path, user: &str, method: &str, params: Value) -> String {
     String::from_utf8(result.stderr).unwrap()
 }
 
+#[test]
+fn import_selects_the_configured_profile_for_each_vault() {
+    let temp = tempfile::tempdir().unwrap();
+    let config = temp.path().join("server.json");
+    fixture(&config);
+    let mut settings: Value = serde_json::from_slice(&std::fs::read(&config).unwrap()).unwrap();
+    settings["vaults"]["beta"]["extraction_profile"] = json!("structural");
+    std::fs::write(&config, settings.to_string()).unwrap();
+    let path = temp.path().join("wiring.md");
+    std::fs::write(
+        &path,
+        "# ESP32 DevKit\n| MFRC522 | SPI |\n\n| Subject | Predicate | Object |\n| tool: Press | uses | part: Die |\n",
+    )
+    .unwrap();
+    for (vault, claims) in [
+        (
+            "alpha",
+            1 + usize::from(cfg!(feature = "compatibility-profile")),
+        ),
+        ("beta", 1),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&config)
+            .args(["staff", "import", vault, "0", "wiring"])
+            .arg(&path)
+            .args(["public", "0"])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let imported: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(imported["claims"], claims);
+        let result = call(
+            &config,
+            "staff",
+            "corpus_relations",
+            json!({"vault": vault}),
+        );
+        assert_eq!(result["relations"].as_array().unwrap().len(), claims);
+    }
+    let (unsupported, diagnostic) = if cfg!(feature = "compatibility-profile") {
+        ("typo", "unknown variant")
+    } else {
+        ("compatibility", "compatibility-profile")
+    };
+    settings["vaults"]["beta"]["extraction_profile"] = json!(unsupported);
+    std::fs::write(config.clone(), settings.to_string()).unwrap();
+    assert!(
+        call_error(&config, "staff", "vault_mount", json!({"vault":"beta"})).contains(diagnostic)
+    );
+}
+
 fn batch() -> Value {
     json!({"nodes":[{"kind":"note","original":[65],"access_ring":"Public","scope_id":0},
                    {"kind":"note","original":[66],"access_ring":"Public","scope_id":0}],

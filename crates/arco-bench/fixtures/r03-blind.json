@@ -1,0 +1,1030 @@
+{
+  "version": "r03-blind-v1",
+  "protocol": {
+    "design": "Held-out challenge corpus for one frozen extractor version. The annotator selected these documents and wrote reference facts without inspecting extractor code, predictions or retrieval output. Only filename and text are input. Keep all other fields out of ingestion, extraction, prompts and retrieval indexes. Release the byte digest before scoring. Following disclosure this is a regression set for later versions.",
+    "populations": "source_excerpt is a short verbatim excerpt of agency text. source_adaptation is newly written wording based on the cited primary source. authored_fixture is a fictional document written for this evaluation. Public-source articles provide factual context. Each scored input is exactly its bundled text, not the complete linked article. source.rights_url records the publisher's notice. Each excerpt is accompanied by its publisher and source. No source artwork is included.",
+    "unit": "One reference fact is (document ID, typed subject, directed predicate, typed object); its one-based line selects its supporting sentence or Markdown row. Blank lines and headings count. Use LF-delimited UTF-8 input including the final newline. The exact reference evidence is the complete string on that line excluding the LF. A source excerpt or larger returned segment can support a correct citation if the reference line is covered by the reported source range in the same file and the range resolves against the actual input. A filename by itself does not localize a citation.",
+    "scope": "Annotate directly asserted positive relations in the vocabulary below between identifiable referents. Resolve unambiguous pronouns, ellipsis, coordination and passive voice. For a coordinated list create one fact for each applicable endpoint. A generic material, motif or physical phenomenon can be an endpoint when identified. Dates, quantities, ranks, adjectives and unnamed participants are outside annotation scope. Header text, a question, a mere mention, a denial, a future possibility, an inverse restatement or an inferred transitive path does not create an additional gold fact.",
+    "matching": "The gold endpoint spelling, type and predicate are canonical for this challenge. Ignore case and surrounding whitespace when comparing labels. Require both endpoints with their roles and the predicate in the same document. No post-hoc synonyms, inverses or entity merges. Score one-to-one distinct predicted triples per document. Unmatched predictions count as false positives, missed reference triples as false negatives. Count correct source localization separately from triple identity. Report any scoring convention that differs from this protocol.",
+    "controls": "negative_controls identify specific forbidden affirmative facts. The line and reason record the source of the trap. An omitted forbidden fact is not a true positive. The negative-only document contributes false positives if affirmative facts are invented. The table stratum tests explicit typed rows; record its result separately from prose so its score cannot be mistaken for natural-language recall.",
+    "vocabulary": {
+      "adopted": "adopting institution → adopted document",
+      "assigned_to": "work → assigned venue",
+      "borrowed": "borrower → item received on loan",
+      "connects_to": "connecting canal → named waterbody at one end",
+      "contains": "rock → constituent mineral",
+      "created": "maker → collection produced",
+      "crosses": "path → structure it crosses",
+      "depicts": "artwork → person represented",
+      "designated": "issuing official → site formally designated as a monument",
+      "designed": "designer → design or artwork",
+      "designed_for": "plan → intended site",
+      "directs": "director → stage work",
+      "discovered": "discoverer → body discovered",
+      "drives": "celestial body → phenomenon its gravity drives",
+      "dyed_with": "textile sample → dye",
+      "ends_at": "path → endpoint",
+      "features": "coin → depicted motif or artwork",
+      "fired_in": "ceramic collection → kiln used",
+      "flows_into": "upstream watercourse → directly receiving waterbody",
+      "formed": "collapsing volcano → resulting landform",
+      "held_by": "artifact → holding institution",
+      "lent": "lender → item lent",
+      "located_in": "located feature or administrative area → directly stated enclosing place or landform",
+      "made_from": "artifact → material",
+      "married": "grammatical subject → spouse named as object of married",
+      "planted_with": "garden bed → cultivar",
+      "signed": "signatory → document",
+      "uses_glaze": "ceramic collection → applied glaze",
+      "visited": "spacecraft → body it visited",
+      "watered_by": "garden bed → supplying canal",
+      "woven_on": "textile sample → loom"
+    }
+  },
+  "documents": [
+    {
+      "id": "R03-01",
+      "filename": "r03-01-ceres.md",
+      "domain": "astronomy",
+      "format": "prose",
+      "nature": "source_adaptation",
+      "source": {
+        "publisher": "NASA",
+        "title": "Ceres Facts",
+        "url": "https://science.nasa.gov/dwarf-planets/ceres/facts/",
+        "rights_url": "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+      },
+      "text": "Giuseppe Piazzi discovered Ceres in 1801. Ceres was the first object found in the main asteroid belt.\nThe encounter with a spacecraft came much later. Dawn visited Ceres in 2015.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Giuseppe Piazzi"
+          },
+          "predicate": "discovered",
+          "object": {
+            "kind": "body",
+            "name": "Ceres"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "body",
+            "name": "Ceres"
+          },
+          "predicate": "located_in",
+          "object": {
+            "kind": "region",
+            "name": "main asteroid belt"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "spacecraft",
+            "name": "Dawn"
+          },
+          "predicate": "visited",
+          "object": {
+            "kind": "body",
+            "name": "Ceres"
+          },
+          "line": 2
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-02",
+      "filename": "r03-02-proclamation.md",
+      "domain": "conservation history",
+      "format": "prose",
+      "nature": "source_adaptation",
+      "source": {
+        "publisher": "National Park Service",
+        "title": "Early Conservationists",
+        "url": "https://www.nps.gov/deto/learn/historyculture/early-conservationists.htm",
+        "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm"
+      },
+      "text": "In September 1906, Theodore Roosevelt designated Devils Tower a national monument. The boundary drawn at the time covered just over a thousand acres.\nThe Little Missouri Buttes lay outside Devils Tower National Monument.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Theodore Roosevelt"
+          },
+          "predicate": "designated",
+          "object": {
+            "kind": "monument",
+            "name": "Devils Tower"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "landform",
+            "name": "Little Missouri Buttes"
+          },
+          "predicate": "located_in",
+          "object": {
+            "kind": "monument",
+            "name": "Devils Tower National Monument"
+          },
+          "line": 2,
+          "reason": "explicit exclusion from the monument boundary"
+        }
+      ]
+    },
+    {
+      "id": "R03-03",
+      "filename": "r03-03-articles.md",
+      "domain": "legislative history",
+      "format": "prose",
+      "nature": "source_excerpt",
+      "source": {
+        "publisher": "National Archives and Records Administration",
+        "title": "Articles of Confederation (1777)",
+        "url": "https://www.archives.gov/milestone-documents/articles-of-confederation",
+        "rights_url": "https://www.archives.gov/global-pages/privacy.html"
+      },
+      "text": "The Articles of Confederation were adopted by the Continental Congress on November 15, 1777.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "organization",
+            "name": "Continental Congress"
+          },
+          "predicate": "adopted",
+          "object": {
+            "kind": "document",
+            "name": "Articles of Confederation"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-04",
+      "filename": "r03-04-signatures.md",
+      "domain": "archival history",
+      "format": "prose",
+      "nature": "source_adaptation",
+      "source": {
+        "publisher": "National Archives and Records Administration",
+        "title": "The Constitution: How Was it Made?",
+        "url": "https://www.archives.gov/founding-docs/constitution/how-was-it-made",
+        "rights_url": "https://www.archives.gov/global-pages/privacy.html"
+      },
+      "text": "George Washington signed the Constitution. His name was the first signature.\nThomas Jefferson and John Adams did not sign the Constitution. Both were abroad when the delegates met.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "George Washington"
+          },
+          "predicate": "signed",
+          "object": {
+            "kind": "document",
+            "name": "Constitution"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Thomas Jefferson"
+          },
+          "predicate": "signed",
+          "object": {
+            "kind": "document",
+            "name": "Constitution"
+          },
+          "line": 2,
+          "reason": "explicitly negated"
+        },
+        {
+          "subject": {
+            "kind": "person",
+            "name": "John Adams"
+          },
+          "predicate": "signed",
+          "object": {
+            "kind": "document",
+            "name": "Constitution"
+          },
+          "line": 2,
+          "reason": "coordinated subject of the same negation"
+        }
+      ]
+    },
+    {
+      "id": "R03-05",
+      "filename": "r03-05-currents.md",
+      "domain": "physical oceanography",
+      "format": "prose",
+      "nature": "source_excerpt",
+      "source": {
+        "publisher": "NOAA National Ocean Service",
+        "title": "What's the difference between a tide and a current?",
+        "url": "https://oceanservice.noaa.gov/facts/tidescurrents.html",
+        "rights_url": "https://oceanservice.noaa.gov/about/faq.html"
+      },
+      "text": "Tides are driven by the gravitational force of the moon and sun.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "body",
+            "name": "moon"
+          },
+          "predicate": "drives",
+          "object": {
+            "kind": "phenomenon",
+            "name": "Tides"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "body",
+            "name": "sun"
+          },
+          "predicate": "drives",
+          "object": {
+            "kind": "phenomenon",
+            "name": "Tides"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-06",
+      "filename": "r03-06-caldera.md",
+      "domain": "volcanology",
+      "format": "prose",
+      "nature": "source_adaptation",
+      "source": {
+        "publisher": "U.S. Geological Survey",
+        "title": "Crater Lake",
+        "url": "https://www.usgs.gov/volcanoes/crater-lake",
+        "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+      },
+      "text": "Crater Lake lies in Klamath County, Oregon. The caldera that contains Crater Lake formed when Mount Mazama collapsed.\nThe eruption and collapse took place about 7,700 years ago.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "lake",
+            "name": "Crater Lake"
+          },
+          "predicate": "located_in",
+          "object": {
+            "kind": "county",
+            "name": "Klamath County"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "county",
+            "name": "Klamath County"
+          },
+          "predicate": "located_in",
+          "object": {
+            "kind": "state",
+            "name": "Oregon"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "volcano",
+            "name": "Mount Mazama"
+          },
+          "predicate": "formed",
+          "object": {
+            "kind": "landform",
+            "name": "caldera"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "lake",
+            "name": "Crater Lake"
+          },
+          "predicate": "located_in",
+          "object": {
+            "kind": "landform",
+            "name": "caldera"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-07",
+      "filename": "r03-07-coin.md",
+      "domain": "numismatics",
+      "format": "prose",
+      "nature": "source_adaptation",
+      "source": {
+        "publisher": "United States Mint",
+        "title": "Penny",
+        "url": "https://www.usmint.gov/learn/coins-and-medals/circulating-coins/penny",
+        "rights_url": "https://www.usmint.gov/resources/terms-of-use"
+      },
+      "text": "The portrait on the front of the Lincoln penny depicts Abraham Lincoln. Victor David Brenner designed the portrait.\nFor decades, a pair of wheat ears appeared on the back of the Lincoln penny.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "artwork",
+            "name": "portrait"
+          },
+          "predicate": "depicts",
+          "object": {
+            "kind": "person",
+            "name": "Abraham Lincoln"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Victor David Brenner"
+          },
+          "predicate": "designed",
+          "object": {
+            "kind": "artwork",
+            "name": "portrait"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "coin",
+            "name": "Lincoln penny"
+          },
+          "predicate": "features",
+          "object": {
+            "kind": "artwork",
+            "name": "portrait"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "coin",
+            "name": "Lincoln penny"
+          },
+          "predicate": "features",
+          "object": {
+            "kind": "motif",
+            "name": "wheat ears"
+          },
+          "line": 2
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-08",
+      "filename": "r03-08-park-design.md",
+      "domain": "landscape architecture",
+      "format": "prose",
+      "nature": "source_adaptation",
+      "source": {
+        "publisher": "National Park Service",
+        "title": "Calvert Vaux",
+        "url": "https://www.nps.gov/frla/learn/historyculture/vaux.htm",
+        "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm"
+      },
+      "text": "Calvert Vaux and Frederick Law Olmsted designed the Greensward Plan together. They drew it up for Central Park.\nSeparate levels would allow different kinds of traffic to pass without crossing.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Calvert Vaux"
+          },
+          "predicate": "designed",
+          "object": {
+            "kind": "plan",
+            "name": "Greensward Plan"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Frederick Law Olmsted"
+          },
+          "predicate": "designed",
+          "object": {
+            "kind": "plan",
+            "name": "Greensward Plan"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "plan",
+            "name": "Greensward Plan"
+          },
+          "predicate": "designed_for",
+          "object": {
+            "kind": "park",
+            "name": "Central Park"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-09",
+      "filename": "r03-09-douglass.md",
+      "domain": "biography",
+      "format": "prose",
+      "nature": "source_excerpt",
+      "source": {
+        "publisher": "National Park Service",
+        "title": "Frederick Douglass Collector Educator Anacostia",
+        "url": "https://home.nps.gov/teachers/classrooms/frederick-douglass-the-collector-and-educator-of-anacostia.htm",
+        "rights_url": "https://www.nps.gov/aboutus/disclaimer.htm"
+      },
+      "text": "Two years after Anna Murray Douglass’s death in 1882, Frederick Douglass married Helen Pitts.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Frederick Douglass"
+          },
+          "predicate": "married",
+          "object": {
+            "kind": "person",
+            "name": "Helen Pitts"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Anna Murray Douglass"
+          },
+          "predicate": "married",
+          "object": {
+            "kind": "person",
+            "name": "Helen Pitts"
+          },
+          "line": 1,
+          "reason": "Anna is mentioned in the introductory time clause"
+        }
+      ]
+    },
+    {
+      "id": "R03-10",
+      "filename": "r03-10-rivers.md",
+      "domain": "hydrology",
+      "format": "prose",
+      "nature": "source_adaptation",
+      "source": {
+        "publisher": "U.S. Geological Survey",
+        "title": "The long journey of water from Yellowstone’s hot springs and geysers to different oceans",
+        "url": "https://www.usgs.gov/observatories/yvo/news/long-journey-water-yellowstones-hot-springs-and-geysers-different-oceans",
+        "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+      },
+      "text": "Follow the Yellowstone River downstream and it empties into the Missouri River. At this point the water still has a long way to travel.\nThe Missouri River, in turn, feeds the Mississippi River. The Mississippi River then carries the water into the Gulf of Mexico.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "river",
+            "name": "Yellowstone River"
+          },
+          "predicate": "flows_into",
+          "object": {
+            "kind": "river",
+            "name": "Missouri River"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "river",
+            "name": "Missouri River"
+          },
+          "predicate": "flows_into",
+          "object": {
+            "kind": "river",
+            "name": "Mississippi River"
+          },
+          "line": 2
+        },
+        {
+          "subject": {
+            "kind": "river",
+            "name": "Mississippi River"
+          },
+          "predicate": "flows_into",
+          "object": {
+            "kind": "gulf",
+            "name": "Gulf of Mexico"
+          },
+          "line": 2
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "river",
+            "name": "Missouri River"
+          },
+          "predicate": "flows_into",
+          "object": {
+            "kind": "river",
+            "name": "Yellowstone River"
+          },
+          "line": 1,
+          "reason": "the direction is reversed"
+        },
+        {
+          "subject": {
+            "kind": "river",
+            "name": "Missouri River"
+          },
+          "predicate": "flows_into",
+          "object": {
+            "kind": "gulf",
+            "name": "Gulf of Mexico"
+          },
+          "line": 2,
+          "reason": "ultimate destination is not the Missouri River's direct outlet"
+        }
+      ]
+    },
+    {
+      "id": "R03-11",
+      "filename": "r03-11-canal.md",
+      "domain": "maritime transport",
+      "format": "prose",
+      "nature": "source_excerpt",
+      "source": {
+        "publisher": "NOAA National Ocean Service",
+        "title": "What is a canal?",
+        "url": "https://oceanservice.noaa.gov/facts/canal.html",
+        "rights_url": "https://oceanservice.noaa.gov/about/faq.html"
+      },
+      "text": "The Panama Canal, which connects the Atlantic and Pacific Oceans, was expanded in 2016 to accommodate modern large-scale cargo ships.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "canal",
+            "name": "Panama Canal"
+          },
+          "predicate": "connects_to",
+          "object": {
+            "kind": "ocean",
+            "name": "Atlantic Ocean"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "canal",
+            "name": "Panama Canal"
+          },
+          "predicate": "connects_to",
+          "object": {
+            "kind": "ocean",
+            "name": "Pacific Ocean"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-12",
+      "filename": "r03-12-halite.md",
+      "domain": "mineralogy",
+      "format": "prose",
+      "nature": "source_excerpt",
+      "source": {
+        "publisher": "U.S. Geological Survey",
+        "title": "Rocks and Geology in the San Francisco Bay Region, Bulletin 2195, Rock Salt",
+        "url": "https://pubs.usgs.gov/bul/2195/b2195.pdf#page=48",
+        "rights_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+      },
+      "text": "Rock salt is a rock made up of the mineral halite, along with other impurities.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "rock",
+            "name": "Rock salt"
+          },
+          "predicate": "contains",
+          "object": {
+            "kind": "mineral",
+            "name": "halite"
+          },
+          "line": 1
+        }
+      ],
+      "negative_controls": []
+    },
+    {
+      "id": "R03-13",
+      "filename": "r03-13-laboratorio.md",
+      "domain": "ceramic crafts",
+      "format": "prose",
+      "nature": "authored_fixture",
+      "source": null,
+      "text": "# Quaderno di cottura\n\nIl servizio Nebbia è opera della ceramista Ada Verri. I piatti del servizio Nebbia sono rivestiti con lo smalto Sale Grigio.\n\n## Prova del venerdì\n\nIl servizio Nebbia è stato cotto nel forno Rondine. Il forno Argine era spento e non è stato usato per il servizio Nebbia.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Ada Verri"
+          },
+          "predicate": "created",
+          "object": {
+            "kind": "collection",
+            "name": "Nebbia"
+          },
+          "line": 3
+        },
+        {
+          "subject": {
+            "kind": "collection",
+            "name": "Nebbia"
+          },
+          "predicate": "uses_glaze",
+          "object": {
+            "kind": "glaze",
+            "name": "Sale Grigio"
+          },
+          "line": 3
+        },
+        {
+          "subject": {
+            "kind": "collection",
+            "name": "Nebbia"
+          },
+          "predicate": "fired_in",
+          "object": {
+            "kind": "kiln",
+            "name": "Rondine"
+          },
+          "line": 7
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "collection",
+            "name": "Nebbia"
+          },
+          "predicate": "fired_in",
+          "object": {
+            "kind": "kiln",
+            "name": "Argine"
+          },
+          "line": 7,
+          "reason": "the kiln was explicitly not used"
+        }
+      ]
+    },
+    {
+      "id": "R03-14",
+      "filename": "r03-14-circulation-slip.md",
+      "domain": "library circulation",
+      "format": "prose",
+      "nature": "authored_fixture",
+      "source": null,
+      "text": "North Weir Reading Room\n\nEnquiry slip, afternoon shift\n\nWould Alder Library lend the Harbor Atlas to Willow Library for the weekend?\nThe enquiry was withdrawn. Alder Library did not lend the Harbor Atlas, and Willow Library did not borrow it.\n",
+      "expected": [],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "library",
+            "name": "Alder Library"
+          },
+          "predicate": "lent",
+          "object": {
+            "kind": "book",
+            "name": "Harbor Atlas"
+          },
+          "line": 5,
+          "reason": "question about a possible loan"
+        },
+        {
+          "subject": {
+            "kind": "library",
+            "name": "Willow Library"
+          },
+          "predicate": "borrowed",
+          "object": {
+            "kind": "book",
+            "name": "Harbor Atlas"
+          },
+          "line": 6,
+          "reason": "no loan occurred"
+        }
+      ]
+    },
+    {
+      "id": "R03-15",
+      "filename": "r03-15-palcoscenico.md",
+      "domain": "performing arts",
+      "format": "prose",
+      "nature": "authored_fixture",
+      "source": null,
+      "text": "# Ordine del giorno\n\nLa regista Irma Neri dirige la commedia Il filo di sale. La sala assegnata alla commedia Il filo di sale è il Teatro della Felce.\n\n## Promemoria di sala\n\nIl manifesto di Primavera corta è qui soltanto per mostrare la dimensione della carta. Irma Neri non dirige Primavera corta.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Irma Neri"
+          },
+          "predicate": "directs",
+          "object": {
+            "kind": "play",
+            "name": "Il filo di sale"
+          },
+          "line": 3
+        },
+        {
+          "subject": {
+            "kind": "play",
+            "name": "Il filo di sale"
+          },
+          "predicate": "assigned_to",
+          "object": {
+            "kind": "venue",
+            "name": "Teatro della Felce"
+          },
+          "line": 3
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "person",
+            "name": "Irma Neri"
+          },
+          "predicate": "directs",
+          "object": {
+            "kind": "play",
+            "name": "Primavera corta"
+          },
+          "line": 7,
+          "reason": "another poster is a print-size reference, and its direction is negated"
+        }
+      ]
+    },
+    {
+      "id": "R03-16",
+      "filename": "r03-16-accessions.md",
+      "domain": "museum collections",
+      "format": "table",
+      "nature": "authored_fixture",
+      "source": null,
+      "text": "# Accessions approved in June\n\n| Subject | Predicate | Object |\n| --- | --- | --- |\n| artifact: Wren Cup | held_by | museum: Flint House |\n| artifact: Reed Comb | held_by | museum: Alder Hall |\n| artifact: Wren Cup | made_from | material: pewter |\n\nThe Wren Cup was never held by Alder Hall. The display cases were the same size.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "artifact",
+            "name": "Wren Cup"
+          },
+          "predicate": "held_by",
+          "object": {
+            "kind": "museum",
+            "name": "Flint House"
+          },
+          "line": 5
+        },
+        {
+          "subject": {
+            "kind": "artifact",
+            "name": "Reed Comb"
+          },
+          "predicate": "held_by",
+          "object": {
+            "kind": "museum",
+            "name": "Alder Hall"
+          },
+          "line": 6
+        },
+        {
+          "subject": {
+            "kind": "artifact",
+            "name": "Wren Cup"
+          },
+          "predicate": "made_from",
+          "object": {
+            "kind": "material",
+            "name": "pewter"
+          },
+          "line": 7
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "artifact",
+            "name": "Wren Cup"
+          },
+          "predicate": "held_by",
+          "object": {
+            "kind": "museum",
+            "name": "Alder Hall"
+          },
+          "line": 9,
+          "reason": "explicit rejection after the register"
+        }
+      ]
+    },
+    {
+      "id": "R03-17",
+      "filename": "r03-17-footpaths.md",
+      "domain": "trail maintenance",
+      "format": "table",
+      "nature": "authored_fixture",
+      "source": null,
+      "text": "# Paths reopened after resurfacing\n\n| Subject | Predicate | Object |\n| --- | --- | --- |\n| trail: Sorrel Path | crosses | bridge: Slate Arch |\n| trail: Fern Loop | ends_at | site: Willow Gate |\n\nSorrel Path and Willow Gate also occur in the index. The index gives no endpoint for Sorrel Path.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "trail",
+            "name": "Sorrel Path"
+          },
+          "predicate": "crosses",
+          "object": {
+            "kind": "bridge",
+            "name": "Slate Arch"
+          },
+          "line": 5
+        },
+        {
+          "subject": {
+            "kind": "trail",
+            "name": "Fern Loop"
+          },
+          "predicate": "ends_at",
+          "object": {
+            "kind": "site",
+            "name": "Willow Gate"
+          },
+          "line": 6
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "trail",
+            "name": "Sorrel Path"
+          },
+          "predicate": "ends_at",
+          "object": {
+            "kind": "site",
+            "name": "Willow Gate"
+          },
+          "line": 8,
+          "reason": "two index entries do not identify an endpoint"
+        }
+      ]
+    },
+    {
+      "id": "R03-18",
+      "filename": "r03-18-giornale-di-campo.md",
+      "domain": "horticulture",
+      "format": "table",
+      "nature": "authored_fixture",
+      "source": null,
+      "text": "# Turno irriguo confermato\n\n| Subject | Predicate | Object |\n| --- | --- | --- |\n| bed: Lunga | watered_by | canal: Ramo Sud |\n| bed: Tonda | watered_by | canal: Ramo Nord |\n| bed: Tonda | planted_with | cultivar: Luna Chiara |\n\nForse la prossima stagione l'aiuola Lunga riceverà acqua dal Ramo Nord.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "bed",
+            "name": "Lunga"
+          },
+          "predicate": "watered_by",
+          "object": {
+            "kind": "canal",
+            "name": "Ramo Sud"
+          },
+          "line": 5
+        },
+        {
+          "subject": {
+            "kind": "bed",
+            "name": "Tonda"
+          },
+          "predicate": "watered_by",
+          "object": {
+            "kind": "canal",
+            "name": "Ramo Nord"
+          },
+          "line": 6
+        },
+        {
+          "subject": {
+            "kind": "bed",
+            "name": "Tonda"
+          },
+          "predicate": "planted_with",
+          "object": {
+            "kind": "cultivar",
+            "name": "Luna Chiara"
+          },
+          "line": 7
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "bed",
+            "name": "Lunga"
+          },
+          "predicate": "watered_by",
+          "object": {
+            "kind": "canal",
+            "name": "Ramo Nord"
+          },
+          "line": 9,
+          "reason": "possible future configuration only"
+        }
+      ]
+    },
+    {
+      "id": "R03-19",
+      "filename": "r03-19-weaving.md",
+      "domain": "textiles",
+      "format": "table",
+      "nature": "authored_fixture",
+      "source": null,
+      "text": "# Cloth samples\n\n| Subject | Predicate | Object |\n| --- | --- | --- |\n| swatch: Hazel | woven_on | loom: Ash |\n| swatch: Hazel | dyed_with | dye: Woad |\n| swatch: Ash | woven_on | loom: Juniper |\n\nThe word Ash appears twice in this register.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "swatch",
+            "name": "Hazel"
+          },
+          "predicate": "woven_on",
+          "object": {
+            "kind": "loom",
+            "name": "Ash"
+          },
+          "line": 5
+        },
+        {
+          "subject": {
+            "kind": "swatch",
+            "name": "Hazel"
+          },
+          "predicate": "dyed_with",
+          "object": {
+            "kind": "dye",
+            "name": "Woad"
+          },
+          "line": 6
+        },
+        {
+          "subject": {
+            "kind": "swatch",
+            "name": "Ash"
+          },
+          "predicate": "woven_on",
+          "object": {
+            "kind": "loom",
+            "name": "Juniper"
+          },
+          "line": 7
+        }
+      ],
+      "negative_controls": [
+        {
+          "subject": {
+            "kind": "loom",
+            "name": "Ash"
+          },
+          "predicate": "woven_on",
+          "object": {
+            "kind": "loom",
+            "name": "Juniper"
+          },
+          "line": 7,
+          "reason": "the first cell identifies Ash as a swatch on this row"
+        }
+      ]
+    }
+  ]
+}

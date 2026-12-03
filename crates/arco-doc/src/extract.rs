@@ -1,10 +1,11 @@
 use std::{io::Cursor, path::Path};
 
 use arco_core::{Claim, Entity, Segment, SourceLocation};
+use arco_proto::ExtractionEvent;
 use calamine::Reader;
 use serde::{Deserialize, Serialize};
 
-use crate::{Result, document_rules::DocumentRules};
+use crate::Result;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -27,27 +28,67 @@ impl Format {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExtractionProfile {
+    #[cfg_attr(feature = "compatibility-profile", default)]
+    Compatibility,
+    #[cfg_attr(not(feature = "compatibility-profile"), default)]
+    Structural,
+}
+
+#[cfg(not(feature = "compatibility-profile"))]
+const MISSING_COMPATIBILITY: &str =
+    "compatibility extraction requires the compatibility-profile build feature";
+
+impl ExtractionProfile {
+    /// Reject configuration for rules that are unavailable in this build.
+    pub fn validate(self) -> Result<()> {
+        #[cfg(not(feature = "compatibility-profile"))]
+        if self == Self::Compatibility {
+            return Err(MISSING_COMPATIBILITY.into());
+        }
+        Ok(())
+    }
+}
+
 pub fn extract(format: Format, title: &str, bytes: &[u8]) -> Result<(Vec<Segment>, Vec<Claim>)> {
+    extract_with_profile(format, title, bytes, ExtractionProfile::default())
+}
+
+pub fn extract_with_profile(
+    format: Format,
+    title: &str,
+    bytes: &[u8],
+    profile: ExtractionProfile,
+) -> Result<(Vec<Segment>, Vec<Claim>)> {
+    match profile {
+        ExtractionProfile::Structural => extract_with_rules(format, bytes, |_, _| {}),
+        #[cfg(feature = "compatibility-profile")]
+        ExtractionProfile::Compatibility => {
+            let mut rules = arco_extract_profiles::CompatibilityRules::new(title);
+            extract_with_rules(format, bytes, |event, claims| rules.observe(event, claims))
+        }
+        #[cfg(not(feature = "compatibility-profile"))]
+        ExtractionProfile::Compatibility => {
+            Err(format!("{title:?}: {MISSING_COMPATIBILITY}").into())
+        }
+    }
+}
+
+/// Parse the original and its explicit relation tables. A caller can append
+/// supplemental claims as each event arrives, citing its zero-based segment.
+pub fn extract_with_rules(
+    format: Format,
+    bytes: &[u8],
+    mut rules: impl FnMut(ExtractionEvent<'_>, &mut Vec<Claim>),
+) -> Result<(Vec<Segment>, Vec<Claim>)> {
     match format {
-        Format::Markdown | Format::Text => extract_text(format, title, std::str::from_utf8(bytes)?),
-        Format::Pdf => extract_pdf(title, bytes),
-        Format::Spreadsheet => extract_workbook(title, bytes),
-    }
-}
-
-pub(crate) fn entity(kind: &str, name: impl Into<String>) -> Entity {
-    Entity {
-        kind: kind.into(),
-        name: name.into(),
-    }
-}
-
-pub(crate) fn claim(subject: Entity, predicate: &str, object: Entity, segment: u32) -> Claim {
-    Claim {
-        subject,
-        predicate: predicate.into(),
-        object,
-        segment,
+        Format::Markdown | Format::Text => {
+            extract_text(format, std::str::from_utf8(bytes)?, &mut rules)
+        }
+        Format::Pdf => extract_pdf(bytes, &mut rules),
+        Format::Spreadsheet => extract_workbook(bytes, &mut rules),
     }
 }
 
@@ -69,8 +110,12 @@ fn explicit_relation(row: &[&str], segment: u32) -> Option<Claim> {
     };
     let subject = parse_entity(subject)?;
     let object = parse_entity(object)?;
-    (!predicate.trim().is_empty() && !predicate.trim().starts_with('-'))
-        .then(|| claim(subject, predicate, object, segment))
+    (!predicate.trim().is_empty() && !predicate.trim().starts_with('-')).then(|| Claim {
+        subject,
+        predicate: (*predicate).into(),
+        object,
+        segment,
+    })
 }
 
 // This explicit table schema disambiguates entity kinds across documents.
@@ -78,7 +123,10 @@ fn parse_entity(value: &str) -> Option<Entity> {
     let (kind, name) = value.split_once(':')?;
     let kind = kind.trim();
     let name = name.trim();
-    (!kind.is_empty() && !name.is_empty()).then(|| entity(kind, name))
+    (!kind.is_empty() && !name.is_empty()).then(|| Entity {
+        kind: kind.into(),
+        name: name.into(),
+    })
 }
 
 fn cells(line: &str) -> Vec<&str> {
@@ -89,23 +137,21 @@ fn cells(line: &str) -> Vec<&str> {
         .collect()
 }
 
-fn extract_text(format: Format, title: &str, text: &str) -> Result<(Vec<Segment>, Vec<Claim>)> {
+fn extract_text(
+    format: Format,
+    text: &str,
+    rules: &mut impl FnMut(ExtractionEvent<'_>, &mut Vec<Claim>),
+) -> Result<(Vec<Segment>, Vec<Claim>)> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut segments = Vec::new();
     let mut claims = Vec::new();
-    let introduction = text.lines().take(24).collect::<Vec<_>>().join("\n");
-    let document_rules = DocumentRules::new(title, &introduction);
+    rules(ExtractionEvent::TextDocument(text), &mut claims);
     let mut code_fence = None;
-    let known_controller = text.contains("ESP32 DevKit");
-    let oled = text.contains("SH1106");
     let mut table_relations = false;
-    let mut wiring = false;
-    let mut component = "";
     for (index, line) in text.lines().enumerate() {
         if line.trim().is_empty() {
             table_relations = false;
-            wiring = false;
-            component = "";
+            rules(ExtractionEvent::Blank, &mut claims);
             continue;
         }
         let segment = u32::try_from(segments.len())?;
@@ -118,9 +164,6 @@ fn extract_text(format: Format, title: &str, text: &str) -> Result<(Vec<Segment>
             text: line.into(),
         });
         let leading = line.trim_start();
-        if !leading.starts_with('|') {
-            crate::prose::extract(line, segment, &mut claims);
-        }
         let fence = if format == Format::Markdown {
             ["```", "~~~"]
                 .into_iter()
@@ -128,77 +171,46 @@ fn extract_text(format: Format, title: &str, text: &str) -> Result<(Vec<Segment>
         } else {
             None
         };
+        let in_code_block = code_fence.is_some() || fence.is_some();
         match (code_fence, fence) {
             (None, Some(marker)) => code_fence = Some(marker),
             (Some(open), Some(close)) if open == close => code_fence = None,
-            (None, None) if !leading.starts_with('|') => {
-                document_rules.extract(line, segment, &mut claims);
-            }
             _ => {}
         }
-        if format != Format::Markdown || !line.trim_start().starts_with('|') {
-            table_relations = false;
-            wiring = false;
-            continue;
-        }
-        let row = cells(line);
-        if explicit_relations_header(&row) {
-            table_relations = true;
-            continue;
-        }
-        if table_relations {
-            if let Some(relation) = explicit_relation(&row, segment) {
+        if format == Format::Markdown && leading.starts_with('|') {
+            let row = cells(line);
+            if explicit_relations_header(&row) {
+                table_relations = true;
+            } else if table_relations && let Some(relation) = explicit_relation(&row, segment) {
                 claims.push(relation);
             }
-            continue;
-        }
-        if matches!(
-            row.as_slice(),
-            ["Componente", "Pin", "ESP32 GPIO", "Funzione", ..]
-        ) {
-            wiring = true;
-            component = "";
-            continue;
-        }
-        if !known_controller {
-            continue;
-        }
-        if let Some(name) = row
-            .first()
-            .and_then(|name| name.strip_prefix("**")?.strip_suffix("**"))
-        {
-            component = name;
-            continue;
-        }
-        let relationship = match row.as_slice() {
-            ["MFRC522", "SPI", ..] => Some(("comunica_via_spi", "MFRC522")),
-            ["Display OLED", "I2C", ..] if oled => Some(("pilota_via_i2c", "OLED SH1106")),
-            ["SDA", _, function, ..] if function.starts_with("I2C") && oled => {
-                Some(("pilota_via_i2c", "OLED SH1106"))
-            }
-            [_, _, gpio, function, ..] if wiring && gpio.starts_with("GPIO") => {
-                match (component, *function) {
-                    ("OLED SH1106", "I2C Data") => Some(("pilota_via_i2c", "OLED SH1106")),
-                    ("MFRC522", "SPI Clock") => Some(("comunica_via_spi", "MFRC522")),
-                    ("KY-012", "Signal") => Some(("pilota_via_gpio", "KY-012")),
-                    _ => None,
-                }
-            }
-            _ => None,
-        };
-        if let Some((predicate, component)) = relationship {
-            claims.push(claim(
-                entity("component", "ESP32 DevKit"),
-                predicate,
-                entity("component", component),
-                segment,
-            ));
+            rules(
+                ExtractionEvent::MarkdownRow {
+                    cells: &row,
+                    segment,
+                    explicit_table: table_relations,
+                },
+                &mut claims,
+            );
+        } else {
+            table_relations = false;
+            rules(
+                ExtractionEvent::TextLine {
+                    text: line,
+                    segment,
+                    in_code_block,
+                },
+                &mut claims,
+            );
         }
     }
     Ok((segments, claims))
 }
 
-fn extract_pdf(title: &str, bytes: &[u8]) -> Result<(Vec<Segment>, Vec<Claim>)> {
+fn extract_pdf(
+    bytes: &[u8],
+    rules: &mut impl FnMut(ExtractionEvent<'_>, &mut Vec<Claim>),
+) -> Result<(Vec<Segment>, Vec<Claim>)> {
     let pages =
         match std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem_by_pages(bytes)) {
             Ok(Ok(pages)) => pages,
@@ -206,13 +218,7 @@ fn extract_pdf(title: &str, bytes: &[u8]) -> Result<(Vec<Segment>, Vec<Claim>)> 
         };
     let mut segments = Vec::new();
     let mut claims = Vec::new();
-    let introduction = pages
-        .iter()
-        .take(2)
-        .map(String::as_str)
-        .collect::<Vec<_>>()
-        .join("\n");
-    let document_rules = DocumentRules::new(title, &introduction);
+    rules(ExtractionEvent::PdfDocument(&pages), &mut claims);
     for (page, text) in pages.into_iter().enumerate() {
         let segment = u32::try_from(segments.len())?;
         let mut explicit_table = false;
@@ -228,27 +234,21 @@ fn extract_pdf(title: &str, bytes: &[u8]) -> Result<(Vec<Segment>, Vec<Claim>)> 
             } else if !line.is_empty() {
                 explicit_table = false;
             }
-            if let Some(chip) = line
-                .strip_prefix("Master Chip")
-                .map(str::trim_start)
-                .and_then(|text| text.split(['(', ' ', '\t']).next())
-                .filter(|chip| {
-                    chip.starts_with("ESP32")
-                        && chip
-                            .chars()
-                            .all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
-                })
-            {
-                claims.push(claim(
-                    entity("board", title),
-                    "usa_chip",
-                    entity("chip", chip),
+            rules(
+                ExtractionEvent::PdfLine {
+                    text: line,
                     segment,
-                ));
-            }
+                },
+                &mut claims,
+            );
         }
-        crate::prose::extract(&text, segment, &mut claims);
-        document_rules.extract(&text, segment, &mut claims);
+        rules(
+            ExtractionEvent::PdfPage {
+                text: &text,
+                segment,
+            },
+            &mut claims,
+        );
         segments.push(Segment {
             location: SourceLocation::Page(u32::try_from(page + 1)?),
             text,
@@ -288,7 +288,10 @@ fn poppler_pages(bytes: &[u8]) -> Result<Vec<String>> {
         .collect())
 }
 
-fn extract_workbook(title: &str, bytes: &[u8]) -> Result<(Vec<Segment>, Vec<Claim>)> {
+fn extract_workbook(
+    bytes: &[u8],
+    rules: &mut impl FnMut(ExtractionEvent<'_>, &mut Vec<Claim>),
+) -> Result<(Vec<Segment>, Vec<Claim>)> {
     let mut workbook = calamine::open_workbook_auto_from_rs(Cursor::new(bytes))?;
     let mut segments = Vec::new();
     let mut claims = Vec::new();
@@ -296,13 +299,13 @@ fn extract_workbook(title: &str, bytes: &[u8]) -> Result<(Vec<Segment>, Vec<Clai
         let range = workbook.worksheet_range(&sheet)?;
         let start = range.start().map_or(0, |(row, _)| row);
         let mut explicit_table = false;
-        let mut pinout = false;
+        rules(ExtractionEvent::Sheet(&sheet), &mut claims);
         for (index, row) in range.rows().enumerate() {
             let values: Vec<String> = row.iter().map(ToString::to_string).collect();
             let values: Vec<&str> = values.iter().map(|value| value.trim()).collect();
             if values.iter().all(|value| value.is_empty()) {
                 explicit_table = false;
-                pinout = false;
+                rules(ExtractionEvent::Blank, &mut claims);
                 continue;
             }
             let segment = u32::try_from(segments.len())?;
@@ -315,33 +318,16 @@ fn extract_workbook(title: &str, bytes: &[u8]) -> Result<(Vec<Segment>, Vec<Clai
             });
             if explicit_relations_header(&values) {
                 explicit_table = true;
-                continue;
-            }
-            if matches!(
-                values.as_slice(),
-                ["Pin #", "Pin/GPIO", "Funzioni/Protocolli", ..]
-            ) {
-                pinout = true;
-                continue;
-            }
-            if explicit_table && let Some(relation) = explicit_relation(&values, segment) {
+            } else if explicit_table && let Some(relation) = explicit_relation(&values, segment) {
                 claims.push(relation);
             }
-            if pinout
-                && let [number, gpio, _, ..] = values.as_slice()
-                && number.parse::<u32>().is_ok()
-                && !gpio.is_empty()
-            {
-                let board = title
-                    .split_once("_38pin_")
-                    .map_or(title, |(board, _)| board);
-                claims.push(claim(
-                    entity("board", board),
-                    "ha_pin",
-                    entity("pin", format!("{board}/{gpio}")),
+            rules(
+                ExtractionEvent::SheetRow {
+                    cells: &values,
                     segment,
-                ));
-            }
+                },
+                &mut claims,
+            );
         }
     }
     Ok((segments, claims))

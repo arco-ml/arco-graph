@@ -407,6 +407,7 @@ fn persisted_search_preserves_acl_forks_and_citations_after_restart() {
 }
 
 #[test]
+#[cfg(feature = "compatibility-profile")]
 fn prose_relations_keep_the_original_line_in_text_and_markdown() {
     let source = b"# Login\n\nThe Grid in the LoginView binds to the RegisterCommand in the LoginViewModel class.";
     for format in [Format::Text, Format::Markdown] {
@@ -428,6 +429,7 @@ fn prose_relations_keep_the_original_line_in_text_and_markdown() {
 }
 
 #[test]
+#[cfg(feature = "compatibility-profile")]
 fn new_document_relations_respect_forks_revisions_and_scope_after_reopen() {
     let directory = tempfile::tempdir().unwrap();
     let vault = Vault::open(directory.path(), PersistMode::Buffer).unwrap();

@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use arco_core::Claim;
 use unicode_normalization::UnicodeNormalization;
 
-use crate::extract::{claim, entity};
+use crate::{claim, entity};
 
 pub(crate) struct DocumentRules<'a> {
     title: &'a str,

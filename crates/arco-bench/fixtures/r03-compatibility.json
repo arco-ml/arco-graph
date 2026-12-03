@@ -1,0 +1,161 @@
+{
+  "purpose": "Synthetic regression and timing controls for the previously supported domains. Excluded from the blind quality corpus.",
+  "documents": [
+    {
+      "id": "wiring",
+      "filename": "Cablaggio.md",
+      "domain": "electronics",
+      "format": "table",
+      "text": "# ESP32 DevKit e SH1106\n| MFRC522 | SPI | collegato |\n| Display OLED | I2C | collegato |\n\n| Subject | Predicate | Object |\n|---|---|---|\n| prova: A | precede | prova: B |\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "component",
+            "name": "ESP32 DevKit"
+          },
+          "predicate": "comunica_via_spi",
+          "object": {
+            "kind": "component",
+            "name": "MFRC522"
+          },
+          "line": 2
+        },
+        {
+          "subject": {
+            "kind": "component",
+            "name": "ESP32 DevKit"
+          },
+          "predicate": "pilota_via_i2c",
+          "object": {
+            "kind": "component",
+            "name": "OLED SH1106"
+          },
+          "line": 3
+        },
+        {
+          "subject": {
+            "kind": "prova",
+            "name": "A"
+          },
+          "predicate": "precede",
+          "object": {
+            "kind": "prova",
+            "name": "B"
+          },
+          "line": 7
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "filename": "Esempio formato.txt",
+      "domain": "banking",
+      "format": "prose",
+      "text": "Specifiche Ri.Ba. CBI.\nRecord di testa codice fisso IB.\nRecord di coda EF.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "tracciato",
+            "name": "RiBa CBI"
+          },
+          "predicate": "ha_record_testata",
+          "object": {
+            "kind": "tipo_record",
+            "name": "IB"
+          },
+          "line": 2
+        },
+        {
+          "subject": {
+            "kind": "tracciato",
+            "name": "RiBa CBI"
+          },
+          "predicate": "ha_record_coda",
+          "object": {
+            "kind": "tipo_record",
+            "name": "EF"
+          },
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "bindings",
+      "filename": "Views.md",
+      "domain": "software",
+      "format": "prose",
+      "text": "# Commands\nThe Grid in the LoginView binds to the RegisterCommand in the LoginViewModel class.\nLa classe SettingsService implementa l’interfaccia ISettingsService.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "view",
+            "name": "LoginView"
+          },
+          "predicate": "collega_comando",
+          "object": {
+            "kind": "command",
+            "name": "LoginViewModel.RegisterCommand"
+          },
+          "line": 2
+        },
+        {
+          "subject": {
+            "kind": "class",
+            "name": "LoginViewModel"
+          },
+          "predicate": "definisce_comando",
+          "object": {
+            "kind": "command",
+            "name": "LoginViewModel.RegisterCommand"
+          },
+          "line": 2
+        },
+        {
+          "subject": {
+            "kind": "class",
+            "name": "SettingsService"
+          },
+          "predicate": "implementa_interfaccia",
+          "object": {
+            "kind": "interface",
+            "name": "ISettingsService"
+          },
+          "line": 3
+        }
+      ]
+    },
+    {
+      "id": "datasheet",
+      "filename": "Specifica AB123.txt",
+      "domain": "electronics",
+      "format": "prose",
+      "text": "The device works over I²C.\nPin DATA - è un pin di dati.\n",
+      "expected": [
+        {
+          "subject": {
+            "kind": "documento_tecnico",
+            "name": "Specifica AB123"
+          },
+          "predicate": "documenta_protocollo",
+          "object": {
+            "kind": "protocollo",
+            "name": "I2C"
+          },
+          "line": 1
+        },
+        {
+          "subject": {
+            "kind": "pin",
+            "name": "AB123/DATA"
+          },
+          "predicate": "ha_funzione_pin",
+          "object": {
+            "kind": "funzione_pin",
+            "name": "dati"
+          },
+          "line": 2
+        }
+      ]
+    }
+  ]
+}

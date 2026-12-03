@@ -1,6 +1,6 @@
 use arco_core::Claim;
 
-use crate::extract::{claim, entity};
+use crate::{claim, entity};
 
 /// Extracts typed relations only from affirmative technical prose with named endpoints.
 pub(crate) fn extract(text: &str, segment: u32, claims: &mut Vec<Claim>) {

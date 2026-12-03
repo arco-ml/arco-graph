@@ -6,6 +6,8 @@ Arco Graph è un database a grafo local-first con rami, revisioni e citazioni al
 
 Il servizio registra ipotesi e tentativi scartati e li ritrova per nodo problema dopo un riavvio. Le query del grafo seguono anche le relazioni estratte dai documenti, finché almeno una fonte attiva è visibile al lettore. [Collaudo e benchmark di R05 e R04](docs/collaudo-r05-r04.md)
 
+Per creare archi da documenti di un nuovo ambito, puoi dichiarare le triple in tabella o fornire un estrattore esterno. Nel test cieco il servizio ha letto tutte le 11 relazioni in tabella e nessuna delle 31 annotate nella prosa. Ogni vault può attivare anche le regole del pilota per elettronica, software e banche. [Risultati e profili di estrazione](docs/risultati-estrazione-r03.md)
+
 ## Prima prova
 
 Serve Rust **1.90**. Il file `rust-toolchain.toml` seleziona la versione del workspace. I comandi qui sotto usano una shell POSIX e creano un vault di prova temporaneo.
@@ -60,7 +62,8 @@ La ricerca restituisce l’estratto con la riga di origine. La query del grafo r
 |---|---|
 | `arco-core` | Vault Fjall, revisioni, fork e merge, ACL, query e indice persistente |
 | `arco-proto` | Tipi condivisi, metadati del grafo e contesti di lettura |
-| `arco-doc` | Estrazione dei documenti, proiezione delle relazioni, sync Markdown e pacchetti |
+| `arco-doc` | Segmentazione, tabelle di relazioni tipizzate, sync Markdown e pacchetti |
+| `arco-extract-profiles` | Regole opzionali per i domini del pilota, selezionabili per vault |
 | `arco-graphd` | CLI, servizio multi-vault, MCP su stdio e JSON-RPC su HTTP locale |
 | `arco-bench` | Prove di recupero, benchmark del grafo e della compressione |
 
@@ -77,6 +80,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 - [Fork e scarto sotto scrittura continua, compatibilità dei vault e misure del coordinatore](docs/risultati-coordinatore-scritture.md)
 - [Batch con destinazioni sparse e costo delle letture inverse](docs/risultati-fanout-sparsi.md)
 - [Misure dell’indice persistente](docs/risultati-indice-ricerca.md)
+- [Qualità dell’estrazione su 19 documenti nuovi e compatibilità dei profili](docs/risultati-estrazione-r03.md)
 - [Estrazione verificata su documenti reali](docs/risultati-estrazione-multi-ambito.md)
 - [Board di sviluppo](docs/board-sviluppo.html)
 - [Piano di federazione tra computer](docs/piano-federazione.md)

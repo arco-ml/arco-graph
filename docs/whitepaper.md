@@ -85,6 +85,10 @@ Nel ramo di prova, l’elaborazione di 56 documenti ha portato il grafo da **45 
 
 Per la ricerca su `ESP32`, un confronto alternato su 30 riavvii per versione ha portato il p95 della prima query da **576,19 a 63,88 ms**. L’indice ha aggiunto circa **10,44 MiB** al vault e ha aumentato il costo di importazione di un documento sintetico da 120 KiB. In una verifica successiva su `servizio`, la prima query ha avuto un p95 di **207 ms** su 20 riavvii. Le soglie sulla ricerca richiedono quindi ulteriori verifiche su query e condizioni diverse. [Misure della ricerca e delle scritture](risultati-indice-ricerca.md)
 
+### Estrazione su domini nuovi
+
+Una prova cieca su 19 brevi documenti, con 42 relazioni annotate prima dell’esecuzione, ha distinto la lettura di tabelle dall’interpretazione della prosa. L’estrattore ha ricostruito e citato tutte le 11 relazioni nelle quattro tabelle tipizzate. Nei 15 testi in prosa ha lasciato inespressi tutti i 31 fatti annotati. Il precedente 11/11 nei tre ambiti del pilota descrive quindi la copertura di quelle regole specifiche. Le regole sono ora un profilo opzionale selezionabile per vault. [Corpus, metodo di valutazione e risultati R03](risultati-estrazione-r03.md)
+
 ## Perimetro attuale e prossime verifiche
 
 - L’estrazione copre regole documentate sui formati supportati. OCR per scansioni e copertura più ampia della prosa restano da sviluppare.

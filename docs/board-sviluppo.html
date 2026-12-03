@@ -129,6 +129,7 @@
         <a class="spec" href="./risultati-coordinatore-scritture.md">Fork e scarto sotto scrittura continua</a>
         <a class="spec" href="./risultati-fanout-sparsi.md">B06 · Batch con destinazioni sparse</a>
         <a class="spec" href="./risultati-revisioni-r01.md">R01 · Merge, diff e cancellazione</a>
+        <a class="spec" href="./risultati-estrazione-r03.md">R03 · Qualità e profili di estrazione</a>
       </nav>
     </header>
     <main>
@@ -654,7 +655,7 @@
     const phaseNav = document.getElementById("phases");
     const details = document.getElementById("details");
     const statusSelect = document.getElementById("detail-status");
-    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "G0", "B01", "B02", "B03", "B04", "B05", "B06", "R01", "C01", "C02", "C03", "F41", "F42", "F45"]);
+    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "G0", "B01", "B02", "B03", "B04", "B05", "B06", "R01", "R03", "C01", "C02", "C03", "F41", "F42", "F45"]);
     const verifiedItems = Object.fromEntries(stories.filter(story => verifiedStories.has(story.id)).map(story => [
       story.id, { stage: "done", checked: story.tasks.map((_, index) => index) }
     ]));
@@ -679,12 +680,13 @@
             items.R01 = verifiedItems.R01;
             items.G0 = verifiedItems.G0;
           }
-          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: 3 };
+          if (version < 4) items.R03 = verifiedItems.R03;
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: 4 };
         }
       } catch {
         document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
       }
-      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 3 };
+      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 4 };
     }
 
     function saveState() {

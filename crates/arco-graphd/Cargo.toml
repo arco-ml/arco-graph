@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
+[features]
+default = ["compatibility-profile"]
+compatibility-profile = ["arco-doc/compatibility-profile"]
+
 [dependencies]
 arco-core.workspace = true
 arco-proto.workspace = true

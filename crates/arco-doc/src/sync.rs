@@ -4,7 +4,7 @@ use arco_core::{CorpusInput, Vault};
 use arco_proto::{AccessRing, BranchId, ReadContext, ScopeId};
 use serde::{Deserialize, Serialize};
 
-use crate::{Format, Result, extract};
+use crate::{ExtractionProfile, Format, Result, extract_with_profile};
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -62,6 +62,16 @@ pub fn sync_markdown(
     context: &ReadContext,
     binding: SyncBinding<'_>,
 ) -> Result<SyncOutcome> {
+    sync_markdown_with_profile(vault, context, binding, ExtractionProfile::default())
+}
+
+pub fn sync_markdown_with_profile(
+    vault: &Vault,
+    context: &ReadContext,
+    binding: SyncBinding<'_>,
+    profile: ExtractionProfile,
+) -> Result<SyncOutcome> {
+    profile.validate()?;
     let SyncBinding {
         branch,
         key,
@@ -124,7 +134,7 @@ pub fn sync_markdown(
             .file_name()
             .and_then(|v| v.to_str())
             .ok_or("non-UTF-8 filename")?;
-        let (segments, claims) = extract(Format::Markdown, title, &original)?;
+        let (segments, claims) = extract_with_profile(Format::Markdown, title, &original, profile)?;
         let imported = vault.import_document_if(
             branch,
             CorpusInput {

@@ -4,7 +4,12 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
+[features]
+default = ["compatibility-profile"]
+compatibility-profile = ["dep:arco-extract-profiles"]
+
 [dependencies]
+arco-extract-profiles = { workspace = true, optional = true }
 arco-core.workspace = true
 arco-proto.workspace = true
 blake3.workspace = true

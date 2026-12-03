@@ -1,14 +1,14 @@
 # Specifica Tecnica e Piano di Sviluppo: `arco-graph`
 
-**Versione:** 1.3 — Contratto formale consolidato pre-implementazione (pronto per Fase 0A/0B su Antigravity)
+**Revisione R03.** Le sezioni 2 e 3 descrivono il workspace e lo storage implementati. Le sezioni 1 e 4–7 conservano gli obiettivi, il contratto e il piano originari della v1.3. Per la decisione sul Gate 0 si veda il [collaudo R01](risultati-revisioni-r01.md).
 
-**Linguaggio:** Rust (Edition 2024 / **MSRV 1.90+**, compatibile con `fjall 3.1+`, 100% Pure Rust)
+**Linguaggio e toolchain.** Rust Edition 2024, MSRV dichiarata 1.90, toolchain selezionata 1.90.0.
 
-**Target OS:** Windows (`x86_64-pc-windows-msvc`), Linux (`x86_64-unknown-linux-gnu`), macOS (`aarch64-apple-darwin`, `x86_64-apple-darwin`)
+**Target OS previsti dal piano.** Windows (`x86_64-pc-windows-msvc`), Linux (`x86_64-unknown-linux-gnu`), macOS (`aarch64-apple-darwin`, `x86_64-apple-darwin`)
 
 **Natura del progetto:** Motore di grafo cognitivo, temporale e multi-vault autonomo (*Second Brain* universale), integrabile come modulo/plugin esterno in orchestratori multi-agente senza dipendenze incrociate.
 
-## Changelog v1.3
+## Changelog storico v1.3
 
 1. **Coordinatore Unico di Scrittura per Vault (`VaultWriteCoordinator`):** ripristinata ed esplicitata la serializzazione completa delle mutazioni per singolo Vault. Il coordinatore serializza l'intero ciclo critico — lettura dello stato base, validazione ACL/merge, allocazione monotona di `RevSeq`/`Uid`/`PredId`/`ScopeId` e commit atomico cross-keyspace di dati, contatori persistenti e indici — mentre i lettori operano in parallelo *lock-free* su `fjall::Snapshot`. Estesa la prova `0A` con scritture concorrenti sulle medesime Posting List.
 
@@ -20,7 +20,7 @@
 
 ---
 
-## 1. Visione, Obiettivi e Vincoli Non Negoziabili
+## 1. Visione e vincoli del progetto v1.3
 
 `arco-graph` è un database a grafi *local-first*, *schema-less* e orientato alla storia del ragionamento. Modella:
 
@@ -48,78 +48,73 @@
 
 ---
 
-## 2. Architettura del Workspace Rust
+## 2. Workspace e dipendenze in R03
 
-```text
-arco-graph/
-├── Cargo.toml                 # Workspace root (rust-version = "1.90", dipendenze bloccate)
-├── docs/
-│   └── specifica_tecnica_arco_graph.md  # Specifica canonica (v1.3)
-├── crates/
-│   ├── arco-proto/            # Tipi condivisi, DTO JSON-RPC/MCP, errori formali, ReadContext ACL
-│   ├── arco-core/             # Motore embedded: VaultWriteCoordinator, LSM MVCC, LZ4 Blobs, 3-Way Merge, ACL
-│   ├── arco-index/            # (Fase 3) Indici asincroni: Full-Text, Vettori quantizzati, Sync .arcopack
-│   ├── arco-graphd/           # Binario eseguibile: Multi-Vault Manager, Server MCP (stdio + HTTP) e CLI
-│   └── arco-bench/            # Prove bloccanti Fase 0A (5 prove) + Benchmark Fase 0B
-└── tests/
-    └── integration/           # Test end-to-end multi-ramo, multi-vault, crash-recovery e non-interferenza
-```
+Il workspace contiene sei crate Rust, tutti con Edition 2024 e `rust-version = "1.90"`. Il repository seleziona Rust 1.90.0. [Manifest del workspace](../Cargo.toml) · [Toolchain](../rust-toolchain.toml)
 
-### Stack tecnologico (`Cargo.toml`)
+| Crate | Responsabilità implementata |
+|---|---|
+| `arco-proto` | Tipi del grafo e delle mutazioni, record archiviabili, contesti ACL ed eventi del parser usati dalle regole di estrazione. |
+| `arco-core` | Vault embedded Fjall, coordinamento delle scritture, snapshot, revisioni, rami, merge, ritenzione, ACL, ricerca e proiezioni del corpus con citazioni. |
+| `arco-doc` | Parsing di Markdown, testo UTF-8, PDF e fogli di calcolo. Segmentazione, relazioni esplicite, sincronizzazione Markdown e trasferimento tramite `.arcopack`. |
+| `arco-extract-profiles` | Regole opzionali di compatibilità con il corpus pilota. Consumano gli eventi di un documento ed emettono relazioni con l'indice del segmento. |
+| `arco-graphd` | CLI, gestione di vault e sessioni, MCP su stdio, JSON-RPC su HTTP, listener HTTPS e interrogazione federata dei vicini. |
+| `arco-bench` | Prove di recupero e benchmark del grafo, della compressione e dei casi di studio. |
 
-* **Storage Engine Transazionale e Compressione:** `fjall` (`>= 3.1`, snapshot cross-keyspace, batch atomici con `PersistMode` esplicito e compressione nativa **LZ4** `CompressionType::Lz4` configurabile per keyspace).
+Il profilo `structural` in `arco-doc` segmenta i documenti e legge le relazioni dichiarate nelle tabelle. La feature Cargo `compatibility-profile` collega le regole del pilota ed è abilitata per default nei manifest di `arco-doc` e `arco-graphd`. Una build del servizio senza feature predefinite usa il profilo strutturale e rifiuta la selezione del profilo di compatibilità. La valutazione su prosa di altri domini è documentata nel [collaudo R03](risultati-estrazione-r03.md). [Selezione dei profili](../crates/arco-doc/src/extract.rs) · [Manifest del servizio](../crates/arco-graphd/Cargo.toml)
 
-* **Posting List e Maschere ACL:** `roaring` (`RoaringTreemap` per `u64` e `RoaringBitmap` per `u32`).
+### Stack in uso
 
-* **Serializzazione Zero-Copy:** `rkyv` (con validazione `bytecheck` su ogni buffer letto da disco).
+| Componente | Implementazione |
+|---|---|
+| Persistenza | Fjall 3.1.13 con feature `lz4`, snapshot coerenti e batch atomici cross-keyspace. Il coordinatore interno `writer::Writer` assegna turni FIFO con mutex e condvar. I lettori usano snapshot indipendenti dal turno di scrittura. |
+| Record e indici | `rkyv` 0.8.18 con `bytecheck` per i record archiviati, `RoaringTreemap` di `roaring` 0.11.5 per gli insiemi di UID. I valori includono anche contatori, UTF-8 e pagine binarie. Le chiavi intere ordinate usano `to_be_bytes` e `from_be_bytes` della libreria standard. |
+| Identità e testo | BLAKE3 1.8.7 per i digest, `unicode-normalization` per NFC, Serde e `serde_json` per i DTO e i messaggi JSON. |
+| Ingestione | `calamine` per i fogli di calcolo e `pdf-extract` per le pagine PDF. Se il parser PDF fallisce, il servizio prova l'eseguibile esterno Poppler `pdftotext`. |
+| Trasporti | `tiny_http` per HTTP locale, Hyper HTTP/1 su Tokio e `tokio-rustls` per HTTPS, `rustls-pure` come provider TLS e `ureq` per il client remoto. La CLI interpreta gli argomenti con la libreria standard. |
 
-* **Hashing Crittografico:** `blake3`.
+Il lint `unsafe_code = "forbid"` riguarda i crate del workspace. La portabilità su ogni sistema operativo e il comportamento delle dipendenze transitive richiedono verifiche di build sui rispettivi target. I dettagli riproducibili dello stack sono nel [lockfile](../Cargo.lock), nel [manifest documentale](../crates/arco-doc/Cargo.toml), nel [manifest del servizio](../crates/arco-graphd/Cargo.toml) e nel [coordinatore di scrittura](../crates/arco-core/src/writer.rs).
 
-* **Ordinamento chiavi binarie:** `byteorder` (**Big-Endian** obbligatorio su tutte le chiavi LSM).
+## 3. Modello dati e layout fisico in R03
 
-* **Runtime e Trasporto (`arco-graphd`):** `tokio`, `axum`, `serde` + `serde_json`, `clap`.
+Ogni vault apre un database Fjall nella propria directory. Il layout dichiara **14 keyspace** e configura la compressione dei blocchi dati al momento della creazione. [Layout e codifica delle chiavi](../crates/arco-core/src/storage.rs)
 
----
+### 3.1 Originale, vista testuale e identità del nodo
 
-## 3. Modello Dati, Originali Lossless e Layout Fisico su Disco
+- Il digest BLAKE3 dei byte originali è la chiave di `ks_blobs`. Il record registra il digest, la lunghezza, `media_hint` e i byte esatti. Il normale inserimento imposta `media_hint` a stringa vuota e deduplica i blob per digest.
+- Per originali UTF-8, la vista rimuove l'eventuale BOM, converte i fine riga in LF, compatta gli spazi all'interno di ogni riga e normalizza il testo in NFC. Il suo ID è il digest di `kind`, titolo canonico e corpo normalizzato, ciascuno preceduto dalla lunghezza in byte. Il costruttore attuale lascia vuoto il titolo canonico. La vista è opzionale per i dati binari.
+- Il vault assegna un `Uid` locale al nodo. Il suo `NodeEnvelope` conserva il riferimento al blob, l'eventuale vista, il tipo, lo stato epistemico, l'orizzonte, i permessi e lo stato di cancellazione. Il frontend documentale conserva il titolo del documento e le citazioni in `ks_corpus`. [Inserimento dei nodi](../crates/arco-core/src/lib.rs) · [Normalizzazione](../crates/arco-core/src/text.rs) · [Record documentali](../crates/arco-core/src/corpus.rs)
 
-Ogni **Vault** è una directory autonoma contenente un'istanza `fjall` suddivisa in **12 Keyspace** atomici.
+### 3.2 Schema dei 14 keyspace Fjall
 
-### 3.1 Separazione tra Originale Lossless (`RawBlobId`), Vista Normalizzata e `NodeEnvelope`
+Nella tabella `B` è il BranchId, `U` un Uid e `R` una RevSeq, tutti da 8 byte. `P` è il PredId da 4 byte. Il segno `+` indica concatenazione di byte. Gli interi nelle chiavi composte sono big-endian. Le diciture LZ4 e «nessuna» indicano la policy dei blocchi dati, indipendentemente dal contenuto dei valori.
 
-1. **Originale Senza Perdita (`ks_blobs` indicizzato da `RawBlobId: [u8; 32]`):**
-   * Per qualsiasi payload o documento allegato (JSON, Markdown, TXT, CSV o formato binario arbitrario), `RawBlobId` è l'hash `BLAKE3` calcolato **sui byte grezzi esatti prima della compressione** (`raw_bytes`).
-   * `ks_blobs` salva i byte esatti dell'originale senza alterare fine riga (`CRLF` vs `LF`), UTF-8 BOM, indentazione, spaziatura o sequenze binarie.
-   * **Compressione lossless a livello di storage.** La configurazione iniziale applica **LZ4 nativo di Fjall** (`CompressionType::Lz4`) ai blocchi dati di `ks_blobs` indipendentemente da estensione e MIME. Quando la policy seleziona LZ4, il motore scrive il blocco codificato anche se il risultato occupa più spazio. Il recupero restituisce sempre i byte originali. La Fase 0B confronta LZ4 con blocchi dati senza compressione per misurare vantaggi e costi, separando i testi comprimibili dai file già compressi o ad alta entropia. [Sorgente del writer LSM-tree](https://github.com/fjall-rs/lsm-tree/blob/3.1.10/src/table/block/mod.rs)
+| Keyspace | Chiave fisica | Valore e funzione | Blocchi dati |
+|---|---|---|---|
+| `ks_meta` | Nome ASCII oppure prefisso di famiglia e campi binari | Contatori (es. `head_rev`, `next_uid`, `next_pred`, `next_branch`, `next_scope`), revisioni di allineamento degli indici, pin, limiti di ritenzione e tempi, journal delle modifiche, manifest di lettura e metadati dei fan-out compatti. Formato del valore specifico della famiglia. | Nessuna |
+| `ks_blobs` | Digest BLAKE3 dei byte originali [32] | `RawBlobRecord` archiviato, condiviso dai nodi con lo stesso originale. | LZ4 per default, disattivabile alla creazione |
+| `ks_norm_text` | Digest della vista normalizzata [32] | `NormTextRecord` archiviato per i nodi con originale decodificabile in UTF-8. | LZ4 |
+| `ks_dict_g2u` | Riservata | Il layout apre il keyspace. La versione corrente non definisce un formato di chiave/valore né un percorso di lettura o scrittura per la mappa `GlobalNodeId ↔ Uid` prevista in origine. | Nessuna |
+| `ks_pred` | `0x00 + nome UTF-8` oppure `0x01 + P` | Dizionario dei predicati. La prima chiave restituisce un ID di 4 byte, la seconda il nome. | Nessuna |
+| `ks_scopes` | `0x00 + nome UTF-8` oppure `0x01 + ScopeId[4]` | Dizionario bidirezionale dei compartimenti. Lo scope `global` con ID 0 è implicito. | Nessuna |
+| `ks_nodes` | `B + U + R` | Versione di `NodeEnvelope`, compresa la tombstone. | LZ4 |
+| `ks_post_fwd` | `B + P + U_sorgente + R` | `PostingPatch` delle destinazioni aggiunte o rimosse e checkpoint locali al ramo. | LZ4 |
+| `ks_forward_read` | `B + P + epoca[8] + pagina[8]` | Pagine derivate per leggere le adiacenze dirette. Ogni pagina copre 64 slot di UID. Il numero di pagina `u64::MAX` identifica il riepilogo. Il manifest pubblicato in `ks_meta` seleziona l'epoca completa. | LZ4 |
+| `ks_post_rev` | `B + P + U_destinazione + R` | `PostingPatch` delle sorgenti aggiunte o rimosse e checkpoint locali al ramo. | LZ4 |
+| `ks_edge_meta` | `B + P + U_sorgente + U_destinazione + R` | Versione di `EdgeMeta` con stato, costo, confidenza, attributi, tempo e tombstone dell'arco nativo. | LZ4 |
+| `ks_branches` | `B` | `BranchRecord` del ramo con padre, fork, head, stato, anello e scope richiesti, eventuale nodo di ancoraggio, premessa ed esito. | Nessuna |
+| `ks_acl_motifs` | Tag + campi della serie + `R` | Tag `0x01 + B + dimensione[1] + valore[4]` per ring/scope, `0x02 + B + MotifHash[16] + hash_testimone[32]` per i testimoni, `0x03 + B + P` per le sorgenti con archi uscenti e `0x04 + B + P` per le sorgenti aggiornate. Le serie contengono patch bitmap o un testimone archiviato. | LZ4 |
+| `ks_corpus` | Tag di 1 byte e campi descritti sotto | Documenti, entità, indici di ricerca, selezione della versione attiva e proiezioni dirette/inverse/per predicato con citazioni. | LZ4 |
 
-2. **Vista Normalizzata Separata (`ks_norm_text`):**
-   * Per supportare ricerca testuale, confronto canonico e indicizzazione senza corrompere l'originale, la rappresentazione normalizzata (rimozione BOM, unificazione fine riga a `LF`, normalizzazione Unicode NFC e compattazione spazi) viene salvata **separatamente** in `ks_norm_text` (indicizzata da `NormTextId` o `Uid`), lasciando `ks_blobs` intatto per il recupero *byte-for-byte*.
+In `ks_corpus` i tag `0x01`–`0x04` precedono `B + digest[32] + R`. Il tag `0x01` conserva il documento con segmenti e claim risolti, `0x02` associa l'identità di un'entità al suo UID, `0x03` conserva l'indice di ricerca della versione e `0x04` il suo UID attivo. I documenti usano il digest della chiave logica. L'identità delle entità incorpora ring, scope, tipo e nome normalizzati. [Chiavi e import del corpus](../crates/arco-core/src/corpus.rs)
 
-3. **Identità Logica e Involucro (`GlobalNodeId` $\leftrightarrow$ `Uid` + `NodeEnvelope`):**
-   * `GlobalNodeId` (`[u8; 32]`) identifica univocamente il nodo nel grafo, mentre `NodeEnvelope` versionato per `(BranchId, Uid, RevSeq)` conserva `raw_blob_id`, `norm_text_id` opzionale, `EpistemicStatus`, `AccessRing`, `ScopeId`, `horizon` e tombstone `is_deleted`.
+Gli altri tre tag indicizzano i claim per versione documentale. Dopo `0x05` seguono UID sorgente, digest del predicato e UID destinazione. Dopo `0x06` l'ordine è destinazione, digest, sorgente. Dopo `0x07` l'ordine è digest, sorgente, destinazione. Tutte e tre le chiavi terminano con il digest della chiave logica del documento e l'UID della versione documentale. La prima conserva la relazione con le citazioni. Le altre due puntano alla chiave diretta. Questo indice permette di individuare i documenti che sostengono una stessa relazione. [Proiezione e provenienza](../crates/arco-core/src/projection.rs)
 
-### 3.2 Schema dei 12 Keyspace (`fjall`)
+Le pagine in `ks_forward_read` si usano per le epoche materializzate. Le posting list versionate e la genealogia del ramo permettono di ricostruire gli altri tagli storici. Le serie bitmap di `ks_acl_motifs` generano un checkpoint locale al primo aggiornamento in una nuova finestra di 32 revisioni, secondo la storia disponibile. [Pagine di lettura](../crates/arco-core/src/forward_read.rs) · [Checkpoint](../crates/arco-core/src/history.rs) · [Indici delle sorgenti](../crates/arco-core/src/predicate_index.rs) · [Chiavi dei motivi](../crates/arco-core/src/motif.rs)
 
-Tutti gli interi nelle chiavi sono codificati in **Big-Endian (`BE`)**.
+### 3.3 Record condivisi (`arco-proto`)
 
-| Keyspace | Chiave Binaria (`BE`) | Valore (`rkyv` / Raw) | Compressione | Scopo Funzionale |
-| :--- | :--- | :--- | :--- | :--- |
-| **`ks_meta`** | `Key UTF-8` | `u64 [8B]` / Config | None | Contatori persistenti (`head_rev`, `next_uid`, `next_branch`, `min_queryable_rev`), `PinnedSet` e revisione di allineamento dell'indice predicati (`predicate_index_v1_head`). |
-| **`ks_blobs`** | `RawBlobId [32B]` | `RawBlobRecord` (`rkyv`) | **LZ4** | Byte esatti dell'originale (`raw_bytes`), lunghezza originale, MIME/hint opzionale. |
-| **`ks_norm_text`** | `NormTextId [32B]` | `NormTextRecord` (`rkyv`) | **LZ4** | Vista normalizzata separata (titolo + testo canonico UTF-8) per ricerca e matching. |
-| **`ks_dict_g2u`** | `GlobalNodeId [32B]` $\leftrightarrow$ `Uid [8B]` | Mapping bidirezionale | None | Traduzione tra identità globale esportabile e `Uid` locale. |
-| **`ks_pred`** | `String UTF-8` $\leftrightarrow$ `PredId [4B]` | Metadati predicato | None | Dizionario locale dei predicati + nome canonico UTF-8. |
-| **`ks_scopes`** | `String UTF-8` $\leftrightarrow$ `ScopeId [4B]` | Metadati compartimento | None | Dizionario canonico dei compartimenti (`"global"` $\leftrightarrow 0$). |
-| **`ks_nodes`** | `BranchId [8B] + Uid [8B] + RevSeq [8B]` | `NodeEnvelope` (`rkyv`) | **LZ4** | Puntatori a blob/vista normalizzata, stato epistemico, permessi e tombstone `is_deleted`. |
-| **`ks_post_fwd`** | `BranchId [8B] + PredId [4B] + SrcUid [8B] + RevSeq [8B]` | `PostingPatch` | **LZ4** | Delta singolo o Checkpoint cumulativo locale al ramo (in avanti). |
-| **`ks_post_rev`** | `BranchId [8B] + PredId [4B] + ObjUid [8B] + RevSeq [8B]` | `PostingPatch` | **LZ4** | Delta singolo o Checkpoint cumulativo locale al ramo (all'indietro). |
-| **`ks_edge_meta`** | `BranchId [8B] + PredId [4B] + SrcUid [8B] + ObjUid [8B] + RevSeq [8B]` | `EdgeMeta` (`rkyv`) | **LZ4** | Attributi dell'arco o tombstone `is_deleted` alla revisione `RevSeq`. |
-| **`ks_branches`** | `BranchId [8B]` | `BranchRecord` (`rkyv`) | None | Genealogia: `parent_branch`, `fork_rev`, `head_rev`, `branch_ring`, `required_scopes`. |
-| **`ks_acl_motifs`** | Prefisso `0x01` (ACL) / `0x02` (Motif) / `0x03` (Sorgenti per predicato) + Chiave + `RevSeq [8B]` | Patch Bitmap / Witness | **LZ4** | Indici secondari versionati nello stesso batch dei dati primari. Il tag `0x03` usa `BranchId [8B] + PredId [4B]` come chiave prima della revisione. |
-
-Le serie di bitmap per ACL e sorgenti per predicato aggiungono un checkpoint cumulativo locale al primo aggiornamento dopo il passaggio a una nuova finestra di 32 valori globali di `RevSeq`. La lettura riparte dal checkpoint più recente consentito dalla revisione di ciascun ramo e applica i delta successivi. I delta precedenti restano disponibili per le letture storiche.
-
-### 3.3 Strutture Core (`arco-core`)
+I record seguenti sono persistiti da `arco-core`. Definizioni complete e derive sono in [arco-proto](../crates/arco-proto/src/lib.rs).
 
 ```rust
 use rkyv::{Archive, Deserialize, Serialize};
@@ -217,6 +212,7 @@ pub struct BranchRecord {
     pub merged_into_rev: Option<RevSeq>,
     pub name: String,
     pub premise: String,
+    pub anchor_uid: Option<Uid>,
     pub outcome_note: String,
     pub state: BranchState,
     pub branch_ring: AccessRing,
@@ -226,7 +222,7 @@ pub struct BranchRecord {
 
 ---
 
-## 4. Contratto Formale di Concorrenza, Storico, Merge e Non-Interferenza
+## 4. Contratto formale v1.3 di concorrenza, storico, merge e non-interferenza
 
 ### 4.1 Pipeline del `VaultWriteCoordinator`
 
@@ -287,7 +283,9 @@ Dato un `ReadContext` $C = (\text{max\_ring}, \text{allowed\_scopes})$ interroga
 
 ---
 
-## 5. Contratto delle 6 Primitive API / MCP (`arco-graphd`)
+## 5. Le sei primitive del contratto v1.3
+
+Il servizio attuale espone anche operazioni per corpus, metadati, scope e federazione. Per le chiamate disponibili si vedano la [guida operativa](uso-arco-graphd.md) e il [dispatcher del servizio](../crates/arco-graphd/src/service.rs).
 
 1. **`vault_mount` / `vault_status`:** monta, crea o smonta Vault configurando `PersistMode` (`SyncAll`, `SyncData`, `Buffer`), `RetentionPolicy` (`FullHistory` in Fase 0) e permessi di default, restituendo anche metriche fisiche di occupazione disco.
 2. **`graph_put_batch`:** commit atomico serializzato dal `VaultWriteCoordinator` di nodi (con blob originale lossless + vista normalizzata separata), archi e indici alla nuova `RevSeq`.
@@ -298,7 +296,7 @@ Dato un `ReadContext` $C = (\text{max\_ring}, \text{allowed\_scopes})$ interroga
 
 ---
 
-## 6. Roadmap di Esecuzione e Gate di Verifica
+## 6. Roadmap e criteri di verifica del piano v1.3
 
 ### Fase 0 — Prove Bloccanti di Correttezza (0A) + Benchmark Riproducibile (0B)
 
@@ -355,9 +353,9 @@ Avviato **esclusivamente dopo il superamento delle 5 prove 0A** sullo stesso ide
 
 ---
 
-## 7. Prompt di Innesco per Antigravity (v1.3)
+## 7. Mandato iniziale archiviato (v1.3)
 
-Copia e incolla questo mandato iniziale.
+Il mandato seguente documenta la baseline storica di Fase 0. Per il numero di crate, i keyspace e le dipendenze in R03 valgono le sezioni 2 e 3.
 
 > Leggi integralmente `docs/specifica_tecnica_arco_graph.md` (v1.3). Stiamo costruendo `arco-graph` rispettando tutte le invarianti della Sezione 1 (100% Pure Rust, MSRV 1.90+, zero C/C++, `#![forbid(unsafe_code)]`, agnosticismo totale di dominio, `VaultWriteCoordinator` unico per Vault con commit atomico cross-keyspace e letture su `fjall::Snapshot`, conservazione lossless degli originali con LZ4 e non-interferenza bidimensionale su `AccessRing` e `ScopeId`).
 >

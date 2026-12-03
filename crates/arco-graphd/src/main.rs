@@ -14,7 +14,8 @@ use std::{
 
 use arco_core::CorpusInput;
 use arco_doc::{
-    Format, ScopeMapping, SyncBinding, export_pack, extract, import_pack, sync_markdown,
+    Format, ScopeMapping, SyncBinding, export_pack, extract_with_profile, import_pack,
+    sync_markdown_with_profile,
 };
 use arco_proto::{AccessRing, BranchId, ScopeId, Uid};
 use serde_json::{Value, json};
@@ -83,7 +84,8 @@ fn import_file(service: &Service, session: &Session, args: &[String]) -> Result<
         .and_then(|name| name.to_str())
         .ok_or("missing UTF-8 title")?;
     let original = fs::read(path)?;
-    let (segments, claims) = extract(format, title, &original)?;
+    let (segments, claims) =
+        extract_with_profile(format, title, &original, service.extraction_profile(vault)?)?;
     let document = CorpusInput {
         key: key.clone(),
         title: title.into(),
@@ -122,10 +124,11 @@ fn derive(service: &Service, session: &Session, args: &[String]) -> Result<()> {
         .file_stem()
         .and_then(|name| name.to_str())
         .ok_or("missing UTF-8 title")?;
-    let (segments, claims) = extract(
+    let (segments, claims) = extract_with_profile(
         Format::for_path(filename).ok_or("unsupported document format")?,
         title,
         &original,
+        service.extraction_profile(name)?,
     )?;
     let (document, written) = mounted.vault.import_document(
         branch,
@@ -221,8 +224,9 @@ fn sync(service: &Service, session: &Session, args: &[String]) -> Result<()> {
         return Err("sync requires management and write permission".into());
     }
     let mounted = service.vault(session, name)?;
+    let profile = service.extraction_profile(name)?;
     loop {
-        let outcome = sync_markdown(
+        let outcome = sync_markdown_with_profile(
             &mounted.vault,
             &permission.context,
             SyncBinding {
@@ -233,6 +237,7 @@ fn sync(service: &Service, session: &Session, args: &[String]) -> Result<()> {
                 ring,
                 scope,
             },
+            profile,
         )?;
         print(serde_json::to_value(&outcome)?);
         if outcome == arco_doc::SyncOutcome::Conflict {

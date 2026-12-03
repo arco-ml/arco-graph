@@ -6,7 +6,7 @@ use std::{
 };
 
 use arco_core::{CorpusInput, EntityRef, PersistMode, Vault, VaultOptions, Windowed};
-use arco_doc::SearchIndex;
+use arco_doc::{ExtractionProfile, SearchIndex};
 use arco_proto::{
     BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq, Uid,
 };
@@ -41,6 +41,8 @@ struct VaultConfig {
     path: PathBuf,
     durability: Durability,
     forward_cache_bytes: Option<usize>,
+    #[serde(default)]
+    extraction_profile: ExtractionProfile,
     #[serde(default)]
     create: bool,
 }
@@ -144,6 +146,7 @@ impl Service {
             .to_path_buf();
         let mut paths = BTreeSet::new();
         for vault in config.vaults.values_mut() {
+            vault.extraction_profile.validate()?;
             let candidate = root.join(&vault.path);
             vault.path = if candidate.exists() {
                 candidate.canonicalize()?
@@ -212,6 +215,15 @@ impl Service {
             .sessions
             .get(name)
             .ok_or("unknown local session")?)
+    }
+
+    pub fn extraction_profile(&self, vault: &str) -> Result<ExtractionProfile> {
+        Ok(self
+            .config
+            .vaults
+            .get(vault)
+            .ok_or("unknown vault")?
+            .extraction_profile)
     }
 
     pub fn authenticate(&self, token: &str) -> Option<&Session> {

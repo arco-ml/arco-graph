@@ -1,5 +1,8 @@
 #![forbid(unsafe_code)]
 
+mod extraction;
+pub use extraction::ExtractionEvent;
+
 use rkyv::{Archive, Deserialize, Serialize};
 
 pub type Uid = u64;
