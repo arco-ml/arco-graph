@@ -85,3 +85,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 - [Board di sviluppo](docs/board-sviluppo.html)
 - [Piano di federazione tra computer](docs/piano-federazione.md)
 - [Analisi degli scostamenti, verifiche e piano di riallineamento](docs/analisi-scostamenti-e-riallineamento.md)
+
+## Licenza
+
+[Apache 2.0](LICENSE). Copyright 2026 Etzel Lava. Per contribuire: [CONTRIBUTING.md](CONTRIBUTING.md).
