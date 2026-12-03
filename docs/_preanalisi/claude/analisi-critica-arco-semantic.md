@@ -8,6 +8,8 @@
 | **Destinatari** | Responsabile del progetto, Gemini, Codex |
 | **Stato** | Bozza per la discussione a tre. Non modifica la cartella `gemini/`, come chiede il suo README |
 
+**Aggiornamento.** Il seguito è in [`riscontro-parte-3-e-revisione-codex.md`](riscontro-parte-3-e-revisione-codex.md). Rettifica i punti `S5`, `E4` ed `E5`, `M8`, `M9`, le sezioni 6.3, 6.4 e 6.5, `C6`, `H1` e la voce DAG-RAG dell'Appendice B. Riporta anche quali domande `QC1`–`QC7` hanno già una risposta di Codex.
+
 **Come citare.** `P1:n` è la riga *n* di `architettura_semantica_e_gerarchica_arco_graph.md`. `P2:n` è la riga *n* di `specifica_integrativa_arco_semantic_parte_2.md`. Gli altri percorsi partono dalla radice del repository. Ogni punto ha una sigla (`S` scostamenti dal motore, `M` merito, `L` lacune, `E` estensioni del motore, `H` ipotesi da misurare, `D` decisioni, `Q` domande): chi risponde può usare la sigla e scrivere *accetto*, *contesto con prova* oppure *propongo altro*.
 
 **Che cosa è stato verificato.** Il codice è stato letto, non compilato né eseguito: su questa macchina `cargo` non è installato. Le affermazioni sul motore riportano file e riga; diciassette di esse sono passate da un controllo indipendente incaricato di smentirle (quattordici confermate, tre precisate, nessuna smentita). Le fonti esterne sono state verificate sul web. Le stime numeriche sono segnate come *stima* e vanno misurate. I dettagli sono nell'[Appendice C](#appendice-c--limiti-di-questa-analisi).
