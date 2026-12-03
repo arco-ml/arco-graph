@@ -1,0 +1,180 @@
+{
+  "platform": "macOS-26.3-arm64-arm-64bit",
+  "binary_sha256": "88abf41de702f01f6ff5830d8679be23d21bce6b8be627fc0d2859e720967ee0",
+  "script_sha256": "2f24f2569afa9354c320c8452339b4ee139b56782b8024469fabf7e8e897b500",
+  "counter_source_sha256": "faff48a3dc3c700fb01b32689f5468d494269e43a2e790eec801e9c15053cf5f",
+  "persist_mode": "Buffer",
+  "transport": "MCP stdio",
+  "trials": [
+    {
+      "batch_size": 1000,
+      "commits": 40,
+      "weight_cost": 0,
+      "first_reverse_ms": 167.3475,
+      "sum_of_write_call_latencies_ms": 214.7331,
+      "timing": {
+        "point": {
+          "n": 64,
+          "p50_ms": 0.0407,
+          "p95_ms": 0.0647,
+          "p99_ms": 0.4572
+        },
+        "reverse": {
+          "n": 64,
+          "p50_ms": 2.9933,
+          "p95_ms": 3.0906,
+          "p99_ms": 3.11
+        },
+        "write": {
+          "n": 40,
+          "p50_ms": 3.7991,
+          "p95_ms": 8.9057,
+          "p99_ms": 25.5482
+        }
+      },
+      "hub_reverse_posting": {
+        "versions": 40,
+        "key_bytes": 1120,
+        "value_bytes": 113200
+      },
+      "peak_writer_mib": 33.25,
+      "peak_reader_mib": 34.0
+    },
+    {
+      "batch_size": 4,
+      "commits": 10000,
+      "weight_cost": 0,
+      "first_reverse_ms": 350.6518,
+      "sum_of_write_call_latencies_ms": 2691.1466,
+      "timing": {
+        "point": {
+          "n": 64,
+          "p50_ms": 0.0352,
+          "p95_ms": 0.0493,
+          "p99_ms": 0.0799
+        },
+        "reverse": {
+          "n": 64,
+          "p50_ms": 2.9271,
+          "p95_ms": 2.9476,
+          "p99_ms": 3.0263
+        },
+        "write": {
+          "n": 10000,
+          "p50_ms": 0.0595,
+          "p95_ms": 0.7218,
+          "p99_ms": 4.221
+        }
+      },
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 10349808
+      },
+      "peak_writer_mib": 72.55,
+      "peak_reader_mib": 72.44
+    },
+    {
+      "batch_size": 4,
+      "commits": 10000,
+      "weight_cost": 2.5,
+      "first_reverse_ms": 342.7675,
+      "sum_of_write_call_latencies_ms": 632.8018,
+      "timing": {
+        "point": {
+          "n": 64,
+          "p50_ms": 0.0361,
+          "p95_ms": 0.0438,
+          "p99_ms": 0.0618
+        },
+        "reverse": {
+          "n": 64,
+          "p50_ms": 2.9251,
+          "p95_ms": 2.9424,
+          "p99_ms": 3.0469
+        },
+        "write": {
+          "n": 10000,
+          "p50_ms": 0.0606,
+          "p95_ms": 0.0729,
+          "p99_ms": 0.1
+        }
+      },
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 10349808
+      },
+      "peak_writer_mib": 73.91,
+      "peak_reader_mib": 72.34
+    },
+    {
+      "batch_size": 4,
+      "commits": 10000,
+      "weight_cost": 2.5,
+      "first_reverse_ms": 341.8207,
+      "sum_of_write_call_latencies_ms": 634.1213,
+      "timing": {
+        "point": {
+          "n": 64,
+          "p50_ms": 0.0362,
+          "p95_ms": 0.0545,
+          "p99_ms": 0.0624
+        },
+        "reverse": {
+          "n": 64,
+          "p50_ms": 2.9291,
+          "p95_ms": 2.953,
+          "p99_ms": 3.1979
+        },
+        "write": {
+          "n": 10000,
+          "p50_ms": 0.0606,
+          "p95_ms": 0.0747,
+          "p99_ms": 0.1009
+        }
+      },
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 10349808
+      },
+      "peak_writer_mib": 73.92,
+      "peak_reader_mib": 72.34
+    },
+    {
+      "batch_size": 4,
+      "commits": 10000,
+      "weight_cost": 0,
+      "first_reverse_ms": 343.766,
+      "sum_of_write_call_latencies_ms": 608.152,
+      "timing": {
+        "point": {
+          "n": 64,
+          "p50_ms": 0.0403,
+          "p95_ms": 0.0626,
+          "p99_ms": 0.0682
+        },
+        "reverse": {
+          "n": 64,
+          "p50_ms": 2.9313,
+          "p95_ms": 3.2451,
+          "p99_ms": 3.5244
+        },
+        "write": {
+          "n": 10000,
+          "p50_ms": 0.058,
+          "p95_ms": 0.0715,
+          "p99_ms": 0.0988
+        }
+      },
+      "hub_reverse_posting": {
+        "versions": 10000,
+        "key_bytes": 280000,
+        "value_bytes": 10349808
+      },
+      "peak_writer_mib": 72.55,
+      "peak_reader_mib": 72.55
+    }
+  ]
+}
