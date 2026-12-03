@@ -1,0 +1,57 @@
+{
+  "platform": "macOS-26.3-arm64-arm-64bit",
+  "binary_sha256": "88abf41de702f01f6ff5830d8679be23d21bce6b8be627fc0d2859e720967ee0",
+  "script_sha256": "2ac02193ae69157b8c0e474b7dfddf6b44b4913d20fe04097740a5333832004b",
+  "trials": [
+    {
+      "first_reverse_ms": 156.9532,
+      "metrics": {
+        "hot_point": {
+          "n": 64,
+          "p50_ms": 0.0468,
+          "p95_ms": 0.0742,
+          "p99_ms": 0.0912
+        },
+        "hot_reverse": {
+          "n": 64,
+          "p50_ms": 3.1199,
+          "p95_ms": 3.2115,
+          "p99_ms": 3.2544
+        },
+        "write_1000": {
+          "n": 40,
+          "p50_ms": 3.1452,
+          "p95_ms": 3.4287,
+          "p99_ms": 3.4985
+        }
+      },
+      "rss_peak_writer_mib": 33.55,
+      "rss_peak_reader_mib": 33.91
+    },
+    {
+      "first_reverse_ms": 156.9405,
+      "metrics": {
+        "hot_point": {
+          "n": 64,
+          "p50_ms": 0.0443,
+          "p95_ms": 0.0695,
+          "p99_ms": 0.1037
+        },
+        "hot_reverse": {
+          "n": 64,
+          "p50_ms": 3.0707,
+          "p95_ms": 3.184,
+          "p99_ms": 3.3159
+        },
+        "write_1000": {
+          "n": 40,
+          "p50_ms": 3.1377,
+          "p95_ms": 3.5105,
+          "p99_ms": 3.6895
+        }
+      },
+      "rss_peak_writer_mib": 33.34,
+      "rss_peak_reader_mib": 34.48
+    }
+  ]
+}
