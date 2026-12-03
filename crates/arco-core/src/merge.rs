@@ -1,4 +1,8 @@
-use std::collections::{BTreeMap, BTreeSet};
+mod delta;
+#[cfg(test)]
+mod delta_tests;
+
+use std::collections::BTreeMap;
 use std::time::Instant;
 
 use arco_proto::{
@@ -8,7 +12,7 @@ use arco_proto::{
 use fjall::{OwnedWriteBatch, Readable};
 use roaring::RoaringTreemap;
 
-use crate::acl::{access_key, branch_accepts};
+use crate::acl::access_key;
 use crate::history::branch_record;
 use crate::storage::{
     ACL, BRANCHES, EDGES, FORWARD, NODES, REVERSE, node_key, posting_key, revised,
@@ -47,17 +51,14 @@ impl Vault {
         if record.state != BranchState::Active {
             return Err(Error::Invalid("branch is closed"));
         }
-        let base = GraphState::read(&view)?;
-        if !base.nodes.contains_key(&uid) {
+        if view.node(uid)?.is_none() {
             return Err(Error::Invalid("unknown node"));
         }
         let changes = Changes {
             nodes: BTreeMap::from([(uid, None)]),
-            edges: base
-                .edges
-                .keys()
-                .filter(|(source, _, target)| *source == uid || *target == uid)
-                .copied()
+            edges: view
+                .incident_edges(uid)?
+                .into_iter()
                 .map(|edge| (edge, None))
                 .collect(),
         };
@@ -66,7 +67,6 @@ impl Vault {
         changes.stage(
             &mut batch,
             &view,
-            &base,
             branch,
             record.head_rev,
             (self.predicate_index, self.posting_touches),
@@ -99,75 +99,8 @@ impl Vault {
             GraphSnapshot::open(snapshot, &self.keys, parent_id, Some(source.fork_rev))?;
         let corpus_changes =
             crate::corpus::merge_changes(&base_view, &parent_view, &child_view, &source, &target)?;
-        let base = GraphState::read(&base_view)?;
-        let parent = GraphState::read(&parent_view)?;
-        let branch = GraphState::read(&child_view)?;
-        let changes = Changes {
-            nodes: three_way(
-                &base.nodes,
-                &parent.nodes,
-                &branch.nodes,
-                "divergent node updates",
-            )?,
-            edges: three_way(
-                &base.edges,
-                &parent.edges,
-                &branch.edges,
-                "divergent edge updates",
-            )?,
-        };
-
-        if parent_view.revision() != base_view.revision() && child_view.has_projected_supports()? {
-            for uid in base
-                .nodes
-                .keys()
-                .filter(|uid| !parent.nodes.contains_key(uid))
-            {
-                if child_view.added_incident_support(&base_view, *uid)? {
-                    return Err(Error::MergeConflict(
-                        "document relation references a deleted endpoint",
-                    ));
-                }
-            }
-            for (uid, node) in &changes.nodes {
-                if node.is_none() && parent_view.added_incident_support(&base_view, *uid)? {
-                    return Err(Error::MergeConflict(
-                        "deleted endpoint has a new document relation",
-                    ));
-                }
-            }
-        }
-        let resulting_node = |uid: Uid| {
-            changes
-                .nodes
-                .get(&uid)
-                .map_or_else(|| parent.nodes.get(&uid), Option::as_ref)
-        };
-        for node in changes.nodes.values().flatten() {
-            if !branch_accepts(&target, node.access_ring, node.scope_id) {
-                return Err(Error::AclBranchViolation);
-            }
-        }
-        let edge_keys: BTreeSet<_> = parent
-            .edges
-            .keys()
-            .chain(changes.edges.keys())
-            .copied()
-            .collect();
-        for key @ (from, _, to) in edge_keys {
-            if changes.edges.get(&key).is_some_and(Option::is_none) {
-                continue;
-            }
-            for uid in [from, to] {
-                let node =
-                    resulting_node(uid).ok_or(Error::MergeConflict("edge endpoint was deleted"))?;
-                if changes.edges.contains_key(&key)
-                    && !branch_accepts(&target, node.access_ring, node.scope_id)
-                {
-                    return Err(Error::AclBranchViolation);
-                }
-            }
-        }
+        let changes = Changes::from_branch(&base_view, &parent_view, &child_view)?;
+        changes.validate_merge(&base_view, &parent_view, &child_view, &target)?;
 
         let destination_context = ReadContext {
             max_ring: target.branch_ring,
@@ -189,7 +122,6 @@ impl Vault {
         changes.stage(
             &mut batch,
             &parent_view,
-            &parent,
             parent_id,
             target.head_rev,
             (self.predicate_index, self.posting_touches),
@@ -263,33 +195,6 @@ impl Vault {
     }
 }
 
-fn three_way<K: Copy + Ord, V: Clone + PartialEq>(
-    base: &BTreeMap<K, V>,
-    parent: &BTreeMap<K, V>,
-    child: &BTreeMap<K, V>,
-    conflict: &'static str,
-) -> Result<BTreeMap<K, Option<V>>> {
-    let mut changes = BTreeMap::new();
-    for key in base
-        .keys()
-        .chain(child.keys())
-        .copied()
-        .collect::<BTreeSet<_>>()
-    {
-        let before = base.get(&key);
-        let current = parent.get(&key);
-        let proposed = child.get(&key);
-        if proposed == before || proposed == current {
-            continue;
-        }
-        if current != before {
-            return Err(Error::MergeConflict(conflict));
-        }
-        changes.insert(key, proposed.cloned());
-    }
-    Ok(changes)
-}
-
 #[derive(Default, Debug, serde::Serialize, PartialEq, Eq)]
 pub struct DiffCounts {
     pub added: usize,
@@ -311,23 +216,6 @@ fn visible_state(view: &GraphSnapshot<'_>) -> Result<GraphState> {
         visible.bitmap.contains(*source) && visible.bitmap.contains(*target)
     });
     Ok(state)
-}
-
-fn counts<K: Ord, V: PartialEq>(before: &BTreeMap<K, V>, after: &BTreeMap<K, V>) -> DiffCounts {
-    DiffCounts {
-        added: after
-            .keys()
-            .filter(|key| !before.contains_key(*key))
-            .count(),
-        removed: before
-            .keys()
-            .filter(|key| !after.contains_key(*key))
-            .count(),
-        changed: before
-            .iter()
-            .filter(|(key, value)| after.get(*key).is_some_and(|later| later != *value))
-            .count(),
-    }
 }
 
 #[derive(Debug)]
@@ -408,12 +296,7 @@ impl GraphSnapshot<'_> {
                 "diff requires snapshots from the same vault and context",
             ));
         }
-        let before = visible_state(self)?;
-        let after = visible_state(later)?;
-        Ok(GraphDiff {
-            nodes: counts(&before.nodes, &after.nodes),
-            edges: counts(&before.edges, &after.edges),
-        })
+        delta::diff(self, later)
     }
 }
 
@@ -467,16 +350,23 @@ impl Changes {
         self,
         batch: &mut OwnedWriteBatch,
         target: &GraphSnapshot<'_>,
-        current: &GraphState,
         branch: BranchId,
         revision: RevSeq,
         indexes: (bool, bool),
     ) -> Result<()> {
+        crate::change_log::stage(
+            batch,
+            target.keys,
+            branch,
+            revision,
+            self.nodes.keys().copied(),
+            self.edges.keys().copied(),
+        )?;
         let timestamp = timestamp_ms();
         let mut access = BTreeMap::<(u8, u32), BitmapDelta>::new();
         for (uid, proposed) in self.nodes {
-            let existing = current.nodes.get(&uid);
-            if let Some(before) = existing {
+            let existing = target.node(uid)?;
+            if let Some(before) = &existing {
                 access
                     .entry((0, before.access_ring as u32))
                     .or_default()
@@ -501,9 +391,7 @@ impl Changes {
                     .insert(uid);
                 node
             } else {
-                let mut tombstone = existing
-                    .cloned()
-                    .ok_or(Error::Corrupt("missing node to delete"))?;
+                let mut tombstone = existing.ok_or(Error::Corrupt("missing node to delete"))?;
                 tombstone.is_deleted = true;
                 tombstone.updated_at_ms = timestamp;
                 tombstone
@@ -525,15 +413,13 @@ impl Changes {
         }
 
         let mut postings = BTreeMap::<_, BitmapDelta>::new();
-        for (id @ (from, pred, to), proposed) in self.edges {
+        for ((from, pred, to), proposed) in self.edges {
             let remove = proposed.is_none();
             let edge = if let Some(edge) = proposed {
                 edge
             } else {
-                let mut tombstone = current
-                    .edges
-                    .get(&id)
-                    .cloned()
+                let mut tombstone = target
+                    .edge_meta(from, pred, to)?
                     .ok_or(Error::Corrupt("missing edge to delete"))?;
                 tombstone.is_deleted = true;
                 tombstone.updated_at_ms = timestamp;

@@ -265,6 +265,14 @@ impl Vault {
             predicate_index::PredicateChanges::new(self.predicate_index, self.posting_touches);
         predicates.record(base, pred, fanout.source, &fanout.targets, &empty)?;
         predicates.stage(&mut batch, base, branch, revision)?;
+        crate::change_log::stage_fanout(
+            &mut batch,
+            &self.keys,
+            branch,
+            revision,
+            pred,
+            fanout.source,
+        );
         record.head_rev = revision;
         self.publish(&mut batch, &record)?;
         let staged = profile.as_ref().map(|_| Instant::now());
@@ -385,22 +393,69 @@ impl GraphSnapshot<'_> {
         at: RevSeq,
         edges: &mut BTreeMap<(Uid, PredId, Uid), EdgeMeta>,
     ) -> Result<()> {
+        self.visit_compact_edges(branch, 0..=at, |id, meta| {
+            edges.insert(id, meta.clone());
+        })
+    }
+
+    pub(crate) fn visit_compact_edges(
+        &self,
+        branch: BranchId,
+        revisions: std::ops::RangeInclusive<RevSeq>,
+        mut visit: impl FnMut((Uid, PredId, Uid), &EdgeMeta),
+    ) -> Result<()> {
         let prefix = [SOURCES, &branch.to_be_bytes()].concat();
         for entry in self.inner.prefix(&self.keys[META], &prefix) {
             let (key, bytes) = entry.into_inner()?;
             let suffix: [u8; 12] = number(&key[prefix.len()..])?;
             let pred = PredId::from_be_bytes(number(&suffix[..4])?);
             let source = Uid::from_be_bytes(number(&suffix[4..])?);
-            if bytes.len() == sparse::BIRTH_LENGTH {
-                sparse::expand(self, branch, at, pred, source, &bytes, edges)?;
-            } else {
-                let interval = Interval::decode(&bytes)?;
-                if interval.born <= at {
-                    let meta = interval.metadata();
-                    for target in interval.first..=interval.last {
-                        edges.insert((source, pred, target), meta.clone());
-                    }
-                }
+            self.visit_birth(branch, &revisions, pred, &bytes, |dst, meta| {
+                visit((source, pred, dst), meta)
+            })?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn visit_fanout_at_birth(
+        &self,
+        branch: BranchId,
+        revision: RevSeq,
+        pred: PredId,
+        source: Uid,
+        mut visit: impl FnMut(Uid),
+    ) -> Result<()> {
+        let bytes = self
+            .inner
+            .get(&self.keys[META], lookup_key(SOURCES, branch, pred, source))?
+            .ok_or(Error::Corrupt("missing compact birth for change journal"))?;
+        let mut matched = false;
+        self.visit_birth(branch, &(revision..=revision), pred, &bytes, |dst, _| {
+            matched = true;
+            visit(dst);
+        })?;
+        if !matched {
+            return Err(Error::Corrupt("invalid compact birth in change journal"));
+        }
+        Ok(())
+    }
+
+    fn visit_birth(
+        &self,
+        branch: BranchId,
+        revisions: &std::ops::RangeInclusive<RevSeq>,
+        pred: PredId,
+        birth: &[u8],
+        mut visit: impl FnMut(Uid, &EdgeMeta),
+    ) -> Result<()> {
+        if birth.len() == sparse::BIRTH_LENGTH {
+            return sparse::visit(self, branch, revisions, pred, birth, visit);
+        }
+        let interval = Interval::decode(birth)?;
+        if revisions.contains(&interval.born) {
+            let meta = interval.metadata();
+            for dst in interval.first..=interval.last {
+                visit(dst, &meta);
             }
         }
         Ok(())

@@ -3,6 +3,7 @@ use std::sync::Barrier;
 use std::time::{Duration, Instant};
 
 mod lifecycle;
+mod revisions;
 pub(crate) use lifecycle::Targets;
 
 use arco_core::{BatchTimings, PersistMode, Vault};
@@ -25,6 +26,8 @@ const SEED: u64 = 0xa4c0_0001;
 pub(crate) enum Profile {
     AllModes,
     Buffer,
+    BufferExtended,
+    Revisions { trials: usize, cross_branch: bool },
     Lifecycle { targets: Targets, trials: usize },
 }
 
@@ -49,6 +52,17 @@ pub(crate) fn run(nodes: usize, edges: usize, profile: Profile) -> BenchResult<(
     };
     eprintln!("loading {nodes} nodes, {edges} edges, seed {SEED:#x}");
     let (branch, query_nodes) = load(directory.path(), base_nodes, edges, &read_context)?;
+    if let Profile::Revisions {
+        trials,
+        cross_branch,
+    } = profile
+    {
+        let vault = Vault::open(directory.path(), PersistMode::Buffer)?;
+        if cross_branch {
+            return revisions::measure_branches(&vault, &read_context, branch, trials);
+        }
+        return revisions::measure(&vault, &read_context, branch, query_nodes[0], trials);
+    }
     let probe = std::process::Command::new(std::env::current_exe()?)
         .arg("--rss-worker")
         .arg(directory.path())
@@ -62,12 +76,18 @@ pub(crate) fn run(nodes: usize, edges: usize, profile: Profile) -> BenchResult<(
         let vault = Vault::open(directory.path(), PersistMode::Buffer)?;
         return lifecycle::measure(&vault, &read_context, branch, base_nodes, targets, trials);
     }
+    let rounds = if profile == Profile::BufferExtended {
+        eprintln!("extended warm profile: 8 rounds per reader, 64 cycles per writer");
+        8
+    } else {
+        1
+    };
     for (label, mode) in [
         ("buffer", PersistMode::Buffer),
         ("sync-data", PersistMode::SyncData),
         ("sync-all", PersistMode::SyncAll),
     ] {
-        if profile == Profile::Buffer && label != "buffer" {
+        if matches!(profile, Profile::Buffer | Profile::BufferExtended) && label != "buffer" {
             break;
         }
         let vault = Vault::open(directory.path(), mode)?;
@@ -89,6 +109,7 @@ pub(crate) fn run(nodes: usize, edges: usize, profile: Profile) -> BenchResult<(
             branch,
             base_nodes,
             &query_nodes,
+            rounds,
         )?;
     }
     Ok(())
@@ -278,6 +299,7 @@ fn measure(
     branch: BranchId,
     nodes: usize,
     query_nodes: &[Uid],
+    rounds: usize,
 ) -> BenchResult<()> {
     let start = Barrier::new(10);
     let pattern = Pattern::All(
@@ -305,26 +327,28 @@ fn measure(
                 let mut clauses = vec![];
                 let mut blobs = vec![];
                 barrier.wait();
-                for offset in 0..12 {
+                for _ in 0..rounds {
+                    for offset in 0..12 {
+                        let began = Instant::now();
+                        let view = vault.snapshot_for(branch, None, context)?;
+                        let uid = query_nodes[(reader * 12 + offset) % query_nodes.len()];
+                        std::hint::black_box(view.traverse(
+                            uid,
+                            PREDICATES[offset % 3],
+                            4,
+                            Direction::Forward,
+                        )?);
+                        paths.push(began.elapsed());
+
+                        let began = Instant::now();
+                        std::hint::black_box(view.original((1 + reader * 12 + offset) as Uid)?);
+                        blobs.push(began.elapsed());
+                    }
                     let began = Instant::now();
                     let view = vault.snapshot_for(branch, None, context)?;
-                    let uid = query_nodes[(reader * 12 + offset) % query_nodes.len()];
-                    std::hint::black_box(view.traverse(
-                        uid,
-                        PREDICATES[offset % 3],
-                        4,
-                        Direction::Forward,
-                    )?);
-                    paths.push(began.elapsed());
-
-                    let began = Instant::now();
-                    std::hint::black_box(view.original((1 + reader * 12 + offset) as Uid)?);
-                    blobs.push(began.elapsed());
+                    std::hint::black_box(view.pattern_intersect(pattern)?);
+                    clauses.push(began.elapsed());
                 }
-                let began = Instant::now();
-                let view = vault.snapshot_for(branch, None, context)?;
-                std::hint::black_box(view.pattern_intersect(pattern)?);
-                clauses.push(began.elapsed());
                 Ok((paths, clauses, blobs))
             }));
         }
@@ -337,8 +361,9 @@ fn measure(
                 let mut forks = vec![];
                 let mut discards = vec![];
                 barrier.wait();
-                for repeat in 0..8 {
-                    let from = (1 + repeat + writer * 8) as Uid;
+                let writer_cycles = 8 * rounds;
+                for repeat in 0..writer_cycles {
+                    let from = (1 + repeat + writer * writer_cycles) as Uid;
                     let batch = GraphBatch {
                         nodes: vec![],
                         edges: (0..EDGE_BATCH)

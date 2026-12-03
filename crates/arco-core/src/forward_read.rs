@@ -25,19 +25,34 @@ const CACHE_ROW_MAX: usize = 8192;
 type CacheSlot = Option<([u8; 28], fjall::UserValue)>;
 pub(crate) struct ForwardCache {
     primed: HashMap<[u8; 28], fjall::UserValue>,
+    prime_bytes: usize,
+    slot_mask: usize,
+    max_row_bytes: usize,
     slots: [Mutex<Vec<CacheSlot>>; CACHE_SHARDS],
 }
 
-impl Default for ForwardCache {
-    fn default() -> Self {
+impl ForwardCache {
+    pub(crate) fn new(budget: usize) -> Self {
+        // Keep the original 48 MiB prefetch and 16 MiB runtime split by default.
+        // A small budget shrinks both the retained pages and the slot tables.
+        let runtime = (budget / 4).min(CACHE_SHARDS * CACHE_SLOTS * CACHE_ROW_MAX);
+        let per_shard = runtime / CACHE_SHARDS;
+        let slots = per_shard.div_ceil(CACHE_ROW_MAX).next_power_of_two();
+        let max_row_bytes = (per_shard / slots).min(CACHE_ROW_MAX);
         Self {
             primed: HashMap::new(),
-            slots: std::array::from_fn(|_| Mutex::new(vec![None; CACHE_SLOTS])),
+            prime_bytes: budget - runtime,
+            slot_mask: slots - 1,
+            max_row_bytes,
+            slots: std::array::from_fn(|_| {
+                Mutex::new(if max_row_bytes == 0 {
+                    Vec::new()
+                } else {
+                    vec![None; slots]
+                })
+            }),
         }
     }
-}
-
-impl ForwardCache {
     /// The root is shared by forked readers. Prefetch only a bounded
     /// amount of compact, immutable read pages at open.
     pub(crate) fn seed(
@@ -45,8 +60,10 @@ impl ForwardCache {
         snapshot: &fjall::Snapshot,
         keys: &crate::storage::Keyspaces,
     ) -> Result<()> {
-        const MAX_BYTES: usize = 48 * 1024 * 1024;
         const MAX_PAGES: usize = 65536;
+        if self.prime_bytes == 0 {
+            return Ok(());
+        }
         let mut total = 0usize;
         let mut predicate_marker = None;
         for item in snapshot.prefix(&keys[FORWARD_READ], crate::MAIN.to_be_bytes()) {
@@ -67,7 +84,7 @@ impl ForwardCache {
             if predicate_marker != Some((predicate, Some(epoch))) {
                 continue;
             }
-            if total.saturating_add(value.len()) > MAX_BYTES || self.primed.len() == MAX_PAGES {
+            if value.len() > self.prime_bytes - total || self.primed.len() == MAX_PAGES {
                 break;
             }
             total += value.len();
@@ -77,31 +94,36 @@ impl ForwardCache {
         Ok(())
     }
 
-    fn slot(key: &[u8; 28]) -> (usize, usize) {
+    fn slot(&self, key: &[u8; 28]) -> (usize, usize) {
         use std::hash::{DefaultHasher, Hash, Hasher};
         let mut hash = DefaultHasher::new();
         key.hash(&mut hash);
         let hash = hash.finish() as usize;
-        (hash % CACHE_SHARDS, (hash / CACHE_SHARDS) % CACHE_SLOTS)
+        (hash % CACHE_SHARDS, (hash / CACHE_SHARDS) & self.slot_mask)
     }
 
     fn get(&self, key: &[u8; 28]) -> Option<fjall::UserValue> {
         if let Some(value) = self.primed.get(key) {
             return Some(value.clone());
         }
-        let (shard, slot) = Self::slot(key);
+        if self.max_row_bytes == 0 {
+            return None;
+        }
+        let (shard, slot) = self.slot(key);
         let positions = self.slots[shard].try_lock().ok()?;
         let (existing, bytes) = positions[slot].as_ref()?;
         (existing == key).then(|| bytes.clone())
     }
 
     fn put(&self, key: [u8; 28], bytes: &fjall::UserValue) {
-        if bytes.len() > CACHE_ROW_MAX {
+        if self.max_row_bytes == 0 || bytes.len() > self.max_row_bytes {
             return;
         }
-        let (shard, slot) = Self::slot(&key);
+        let (shard, slot) = self.slot(&key);
         if let Ok(mut positions) = self.slots[shard].try_lock() {
-            positions[slot] = Some((key, bytes.clone()));
+            // Fjall may return a slice into a much larger block. Retain the
+            // page alone, so that its charged length bounds the cached data.
+            positions[slot] = Some((key, bytes.to_vec().into()));
         }
     }
 }
@@ -465,4 +487,46 @@ fn build(
         garbage.commit()?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn configured_budget_bounds_prefetched_and_runtime_page_bytes() {
+        let directory = tempfile::tempdir().unwrap();
+        let vault = Vault::open(directory.path(), crate::PersistMode::Buffer).unwrap();
+        let mut batch = vault.db.batch();
+        let empty = vec![0u8; 100];
+        for page in 0..100 {
+            batch.insert(
+                &vault.keys[FORWARD_READ],
+                row_key(0, 1, 1, page),
+                empty.as_slice(),
+            );
+        }
+        batch.insert(&vault.keys[META], manifest_key(0, 1), 1u64.to_be_bytes());
+        batch.commit().unwrap();
+        let snapshot = vault.db.snapshot();
+
+        for budget in [0, 1, 63, 64, 4096, 123_457, 64 << 20, usize::MAX] {
+            let mut cache = ForwardCache::new(budget);
+            cache.seed(&snapshot, &vault.keys).unwrap();
+            let primed: usize = cache.primed.values().map(|value| value.len()).sum();
+            assert_eq!(primed, (cache.prime_bytes / 100).min(100) * 100);
+            let slots: usize = cache.slots.iter().map(|s| s.lock().unwrap().len()).sum();
+            assert!(slots * cache.max_row_bytes <= budget - cache.prime_bytes);
+            let key = row_key(1, 2, 1, 5);
+            cache.put(key, &vec![0; cache.max_row_bytes + 1].into());
+            assert!(cache.get(&key).is_none());
+            cache.put(key, &vec![9; cache.max_row_bytes].into());
+            if cache.max_row_bytes > 0 {
+                assert_eq!(cache.get(&key).unwrap().len(), cache.max_row_bytes);
+            } else {
+                assert!(cache.get(&key).is_none());
+                assert_eq!(slots, 0);
+            }
+        }
+    }
 }

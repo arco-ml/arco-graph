@@ -128,6 +128,7 @@
         <a class="spec" href="./correzioni-r04-r05-gate0.md">Verifica delle correzioni e attesa delle scritture</a>
         <a class="spec" href="./risultati-coordinatore-scritture.md">Fork e scarto sotto scrittura continua</a>
         <a class="spec" href="./risultati-fanout-sparsi.md">B06 · Batch con destinazioni sparse</a>
+        <a class="spec" href="./risultati-revisioni-r01.md">R01 · Merge, diff e cancellazione</a>
       </nav>
     </header>
     <main>
@@ -653,14 +654,13 @@
     const phaseNav = document.getElementById("phases");
     const details = document.getElementById("details");
     const statusSelect = document.getElementById("detail-status");
-    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "B01", "B02", "B03", "B04", "B05", "B06", "C01", "C02", "C03", "F41", "F42", "F45"]);
+    const verifiedStories = new Set(["A01", "A02", "A03", "A04", "A05", "A06", "A07", "G0A", "G0", "B01", "B02", "B03", "B04", "B05", "B06", "R01", "C01", "C02", "C03", "F41", "F42", "F45"]);
     const verifiedItems = Object.fromEntries(stories.filter(story => verifiedStories.has(story.id)).map(story => [
       story.id, { stage: "done", checked: story.tasks.map((_, index) => index) }
     ]));
     for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04"]) {
       verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
     }
-    verifiedItems.G0 = { stage: "review", checked: [0, 1, 3, 4] };
     const state = readState();
     let activeId = null;
 
@@ -675,12 +675,16 @@
             items.G0 = { ...items.G0, checked: [...new Set([...items.G0.checked, 4])] };
           }
           if (version < 2) items.B06 = verifiedItems.B06;
-          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: 2 };
+          if (version < 3) {
+            items.R01 = verifiedItems.R01;
+            items.G0 = verifiedItems.G0;
+          }
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: 3 };
         }
       } catch {
         document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
       }
-      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 2 };
+      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 3 };
     }
 
     function saveState() {

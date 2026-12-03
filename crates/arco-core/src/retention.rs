@@ -34,7 +34,11 @@ fn pin_key(branch: BranchId, revision: RevSeq) -> Vec<u8> {
     key(&key(PIN, branch), revision)
 }
 
-fn floor(snapshot: &Snapshot, keys: &Keyspaces, branch: BranchId) -> Result<Option<RevSeq>> {
+pub(crate) fn floor(
+    snapshot: &Snapshot,
+    keys: &Keyspaces,
+    branch: BranchId,
+) -> Result<Option<RevSeq>> {
     snapshot
         .get(&keys[META], key(FLOOR, branch))?
         .map(|raw| number(&raw).map(RevSeq::from_be_bytes))
@@ -150,6 +154,7 @@ impl Vault {
                 false,
             )?;
         }
+        crate::change_log::prune(&snapshot, &mut batch, &self.keys, branch, minimum)?;
         batch.insert(
             &self.keys[META],
             key(FLOOR, branch),

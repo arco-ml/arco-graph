@@ -18,7 +18,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let graph_profile = match mode.to_str() {
             Some("--graph") => Some(graph::Profile::AllModes),
+            Some("--graph-revisions") => Some(graph::Profile::Revisions {
+                trials: 64,
+                cross_branch: false,
+            }),
+            Some("--graph-revision-branches") => Some(graph::Profile::Revisions {
+                trials: 64,
+                cross_branch: true,
+            }),
             Some("--graph-buffer") => Some(graph::Profile::Buffer),
+            Some("--graph-buffer-extended") => Some(graph::Profile::BufferExtended),
             Some("--graph-lifecycle") => {
                 Some(graph::Profile::lifecycle(graph::Targets::Consecutive))
             }
@@ -37,10 +46,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             };
             let nodes = size(1_000_000)?;
             let edges = size(5_000_000)?;
-            if let graph::Profile::Lifecycle { trials, .. } = &mut profile {
+            if let graph::Profile::Lifecycle { trials, .. }
+            | graph::Profile::Revisions { trials, .. } = &mut profile
+            {
                 *trials = size(*trials)?;
                 if *trials == 0 {
-                    return Err("at least one lifecycle trial is required".into());
+                    return Err("at least one trial is required".into());
                 }
             }
             if args.next().is_some() {

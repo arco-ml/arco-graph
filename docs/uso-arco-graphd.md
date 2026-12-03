@@ -24,6 +24,8 @@
 }
 ```
 
+In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i byte delle pagine dell’indice in avanti conservate in memoria. Il valore predefinito è 67.108.864 byte (64 MiB), fino a 48 MiB caricati all’apertura e 16 MiB per le letture successive. Il valore `0` disabilita entrambe le cache di pagine. La configurazione si applica al montaggio del vault. La memoria del processo comprende anche gli indici della cache, le altre strutture del motore e Fjall. Con Rust si può impostare lo stesso limite tramite `VaultOptions::forward_cache_bytes` e `Vault::open_with_options`.
+
 Per HTTP, aggiungere alla sessione `token_hash` con il BLAKE3 del token. Il comando `hash-token` legge il token da stdin. Il client invia `Authorization: Bearer …` al listener di loopback. Il server applica i controlli su host, origine e sessione prima di accedere al vault. MCP usa messaggi JSON-RPC delimitati da newline su stdio. [Specifica dei trasporti MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
 ```sh

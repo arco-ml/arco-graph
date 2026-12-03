@@ -147,7 +147,17 @@ impl GraphSnapshot<'_> {
         pred: PredId,
         target: Uid,
     ) -> Result<Option<EdgeMeta>> {
-        for &(branch, revision) in self.lineage.iter().rev() {
+        self.edge_meta_in(source, pred, target, &self.lineage)
+    }
+
+    pub(crate) fn edge_meta_in(
+        &self,
+        source: Uid,
+        pred: PredId,
+        target: Uid,
+        layers: &[(BranchId, RevSeq)],
+    ) -> Result<Option<EdgeMeta>> {
+        for &(branch, revision) in layers.iter().rev() {
             let mut key = posting_key(branch, pred, source).to_vec();
             key.extend(target.to_be_bytes());
             if let Some(bytes) = latest(&self.inner, &self.keys[EDGES], &key, revision)? {

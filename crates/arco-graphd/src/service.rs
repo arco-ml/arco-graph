@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use arco_core::{CorpusInput, EntityRef, PersistMode, Vault, Windowed};
+use arco_core::{CorpusInput, EntityRef, PersistMode, Vault, VaultOptions, Windowed};
 use arco_doc::SearchIndex;
 use arco_proto::{
     BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq, Uid,
@@ -40,6 +40,7 @@ impl From<Durability> for PersistMode {
 struct VaultConfig {
     path: PathBuf,
     durability: Durability,
+    forward_cache_bytes: Option<usize>,
     #[serde(default)]
     create: bool,
 }
@@ -247,8 +248,12 @@ impl Service {
             Durability::SyncData => PersistMode::SyncData,
             Durability::SyncAll => PersistMode::SyncAll,
         };
+        let mut options = VaultOptions::default();
+        if let Some(budget) = config.forward_cache_bytes {
+            options.forward_cache_bytes = budget;
+        }
         let vault = Arc::new(Mounted {
-            vault: Vault::open(&config.path, durability)?,
+            vault: Vault::open_with_options(&config.path, durability, options)?,
             search: Mutex::new(VecDeque::new()),
         });
         mounted.insert(name.into(), Arc::clone(&vault));

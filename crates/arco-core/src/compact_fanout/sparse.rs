@@ -249,17 +249,16 @@ pub(super) fn add_reverse(
     Ok(())
 }
 
-pub(super) fn expand(
+pub(super) fn visit(
     view: &GraphSnapshot<'_>,
     branch: BranchId,
-    at: RevSeq,
+    revisions: &std::ops::RangeInclusive<RevSeq>,
     pred: PredId,
-    source: Uid,
     bytes: &[u8],
-    edges: &mut BTreeMap<(Uid, PredId, Uid), EdgeMeta>,
+    mut visit: impl FnMut(Uid, &EdgeMeta),
 ) -> Result<()> {
     let birth = Birth::decode(bytes)?;
-    if birth.revision > at {
+    if !revisions.contains(&birth.revision) {
         return Ok(());
     }
     let bytes = view
@@ -279,7 +278,7 @@ pub(super) fn expand(
     }
     let meta = birth.metadata();
     for target in targets {
-        edges.insert((source, pred, target), meta.clone());
+        visit(target, &meta);
     }
     Ok(())
 }

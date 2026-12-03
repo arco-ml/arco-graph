@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod acl;
+mod change_log;
 mod compact_fanout;
 mod corpus;
 mod evidence;
@@ -114,6 +115,24 @@ pub struct Vault {
     durability: PersistMode,
 }
 
+/// Storage and in-memory read policies for a single vault.
+#[derive(Debug, Clone, Copy)]
+pub struct VaultOptions {
+    /// Applies when creating a vault's blob keyspace.
+    pub compress_blobs: bool,
+    /// Total bytes of forward read pages retained by this vault. Zero disables caching.
+    pub forward_cache_bytes: usize,
+}
+
+impl Default for VaultOptions {
+    fn default() -> Self {
+        Self {
+            compress_blobs: true,
+            forward_cache_bytes: 64 * 1024 * 1024,
+        }
+    }
+}
+
 #[derive(Default)]
 struct GraphWrite<'a> {
     remove: bool,
@@ -124,7 +143,7 @@ struct GraphWrite<'a> {
 
 impl Vault {
     pub fn open(path: impl AsRef<Path>, durability: PersistMode) -> Result<Self> {
-        Self::open_with_blob_compression(path, durability, true)
+        Self::open_with_options(path, durability, VaultOptions::default())
     }
 
     /// The policy is applied when the blob keyspace is first created.
@@ -133,10 +152,25 @@ impl Vault {
         durability: PersistMode,
         compress_blobs: bool,
     ) -> Result<Self> {
+        Self::open_with_options(
+            path,
+            durability,
+            VaultOptions {
+                compress_blobs,
+                ..VaultOptions::default()
+            },
+        )
+    }
+
+    pub fn open_with_options(
+        path: impl AsRef<Path>,
+        durability: PersistMode,
+        options: VaultOptions,
+    ) -> Result<Self> {
         let path = path.as_ref();
         let db = Database::builder(path).open()?;
         let path = path.canonicalize()?;
-        let keys = open_keyspaces(&db, compress_blobs)?;
+        let keys = open_keyspaces(&db, options.compress_blobs)?;
         if db.snapshot().get(&keys[META], HEAD)?.is_none() {
             let mut batch = db.batch().durability(Some(durability));
             batch.insert(&keys[META], HEAD, 0_u64.to_be_bytes().to_vec());
@@ -167,13 +201,14 @@ impl Vault {
             );
             batch.commit()?;
         }
+        change_log::prepare(&db, &keys, durability)?;
         projection::prepare(&db, &keys, durability)?;
         let snapshot = db.snapshot();
         let posting_touches =
             predicate_index::aligned_head(&snapshot, &keys, predicate_index::TOUCH_HEAD)?;
         let predicate_index = predicate_index::ready(&snapshot, &keys)?;
         let acl_epochs = predicate_index::aligned_head(&snapshot, &keys, acl::EPOCH_HEAD)?;
-        let mut forward_cache = forward_read::ForwardCache::default();
+        let mut forward_cache = forward_read::ForwardCache::new(options.forward_cache_bytes);
         if posting_touches {
             forward_cache.seed(&snapshot, &keys)?;
         }
@@ -402,6 +437,14 @@ impl Vault {
             revised(&node_key(branch, uid), record.head_rev),
             rkyv::to_bytes::<ArchiveError>(&node)?.to_vec(),
         );
+        change_log::stage(
+            &mut batch,
+            &self.keys,
+            branch,
+            record.head_rev,
+            std::iter::once(uid),
+            std::iter::empty(),
+        )?;
         self.publish(&mut batch, &record)?;
         batch.commit()?;
         Ok(record.head_rev)
@@ -772,6 +815,16 @@ impl Vault {
         let prepared = profile.as_ref().map(|_| Instant::now());
         let mut predicate_changes =
             predicate_index::PredicateChanges::new(self.predicate_index, self.posting_touches);
+        change_log::stage(
+            &mut batch,
+            &self.keys,
+            branch,
+            revision,
+            nodes.iter().copied(),
+            forward.iter().flat_map(|(&(pred, src), destinations)| {
+                destinations.iter().map(move |dst| (src, pred, dst))
+            }),
+        )?;
         let forward = forward
             .into_iter()
             .map(|(key, bitmap)| (key, Cow::Owned(bitmap)))
@@ -871,6 +924,15 @@ impl GraphSnapshot<'_> {
     }
 
     pub fn node(&self, uid: Uid) -> Result<Option<NodeEnvelope>> {
+        Ok(self.stored_node(uid)?.filter(|node| {
+            self.context
+                .as_ref()
+                .is_none_or(|context| acl::node_visible(node, context))
+        }))
+    }
+
+    /// Resolve tombstones and branch inheritance before applying session ACLs.
+    fn stored_node(&self, uid: Uid) -> Result<Option<NodeEnvelope>> {
         for &(branch, revision) in self.lineage.iter().rev() {
             if let Some(bytes) = latest(
                 &self.inner,
@@ -879,12 +941,7 @@ impl GraphSnapshot<'_> {
                 revision,
             )? {
                 let node = rkyv::from_bytes::<NodeEnvelope, ArchiveError>(&aligned(&bytes))?;
-                return Ok((!node.is_deleted
-                    && self
-                        .context
-                        .as_ref()
-                        .is_none_or(|c| acl::node_visible(&node, c)))
-                .then_some(node));
+                return Ok((!node.is_deleted).then_some(node));
             }
         }
         Ok(None)
@@ -1053,6 +1110,11 @@ impl Vault {
         if self.acl_epochs {
             batch.insert(&keys[META], acl::EPOCH_HEAD, branch.head_rev.to_be_bytes());
         }
+        batch.insert(
+            &keys[META],
+            change_log::LOG_HEAD,
+            branch.head_rev.to_be_bytes(),
+        );
         projection::publish_head(batch, keys, branch.head_rev);
         batch.insert(&keys[META], HEAD, branch.head_rev.to_be_bytes().to_vec());
         retention::stage_time(batch, keys, branch.head_rev);

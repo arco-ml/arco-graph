@@ -2,7 +2,7 @@
 
 Arco Graph è un database a grafo local-first con rami, revisioni e citazioni alle fonti. Conserva i documenti originali byte per byte e permette di cercarli, estrarre relazioni e interrogare il grafo secondo i permessi del lettore. Si può usare da Rust, da terminale o da un client MCP.
 
-**Stato del progetto.** La versione locale è disponibile per prove. Il Gate 0 è in revisione per la decisione di rilascio. Il [whitepaper](docs/whitepaper.md) descrive l’architettura, le misure e il perimetro attuale.
+**Stato del progetto.** La versione locale è disponibile per prove. Il Gate 0 ha superato la verifica per il passaggio alle fasi successive del piano di sviluppo locale. Il [whitepaper](docs/whitepaper.md) descrive l’architettura, le misure e il perimetro attuale.
 
 Il servizio registra ipotesi e tentativi scartati e li ritrova per nodo problema dopo un riavvio. Le query del grafo seguono anche le relazioni estratte dai documenti, finché almeno una fonte attiva è visibile al lettore. [Collaudo e benchmark di R05 e R04](docs/collaudo-r05-r04.md)
 
@@ -73,6 +73,7 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 
 - [Specifica tecnica e requisiti del Gate 0](docs/specifica_tecnica_arco_graph.md)
 - [Risultati del Gate 0 e confronto delle prestazioni](docs/risultati-quattro-blocchi.md)
+- [Merge, diff, cancellazione e decisione sul Gate 0](docs/risultati-revisioni-r01.md)
 - [Fork e scarto sotto scrittura continua, compatibilità dei vault e misure del coordinatore](docs/risultati-coordinatore-scritture.md)
 - [Batch con destinazioni sparse e costo delle letture inverse](docs/risultati-fanout-sparsi.md)
 - [Misure dell’indice persistente](docs/risultati-indice-ricerca.md)

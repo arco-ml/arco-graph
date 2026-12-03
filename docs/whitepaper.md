@@ -35,6 +35,8 @@ flowchart LR
 
 Un fork registra la revisione del padre da cui eredita i dati. Le scritture successive sul padre lasciano intatta quella base. Le posting list versionate e i checkpoint riducono il lavoro necessario per ricostruire una vista storica. Il merge confronta base comune, padre e figlio, valida i vincoli del ramo di destinazione e rileva conflitti strutturali. Le scritture sono serializzate per vault e la revisione pubblica dati, contatori e indici coinvolti in un unico batch atomico. Le letture lavorano su uno snapshot.
 
+Il commit registra anche le identità native modificate nel ramo. Merge e diff consultano questo registro nell’intervallo fra le viste e rileggono i valori alle revisioni interessate. Per cancellare un nodo il motore consulta le liste entranti e uscenti dei predicati. La potatura elimina le voci del registro fino alla nuova soglia di ritenzione. Per confronti che risalgono a prima dell’aggiornamento del vault o attraversano quella soglia, il motore può scorrere le chiavi storiche dei rami interessati e recuperare le nascite dei gruppi compatti. [Implementazione del registro](../crates/arco-core/src/change_log.rs)
+
 Un agente può registrare un nodo come ipotesi, indicarne l’orizzonte e collegare il ramo di un tentativo al problema. La guardia restituisce le premesse già esplorate e, dopo lo scarto, il motivo dichiarato. Una lettura storica prima dello scarto conserva il tentativo ancora attivo. Un aggiornamento esplicito dello stato di un nodo conserva il suo UID e i byte originali.
 
 Il contesto di lettura combina anello massimo e scope autorizzati. Il motore usa questo contesto per l’accesso a rami, nodi, relazioni, risultati della ricerca e originali. Il lettore recupera un blob tramite un nodo visibile. La manutenzione a finestra è esplicita e preserva, fra le altre, le revisioni protette da pin, basi dei fork e citazioni. Le prove includono concorrenza, riapertura, crash recovery e casi di non-interferenza per lettori con permessi ristretti. [Contratto di concorrenza e ACL](specifica_tecnica_arco_graph.md#4-contratto-formale-di-concorrenza-storico-merge-e-non-interferenza) · [Risultati di correttezza](risultati-gate-0.md)
@@ -71,7 +73,7 @@ Su **1 milione di nodi e 5 milioni di archi sintetici**, con modalità `Buffer`,
 | Attraversamento a quattro salti | 0,601–0,818 ms | < 2 ms |
 | Intersezione di tre predicati | 0,328–0,357 ms | < 1,5 ms |
 
-Nel profilo sintetico la memoria residente a riposo era circa 77 MiB. La suite release successiva all’estensione documentale ha superato 41 test. Il Gate 0 resta in revisione per la decisione di rilascio. [Metodologia e misure del motore](risultati-quattro-blocchi.md#gate-0) · [Verifica dell’ultima estensione](risultati-estrazione-multi-ambito.md#controlli-di-accesso-fork-e-storico) · [Board](board-sviluppo.html)
+Nel profilo sintetico la memoria residente a riposo era circa 77 MiB. La suite release successiva all’estensione documentale ha superato 41 test. Il Gate 0 ha superato la revisione del 3 dicembre 2026 per lo sviluppo locale. [Misure e decisione](risultati-revisioni-r01.md) [Metodologia e misure del motore](risultati-quattro-blocchi.md#gate-0) · [Verifica dell’ultima estensione](risultati-estrazione-multi-ambito.md#controlli-di-accesso-fork-e-storico) · [Board](board-sviluppo.html)
 
 Con lo scrittore continuo di batch da 10.000 archi verso UID consecutivi, due prove da 256 cicli sul coordinatore FIFO hanno misurato un p95 del fork di **0,527 e 0,656 ms** e dello scarto di **0,534 e 0,764 ms**. Il motore conserva un primo gruppo omogeneo come intervallo versionato e indicizza le destinazioni per pagina. Nel profilo originario il p95 del batch è sceso da 23,573 ms a 1,653 e 1,153 ms. In quel candidato i batch con UID sparsi usavano ancora la rappresentazione puntuale. [Misure, compatibilità dei vault e prove di recupero](risultati-coordinatore-scritture.md)
 
@@ -87,6 +89,6 @@ Per la ricerca su `ESP32`, un confronto alternato su 30 riavvii per versione ha 
 
 - L’estrazione copre regole documentate sui formati supportati. OCR per scansioni e copertura più ampia della prosa restano da sviluppare.
 - La similarità attuale è lessicale. La ricerca semantica multilingue, con citazioni originali e visibilità per revisione, resta in roadmap.
-- La prima versione è verificata per uso locale. Le prove in condizioni diverse e la revisione del Gate 0 determinano il passaggio al rilascio operativo.
+- La prima versione è verificata per uso locale. Il Gate 0 ha superato le verifiche di correttezza e prestazioni del motore locale. La prova della federazione su due computer resta nel piano.
 
 [README e prova rapida](../README.md) · [Guida operativa](uso-arco-graphd.md) · [Board di sviluppo](board-sviluppo.html)
