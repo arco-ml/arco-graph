@@ -1,6 +1,6 @@
 # R08-REL-01 v2 · Revisione delle annotazioni e replica B0
 
-4 dicembre 2026. **B0 ha emesso zero proposte a fronte di 137 relazioni pubbliche nella v2.** Il valutatore di Claude (`3804ce0`) è integrato. Dopo il congelamento finale sono stati rieseguiti l’import dei 420 testi, la lettura dopo riavvio e il controllo positivo. B0 ha richiamo zero e precisione indefinita. Il manifest dei dati v2 ha SHA-256 `9c077f22c9309eb7cf646090f6d5491dd71b9fee0601c58cfeecb78cfcb50605`; il manifest del valutatore per il campione misto ha SHA-256 `fcd72ae0099d7c308d356deee3a70bd33719134c569493a343fd3ef6acf58844`. [Misura completa](misure-r08-rel-01-v2-b0.json) · [Manifest dati](../crates/arco-bench/fixtures/r08-rel-01-v2/manifest.json) · [Manifest valutatore](../crates/arco-bench/fixtures/r08-rel-01-v2/scoring-manifest.json) · [Comandi di replica](../crates/arco-bench/fixtures/r08-rel-01-v2/README.md)
+4 dicembre 2026. **B0 ha emesso zero proposte a fronte di 137 relazioni pubbliche nella v2.** Il valutatore di Claude (`3804ce0`) è integrato. Dopo il congelamento finale sono stati rieseguiti l’import dei 420 testi, la lettura dopo riavvio e il controllo positivo. B0 ha richiamo zero e precisione indefinita. Il manifest dei dati v2 ha SHA-256 `9c077f22c9309eb7cf646090f6d5491dd71b9fee0601c58cfeecb78cfcb50605`; il manifest del valutatore per il campione misto ha SHA-256 `449c79cd2f4946f587561ec8ac6d22fd2f08e25b46f4ee8ac0701112b0801e53`. [Misura completa](misure-r08-rel-01-v2-b0.json) · [Manifest dati](../crates/arco-bench/fixtures/r08-rel-01-v2/manifest.json) · [Manifest valutatore](../crates/arco-bench/fixtures/r08-rel-01-v2/scoring-manifest.json) · [Comandi di replica](../crates/arco-bench/fixtures/r08-rel-01-v2/README.md)
 
 ## Cosa ha cambiato la revisione
 
@@ -20,17 +20,17 @@ Claude ha riprodotto su Windows il controllo positivo e B0 v1. Riporta che il su
 
 | Gruppo | Passaggi | Gold v1 → v2 | TP / FP / FN v2 | Import CLI p95 | Picco RSS importatore |
 |---|---:|---:|---:|---:|---:|
-| Software pubblico | 150 | 67 → 66 | 0 / 0 / 66 | 21,23 ms | 6,55 MiB |
-| Logistica pubblica | 150 | 68 → 71 | 0 / 0 / 71 | 22,23 ms | 6,83 MiB |
-| Stress sintetico | 120 | 109 → 109 | 0 / 0 / 109 | 20,32 ms | 6,17 MiB |
+| Software pubblico | 150 | 67 → 66 | 0 / 0 / 66 | 49,76 ms | 6,53 MiB |
+| Logistica pubblica | 150 | 68 → 71 | 0 / 0 / 71 | 53,09 ms | 6,92 MiB |
+| Stress sintetico | 120 | 109 → 109 | 0 / 0 / 109 | 48,64 ms | 6,30 MiB |
 
-Una replica su macOS arm64 con il binario release di revisione, SHA-256 `6b17f5671f2ff1b6d1145b86ed13064b68ef878b015d15316450c4bc24f6c543`. Tre vault Fjall temporanei, import TXT in Buffer, un passaggio per processo CLI. Risultato del controllo positivo: in tre vault riaperti è riapparso l’arco `Manutenzione → MOTIVA → Controllo filtro`, con fonte valida e intervallo UTF-8 [0, 78). Il verificatore alimentato con le annotazioni ha riconosciuto tutte le 246 asserzioni di riferimento. [Runner e controllo positivo](../crates/arco-bench/scripts/r08_relations.py) · [Test delle convenzioni v2](../crates/arco-bench/scripts/test_r08_bank_v2.py)
+Una replica su macOS arm64 con il binario release di revisione, SHA-256 `375fbe11443ff7126f33fc10ad8da997c0c802b2bde1c678fe65c2be1a10b8c9`. Tre vault Fjall temporanei, import TXT in Buffer, un passaggio per processo CLI. Durante questa replica era attiva anche la suite Rust. I p95 di importazione descrivono questa esecuzione. Risultato del controllo positivo: in tre vault riaperti è riapparso l’arco `Manutenzione → MOTIVA → Controllo filtro`, con fonte valida e intervallo UTF-8 [0, 78). Il verificatore alimentato con le annotazioni ha riconosciuto tutte le 246 asserzioni di riferimento. [Runner e controllo positivo](../crates/arco-bench/scripts/r08_relations.py) · [Test delle convenzioni v2](../crates/arco-bench/scripts/test_r08_bank_v2.py)
 
 ## Integrazione e passaggio a B2
 
 Il nuovo punteggio ammette contorni grammaticali equivalenti e una citazione più ampia che includa l’intera prova. In fase di integrazione sono stati riprodotti due falsi crediti. In `sw-050` il solo numero di release poteva soddisfare un minimo inclusivo, e in `sw-092` una proposta duplicata per PGSQL poteva ottenere credito anche per PDO PGSQL. La v2 conserva comparatore, valore, qualificatori congiunti e identificativi tecnici. L’assegnazione uno-a-uno privilegia i riscontri esatti a parità di numero di asserzioni corrette. Sul B0 v2, `exact_tp = 0` e `diagnosis_pairs.found = 0/137`. Sul replay delle annotazioni, 246/246 asserzioni sono esatte. [Regole di confronto e test](../crates/arco-bench/scripts/test_r08_scoring_v2.py)
 
-**B2 è fermo.** Claude ha confermato l’impronta `d38ceb40` e ha usato `evaluate()` con le proposte originali e il passaggio intero come citazione. Il campione comprende 20 passaggi software, 20 di logistica e 20 di stress. I numeri seguenti sono quelli comunicati da Claude. La verifica locale di `review60` ha esercitato il percorso completo su un altro campione misto di test, con astensioni e un falso positivo.
+**B2 è fermo.** Claude ha confermato l’impronta `d38ceb40` e ha usato `evaluate()` con le proposte originali e il passaggio intero come citazione. Il campione comprende 20 passaggi software, 20 di logistica e 20 di stress. I numeri seguenti sono quelli comunicati da Claude. La verifica locale di `review60` ha esercitato il percorso completo su un altro campione misto di test, con astensioni e un falso positivo. Il test CLI verifica anche che la sostituzione di un passaggio con un altro dello stesso gruppo venga respinta nel confronto con un elenco indipendente. Per una replica priva del sigillo delle proposte originali, il rapporto pubblica il solo esito numerico e lascia il campo del verdetto a `null`.
 
 | Campione di Claude | Passaggi | TP | FP | FN | Precisione micro |
 |---|---:|---:|---:|---:|---:|

@@ -1,47 +1,47 @@
 {
   "manifest_sha256": "9c077f22c9309eb7cf646090f6d5491dd71b9fee0601c58cfeecb78cfcb50605",
   "protocol": "r08-rel-01/2",
-  "scoring_manifest_sha256": "fcd72ae0099d7c308d356deee3a70bd33719134c569493a343fd3ef6acf58844",
+  "scoring_manifest_sha256": "449c79cd2f4946f587561ec8ac6d22fd2f08e25b46f4ee8ac0701112b0801e53",
   "pipeline": "B0/native-compatibility-txt",
-  "binary_sha256": "6b17f5671f2ff1b6d1145b86ed13064b68ef878b015d15316450c4bc24f6c543",
+  "binary_sha256": "375fbe11443ff7126f33fc10ad8da997c0c802b2bde1c678fe65c2be1a10b8c9",
   "platform": "macOS-26.3-arm64-arm-64bit",
   "performance": {
     "software": {
       "import_cli_ms": {
         "n": 150,
-        "p50": 19.283875,
-        "p95": 21.227,
-        "p99": 36.211292
+        "p50": 29.734458,
+        "p95": 49.75875,
+        "p99": 59.226084
       },
-      "query_after_restart_ms": 11.96875,
-      "max_import_process_rss_mib": 6.546875,
-      "query_process_rss_mib": 6.16,
+      "query_after_restart_ms": 13.920208,
+      "max_import_process_rss_mib": 6.53125,
+      "query_process_rss_mib": 5.97,
       "import_receipt_claims": 0,
       "public_query_citations": 0
     },
     "logistics": {
       "import_cli_ms": {
         "n": 150,
-        "p50": 19.449,
-        "p95": 22.231041,
-        "p99": 26.993834
+        "p50": 30.419208,
+        "p95": 53.085375,
+        "p99": 64.55625
       },
-      "query_after_restart_ms": 12.616416,
-      "max_import_process_rss_mib": 6.828125,
-      "query_process_rss_mib": 6.44,
+      "query_after_restart_ms": 21.401959,
+      "max_import_process_rss_mib": 6.921875,
+      "query_process_rss_mib": 6.53,
       "import_receipt_claims": 0,
       "public_query_citations": 0
     },
     "stress": {
       "import_cli_ms": {
         "n": 120,
-        "p50": 18.441042,
-        "p95": 20.320166,
-        "p99": 24.972083
+        "p50": 30.865,
+        "p95": 48.638209,
+        "p99": 66.20075
       },
-      "query_after_restart_ms": 11.2,
-      "max_import_process_rss_mib": 6.171875,
-      "query_process_rss_mib": 5.86,
+      "query_after_restart_ms": 22.185292,
+      "max_import_process_rss_mib": 6.296875,
+      "query_process_rss_mib": 5.95,
       "import_receipt_claims": 0,
       "public_query_citations": 0
     }

@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -94,19 +95,64 @@ class IntegratedScorerTests(unittest.TestCase):
                 (quality["total"], (60, 3, 1, sum(expected_gold.values()) - 3, 3 / 4))):
             self.assertEqual(tuple(summary[k] for k in ("passages", "tp", "fp", "fn", "precision")), expected)
         self.assertEqual(result["review_gate"], {"population": "public", "strict_threshold": 0.90,
-                         "applicable": True, "precision_defined": True, "passed": False})
+                         "applicable": False, "precision_defined": True, "threshold_met": False, "passed": None})
+
+    def test_review60_verifies_membership_and_original_proposals_independently(self):
+        groups = [[d for d in self.docs.values() if d["group"] == g]
+                  for g in ("software", "logistics", "stress")]
+
+        def submission(d):
+            return {"id": d["id"], "sha256": d["sha256"], "reason": "abstain",
+                    "proposals": [self.proposal(d, i) for i in range(len(d["claims"]))]}
+
+        outputs = [submission(d) for rows in groups for d in rows[:20]]
+        seal = {"ids": [p["id"] for p in reversed(outputs)]}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            predictions, reference, report = (root / name for name in ("proposals.json", "seal.json", "report.json"))
+            command = [sys.executable, "-B", Path(__file__).with_name("r08_relations.py"), "--bank",
+                       BANK.with_name("r08-rel-01-v2"), "review60", predictions, report]
+
+            def save(rows):
+                predictions.write_text(json.dumps({"pipeline": "test", "passages": rows}), encoding="utf-8")
+
+            def run(with_seal):
+                args = [*command, "--sealed-sample", reference] if with_seal else command
+                subprocess.run(args, check=True, capture_output=True)
+                return json.loads(report.read_text(encoding="utf-8"))
+
+            save(outputs)
+            diagnostic = run(False)
+            self.assertTrue(diagnostic["review_gate"]["threshold_met"])
+            self.assertIsNone(diagnostic["review_gate"]["passed"])
+            reference.write_text(json.dumps(seal), encoding="utf-8")
+            ids_only = run(True)
+            self.assertTrue(ids_only["review_identity"]["ids_verified"])
+            self.assertFalse(ids_only["review_identity"]["submission_verified"])
+            self.assertIsNone(ids_only["review_gate"]["passed"])
+            seal["submission_sha256"] = hashlib.sha256(predictions.read_bytes()).hexdigest()
+            reference.write_text(json.dumps(seal), encoding="utf-8")
+            self.assertTrue(run(True)["review_gate"]["passed"])
+
+            # The replacement is a genuine passage with valid content SHA and the same group.
+            for rows, message in (([submission(groups[0][20]), *outputs[1:]], b"IDs differ"),
+                                  ([{**outputs[0], "reason": "revised"}, *outputs[1:]], b"SHA-256 mismatch")):
+                save(rows)
+                with self.assertRaises(subprocess.CalledProcessError) as error:
+                    run(True)
+                self.assertIn(message, error.exception.stderr)
 
     def test_only_public_precision_above_the_strict_bound_can_pass(self):
         sizes = {g: {"passages": 20} for g in ("software", "logistics", "stress")}
         for hits, false, precision, expected in ((9, 1, 0.9, False), (10, 1, 10/11, True),
                                                   (0, 0, None, False)):
             quality = {"by_group": sizes, "public": {"tp": hits, "fp": false, "precision": precision}}
-            gate = review_gate(quality)
+            gate = review_gate(quality, original_verified=True)
             self.assertEqual((gate["passed"], gate["precision_defined"]), (expected, precision is not None))
         sizes["software"] = {"passages": 40}
         sizes["stress"] = {"passages": 0}
         quality = {"by_group": sizes, "public": {"tp": 10, "fp": 0, "precision": 1.0}}
-        gate = review_gate(quality)
+        gate = review_gate(quality, original_verified=True)
         self.assertFalse(gate["applicable"])
         self.assertIsNone(gate["passed"])
 

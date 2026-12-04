@@ -223,13 +223,32 @@ def review_passages(docs, outputs):
     return selected
 
 
-def review_gate(quality):
+def review_identity(seal_path, docs, submission_digest):
+    """Compare against the holder's independent record, if supplied."""
+    if seal_path is None:
+        return {"seal_file_sha256": None, "ids_verified": False, "submission_verified": False}
+    raw = seal_path.read_bytes()
+    seal = json.loads(raw)
+    require(isinstance(seal, dict) and isinstance(seal.get("ids"), list), "sealed sample needs an ID list")
+    ids = seal["ids"]
+    require(len(ids) == 60 and all(isinstance(item, str) for item in ids) and len(set(ids)) == 60,
+            "sealed sample requires 60 distinct IDs")
+    require(set(ids) == {doc["id"] for doc in docs}, "submission IDs differ from sealed sample")
+    if "submission_sha256" in seal:
+        require(seal["submission_sha256"] == submission_digest, "original submission SHA-256 mismatch")
+    return {"seal_file_sha256": digest(raw), "ids_verified": True,
+            "submission_verified": "submission_sha256" in seal}
+
+
+def review_gate(quality, original_verified=False):
     """The owner chose the 40 public passages in the original 20/20/20 review."""
-    applicable = all(quality["by_group"][g]["passages"] == 20 for g in GROUPS)
+    mix_matches = all(quality["by_group"][g]["passages"] == 20 for g in GROUPS)
+    applicable = mix_matches and original_verified
     public = quality["public"]
     passed = 10 * public["tp"] > 9 * (public["tp"] + public["fp"])
     return {"population": "public", "strict_threshold": 0.90, "applicable": applicable,
-            "precision_defined": public["precision"] is not None, "passed": passed if applicable else None}
+            "precision_defined": public["precision"] is not None, "threshold_met": passed if mix_matches else None,
+            "passed": passed if applicable else None}
 
 
 def paired_recall(rows, baseline=None):
@@ -465,6 +484,7 @@ def main():
     score.add_argument("output", type=Path)
     score.add_argument("--against", type=Path, help="frozen B0 report for paired recall difference")
     review = commands.add_parser("review60", help="score 60 distinct bank passages, reporting total, public and stress")
+    review.add_argument("--sealed-sample", type=Path, help="holder's independent JSON with ids and optional original submission_sha256")
     review.add_argument("predictions", type=Path)
     review.add_argument("output", type=Path)
     args = parser.parse_args()
@@ -496,16 +516,18 @@ def main():
             report.update({"pipeline": "B0/native-compatibility-txt", "binary_sha256": digest(binary.read_bytes()),
                            "platform": platform.platform(), "performance": timings})
         else:
-            candidate = read(args.predictions)
+            submission = args.predictions.read_bytes()
+            candidate = json.loads(submission)
             require(isinstance(candidate["pipeline"], str) and candidate["pipeline"].strip(), "pipeline version required")
             outputs = candidate["passages"]
             report["pipeline"] = candidate["pipeline"]
             if args.action == "review60":
                 docs = review_passages(docs, outputs)
-                report["submission_sha256"] = digest(args.predictions.read_bytes())
+                report["submission_sha256"] = digest(submission)
+                report["review_identity"] = review_identity(args.sealed_sample, docs, report["submission_sha256"])
         report["quality"] = evaluate(docs, protocol, outputs)
         if args.action == "review60":
-            report["review_gate"] = review_gate(report["quality"])
+            report["review_gate"] = review_gate(report["quality"], report["review_identity"]["submission_verified"])
         if args.action == "score" and args.against:
             baseline = read(args.against)
             require(baseline["manifest_sha256"] == report["manifest_sha256"], "baseline bank mismatch")
