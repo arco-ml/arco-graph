@@ -1,7 +1,7 @@
 {
   "manifest_sha256": "9c077f22c9309eb7cf646090f6d5491dd71b9fee0601c58cfeecb78cfcb50605",
   "protocol": "r08-rel-01/2",
-  "scoring_manifest_sha256": "2691ad9cb0d1326293cddeac00f11079b62c0ec7b0753206db79dc588c9d8e17",
+  "scoring_manifest_sha256": "fcd72ae0099d7c308d356deee3a70bd33719134c569493a343fd3ef6acf58844",
   "pipeline": "B0/native-compatibility-txt",
   "binary_sha256": "6b17f5671f2ff1b6d1145b86ed13064b68ef878b015d15316450c4bc24f6c543",
   "platform": "macOS-26.3-arm64-arm-64bit",
@@ -9,12 +9,12 @@
     "software": {
       "import_cli_ms": {
         "n": 150,
-        "p50": 18.443875,
-        "p95": 24.591875,
-        "p99": 29.273667
+        "p50": 19.283875,
+        "p95": 21.227,
+        "p99": 36.211292
       },
-      "query_after_restart_ms": 11.241125,
-      "max_import_process_rss_mib": 6.46875,
+      "query_after_restart_ms": 11.96875,
+      "max_import_process_rss_mib": 6.546875,
       "query_process_rss_mib": 6.16,
       "import_receipt_claims": 0,
       "public_query_citations": 0
@@ -22,31 +22,43 @@
     "logistics": {
       "import_cli_ms": {
         "n": 150,
-        "p50": 18.75425,
-        "p95": 24.957125,
-        "p99": 33.521208
+        "p50": 19.449,
+        "p95": 22.231041,
+        "p99": 26.993834
       },
-      "query_after_restart_ms": 19.098541,
-      "max_import_process_rss_mib": 6.875,
-      "query_process_rss_mib": 6.55,
+      "query_after_restart_ms": 12.616416,
+      "max_import_process_rss_mib": 6.828125,
+      "query_process_rss_mib": 6.44,
       "import_receipt_claims": 0,
       "public_query_citations": 0
     },
     "stress": {
       "import_cli_ms": {
         "n": 120,
-        "p50": 18.170083,
-        "p95": 20.950291,
-        "p99": 30.338834
+        "p50": 18.441042,
+        "p95": 20.320166,
+        "p99": 24.972083
       },
-      "query_after_restart_ms": 10.527042,
-      "max_import_process_rss_mib": 6.21875,
-      "query_process_rss_mib": 5.91,
+      "query_after_restart_ms": 11.2,
+      "max_import_process_rss_mib": 6.171875,
+      "query_process_rss_mib": 5.86,
       "import_receipt_claims": 0,
       "public_query_citations": 0
     }
   },
   "quality": {
+    "total": {
+      "passages": 420,
+      "positive_passages": 210,
+      "gold": 246,
+      "tp": 0,
+      "fp": 0,
+      "fn": 246,
+      "precision": null,
+      "recall": 0.0,
+      "exact_tp": 0,
+      "out_of_scope": {}
+    },
     "public": {
       "passages": 300,
       "positive_passages": 116,

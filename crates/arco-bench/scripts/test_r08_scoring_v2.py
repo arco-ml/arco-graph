@@ -1,6 +1,11 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
-from r08_relations import BANK, evaluate, load_bank, review_passages, score_passage
+from r08_relations import BANK, evaluate, load_bank, review_gate, review_passages, score_passage
 
 
 class IntegratedScorerTests(unittest.TestCase):
@@ -52,11 +57,58 @@ class IntegratedScorerTests(unittest.TestCase):
                    for d in rows[:60]]
         selected = review_passages(rows, outputs)
         self.assertIsNone(evaluate(selected, self.protocol, outputs)["public"]["precision"])
-        for invalid in (outputs[:-1], [*outputs[:-1], outputs[0]], [*outputs[:-1], {"id": "st-001"}]):
+        for invalid in (outputs[:-1], [*outputs[:-1], outputs[0]], [*outputs[:-1], {"id": "unknown"}]):
             with self.assertRaises(ValueError):
                 review_passages(rows, invalid)
         with self.assertRaisesRegex(ValueError, "stale result"):
             evaluate(selected, self.protocol, [*outputs[:-1], {**outputs[-1], "sha256": "stale"}])
+
+    def test_review60_mixed_sample_reports_micro_counts_for_each_population(self):
+        outputs = []
+        expected_gold = {}
+        for group in ("software", "logistics", "stress"):
+            rows = [d for d in self.docs.values() if d["group"] == group][:20]
+            expected_gold[group] = sum(len(d["claims"]) for d in rows)
+            first = next(d["id"] for d in rows if d["claims"])
+            for d in rows:
+                proposals = [self.proposal(d)] if d["id"] == first else []
+                if proposals and group == "software":
+                    proposals.append(proposals[0])  # One extra public proposal.
+                outputs.append({"id": d["id"], "sha256": d["sha256"],
+                                "proposals": proposals, "reason": "test abstention"})
+
+        with tempfile.TemporaryDirectory() as directory:
+            predictions = Path(directory) / "predictions.json"
+            report = Path(directory) / "report.json"
+            predictions.write_text(json.dumps({"pipeline": "mixed-sample-test", "passages": outputs}),
+                                   encoding="utf-8")
+            runner = Path(__file__).with_name("r08_relations.py")
+            subprocess.run([sys.executable, "-B", runner, "--bank", BANK.with_name("r08-rel-01-v2"),
+                            "review60", predictions, report], check=True)
+            result = json.loads(report.read_text(encoding="utf-8"))
+        quality = result["quality"]
+        public_gold = expected_gold["software"] + expected_gold["logistics"]
+        for summary, expected in (
+                (quality["public"], (40, 2, 1, public_gold - 2, 2 / 3)),
+                (quality["by_group"]["stress"], (20, 1, 0, expected_gold["stress"] - 1, 1.0)),
+                (quality["total"], (60, 3, 1, sum(expected_gold.values()) - 3, 3 / 4))):
+            self.assertEqual(tuple(summary[k] for k in ("passages", "tp", "fp", "fn", "precision")), expected)
+        self.assertEqual(result["review_gate"], {"population": "public", "strict_threshold": 0.90,
+                         "applicable": True, "precision_defined": True, "passed": False})
+
+    def test_only_public_precision_above_the_strict_bound_can_pass(self):
+        sizes = {g: {"passages": 20} for g in ("software", "logistics", "stress")}
+        for hits, false, precision, expected in ((9, 1, 0.9, False), (10, 1, 10/11, True),
+                                                  (0, 0, None, False)):
+            quality = {"by_group": sizes, "public": {"tp": hits, "fp": false, "precision": precision}}
+            gate = review_gate(quality)
+            self.assertEqual((gate["passed"], gate["precision_defined"]), (expected, precision is not None))
+        sizes["software"] = {"passages": 40}
+        sizes["stress"] = {"passages": 0}
+        quality = {"by_group": sizes, "public": {"tp": 10, "fp": 0, "precision": 1.0}}
+        gate = review_gate(quality)
+        self.assertFalse(gate["applicable"])
+        self.assertIsNone(gate["passed"])
 
 
 if __name__ == "__main__":

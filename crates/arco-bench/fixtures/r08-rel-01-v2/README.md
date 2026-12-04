@@ -56,10 +56,14 @@ Per un’annotazione indipendente aprire inizialmente solo l’esportazione `inp
 
 ## Riesame indipendente prima di B2
 
-Claude verifica con il metodo originale l’impronta `d38ceb40` del proprio campione sigillato. Usa le proposte dei medesimi 60 passaggi, comprese le astensioni, nel formato `{"pipeline": "...", "passages": [...]}`. Il sottocomando controlla ID unici, appartenenza al banco pubblico e SHA-256 del testo. Registra anche lo SHA-256 del file delle proposte fornito. Quest’ultima impronta identifica i byte del file sottoposto al valutatore; l’identità del campione originario resta verificata dal suo titolare.
+Claude ha confermato con il metodo originale l’impronta `d38ceb40` del campione sigillato. Comprende 20 passaggi software, 20 di logistica e 20 di stress. Il comando accetta i 60 ID distinti del banco forniti dal titolare, comprese le astensioni, nel formato `{"pipeline": "...", "passages": [...]}`. Verifica ciascun ID e lo SHA-256 del testo e registra lo SHA-256 del file delle proposte sottoposto al valutatore. L’impronta del campione resta quella verificata dal titolare.
 
 ```powershell
 py -3 $runner --bank $bank review60 proposte-claude.json esito-claude.json
 ```
 
-Per il verdetto riportare `quality.public.tp`, `fp`, `fn`, `precision`, `exact_tp`, `quality.diagnosis_pairs` e le impronte del rapporto. **B2 può iniziare solo dopo la verifica indipendente con precisione strettamente superiore a 0,90**. Un valore esattamente pari a 0,90 o una precisione indefinita lasciano il criterio aperto. Il campo `precision_above_0_90` usa i conteggi interi prima dell’arrotondamento.
+Consultare `quality.total` per l’intero campione, `quality.public` per la prosa pubblica e `quality.by_group.stress` per la parte sintetica. Ogni sezione contiene il numero di passaggi, TP, FP, FN, precisione micro e riscontri esatti. Il totale somma TP, FP e FN di tutti i gruppi prima di calcolare la precisione.
+
+Il titolare ha scelto la **microprecisione sui 40 pubblici**, con soglia stretta **> 0,90**, per il passaggio a B2. Le misure complessiva e sintetica servono alla diagnosi. Per la composizione originaria (20 per ciascun gruppo), `review_gate.passed` applica la soglia ai conteggi interi prima di arrotondare; una precisione indefinita lascia il gate chiuso. Un mix diverso è comunque valutabile e riceve `applicable: false` e `passed: null`. Per utilizzare il risultato come verdetto indipendente il titolare conferma anche l’identità del campione e delle proposte originali.
+
+Claude ha valutato le proposte originali citando ogni passaggio per intero. Riporta **26/33** su 60 passaggi e **5/12** sui 40 pubblici. **B2 è fermo.** Le proposte originali sono l’unica misura cieca per questo campione. Una nuova misura indipendente richiede nuovi casi. [Esito e sette falsi positivi](../../../../docs/risultati-r08-rel-01-v2-b0.md#integrazione-e-passaggio-a-b2)

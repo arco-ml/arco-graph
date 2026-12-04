@@ -218,9 +218,18 @@ def scoring_manifest(bank):
 def review_passages(docs, outputs):
     ids = {p["id"] for p in outputs}
     require(len(outputs) == len(ids) == 60, "review60 requires 60 distinct records, including abstentions")
-    selected = [d for d in docs if d["id"] in ids and d["group"] != "stress"]
-    require(len(selected) == 60, "review60 requires public passages from this bank")
+    selected = [d for d in docs if d["id"] in ids]
+    require(len(selected) == 60, "review60 requires passages from this bank")
     return selected
+
+
+def review_gate(quality):
+    """The owner chose the 40 public passages in the original 20/20/20 review."""
+    applicable = all(quality["by_group"][g]["passages"] == 20 for g in GROUPS)
+    public = quality["public"]
+    passed = 10 * public["tp"] > 9 * (public["tp"] + public["fp"])
+    return {"population": "public", "strict_threshold": 0.90, "applicable": applicable,
+            "precision_defined": public["precision"] is not None, "passed": passed if applicable else None}
 
 
 def paired_recall(rows, baseline=None):
@@ -337,7 +346,7 @@ def evaluate(docs, protocol, outputs):
         names = (protocol["predicates"][group] if group != "stress"
                  else sorted({p for values in protocol["predicates"].values() for p in values}))
         predicates[group] = {p: metrics(*(by_predicate[group, p][k] for k in ("tp", "fp", "fn"))) for p in names}
-    return {"public": summarize(public), "public_recall_bootstrap": paired_recall(public),
+    return {"total": summarize(details), "public": summarize(public), "public_recall_bootstrap": paired_recall(public),
             "diagnosis_pairs": {"found": sum(r["pairs_found"] for r in public), "gold": sum(r["gold"] for r in public),
                                 "rule": "one-to-one matches of predicate, direction, modality and equivalent endpoints; condition and citation ignored"},
             "by_group_and_predicate": predicates,
@@ -455,7 +464,7 @@ def main():
     score.add_argument("predictions", type=Path)
     score.add_argument("output", type=Path)
     score.add_argument("--against", type=Path, help="frozen B0 report for paired recall difference")
-    review = commands.add_parser("review60", help="score a supplied independent review of 60 public passages")
+    review = commands.add_parser("review60", help="score 60 distinct bank passages, reporting total, public and stress")
     review.add_argument("predictions", type=Path)
     review.add_argument("output", type=Path)
     args = parser.parse_args()
@@ -496,8 +505,7 @@ def main():
                 report["submission_sha256"] = digest(args.predictions.read_bytes())
         report["quality"] = evaluate(docs, protocol, outputs)
         if args.action == "review60":
-            result = report["quality"]["public"]
-            report["precision_above_0_90"] = 10 * result["tp"] > 9 * (result["tp"] + result["fp"])
+            report["review_gate"] = review_gate(report["quality"])
         if args.action == "score" and args.against:
             baseline = read(args.against)
             require(baseline["manifest_sha256"] == report["manifest_sha256"], "baseline bank mismatch")
