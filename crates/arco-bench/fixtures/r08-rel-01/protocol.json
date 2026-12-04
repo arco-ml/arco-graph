@@ -1,0 +1,66 @@
+{
+  "version": "r08-rel-01/1",
+  "split": "test",
+  "public_documents": {
+    "software": 150,
+    "logistics": 150
+  },
+  "synthetic_documents": 120,
+  "predicates": {
+    "software": [
+      "REQUIRES",
+      "SUPERSEDES",
+      "CONFLICTS_WITH",
+      "FIXED_IN",
+      "FAILED_DUE_TO"
+    ],
+    "logistics": [
+      "REQUIRES",
+      "BLOCKED_BY",
+      "TRIGGERS",
+      "CAUSED_BY",
+      "RESOLVED_BY"
+    ]
+  },
+  "symmetric": [
+    "CONFLICTS_WITH"
+  ],
+  "aliases_b0": {
+    "richiede": "REQUIRES",
+    "dipende_da": "REQUIRES",
+    "depends_on": "REQUIRES",
+    "sostituisce": "SUPERSEDES",
+    "in_conflitto_con": "CONFLICTS_WITH",
+    "risolto_nella_versione": "FIXED_IN",
+    "fallito_a_causa_di": "FAILED_DUE_TO",
+    "bloccato_da": "BLOCKED_BY",
+    "innesca": "TRIGGERS",
+    "causato_da": "CAUSED_BY",
+    "risolto_da": "RESOLVED_BY"
+  },
+  "modalities": [
+    "affirmed",
+    "negated"
+  ],
+  "evidence": "Exact annotated half-open UTF-8 byte interval in the identified passage. Equal occurrences of the same evidence in the passage are accepted. Multiple equivalent strings may be explicitly annotated in evidence_alternatives.",
+  "entities": "Literal source surface forms, Unicode NFC, trim, case-sensitive. No gold entity dictionary at inference. The two endpoints are ordered except for CONFLICTS_WITH. Equivalent surface tuples explicitly listed under alternatives before freeze receive one shared credit.",
+  "condition": "null or a literal qualifier in the source. Omitting a restriction, adding one, or changing the polarity is an error.",
+  "unit": "One qualified assertion per passage, regardless of repeated citations. Each additional prediction with the same assertion is a duplicate false positive.",
+  "audit": {
+    "seed": "r08-rel-01-audit-v1|",
+    "sample_per_domain_language": 6,
+    "order": "ascending hex SHA-256(seed + id)"
+  },
+  "promotion": {
+    "min_precision": 0.9,
+    "min_overall_recall": 0.4,
+    "min_per_domain_recall": 0.3,
+    "min_absolute_recall_gain_over_b0": 0.3
+  },
+  "scope_rules": {
+    "REQUIRES": "Necessary precondition, including an explicit procedural obligation. Parametric influence on a result is insufficient. A named minimum software version is a condition on the requirement.",
+    "SUPERSEDES": "Durable replacement of an identifiable software component, interface, name or version. Ordinary writes or replacement of array elements are outside scope.",
+    "TRIGGERS": "An event activates a mandatory action or a stated effect. A change of legal priority and a discretionary option do not qualify.",
+    "FAILED_DUE_TO": "An explicit cause for a failure or a conditional assertion predicting a failure. A causal phrase in the antecedent of a statement about an unrelated capability does not alone assert the failure."
+  }
+}

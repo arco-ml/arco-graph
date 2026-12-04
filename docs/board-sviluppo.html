@@ -130,6 +130,8 @@
         <a class="spec" href="./risultati-fanout-sparsi.md">B06 · Batch con destinazioni sparse</a>
         <a class="spec" href="./risultati-revisioni-r01.md">R01 · Merge, diff e cancellazione</a>
         <a class="spec" href="./risultati-estrazione-r03.md">R03 · Qualità e profili di estrazione</a>
+        <a class="spec" href="./risultati-r08-rel-01-b0.md">R08-REL-01 · Banco bilingue e risultato B0</a>
+        <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
     </header>
     <main>
@@ -609,6 +611,19 @@
         acceptance: "Un sottografo o bundle incrementale con nodi DeadEnd/Approved si esporta e si ripristina con verifica crittografica, quarantena scope e citazioni integre."
       },
       {
+        id: "R08-REL-01", phase: "5", feature: "Estrazione di relazioni", title: "Misurare le relazioni estratte dalla prosa con condizioni e fonti",
+        story: "Come lettore, voglio conoscere la fonte, il verso e le condizioni di una relazione proposta e sapere quando il testo lascia la questione aperta.",
+        depends: ["R03", "G0"],
+        tasks: [
+          "Congela il banco v2, integra il valutatore di Claude (3804ce0) e pubblica manifest, controllo positivo e B0 sui 420 passaggi.",
+          "Attendi il riscontro di Claude sulle proposte cieche dei 60 passaggi (d38ceb40). Con precisione strettamente superiore a 0,90 avvia B2 e confronta E5 e B2 dal testo e con menzioni fornite.",
+          "Verifica replay di Approved, ritiro indipendente, job tardivo, due lettori, fork e storico. Il worker scrive proposte nel derivato e conserva la distinzione dalle decisioni umane.",
+          "Confronta finestre e segmenti strutturali su modifiche alla fonte per token riusabili, citazioni, qualità e tempo di ricalcolo.",
+          "Se l’analisi degli errori lo giustifica, prova B3 sui casi difficili e valuta l’intera pipeline su passaggi nuovi. Misura costo di revisione e impatto del worker sul Gate 0."
+        ],
+        acceptance: "Consegna il verdetto misurato per profilo secondo il protocollo R08-REL-01. Per promuovere un candidato occorrono precisione ≥0,90, richiamo ≥0,40 globale e ≥0,30 per dominio, guadagno ≥0,30 su B0, costo ≤25 secondi per arco corretto, tenuta delle ACL, delle approvazioni e del Gate. Anche una decisione documentata di fermarsi conclude il banco."
+      },
+      {
         id: "R08", phase: "5", feature: "Ricerca semantica", title: "Aggiungere ricerca semantica con embedding locali sotto VisibleMask",
         story: "Come lettore, voglio trovare concetti e ragionamenti simili anche se usano sinonimi o lingue diverse.",
         depends: ["R02"],
@@ -662,6 +677,7 @@
     for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04"]) {
       verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
     }
+    verifiedItems["R08-REL-01"] = { stage: "doing", checked: [0] };
     const state = readState();
     let activeId = null;
 
@@ -681,12 +697,18 @@
             items.G0 = verifiedItems.G0;
           }
           if (version < 4) items.R03 = verifiedItems.R03;
-          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: 4 };
+          if (version < 5) {
+            const previous = items["R08-REL-01"] ?? verifiedItems["R08-REL-01"];
+            const stage = ["review", "done"].includes(previous.stage) ? previous.stage : "doing";
+            const checked = Array.isArray(previous.checked) ? previous.checked : [];
+            items["R08-REL-01"] = { stage, checked: [...new Set([0, ...checked])] };
+          }
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: Math.max(version, 5) };
         }
       } catch {
         document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
       }
-      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 4 };
+      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 5 };
     }
 
     function saveState() {

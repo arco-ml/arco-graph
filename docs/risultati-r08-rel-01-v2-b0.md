@@ -1,0 +1,35 @@
+# R08-REL-01 v2 · Revisione delle annotazioni e replica B0
+
+4 dicembre 2026. **B0 ha emesso zero proposte a fronte di 137 relazioni pubbliche nella v2.** Il valutatore di Claude (`3804ce0`) è integrato. Dopo il congelamento finale sono stati rieseguiti l’import dei 420 testi, la lettura dopo riavvio e il controllo positivo. B0 ha richiamo zero e precisione indefinita. Il manifest dei dati v2 ha SHA-256 `9c077f22c9309eb7cf646090f6d5491dd71b9fee0601c58cfeecb78cfcb50605`; il manifest del valutatore ha SHA-256 `2691ad9cb0d1326293cddeac00f11079b62c0ec7b0753206db79dc588c9d8e17`. [Misura completa](misure-r08-rel-01-v2-b0.json) · [Manifest dati](../crates/arco-bench/fixtures/r08-rel-01-v2/manifest.json) · [Manifest valutatore](../crates/arco-bench/fixtures/r08-rel-01-v2/scoring-manifest.json) · [Comandi di replica](../crates/arco-bench/fixtures/r08-rel-01-v2/README.md)
+
+## Cosa ha cambiato la revisione
+
+Claude ha riprodotto su Windows il controllo positivo e B0 v1. Riporta che il suo valutatore accetta le 98 varianti equivalenti respinte dal confronto letterale. Nel precedente riesame dei 60 passaggi, sei delle nove proposte respinte differivano solo nella forma. Il valore 0,91 riportato in quella revisione riguarda il confronto precedente al congelamento della v2. Il ramo del valutatore contiene codice e test. Il campione sigillato resta presso Claude per la replica indipendente. [Commit del valutatore](https://github.com/arco-ml/arco-graph/commit/3804ce00e6697ec4fa552458fb02ab361d0da5a4) · [Risultato originario](risultati-r08-rel-01-b0.md)
+
+| Problema | Decisione applicata al gold v2 |
+|---|---|
+| Condizione dentro il soggetto in `lg-139` | La licenza e l’attestato hanno lo stesso soggetto, l’attività di cabotaggio. Entrambi conservano il perimetro del trasporto per conto terzi e le condizioni del capo. Solo l’attestato richiede che il conducente sia cittadino di un paese terzo. |
+| Anafora in `sw-002` | Astensione motivata. «The two» designa una coppia di chiamate generiche che non ha una menzione nominale autoportante. Il riferimento software scende di una relazione. |
+| Vincoli di versione | 17 minimi inclusivi in 13 passaggi usano `>= VERSIONE`, con prova letterale separata dell’operatore e del valore. I due minimi di Net-SNMP restano associati alle rispettive piattaforme. Le otto release correttive e la versione Oracle 12c conservano il significato della fonte. |
+| Ampiezza della prova | La convenzione è «frase intera». In 128 asserzioni pubbliche basta una frase, in una serve anche l’antecedente nella frase precedente, in otto serve l’intestazione della release con la relativa voce. I byte dei passaggi e gli offset originari sono riproducibili. |
+| Confine `REQUIRES` / `TRIGGERS` | In `lg-007` il presupposto di validazione attiva una prestazione obbligatoria. In `lg-020` la domanda avvia la valutazione. In `lg-071` il rientro della merce nello stato originario è un requisito necessario per la franchigia. In `lg-015` e `lg-057` la fonte specifica sia l’azione che scatta sia il mezzo richiesto per eseguirla. |
+
+32 passaggi hanno ricevuto correzioni, 21 software e 11 logistici. Fra le 84 condizioni pubbliche della v1, 24 contenevano letteralmente un estremo completo. Con la stessa verifica sensibile alle maiuscole, nella v2 sono **3 su 78**. Includendo lo stress, il confronto passa da **24/110** a **3/104**. In `sw-112` serve il quantificatore su tutte le istanze MongoDB. In `lg-106` e `lg-145` l’estremo identifica l’evento da cui si calcola una scadenza. Ignorando le maiuscole si aggiunge `sw-105`, dove conta l’ordine di caricamento di mbstring e Mailparse. I 420 ingressi ciechi sono identici fra le versioni. Il riesame della v2 usa gli esiti dell’audit precedente e non fornisce una nuova stima di accordo indipendente. [Decisioni per ID](../crates/arco-bench/fixtures/r08-rel-01-v2/audit.json)
+
+## Replica con il binario nativo
+
+| Gruppo | Passaggi | Gold v1 → v2 | TP / FP / FN v2 | Import CLI p95 | Picco RSS importatore |
+|---|---:|---:|---:|---:|---:|
+| Software pubblico | 150 | 67 → 66 | 0 / 0 / 66 | 24,59 ms | 6,47 MiB |
+| Logistica pubblica | 150 | 68 → 71 | 0 / 0 / 71 | 24,96 ms | 6,88 MiB |
+| Stress sintetico | 120 | 109 → 109 | 0 / 0 / 109 | 20,95 ms | 6,22 MiB |
+
+Una replica su macOS arm64 con il binario release di revisione, SHA-256 `6b17f5671f2ff1b6d1145b86ed13064b68ef878b015d15316450c4bc24f6c543`. Tre vault Fjall temporanei, import TXT in Buffer, un passaggio per processo CLI. Risultato del controllo positivo: in tre vault riaperti è riapparso l’arco `Manutenzione → MOTIVA → Controllo filtro`, con fonte valida e intervallo UTF-8 [0, 78). Il verificatore alimentato con le annotazioni ha riconosciuto tutte le 246 asserzioni di riferimento. [Runner e controllo positivo](../crates/arco-bench/scripts/r08_relations.py) · [Test delle convenzioni v2](../crates/arco-bench/scripts/test_r08_bank_v2.py)
+
+## Integrazione e passaggio a B2
+
+Il nuovo punteggio ammette contorni grammaticali equivalenti e una citazione più ampia che includa l’intera prova. In fase di integrazione sono stati riprodotti due falsi crediti. In `sw-050` il solo numero di release poteva soddisfare un minimo inclusivo, e in `sw-092` una proposta duplicata per PGSQL poteva ottenere credito anche per PDO PGSQL. La v2 conserva comparatore, valore, qualificatori congiunti e identificativi tecnici. L’assegnazione uno-a-uno privilegia i riscontri esatti a parità di numero di asserzioni corrette. Sul B0 v2, `exact_tp = 0` e `diagnosis_pairs.found = 0/137`. Sul replay delle annotazioni, 246/246 asserzioni sono esatte. [Regole di confronto e test](../crates/arco-bench/scripts/test_r08_scoring_v2.py)
+
+**Il via a B2 dipende dalla precisione sul campione indipendente di Claude.** Si attendono le misure sui 60 passaggi originali con impronta `d38ceb40`. Il sottocomando `review60` verifica gli ID e la versione dei testi e riporta TP, FP, FN, precisione, riscontri esatti e coppie individuate. Si procede soltanto con precisione definita **strettamente maggiore di 0,90**. L’identità del campione resta da confermare con il metodo originale. [Procedura per Claude](../crates/arco-bench/fixtures/r08-rel-01-v2/README.md#riesame-indipendente-prima-di-b2)
+
+Per la successiva valutazione di B2 sul banco completo, le soglie richiedono almeno **55/137** asserzioni corrette sulla prosa pubblica, almeno **20/66** software e **22/71** logistiche, precisione ≥ 0,90 e incremento di richiamo assoluto ≥ 0,30 su B0. [Protocollo](../crates/arco-bench/fixtures/r08-rel-01-v2/protocol.json) · [Board](board-sviluppo.html)

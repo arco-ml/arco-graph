@@ -1,0 +1,766 @@
+{
+  "second_file_sha256": "90e15f46810cda6cf2c5f2c62f2649041e06e051f89f0473892d9758381d39c1",
+  "reviewers": "Two independent AI annotations, source text only for the second review. Third AI adjudicator before B0. No human annotation.",
+  "reviews": [
+    {
+      "id": "lg-022",
+      "sha256": "2472ead39d74999771ff03b4d7ffe4d7c97971e960010953f55f6a3e00d05e34",
+      "first": {
+        "claims": [
+          {
+            "subject": "case of a negative assessment",
+            "predicate": "TRIGGERS",
+            "object": "provide the reasons for the negative assessment to the applicant",
+            "evidence": "In the case of a negative assessment, the conformity assessment body shall provide the reasons for the negative assessment to the applicant.",
+            "condition": null,
+            "modality": "affirmed"
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "negative assessment",
+            "predicate": "TRIGGERS",
+            "object": "provide the reasons for the negative assessment to the applicant",
+            "condition": null,
+            "modality": "affirmed",
+            "evidence": "In the case of a negative assessment, the conformity assessment body shall provide the reasons for the negative assessment to the applicant."
+          }
+        ],
+        "reason": "The negative assessment triggers a duty to give reasons to the applicant."
+      },
+      "adjudication": "L’esito negativo impone la comunicazione dei motivi. Si accettano le due delimitazioni dell’innesco."
+    },
+    {
+      "id": "lg-036",
+      "sha256": "59e5524fb7981c7f74432035c7abebaa4794c6112fec2b3411925110e7f71fa1",
+      "first": {
+        "claims": [],
+        "reason": "Il modulo comune è una modalità consentita per presentare la richiesta."
+      },
+      "second": {
+        "claims": [],
+        "reason": "È una facoltà concessa ai passeggeri; il modulo non è dichiarato indispensabile."
+      },
+      "adjudication": "Confermata l’astensione. Il diritto di usare il modulo non lo rende obbligatorio."
+    },
+    {
+      "id": "lg-050",
+      "sha256": "291e56e98fb9c5ed0272e139d206a624e32a8c892536a2d64001166112a2dfe9",
+      "first": {
+        "claims": [
+          {
+            "subject": "tale organismo sia anche un organismo per la risoluzione alternativa delle controversie ai sensi della direttiva 2013/11/UE",
+            "predicate": "TRIGGERS",
+            "object": "prevalgono i limiti di tempo stabiliti in detta direttiva",
+            "evidence": "Qualora tale organismo sia anche un organismo per la risoluzione alternativa delle controversie ai sensi della direttiva 2013/11/UE, prevalgono i limiti di tempo stabiliti in detta direttiva.",
+            "condition": null,
+            "modality": "affirmed"
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [],
+        "reason": "Detta la prevalenza dei termini di una direttiva per uno specifico organismo. Non è un evento di blocco, attivazione, causa o un requisito operativo esplicito."
+      },
+      "adjudication": "La prevalenza di una disciplina su un termine è una regola di priorità. Non è descritta un’azione avviata: si ritira TRIGGERS."
+    },
+    {
+      "id": "lg-061",
+      "sha256": "b12e1fae4b3c1fc951b9c6fc0326507544a9b47f96b0f02556f051d9ddb41c89",
+      "first": {
+        "claims": [
+          {
+            "subject": "a simplified declaration pursuant to Article 166",
+            "predicate": "REQUIRES",
+            "object": "the necessary supporting documents shall be in the declarant's possession and at the disposal of the customs authorities within a specific time-limit",
+            "evidence": "In the case of a simplified declaration pursuant to Article 166, the necessary supporting documents shall be in the declarant's possession and at the disposal of the customs authorities within a specific time-limit.",
+            "condition": null,
+            "modality": "affirmed"
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "simplified declaration",
+            "predicate": "REQUIRES",
+            "object": "necessary supporting documents",
+            "condition": "within a specific time-limit",
+            "modality": "affirmed",
+            "evidence": "In the case of a simplified declaration pursuant to Article 166, the necessary supporting documents shall be in the declarant's possession and at the disposal of the customs authorities within a specific time-limit."
+          }
+        ],
+        "reason": "La dichiarazione semplificata comporta l’obbligo di disponibilità dei documenti giustificativi entro il termine previsto."
+      },
+      "adjudication": "Mantenuti articolo, possesso e disponibilità del documento. Il termine si rappresenta in condition, per consentire il confronto con un’altra scadenza."
+    },
+    {
+      "id": "lg-075",
+      "sha256": "3529f4b206a51595d2734d9e15650665b0ee0da2e35ef99293101822aac38b73",
+      "first": {
+        "claims": [],
+        "reason": "L'autorità ha facoltà di vietare l'attività. La frase non stabilisce un impedimento automatico."
+      },
+      "second": {
+        "claims": [],
+        "reason": "A power to prohibit an activity is discretionary; the passage does not assert an actual block or mandatory trigger."
+      },
+      "adjudication": "Confermata l’astensione. La facoltà dell’autorità di vietare non attesta un divieto in essere."
+    },
+    {
+      "id": "lg-078",
+      "sha256": "2bd7405ad96d2a2e3cfc0d539b73f66bcae6290ef0d7f5c82e90726144c5dfe6",
+      "first": {
+        "claims": [
+          {
+            "subject": "uno Stato membro intenda modificare, ai sensi della normativa e dei requisiti nazionali, un obbligo di dichiarazione che comporterebbe la comunicazione di informazioni diverse da quelle comprese nella serie di dati EMSWe",
+            "predicate": "TRIGGERS",
+            "object": "immediata notifica alla Commissione",
+            "evidence": "Qualora uno Stato membro intenda modificare, ai sensi della normativa e dei requisiti nazionali, un obbligo di dichiarazione che comporterebbe la comunicazione di informazioni diverse da quelle comprese nella serie di dati EMSWe, tale Stato membro ne dà immediata notifica alla Commissione.",
+            "condition": null,
+            "modality": "affirmed"
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "intenda modificare",
+            "predicate": "TRIGGERS",
+            "object": "immediata notifica alla Commissione",
+            "condition": "un obbligo di dichiarazione che comporterebbe la comunicazione di informazioni diverse da quelle comprese nella serie di dati EMSWe",
+            "modality": "affirmed",
+            "evidence": "Qualora uno Stato membro intenda modificare, ai sensi della normativa e dei requisiti nazionali, un obbligo di dichiarazione che comporterebbe la comunicazione di informazioni diverse da quelle comprese nella serie di dati EMSWe, tale Stato membro ne dà immediata notifica alla Commissione."
+          }
+        ],
+        "reason": "L’intenzione di modificare l’obbligo secondo le condizioni indicate fa scattare la notifica alla Commissione."
+      },
+      "adjudication": "L’intenzione attiva la notifica. Separato il vincolo sui dati diversi dall’azione e mantenuti soggetto e base normativa nell’innesco."
+    },
+    {
+      "id": "lg-085",
+      "sha256": "5b5e0410bd2cdae861ebe74f1850813c8467437907b082d383006497e9b3ffac",
+      "first": {
+        "claims": [],
+        "reason": "Stabilisce un limite di conservazione correlato allo scopo. Non precisa un fatto causale o un requisito dell'adempimento."
+      },
+      "second": {
+        "claims": [],
+        "reason": "La norma stabilisce durata e finalità della conservazione. Non afferma una precondizione o una causa estraibile tra due entità del profilo."
+      },
+      "adjudication": "Confermata l’astensione. La durata della conservazione è limitata da una finalità."
+    },
+    {
+      "id": "lg-089",
+      "sha256": "bd283245b20a558b18c0950efa691ad493fe89d939b61388a4900ae3d95fd224",
+      "first": {
+        "claims": [],
+        "reason": "Il guasto apre la possibilità di mezzi alternativi. Non prova il loro impiego né la risoluzione del guasto."
+      },
+      "second": {
+        "claims": [],
+        "reason": "È ammesso un canale alternativo in caso di guasto. Il guasto non rende obbligatorio il canale alternativo e il testo non ne afferma l’attivazione."
+      },
+      "adjudication": "Confermata l’astensione. Il guasto abilita una facoltà, senza imporre o attestare l’uso del canale."
+    },
+    {
+      "id": "lg-119",
+      "sha256": "995e235807c4f63909905ee34af97d4a743ae8cec6a407b2592a35f8e7d9062f",
+      "first": {
+        "claims": [
+          {
+            "subject": "Those priority rules",
+            "predicate": "REQUIRES",
+            "object": "published in the network statement referred to in Article 3 of Directive 2001/14/EC",
+            "evidence": "Those priority rules shall be published in the network statement referred to in Article 3 of Directive 2001/14/EC.",
+            "condition": null,
+            "modality": "affirmed"
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [],
+        "reason": "Publication in a designated document is mandated; an obligation of publication alone does not establish a dependency between the rules and the network statement."
+      },
+      "adjudication": "L’obbligo di pubblicazione è esplicito, ma il soggetto «Those priority rules» richiede un antecedente esterno. Astensione per estremità irrisolta."
+    },
+    {
+      "id": "lg-120",
+      "sha256": "830e247d4dd3069db64a7efd690053c272d2aee527b6d291d4d91d631ab9e750",
+      "first": {
+        "claims": [],
+        "reason": "L'obiettivo di compatibilità tra sistemi non stabilisce un legame fattuale fra due sistemi particolari."
+      },
+      "second": {
+        "claims": [],
+        "reason": "The duty to promote compatibility does not assert that the schemes require, block or cause one another."
+      },
+      "adjudication": "Confermata l’astensione. Promuovere la compatibilità è un obiettivo."
+    },
+    {
+      "id": "lg-123",
+      "sha256": "f11b8215533a594678d617475b20145c305e98249fce7332b68ef63130a0dfc0",
+      "first": {
+        "claims": [],
+        "reason": "Descrive il dovere dei regolatori consultati di fornire informazioni che possono richiedere. Non identifica un'attività che esiga un particolare dato."
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "consulted under paragraph 3",
+            "predicate": "TRIGGERS",
+            "object": "provide all the information",
+            "condition": "that they themselves have the right to request under their national legislation",
+            "modality": "affirmed",
+            "evidence": "The regulatory bodies consulted under paragraph 3 shall provide all the information that they themselves have the right to request under their national legislation to the regulatory body concerned."
+          }
+        ],
+        "reason": "Consultation under paragraph 3 activates a duty to give the information within the consulted bodies’ legal powers."
+      },
+      "adjudication": "La consultazione prevista dal paragrafo 3 fa scattare la comunicazione verso l’autorità interessata, limitata ai dati che gli organismi hanno titolo a richiedere. Il destinatario è specificato nella prova."
+    },
+    {
+      "id": "lg-135",
+      "sha256": "32737765734e8f21da67f996222d6fe8d1942c6f35eb92e934503729f7046ab6",
+      "first": {
+        "claims": [],
+        "reason": "L'inserimento del numero nel registro è facoltativo, non necessario per l'attestato."
+      },
+      "second": {
+        "claims": [],
+        "reason": "L’iscrizione nel registro è facoltativa; non implica un requisito operativo fra attestato e registro."
+      },
+      "adjudication": "Confermata l’astensione. L’iscrizione nel registro è facoltativa."
+    },
+    {
+      "id": "sw-008",
+      "sha256": "fc9fa0ed7ce01b60eb41fe8bc531b477222178ead16823827550279c23def52f",
+      "first": {
+        "claims": [
+          {
+            "subject": "GH-17398",
+            "predicate": "FIXED_IN",
+            "object": "PHP 8.3.19",
+            "condition": null,
+            "modality": "affirmed",
+            "evidence": "13 Mar 2025, PHP 8.3.19\n\n- BCMath:\n  . Fixed bug GH-17398 (bcmul memory leak). (SakiTakamachi)"
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "GH-17398",
+            "predicate": "FIXED_IN",
+            "object": "PHP 8.3.19",
+            "condition": null,
+            "modality": "affirmed",
+            "evidence": "13 Mar 2025, PHP 8.3.19\n\n- BCMath:\n  . Fixed bug GH-17398 (bcmul memory leak). (SakiTakamachi)"
+          }
+        ],
+        "reason": "The release header supplies the version for the fixed issue in the same passage."
+      },
+      "adjudication": "Confermati bug e versione della correzione; per quest’ultima serve anche l’intestazione della nota."
+    },
+    {
+      "id": "sw-021",
+      "sha256": "1a970998a4391ac744f7f614aa29c8dcff048840b7ea27a10cb91a1f9509e893",
+      "first": {
+        "claims": [],
+        "reason": "È la sovrascrittura di un valore durante un'operazione su array."
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "valore del secondo array",
+            "predicate": "SUPERSEDES",
+            "object": "il suo valore",
+            "condition": "Se una chiave del primo array esiste nel secondo array",
+            "modality": "affirmed",
+            "evidence": "Se una chiave del primo array esiste nel secondo array, il suo valore verrà sostituito dal valore del secondo array."
+          }
+        ],
+        "reason": "Il nuovo valore sostituisce quello precedente della chiave del primo array, soltanto se la stessa chiave esiste nel secondo."
+      },
+      "adjudication": "È il comportamento di scrittura di un valore array. SUPERSEDES indica la sostituzione di un componente, versione o interfaccia identificabile nel profilo software."
+    },
+    {
+      "id": "sw-034",
+      "sha256": "63c6c9ab7bb68ecc2ab09f308f9bcb79a2e8a849f28fea297f6b632b4cf88e6c",
+      "first": {
+        "claims": [
+          {
+            "subject": "errori di ereditarietà",
+            "predicate": "FAILED_DUE_TO",
+            "object": "firme di metodi incompatibili",
+            "condition": null,
+            "modality": "affirmed",
+            "evidence": "Gli errori di ereditarietà dovuti a firme di metodi incompatibili (violazioni LSP) genereranno ora sempre un errore fatale."
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "errori di ereditarietà",
+            "predicate": "FAILED_DUE_TO",
+            "object": "firme di metodi incompatibili",
+            "condition": null,
+            "modality": "affirmed",
+            "evidence": "Gli errori di ereditarietà dovuti a firme di metodi incompatibili (violazioni LSP) genereranno ora sempre un errore fatale."
+          }
+        ],
+        "reason": "L’inciso attribuisce esplicitamente gli errori di ereditarietà alle firme incompatibili. La seconda clausola descrive una conseguenza distinta."
+      },
+      "adjudication": "Confermati la causa dell’errore di ereditarietà e gli estremi letterali concordati."
+    },
+    {
+      "id": "sw-038",
+      "sha256": "8cc33e6444f6c0d9c2fc2d19945eec179e303e650bb211f312c639ec4a4224fc",
+      "first": {
+        "claims": [],
+        "reason": "Indica cosa viene restituito in presenza di un errore, senza identificarne la causa."
+      },
+      "second": {
+        "claims": [],
+        "reason": "Indica un valore restituito; nessun requisito o nesso di fallimento."
+      },
+      "adjudication": "Confermata l’astensione. Il risultato della funzione è un numero di riga."
+    },
+    {
+      "id": "sw-041",
+      "sha256": "886ed6826e0c7392ed9cf8da646bf02de04e41999453d1e064dfd9ad5f0d7b9b",
+      "first": {
+        "claims": [
+          {
+            "subject": "--enable-zstd",
+            "predicate": "REQUIRES",
+            "object": "libzstd library (version >= 1.4.0)",
+            "condition": null,
+            "modality": "affirmed",
+            "evidence": "Enabling the --enable-zstd option requires the libzstd library (version >= 1.4.0)."
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "--enable-zstd",
+            "predicate": "REQUIRES",
+            "object": "libzstd",
+            "condition": "version >= 1.4.0",
+            "modality": "affirmed",
+            "evidence": "Enabling the --enable-zstd option requires the libzstd library (version >= 1.4.0)."
+          }
+        ],
+        "reason": "The minimum libzstd version qualifies the build option requirement."
+      },
+      "adjudication": "Il vincolo di versione è richiesto separatamente dall’identità di libzstd. Si accettano il nome e il nome seguito da library."
+    },
+    {
+      "id": "sw-070",
+      "sha256": "13e761e12065fca8591c6ce2a90c20e9d9317eda10110b62a19cb24299bf18b9",
+      "first": {
+        "claims": [
+          {
+            "subject": "following database operations in the application",
+            "predicate": "FAILED_DUE_TO",
+            "object": "no connection being available",
+            "condition": "If the failover aborts",
+            "modality": "affirmed",
+            "evidence": "If the failover aborts, any following database operations in the application will fail due to no connection being available."
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "any following database operations in the application",
+            "predicate": "FAILED_DUE_TO",
+            "object": "no connection being available",
+            "condition": "If the failover aborts",
+            "modality": "affirmed",
+            "evidence": "If the failover aborts, any following database operations in the application will fail due to no connection being available."
+          }
+        ],
+        "reason": "No connection is the stated cause of subsequent operations failing in the specified failover case."
+      },
+      "adjudication": "Confermati causa e condizione del fallimento. Sono equivalenti le forme dell’estremo con e senza il quantificatore any."
+    },
+    {
+      "id": "sw-096",
+      "sha256": "a3d620028c0d6a2a7013c0a4bf2c8c53d1c2daa9ff19fcc79eccbb7f31aa850a",
+      "first": {
+        "claims": [
+          {
+            "subject": "database connectivity",
+            "predicate": "FAILED_DUE_TO",
+            "object": "instance or network failure",
+            "condition": "when database connectivity fails due to instance or network failure",
+            "modality": "affirmed",
+            "evidence": "It enables PHP OCI8 applications to automatically reconnect to a preconfigured database when database connectivity fails due to instance or network failure."
+          }
+        ],
+        "reason": ""
+      },
+      "second": {
+        "claims": [],
+        "reason": "A failure of either kind is the antecedent in a capability statement about reconnection. There is no independently asserted failure or required component."
+      },
+      "adjudication": "La capacità di riconnettersi è descritta in uno scenario. Non è attestato un fallimento specifico. L’asserzione proposta replicava in condition l’intera causalità da dimostrare; si ritira."
+    },
+    {
+      "id": "sw-097",
+      "sha256": "d3b2d525abbe4d271f0f765a729408ab5262f7a6308860e262d2dd403ccc1118",
+      "first": {
+        "claims": [],
+        "reason": "Mancano sia la versione che identifica la correzione sia un identificatore più preciso dei bug."
+      },
+      "second": {
+        "claims": [],
+        "reason": "La riscrittura corregge bug, senza indicare una versione per FIXED_IN o attribuire alla riscrittura la causa del guasto."
+      },
+      "adjudication": "Confermata l’astensione. Non si può ricavare una versione correttiva dalla parola «riscrittura»."
+    },
+    {
+      "id": "sw-098",
+      "sha256": "99fa6c2bf0dbe34060333d7c083659b1c58702f92f6ec87041582c4d9f531bde",
+      "first": {
+        "claims": [],
+        "reason": "Descrive il risultato o l'effetto di una funzione."
+      },
+      "second": {
+        "claims": [],
+        "reason": "Restituzione di oggetti e associazione fra handle; entrambi i predicati sono fuori profilo."
+      },
+      "adjudication": "Confermata l’astensione. Il tipo del risultato di una funzione è fuori vocabolario."
+    },
+    {
+      "id": "sw-115",
+      "sha256": "cf0d4e98f344fba9144bece7519f5aa20c62985b079d8fd0b11e6df99114f6b9",
+      "first": {
+        "claims": [],
+        "reason": "Describes how a setting changes an output. It does not impose a prerequisite."
+      },
+      "second": {
+        "claims": [
+          {
+            "subject": "default character to use",
+            "predicate": "REQUIRES",
+            "object": "the encoding",
+            "condition": null,
+            "modality": "affirmed",
+            "evidence": "The default character to use depends on the encoding, and can be controlled using the 'to_subst' option."
+          }
+        ],
+        "reason": "The default character explicitly depends on the encoding. The configuration option is an optional control."
+      },
+      "adjudication": "L’encoding influenza il valore predefinito; non viene dichiarato indispensabile per eseguire un’operazione."
+    },
+    {
+      "id": "sw-131",
+      "sha256": "d2435b5064aef3b7fdd04fca4f6317edc8e0b6182fc0010c47e450edb76088f3",
+      "first": {
+        "claims": [],
+        "reason": "An optional parameter controls tag selection."
+      },
+      "second": {
+        "claims": [],
+        "reason": "The parameter is optional and its effect concerns tag stripping, outside the predicate vocabulary."
+      },
+      "adjudication": "Confermata l’astensione. Il parametro è esplicitamente opzionale."
+    },
+    {
+      "id": "sw-145",
+      "sha256": "d33a5ed1fa97839a9c42d8a664ef34b213a1405b0d2980b667c7d87ffa54bcc5",
+      "first": {
+        "claims": [],
+        "reason": "Il nome della funzione che potrebbe fare a meno del modulo non compare nel passaggio."
+      },
+      "second": {
+        "claims": [],
+        "reason": "La negazione del requisito è esplicita, ma «Questa funzione» non si risolve nel segmento. imap_qprint è il termine di paragone."
+      },
+      "adjudication": "Confermata l’astensione. Il soggetto della negazione è «Questa funzione» e non si identifica nel testo."
+    }
+  ],
+  "agreement_before_adjudication": {
+    "sw": {
+      "n": 12,
+      "presence_agreement": 9,
+      "strict_passage_agreement": 7
+    },
+    "lg": {
+      "n": 12,
+      "presence_agreement": 9,
+      "strict_passage_agreement": 6
+    },
+    "all": {
+      "n": 24,
+      "presence_agreement": 18,
+      "strict_passage_agreement": 13
+    }
+  },
+  "additional_review": {
+    "software": {
+      "considered_passages": 138,
+      "proposed_changes": 26,
+      "changes": [
+        {
+          "id": "sw-002",
+          "decision": "«this way» rinvia a una forma di batching non identificata. La seconda clausola enuncia autonomamente un requisito di sequenzialità per due chiamate con dipendenza sul risultato."
+        },
+        {
+          "id": "sw-011",
+          "decision": "bpftrace non è dichiarato indipendente da SystemTap per ogni utilizzo. Lo span composto conserva insieme il sistema operativo e il collegamento alle sonde PHP."
+        },
+        {
+          "id": "sw-015",
+          "decision": "In questa nota di migrazione la parola «ora» esprime un cambiamento relativo alla versione della fonte. Non si può inventare un numero di versione."
+        },
+        {
+          "id": "sw-018",
+          "decision": "Le «altre funzioni» dipendono da una prima funzione non nominata e non identificano un elenco o una classe limitata. Generalizzare a tutte le funzioni PostgreSQL sarebbe fuorviante."
+        },
+        {
+          "id": "sw-019",
+          "decision": "Il confronto deve poter distinguere Visual Studio dalla specifica soglia 2019. «now» è relativo alla fonte e rientra nello span."
+        },
+        {
+          "id": "sw-029",
+          "decision": "Isola il componente e conserva entrambi i vincoli letterali, Unix e il minimo 2.64, in un unico span."
+        },
+        {
+          "id": "sw-044",
+          "decision": "Le due piattaforme hanno minimi differenti. Con ciascuna piattaforma come soggetto la condizione locale è il relativo confronto di versione."
+        },
+        {
+          "id": "sw-050",
+          "decision": "Sposta il minimo di versione e la decorrenza relativa nel qualificatore, preservando il nome del componente."
+        },
+        {
+          "id": "sw-055",
+          "decision": "Ciò che non viene più richiesto è specificare il suffisso, non avere un suffisso. «più» è un indicatore relativo di decorrenza."
+        },
+        {
+          "id": "sw-065",
+          "decision": "Rende valutabile la soglia inclusiva 1.0.2 senza scambiare estensione e libreria omonime."
+        },
+        {
+          "id": "sw-069",
+          "decision": "Non è affermato «12c o successiva». Isola il componente lasciando sia la versione letterale sia l’ambito BOOLEAN nello span continuo."
+        },
+        {
+          "id": "sw-076",
+          "decision": "La configurazione del componente non è sempre necessaria. L’operazione è qualificata dal passaggio a un valore diverso da quello predefinito."
+        },
+        {
+          "id": "sw-085",
+          "decision": "Il requisito di compilazione è esplicitamente riferito al collegamento della libreria di sistema."
+        },
+        {
+          "id": "sw-092",
+          "decision": "La versione minima della libreria vale per ciascuna estensione. Il confronto inclusivo è preservato nello span."
+        },
+        {
+          "id": "sw-105",
+          "decision": "Il testo impone anche l’ordine di caricamento, decisivo per presentare correttamente il requisito."
+        },
+        {
+          "id": "sw-112",
+          "decision": "Preserva il quantificatore su tutte le istanze nel deployment e la soglia minima 3.4+ come qualificatore verificabile."
+        },
+        {
+          "id": "sw-121",
+          "decision": "La versione di libxml è una soglia inclusiva, non parte del nome del prodotto."
+        },
+        {
+          "id": "sw-122",
+          "decision": "Il soggetto è il precaricamento. Le due restrizioni disgiunte CLI/phpdbg e root sono entrambe necessarie. Con il formato a singolo span serve l’intero intervallo tra loro."
+        },
+        {
+          "id": "sw-128",
+          "decision": "«or greater» rende 2.0.3-alpha una versione minima, da valutare separatamente dall’identità di libevent."
+        },
+        {
+          "id": "sw-129",
+          "decision": "Identità dell’ambiente di build e versione minima di Visual Studio sono distinte. Non aggiunge una versione PHP assente dal passaggio."
+        },
+        {
+          "id": "sw-132",
+          "decision": "L’obbligo è nuovo rispetto al precedente comportamento con RC4. La decorrenza esplicita e relativa non va trasformata in una release inventata."
+        },
+        {
+          "id": "sw-134",
+          "decision": "La disponibilità di SQLite3 serve a esprimere i codici come costanti di classe. I valori interi restano un’alternativa."
+        },
+        {
+          "id": "sw-139",
+          "decision": "Il testo predice esplicitamente un errore, la collisione di nomi e la condizione per il verificarsi. Oggetto della predizione è la classe di errore, senza attribuzione a un incidente osservato."
+        },
+        {
+          "id": "sw-142",
+          "decision": "La frase definisce le letture cui può applicarsi una politica di retry. Non identifica un tentativo reale fallito, né fa scegliere fra i due possibili motivi."
+        },
+        {
+          "id": "sw-144",
+          "decision": "La facility richiede due componenti diversi, ciascuno con il suo minimo di versione."
+        },
+        {
+          "id": "sw-149",
+          "decision": "Il requisito è sul linkage PHP, limitato alle funzioni password_* e a una specifica versione minima della libreria. L’intervallo lungo preserva tutti i vincoli."
+        }
+      ]
+    },
+    "logistics": {
+      "considered_passages": 138,
+      "proposed_changes": 37,
+      "changes": [
+        {
+          "id": "lg-004",
+          "decision": "«That» limita il requisito a informazioni definite altrove. Un nodo sull’intera categoria informativa estenderebbe la regola."
+        },
+        {
+          "id": "lg-013",
+          "decision": "Il numero della procedura individua il referente di destra, ma il dimostrativo non individua gli atti cui si applica."
+        },
+        {
+          "id": "lg-015",
+          "decision": "L’autorità deve avere richiesto il formato leggibile. Rendo questa restrizione interrogabile fuori dal soggetto."
+        },
+        {
+          "id": "lg-023",
+          "decision": "Il contrassegno è obbligatorio per i dati resi disponibili tramite una piattaforma certificata."
+        },
+        {
+          "id": "lg-027",
+          "decision": "La disponibilità dei posti definisce la condizione della regola di stivaggio. Non attesta un evento di deposito."
+        },
+        {
+          "id": "lg-045",
+          "decision": "Un mezzo adottato per perseguire una finalità non è per questo un prerequisito necessario per ottenerla."
+        },
+        {
+          "id": "lg-047",
+          "decision": "La risposta alla richiesta ha anche un termine espresso. I due vincoli sono discontinui e il formato ammette un solo span, quindi il qualificatore include il testo intermedio."
+        },
+        {
+          "id": "lg-049",
+          "decision": "Il termine di due settimane qualifica l’obbligo di accusare ricezione e va conservato separatamente dall’azione."
+        },
+        {
+          "id": "lg-051",
+          "decision": "«Shall not be presented» è un divieto, più forte dell’assenza di un obbligo. Il predicato di impedimento conserva la forza della prescrizione."
+        },
+        {
+          "id": "lg-056",
+          "decision": "La frase indica lo scopo della verifica. La conservazione o accessibilità della dichiarazione è prescritta direttamente."
+        },
+        {
+          "id": "lg-057",
+          "decision": "L’audit serve a controllare l’adempimento, non è un prerequisito per adempiere agli obblighi."
+        },
+        {
+          "id": "lg-059",
+          "decision": "I casi che consentono il transito fuori dall’Unione sono esplicitamente circoscritti ma non identificati. La frase non permette di fissare la condizione della deroga."
+        },
+        {
+          "id": "lg-064",
+          "decision": "La deroga individua il pericolo ma non quale autorizzazione venga meno."
+        },
+        {
+          "id": "lg-066",
+          "decision": "Il requisito si riferisce al potere di autorizzare la modalità di deposito. I dettagli devono essere disponibili nel sistema alla data del deposito e la decisione presuppone una domanda."
+        },
+        {
+          "id": "lg-067",
+          "decision": "L’autorizzazione e il luogo approvato sono due requisiti distinti applicabili allo scarico o al trasbordo."
+        },
+        {
+          "id": "lg-077",
+          "decision": "Limito esplicitamente il requisito ai soli atti che inseriscono o modificano un elemento EMSW."
+        },
+        {
+          "id": "lg-084",
+          "decision": "La frase autorizza, a una condizione esplicita, presentazioni con meno dell’intera serie. La condizione di applicabilità non è un evento di invio o accettazione."
+        },
+        {
+          "id": "lg-087",
+          "decision": "La conformità è richiesta al fornitore usato nella specifica modalità volontaria di comunicazione all’interfaccia."
+        },
+        {
+          "id": "lg-090",
+          "decision": "La frase prescrive il riuso dei dati di partenza se non vi sono scali extra-UE. Non stabilisce che uno scalo esterno impedisca in assoluto di rendere disponibili i dati."
+        },
+        {
+          "id": "lg-092",
+          "decision": "La frase assegna la responsabilità dell’aggiornamento. Non afferma che al verificarsi di una variazione il sistema esegua un aggiornamento."
+        },
+        {
+          "id": "lg-097",
+          "decision": "Il requisito condiziona lo sviluppo del servizio, non il suo uso né il servizio già operativo. Rendo espliciti attore, azione e qualificatore. La precondizione che costituisce l’oggetto della relazione compare una sola volta nella tripla."
+        },
+        {
+          "id": "lg-102",
+          "decision": "«The proposal» non è risolta dal testo dell’input. Il riferimento ai criteri non identifica il tipo di proposta."
+        },
+        {
+          "id": "lg-103",
+          "decision": "La partecipazione dei responsabili dei terminal è obbligatoria. I porti sono una sottoclasse di terminal inclusa ove necessario; la frase non richiede un porto come membro del gruppo."
+        },
+        {
+          "id": "lg-109",
+          "decision": "Consultazione e criteri dell’articolo 4 qualificano la proposta che la lettera deve contenere. Lascio separato il requisito di consultazione per la proposta."
+        },
+        {
+          "id": "lg-121",
+          "decision": "Un confine ferroviario è una caratteristica statica che circoscrive gli Stati obbligati. Non è un evento che avvia la partecipazione."
+        },
+        {
+          "id": "lg-134",
+          "decision": "Sigillo, firma e numero di serie sono tre elementi identificabili e cumulativamente obbligatori, interrogabili singolarmente."
+        },
+        {
+          "id": "lg-138",
+          "decision": "La norma distingue due gruppi di requisiti e più provvedimenti di rifiuto. Il passaggio non associa un requisito a ogni titolo, ma esprime con certezza la necessità della decisione motivata per il rifiuto."
+        },
+        {
+          "id": "lg-139",
+          "decision": "Conservo il perimetro del trasporto per conto terzi per la licenza. Per l’attestato occorrono sia la cittadinanza di paese terzo sia le condizioni del capo. Il singolo span della seconda clausola include il testo intermedio."
+        },
+        {
+          "id": "lg-140",
+          "decision": "È prescritto un termine per lo scarico. Non vi è un secondo oggetto o attività da cui dipenda lo scarico, e il decorso di sette giorni non innesca di per sé un evento."
+        },
+        {
+          "id": "lg-146",
+          "decision": "Il pronome identifica una classe di sanzioni specifica fuori dalla frase. L’identità del soggetto di sinistra resta aperta."
+        },
+        {
+          "id": "lg-147",
+          "decision": "Il valore causale è nella descrizione generica delle infrazioni. La disposizione richiede proporzionalità e non identifica una sanzione causata da un’infrazione specifica."
+        },
+        {
+          "id": "lg-150",
+          "decision": "Il termine di conservazione ha due decorrenze diverse, da trattare come regole condizionali distinte."
+        }
+      ]
+    }
+  },
+  "first_round_files_sha256": {
+    "software": "1d088777463021a9634c15e78f207ad4ed33aa6131206dbc79d071bc38e9fa08",
+    "logistics": "8ab9b12ca8fa8ac24eb7ed3fe3cdb1036deefb72b4caa6969ebed2b0966d28c7"
+  },
+  "closed_before_b0_utc": "2026-12-03T21:32:39+00:00"
+}

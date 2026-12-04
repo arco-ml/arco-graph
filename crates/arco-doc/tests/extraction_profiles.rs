@@ -13,6 +13,38 @@ const MARKDOWN: &[u8] = b"The app sends requests over HTTP.
 The app sends requests over HTTPS.";
 
 #[test]
+fn markdown_example_relations_remain_text_until_the_author_declares_them() {
+    let text = b"````markdown
+```
+| Soggetto | Relazione | Oggetto |
+| --- | --- | --- |
+| attivita: esempio | produce | documento: bozza |
+```
+````
+
+| Soggetto | Relazione | Oggetto |
+| --- | --- | --- |
+| attivita: collaudo | produce | documento: verbale |";
+    let (segments, claims) = extract_with_profile(
+        Format::Markdown,
+        "Verbale",
+        text,
+        ExtractionProfile::Structural,
+    )
+    .unwrap();
+    assert!(segments.iter().any(|s| s.text.contains("documento: bozza")));
+    assert_eq!(claims.len(), 1);
+    assert_eq!(claims[0].object.name, "verbale");
+    assert_eq!(
+        segments[claims[0].segment as usize].location,
+        SourceLocation::Lines {
+            first: 11,
+            last: 11
+        }
+    );
+}
+
+#[test]
 fn structural_preserves_repeated_typed_rows_and_physical_line_numbers() {
     let (segments, claims) = extract_with_profile(
         Format::Markdown,

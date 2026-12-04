@@ -1,0 +1,11 @@
+{
+  "protocol": "r08-rel-01/1",
+  "files": {
+    "protocol.json": "b2a66c6c4bd37a7f2b0c176d5f3d6babc832979c8451994400273493498f0ecf",
+    "audit.json": "dacb6570c963bef6ba242c1e9ed41ae2fef1ed18160fd66fa79dc61bdd1d496b",
+    "software.json": "d6e6b62cd81be994ef13b09908d4053e420f2604e913283b55b7f6c3d2c9c592",
+    "logistics.json": "db0b41a8c7b7d21f54121cdd538bf382e9f60c820fff8e5a4d4d1653e6f06e9b",
+    "stress.json": "10c00ce088222904775605ab0881cfbabed976631c06e633af965ff009a8edb0"
+  },
+  "passages": 420
+}

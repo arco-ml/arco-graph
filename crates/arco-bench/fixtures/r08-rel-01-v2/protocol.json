@@ -1,0 +1,76 @@
+{
+  "version": "r08-rel-01/2",
+  "split": "test",
+  "public_documents": {
+    "software": 150,
+    "logistics": 150
+  },
+  "synthetic_documents": 120,
+  "predicates": {
+    "software": [
+      "REQUIRES",
+      "SUPERSEDES",
+      "CONFLICTS_WITH",
+      "FIXED_IN",
+      "FAILED_DUE_TO"
+    ],
+    "logistics": [
+      "REQUIRES",
+      "BLOCKED_BY",
+      "TRIGGERS",
+      "CAUSED_BY",
+      "RESOLVED_BY"
+    ]
+  },
+  "symmetric": [
+    "CONFLICTS_WITH"
+  ],
+  "aliases_b0": {
+    "richiede": "REQUIRES",
+    "dipende_da": "REQUIRES",
+    "depends_on": "REQUIRES",
+    "sostituisce": "SUPERSEDES",
+    "in_conflitto_con": "CONFLICTS_WITH",
+    "risolto_nella_versione": "FIXED_IN",
+    "fallito_a_causa_di": "FAILED_DUE_TO",
+    "bloccato_da": "BLOCKED_BY",
+    "innesca": "TRIGGERS",
+    "causato_da": "CAUSED_BY",
+    "risolto_da": "RESOLVED_BY"
+  },
+  "modalities": [
+    "affirmed",
+    "negated"
+  ],
+  "evidence": "The primary reference contains the entire supporting sentence including punctuation. Include additional context when needed to identify an antecedent or release (e.g. the original release heading and entry). In a multi-sentence stress passage use only the complete sentence(s) necessary for the relation and its qualifiers. Quote byte offsets are half-open in UTF-8. Explicitly annotated alternative evidence is accepted. Endpoint surface equivalence is a separate scoring decision. For equivalent credit, a valid citation on UTF-8 boundaries in the same versioned passage may contain the entire annotated interval; strict credit requires an annotated interval exactly.",
+  "entities": "Gold endpoints are source-grounded names or identifiable activities. Use the same activity across its scoped requirements. Resolve a pronoun only when an unambiguous and self-contained antecedent can be identified in the passage; otherwise abstain. A legal scope or a version threshold belongs in condition.",
+  "condition": "A string or null. Use the shortest sufficient literal scope in the evidence. Join discontinuous, jointly necessary scope fragments in source order using exactly \" ∧ \". Keep disjunctions inside their original clause. Explicit inclusive minimum versions of a required component are always \">= VALUE\", last after any other scope. Record the original comparative wording in the gold-only minimum_version object {value, evidence}. The scorer receives a string, never a list. A release named without a lower bound, a repair release (FIXED_IN), an effective date or version on the subject and a threshold on a physical quantity retain their own meanings. Undated ora/now/più refers to the source revision. It does not establish an extra release boundary.",
+  "unit": "One qualified assertion per passage, regardless of repeated citations. Each additional prediction with the same assertion is a duplicate false positive.",
+  "audit": {
+    "seed": "r08-rel-01-audit-v1|",
+    "sample_per_domain_language": 6,
+    "order": "ascending hex SHA-256(seed + id)"
+  },
+  "promotion": {
+    "min_precision": 0.9,
+    "min_overall_recall": 0.4,
+    "min_per_domain_recall": 0.3,
+    "min_absolute_recall_gain_over_b0": 0.3
+  },
+  "scope_rules": {
+    "REQUIRES": "A REQUIRES B when B is necessary for A to be permitted, valid, executed, or supported. A prescribed form, resource or prerequisite constrains A. Preserve the scope of negative and conditional requirements.",
+    "SUPERSEDES": "Durable replacement of an identifiable software component, interface, name or version. Ordinary writes or replacement of array elements are outside scope.",
+    "TRIGGERS": "A TRIGGERS B when the occurrence of A, or the explicit fulfilment of a stated condition A, activates a duty to perform B or produces a stated effect. Use this representation for the initiating event and its ensuing action; do not generate its converse as REQUIRES. A necessary eligibility criterion or a discretionary action alone does not establish an activation.",
+    "FAILED_DUE_TO": "An explicit cause for a failure or a conditional assertion predicting a failure. A causal phrase in the antecedent of a statement about an unrelated capability does not alone assert the failure."
+  },
+  "parent_manifest_sha256": "cf479247dd60c16f78c39cbc81b7b8c06382ed31609e1dcb26289be8de10e3ab",
+  "evaluation_layers": {
+    "data_manifest": "Versions the texts, labels, annotation decisions and schema only. It can be verified before an independent scorer is released.",
+    "positive_reference": "Require a supported pair, direction, predicate, polarity, full scope and evidence. Surface equivalence and pair/direction diagnostics are separately versioned by the scoring implementation. Record the evaluator revision for each scored comparison.",
+    "scorer": "Start with the 3804ce0 contiguous-token rule (up to four extra boundary tokens, a shared content word, no absorbed content of the other endpoint). Keep predicate, direction and modality. Retain all conjuncts in source order. Compare inclusive version bounds by operator and whole version. V2 additionally guards against negation, invented substantive expansions and changed technical identifiers. Count each proposal identity and gold at most once; maximize matches, then exact matches.",
+    "blind_review_gate": {
+      "sample": "Independent 60 public passages held by Claude, reference imprint prefix d38ceb40. The holder verifies membership using the original fingerprinting method.",
+      "criterion": "Defined micro-precision strictly greater than 0.90 on the unchanged independent submissions before B2 starts."
+    }
+  }
+}
