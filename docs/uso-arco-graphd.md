@@ -168,6 +168,22 @@ Il binario standard usa `compatibility` come valore predefinito. Questo profilo 
 
 `import`, `derive` e la lettura delle modifiche locali da parte di `sync` usano il profilo configurato. Per ricalcolare le relazioni di un originale esistente, richiamare `import` o `derive` con la stessa chiave, classificazione e nome del file. Una modifica alle asserzioni crea una revisione. Cambiare soltanto la configurazione lascia consultabile lo storico e un file sincronizzato con byte identici risulta ancora `current`. La chiamata JSON `corpus_import` accetta segmenti e asserzioni già elaborati dal chiamante.
 
+### Collegamenti fra documenti Markdown
+
+Usa come chiave il percorso logico del documento, per esempio `officina/procedure/ispezione.md`. Il primo componente identifica la pubblicazione. Due pubblicazioni nello stesso vault possono così avere ciascuna un manuale chiamato `Freni.md`. I collegamenti Markdown sono relativi alla cartella della fonte. Un wikilink come `[[Freni#Manutenzione|guida]]` cerca il titolo del file nella pubblicazione. Se il lettore vede due file con quel titolo, il rinvio per titolo rimane in sospeso. Un percorso esplicito permette di distinguerli.
+
+```sh
+arco-graphd cli config.json operatore import prova 0 officina/procedure/ispezione.md ./ispezione.md public 0
+arco-graphd cli config.json operatore import prova 0 officina/manuali/Freni.md ./Freni.md public 0
+arco-graphd cli config.json lettore call corpus_document_links '{"vault":"prova","target_key":"officina/manuali/Freni.md"}'
+```
+
+Il primo file può citare il secondo prima che sia importato. Dopo il secondo import la risposta indica chiave e UID dei due documenti, riga fisica (a partire da 1), ramo e revisione della fonte. Per aprire l’originale citato si possono passare `source_branch`, `source_revision` e `source_uid` a `get_raw_blob`. Per leggere la situazione precedente si passa `revision` alla query. La scorciatoia `document-links VAULT BRANCH [REVISION]` restituisce una riga per citazione su un massimo di 1.000 coppie. La chiamata JSON accetta anche `source_key`, `target_key` e `limit` (50 coppie per impostazione predefinita).
+
+Il predicato `references_document` si può usare in `graph_traverse`, `graph_pattern_intersect`, `corpus_traverse` e `corpus_relations`. Il verso va dal documento che cita al documento citato. Identifica un rinvio scritto nella fonte. Il lettore deve avere accesso a entrambi i documenti nella vista richiesta.
+
+L’import da file riconosce automaticamente il formato Markdown. Con JSON o MCP, aggiungere `"document_format":"markdown"` alla chiamata `corpus_import` per ricavare i rinvii dai byte UTF-8 dell’originale. I vecchi vault acquisiscono i nuovi rinvii quando si reimportano i Markdown interessati. Per le schede comando in stile tldr si può impostare `"document_reference_profile":"tldr"` nel singolo vault. Questo aggiunge i comandi citati nella descrizione iniziale di una scheda con intestazione corrispondente al nome del file. Il valore predefinito è `structural`. [Prova su 30 manuali](risultati-rinvii-documentali-r09.md)
+
 Quando il lettore PDF Rust fallisce, il programma può usare `pdftotext` da Poppler tramite stdin. La similarità confronta conteggi di termini quantizzati con hashing. I risultati dipendono dai documenti visibili allo snapshot della sessione. [Prova su OneDrive](risultati-estrazione-prosa.md) · [Misure del pilota in tre ambiti](risultati-estrazione-multi-ambito.md)
 
 Trigrammi, testo normalizzato e vettori vengono conservati in Fjall con la versione del documento. Import e sostituzioni pubblicano l’indice nello stesso commit. Il ritiro del nodo documento tramite `Vault::delete_node_on` lo esclude dalle viste successive. I fork e le revisioni precedenti conservano le proprie fonti, incluse le coordinate delle citazioni.
@@ -193,3 +209,5 @@ arco-graphd cli config.json operatore restore prova 0 ./prova.arcopack ./scope-m
 Il pacchetto esporta uno snapshot autorizzato con originali verificati da hash, nodi, archi nativi, citazioni e proiezioni. Il ripristino usa nuovi UID locali in un ramo dedicato. Il metodo `scope_register` registra i nomi in un vault con permesso di gestione. La mappa degli scope usa un oggetto JSON `{"scopes":{}}`. Gli scope senza mapping ricevono un compartimento di quarantena. I mapping espliciti puntano a scope già registrati e autorizzati. Le citazioni sono rimappate alla copia locale della fonte. I riferimenti a originali esterni allo snapshot e i metadati nativi privi di un formato di ripristino causano il rifiuto dell’esportazione.
 
 Il writer di sviluppo sceglie il formato dalle proprietà degli archi visibili. Un grafo con archi predefiniti usa `arco.snapshot.v2`, comprese le citazioni già supportate da v2. Un arco con stato, confidenza, peso o attributi personalizzati richiede `arco.snapshot.v3`. Il reader di sviluppo ripristina v2 e v3. Il reader precedente rifiuta il pacchetto v3. Entrambi i formati ricreano le entità alla classificazione del documento. Le proiezioni che citano UID di un’altra classificazione restano fuori dal perimetro del trasferimento. [Contratto per i consumatori](contratto-consumatori.md)
+
+Con i rinvii Markdown di R09-LINK, v2/v3 trasferiscono i byte degli originali. Gli alias e i selettori che risolvono `references_document` rimangono nel vault di origine. Un ripristino del solo pacchetto perde questa proiezione, compresi i rinvii ancora in attesa di un destinatario.

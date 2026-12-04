@@ -10,6 +10,8 @@ Su `dev` puoi porre una domanda in italiano e risalire dal passaggio pertinente 
 
 Per creare archi da documenti di un nuovo ambito, puoi dichiarare le triple in tabella o fornire un estrattore esterno. Nel test cieco il servizio ha letto tutte le 11 relazioni in tabella e nessuna delle 31 annotate nella prosa. Ogni vault può attivare anche le regole del pilota per elettronica, software e banche. [Risultati e profili di estrazione](docs/risultati-estrazione-r03.md)
 
+Su `dev`, importare due documenti Markdown basta per collegarli quando uno cita l’altro con un link relativo o un `[[wikilink]]`. Puoi caricare per primo il documento che cita. Quando arriva il destinatario, il rinvio diventa percorribile e conserva la riga della fonte. [Esempio di import e consultazione](docs/uso-arco-graphd.md#collegamenti-fra-documenti-markdown) · [Misura su 30 manuali](docs/risultati-rinvii-documentali-r09.md)
+
 ## Prima prova
 
 Serve Rust **1.90**. Il file `rust-toolchain.toml` seleziona la versione del workspace. I comandi qui sotto usano una shell POSIX e creano un vault di prova temporaneo.

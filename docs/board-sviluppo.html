@@ -136,6 +136,7 @@
         <a class="spec" href="./risultati-percorso-conoscenza-r08.md">R08-PATH · Dalla domanda alla decisione citata</a>
         <a class="spec" href="./risultati-manutenzione-manuali-r08.md">R08-MAN · Inserimenti e modifiche ai manuali</a>
         <a class="spec" href="./risultati-riuso-embedding-r08.md">R08-INC · Riuso degli embedding per passaggio</a>
+        <a class="spec" href="./risultati-rinvii-documentali-r09.md">R09-LINK · Rinvii fra manuali</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
     </header>
@@ -697,13 +698,25 @@
         acceptance: "La ricerca semantica ritrova passaggi rilevanti privi di parole identiche e lascia invariate le risposte di un lettore ristretto dopo l’inserimento di contenuti Secret."
       },
       {
+        id: "R09-LINK", phase: "5", feature: "Gestione documentale", title: "Risolvere i rinvii fra documenti durante l’import",
+        story: "Come lettore, voglio passare dalla riga di un manuale al documento citato anche quando questo arriva in un secondo momento.",
+        depends: ["R08-MAN", "R04"],
+        tasks: [
+          "Estrarre link relativi e wikilink, con una convenzione opzionale per le schede tldr.",
+          "Indicizzare i rinvii per chiave e titolo. Verificare permessi, ambiguità, fork, revisioni e ritiro.",
+          "Importare 10 più 20 originali dalla CLI, ripetere il lotto, correggere una riga e misurare scritture, tempo e memoria."
+        ],
+        acceptance: "I 30 manuali danno 25 coppie e 28 citazioni. Il replay usa le stesse revisioni. Ritirare una citazione porta a 24 coppie e 27 citazioni nella vista corrente."
+      },
+      {
         id: "R09", phase: "5", feature: "Second Brain Markdown", title: "Estendere il sync Markdown a cartelle, wikilink e frontmatter",
         story: "Come autore di una wiki Markdown locale, voglio sincronizzare un’intera cartella generando automaticamente collegamenti nel grafo.",
-        depends: ["F32", "R03"],
+        depends: ["F32", "R03", "R09-LINK"],
         tasks: [
-          "Aggiungi estrazione agnostica di frontmatter YAML e collegamenti [[wikilink]] / link relativi con citazione della riga sorgente.",
+          "Aggiungi estrazione agnostica del frontmatter YAML alle relazioni documentali di R09-LINK.",
           "Estendi sync_markdown da singolo file a directory con gestione di creazioni, rinomine, eliminazioni e conflitti senza cicli.",
-          "Verifica round-trip lossless (BOM/CRLF) e convergenza su modifiche concorrenti file/vault."
+          "Verifica round-trip lossless (BOM/CRLF) e convergenza su modifiche concorrenti file/vault.",
+          "Trasferisci in .arcopack gli alias e i rinvii pendenti o risolti con rimappatura del namespace e delle citazioni."
         ],
         acceptance: "Una cartella di note Markdown si sincronizza bidirezionalmente preservando i byte originali e proiettando [[wikilink]] e metadati come relazioni verificabili."
       },
@@ -745,6 +758,7 @@
     verifiedItems["R08-PATH"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-MAN"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-INC"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["R09-LINK"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems.R08 = { stage: "doing", checked: [4] };
     const state = readState();
     let activeId = null;

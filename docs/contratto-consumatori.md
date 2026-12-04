@@ -23,6 +23,8 @@ Sono stabili anche il formato della configurazione, i permessi delle sessioni (`
 
 ## Prossimo rilascio · comportamento verificato su `dev`
 
+Gli import Markdown da file indicizzano i rinvii. Il predicato `references_document` collega le versioni autorizzate dei documenti nella revisione richiesta. In `corpus_import` il campo facoltativo `document_format` abilita la stessa estrazione con il valore `markdown`. Il contenuto deve essere UTF-8. Il servizio verifica che anello e scope del documento rientrino nel contesto di scrittura. Il conteggio `claims` nella ricevuta continua a riguardare le asserzioni del documento. I rinvii risolti si interrogano nella vista del lettore. [Guida ai rinvii](uso-arco-graphd.md#collegamenti-fra-documenti-markdown)
+
 `graph_put_batch` può approvare una tripla già citata conservandone la fonte. Sullo stesso arco approvato, una scrittura ordinaria con proprietà predefinite preserva la decisione. Una richiesta che prova a sostituirla con proprietà incompatibili fallisce per conflitto e il batch resta atomico. Il comportamento riguarda il replay delle scritture. Il ritiro esplicito conserva la propria semantica.
 
 `export` continua a produrre snapshot v2 per grafi con proprietà degli archi predefinite. Se occorrono proprietà estese, produce `arco.snapshot.v3`. `restore` su questa revisione accetta entrambi i formati. Per trasferire un arco approvato occorre un lettore v3 sul destinatario. [Guida a export e restore](uso-arco-graphd.md#sincronizzazione-e-portabilità) · [Collaudo](risultati-approvazioni-r08.md)
@@ -33,6 +35,7 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 
 | Parte | Motivo |
 |---|---|
+| `corpus_document_links`, `document-links` e profilo `tldr` (su `dev`) | Consultazione per chiave con citazioni di riga. Gli snapshot portabili v2/v3 conservano gli originali, ma il trasferimento degli indici dei rinvii e dei selettori pendenti è ancora aperto. |
 | `corpus_knowledge_path` (su `dev`) | Recupero C1 locale opzionale per vault. Ogni passaggio può avere zero o più percorsi con fonte, ramo e revisione. Schema e limiti sono sperimentali. [Guida e configurazione](uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) |
 | `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico in misura in R08. |
 | Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell’estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |

@@ -1,0 +1,267 @@
+{
+  "platform": "macOS-26.3-arm64-arm-64bit",
+  "configuration": "Buffer, single serial CLI writer, process restart per call, unmanaged OS caches",
+  "measurement": "File read through CLI response. Temporary copy and validation excluded. Baseline measures writes without native documentary links. Peak RSS is the largest individual importer in each batch (MiB, POSIX). Vault size is the sum of on-disk files after closing the final CLI process.",
+  "manifest_sha256": "5272297e0d31beb27fd6d1ca5d6cc0dd15f9b9f536b8c98881c84929b3e31455",
+  "binary_sha256": {
+    "native": "8b839c1acee6b35c82571379a6f66461498852c4a2111f548e4df424e61fa15d",
+    "baseline": "65600dd5b0ea4f80b85c19b841a5ee6a9e288633868202071836553f8270b698"
+  },
+  "initial_sources_resubmitted_after_add20": 0,
+  "newly_resolved_old_citations": 4,
+  "distinct_prior_sources": 3,
+  "edge_counts_by_publication": {
+    "tldr-pages--tldr": 23,
+    "datacarpentry--spreadsheet-ecology-lesson": 1,
+    "obsidianmd--obsidian-help": 1
+  },
+  "results": {
+    "native": {
+      "stages": {
+        "base10": {
+          "writes": 10,
+          "revision": 10,
+          "edges": 2,
+          "citations": 2
+        },
+        "add20": {
+          "writes": 20,
+          "revision": 30,
+          "edges": 25,
+          "citations": 28
+        },
+        "identical20": {
+          "writes": 0,
+          "revision": 30,
+          "edges": 25,
+          "citations": 28
+        },
+        "change1": {
+          "writes": 1,
+          "revision": 31,
+          "edges": 24,
+          "citations": 27
+        }
+      },
+      "batch_ms": {
+        "base10": [
+          1116.0425,
+          1148.3155,
+          1212.1079,
+          1226.4861,
+          1184.0631
+        ],
+        "add20": [
+          380.895,
+          385.3522,
+          396.6543,
+          382.3825,
+          389.943
+        ],
+        "identical20": [
+          334.3199,
+          292.3636,
+          299.945,
+          330.8812,
+          286.6744
+        ],
+        "change1": [
+          18.2885,
+          17.3075,
+          17.6121,
+          17.1324,
+          17.3017
+        ]
+      },
+      "median_batch_ms": {
+        "base10": 1184.0631,
+        "add20": 385.3522,
+        "identical20": 299.945,
+        "change1": 17.3075
+      },
+      "read_ms": {
+        "base10": [
+          13.8703,
+          14.1208,
+          14.9285,
+          14.4117,
+          14.2242
+        ],
+        "add20": [
+          15.4567,
+          15.2157,
+          14.5354,
+          15.6776,
+          15.4098
+        ],
+        "identical20": [
+          19.6909,
+          15.6517,
+          14.9883,
+          15.7817,
+          17.0908
+        ],
+        "change1": [
+          14.4424,
+          14.7667,
+          14.8466,
+          14.8259,
+          14.5434
+        ],
+        "incoming_mpv": [
+          8.771,
+          8.7064,
+          8.8337,
+          8.7426,
+          8.7268
+        ],
+        "one_hop_vlc": [
+          8.7452,
+          8.7318,
+          8.6568,
+          8.983,
+          8.8288
+        ]
+      },
+      "vault_bytes": [
+        457800,
+        457800,
+        457800,
+        457800,
+        457800
+      ],
+      "peak_importer_rss_mib": {
+        "base10": [
+          7.312,
+          7.297,
+          7.312,
+          7.375,
+          7.344
+        ],
+        "add20": [
+          7.844,
+          7.812,
+          7.953,
+          7.797,
+          7.828
+        ],
+        "identical20": [
+          7.5,
+          7.484,
+          7.5,
+          7.594,
+          7.484
+        ],
+        "change1": [
+          7.188,
+          7.172,
+          7.266,
+          7.234,
+          7.25
+        ]
+      }
+    },
+    "baseline": {
+      "stages": {
+        "base10": {
+          "writes": 10,
+          "revision": 10,
+          "edges": 0,
+          "citations": 0
+        },
+        "add20": {
+          "writes": 20,
+          "revision": 30,
+          "edges": 0,
+          "citations": 0
+        },
+        "identical20": {
+          "writes": 0,
+          "revision": 30,
+          "edges": 0,
+          "citations": 0
+        },
+        "change1": {
+          "writes": 1,
+          "revision": 31,
+          "edges": 0,
+          "citations": 0
+        }
+      },
+      "batch_ms": {
+        "base10": [
+          1191.0115,
+          1173.806,
+          1220.8806,
+          1184.7294,
+          1146.2971
+        ],
+        "add20": [
+          374.4385,
+          378.5088,
+          389.8364,
+          394.3672,
+          375.5975
+        ],
+        "identical20": [
+          285.154,
+          316.6137,
+          291.4606,
+          362.9178,
+          291.9463
+        ],
+        "change1": [
+          17.3588,
+          18.7241,
+          17.2778,
+          17.755,
+          17.1406
+        ]
+      },
+      "median_batch_ms": {
+        "base10": 1184.7294,
+        "add20": 378.5088,
+        "identical20": 291.9463,
+        "change1": 17.3588
+      },
+      "read_ms": {},
+      "vault_bytes": [
+        439385,
+        439385,
+        439385,
+        439385,
+        439385
+      ],
+      "peak_importer_rss_mib": {
+        "base10": [
+          6.781,
+          6.828,
+          6.797,
+          6.859,
+          7.031
+        ],
+        "add20": [
+          7.266,
+          7.203,
+          7.266,
+          7.297,
+          7.312
+        ],
+        "identical20": [
+          6.922,
+          6.938,
+          6.938,
+          6.969,
+          6.938
+        ],
+        "change1": [
+          6.656,
+          6.688,
+          6.703,
+          6.609,
+          6.719
+        ]
+      }
+    }
+  }
+}
