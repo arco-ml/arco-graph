@@ -131,6 +131,7 @@
         <a class="spec" href="./risultati-revisioni-r01.md">R01 · Merge, diff e cancellazione</a>
         <a class="spec" href="./risultati-estrazione-r03.md">R03 · Qualità e profili di estrazione</a>
         <a class="spec" href="./risultati-r08-rel-01-b0.md">R08-REL-01 · Banco bilingue e risultato B0</a>
+        <a class="spec" href="./risultati-r08-recupero-eurlex.md">R08-A2 · Recupero su AI Act e GDPR</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
     </header>
@@ -616,12 +617,23 @@
         depends: ["R03", "G0"],
         tasks: [
           "Congela il banco v2, integra il valutatore di Claude (3804ce0) e pubblica manifest, controllo positivo e B0 sui 420 passaggi.",
-          "Attendi il riscontro di Claude sulle proposte cieche dei 60 passaggi (d38ceb40). Con precisione strettamente superiore a 0,90 avvia B2 e confronta E5 e B2 dal testo e con menzioni fornite.",
+          "Chiudi il riesame v2 sulle proposte originali (d38ceb40). Claude riporta 5/12 pubblici, sotto la soglia stretta >0,90. Lo stress è 21/21 e il totale 26/33. B2 è fermo. Una nuova prova indipendente richiede nuovi casi.",
           "Verifica replay di Approved, ritiro indipendente, job tardivo, due lettori, fork e storico. Il worker scrive proposte nel derivato e conserva la distinzione dalle decisioni umane.",
           "Confronta finestre e segmenti strutturali su modifiche alla fonte per token riusabili, citazioni, qualità e tempo di ricalcolo.",
           "Se l’analisi degli errori lo giustifica, prova B3 sui casi difficili e valuta l’intera pipeline su passaggi nuovi. Misura costo di revisione e impatto del worker sul Gate 0."
         ],
         acceptance: "Consegna il verdetto misurato per profilo secondo il protocollo R08-REL-01. Per promuovere un candidato occorrono precisione ≥0,90, richiamo ≥0,40 globale e ≥0,30 per dominio, guadagno ≥0,30 su B0, costo ≤25 secondi per arco corretto, tenuta delle ACL, delle approvazioni e del Gate. Anche una decisione documentata di fermarsi conclude il banco."
+      },
+      {
+        id: "R08-A2", phase: "5", feature: "Ricerca semantica", title: "Misurare C0, C1 e C5 sui testi pubblici di AI Act e GDPR",
+        story: "Come sviluppatore, voglio misurare quando i primi risultati lessicali permettono di risparmiare la codifica della domanda.",
+        depends: ["R02"],
+        tasks: [
+          "Congela i passaggi degli atti e i giudizi delle 32 domande, con soglia minima e regola di decisione per classe.",
+          "Esporta la classifica lessicale nativa su uno snapshot riaperto e verifica ACL, ritiro, fork e storico.",
+          "Confronta C0, C1 e C5 con due encoder locali. Pubblica classifiche, intervalli appaiati e p95 per classe."
+        ],
+        acceptance: "Il pilota consegna i dati per scegliere il metodo in ciascuna classe. La promozione al servizio richiede prove successive sul corpus operativo e sul ciclo di vita dei derivati."
       },
       {
         id: "R08", phase: "5", feature: "Ricerca semantica", title: "Aggiungere ricerca semantica con embedding locali sotto VisibleMask",
@@ -630,7 +642,8 @@
         tasks: [
           "Definisci un adattatore embedder locale opzionale fuori dal core Pure Rust e salva vettori quantizzati versionati per nodo/passaggio.",
           "Integra un indice approssimato (HNSW/IVF) vincolato a VisibleMask per garantire non-interferenza su risultati, punteggi e ordinamento.",
-          "Verifica la qualità su query con sinonimi e multilingue rispetto al solo hashing lessicale attuale."
+          "Verifica la qualità su query con sinonimi e multilingue rispetto al solo hashing lessicale attuale.",
+          "Prima del rilascio, dimostra isolamento e ritiro dei vettori nel worker e ripristino di Approved/92 con citazione tramite .arcopack. Il probe di ripristino è rosso."
         ],
         acceptance: "La ricerca semantica ritrova passaggi rilevanti privi di parole identiche e lascia invariate le risposte di un lettore ristretto dopo l’inserimento di contenuti Secret."
       },
@@ -677,7 +690,8 @@
     for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04"]) {
       verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
     }
-    verifiedItems["R08-REL-01"] = { stage: "doing", checked: [0] };
+    verifiedItems["R08-REL-01"] = { stage: "review", checked: [0, 1] };
+    verifiedItems["R08-A2"] = { stage: "done", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 
@@ -703,12 +717,18 @@
             const checked = Array.isArray(previous.checked) ? previous.checked : [];
             items["R08-REL-01"] = { stage, checked: [...new Set([0, ...checked])] };
           }
-          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: Math.max(version, 5) };
+          if (version < 6) {
+            const previous = items["R08-REL-01"];
+            const checked = Array.isArray(previous.checked) ? previous.checked : [];
+            items["R08-REL-01"] = { stage: previous.stage === "done" ? "done" : "review", checked: [...new Set([0, 1, ...checked])] };
+            items["R08-A2"] = verifiedItems["R08-A2"];
+          }
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: Math.max(version, 6) };
         }
       } catch {
         document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
       }
-      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 5 };
+      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 6 };
     }
 
     function saveState() {
