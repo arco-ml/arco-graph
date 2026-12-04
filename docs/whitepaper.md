@@ -92,7 +92,7 @@ Una prova cieca su 19 brevi documenti, con 42 relazioni annotate prima dell’es
 ## Perimetro attuale e prossime verifiche
 
 - L’estrazione copre regole documentate sui formati supportati. OCR per scansioni e copertura più ampia della prosa restano da sviluppare.
-- La similarità attuale è lessicale. La ricerca semantica multilingue, con citazioni originali e visibilità per revisione, resta in roadmap.
+- Su `dev`, un encoder locale opzionale cerca passaggi multilingui. Il grafo collega ciascun passaggio alle asserzioni documentate e conserva le citazioni delle singole relazioni. La misura su corpus operativo e la scalabilità dell’indice restano aperte. [Percorsi con fonti](risultati-percorso-conoscenza-r08.md)
 - La prima versione è verificata per uso locale. Il Gate 0 ha superato le verifiche di correttezza e prestazioni del motore locale. La prova della federazione su due computer resta nel piano.
 
 [README e prova rapida](../README.md) · [Guida operativa](uso-arco-graphd.md) · [Board di sviluppo](board-sviluppo.html)

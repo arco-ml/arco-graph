@@ -137,6 +137,27 @@ I predicati degli archi nativi e delle asserzioni documentali usano Unicode NFC.
 
 `corpus_search` accetta `"include_native":true`. In una sola risposta `hits` contiene i passaggi documentali correnti alla revisione richiesta e `node_uids` gli identificativi dei nodi visibili con testo normalizzato corrispondente. Quest’ultima ricerca comprende anche gli originali che esistono ancora come nodi nel grafo. Il limite si applica separatamente ai due elenchi. A parità di vista, gli UID corrispondono alla ricerca nativa con `Pattern::Text` sulla stringa privata degli spazi iniziali e finali, fino al limite richiesto.
 
+### Dalla domanda alla fonte di una decisione
+
+Su `dev`, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore. Per attivarlo, aggiungi alla voce del vault il campo seguente. I percorsi si risolvono rispetto al file di configurazione. Il modello si carica in un processo locale alla prima ricerca con passaggi disponibili. Il pilota usa Python 3.11 e il checkpoint multilingue E5-base. [Ambiente, versioni e impronte del modello](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)
+
+```json
+{"semantic":{"python":"venv/bin/python","model":"models/multilingual-e5-base"}}
+```
+
+In Windows indica l’interprete del venv, ad esempio `venv/Scripts/python.exe`. Il servizio esegue il modello installato su CPU, offline. Per riusare i pesi e la matrice tra domande, usa lo stesso processo HTTP o MCP. Ogni invocazione separata della CLI avvia un nuovo processo. Il worker elabora una domanda per volta per vault. Se lo scambio supera 120 secondi dopo l’acquisizione del worker, il servizio chiude il processo e restituisce un errore. La chiamata successiva può riavviarlo.
+
+```sh
+arco-graphd cli config.json lettore call corpus_knowledge_path \
+  '{"vault":"prova","query":"Quale rimedio fu adottato dopo l’allagamento?","limit":3}'
+```
+
+La risposta indica la revisione interrogata. Ogni elemento di `hits` contiene il passaggio, la sua posizione nel documento, la revisione della fonte e il coseno `score`. Il limite predefinito è 5 passaggi, con valori ammessi da 1 a 20. Per ripetere una lettura, specifica `branch` e `revision`.
+
+- `paths[].anchor` riporta una tripla attestata nel segmento restituito. Quando disponibile, `next` riporta una seconda tripla in uscita dall’entità `via_uid`, che può essere il soggetto o l’oggetto della prima. Leggi il verso e il predicato di ciascuna tripla. Le due fonti possono appartenere a documenti diversi.
+- Ogni arco porta le proprie `sources`. Per leggere l’originale, passa `uid: source.document`, `branch: source.branch` e `revision: source.revision` a `get_raw_blob`. Usa `location` e `segment` per ritrovare il passaggio. L’eventuale `native` espone i metadati della tripla nativa e la sua citazione.
+- `paths: []` indica che il passaggio trovato manca di un’asserzione documentale attiva e visibile. Un arco con `next: null` ha prova diretta ma nessun proseguimento esposto. Il metodo restituisce fino a 16 percorsi per passaggio. Il modello ordina i testi, mentre il grafo fornisce predicati, identità e prove.
+
 ### Scegliere le regole di estrazione
 
 Il campo opzionale `extraction_profile` appartiene al singolo vault nella configurazione del servizio. Per esempio, una voce con `"extraction_profile": "structural"` usa la segmentazione e legge le relazioni dichiarate nelle tabelle. In Markdown l’intestazione è `| Subject | Predicate | Object |` oppure `| Soggetto | Relazione | Oggetto |`. Ciascun estremo ha la forma `tipo: nome`. Il parser riconosce le tabelle anche nelle righe di un foglio e nelle pagine PDF con testo delimitato da barre verticali. Nei TXT il profilo strutturale conserva le righe per la ricerca.

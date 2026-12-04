@@ -133,6 +133,7 @@
         <a class="spec" href="./risultati-r08-rel-01-b0.md">R08-REL-01 · Banco bilingue e risultato B0</a>
         <a class="spec" href="./risultati-approvazioni-r08.md">R08-N9 · Replay e portabilità delle approvazioni</a>
         <a class="spec" href="./risultati-r08-recupero-eurlex.md">R08-A2 · Recupero su AI Act e GDPR</a>
+        <a class="spec" href="./risultati-percorso-conoscenza-r08.md">R08-PATH · Dalla domanda alla decisione citata</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
     </header>
@@ -648,6 +649,17 @@
         acceptance: "Il pilota consegna i dati per scegliere il metodo in ciascuna classe. La promozione al servizio richiede prove successive sul corpus operativo e sul ciclo di vita dei derivati."
       },
       {
+        id: "R08-PATH", phase: "5", feature: "Ricerca semantica", title: "Seguire una domanda fino alla decisione e alle sue fonti",
+        story: "Come lettore, voglio capire quale azione fu documentata e poter verificare i passaggi nei due originali accessibili.",
+        depends: ["R08-A2", "R08-N9", "R04"],
+        tasks: [
+          "Congela domande e percorsi attesi prima della prova. Integra C1 locale sui passaggi visibili di una revisione.",
+          "Segui le asserzioni del segmento e gli UID condivisi fino alla seconda fonte. Verifica lettori, fork, ritiro e riapertura.",
+          "Misura qualità, latenza e memoria e confronta il recupero del servizio con il banco EUR-Lex."
+        ],
+        acceptance: "Ogni arco del percorso espone una prova leggibile. Una decisione ritirata sparisce dalla vista corrente e resta verificabile alla revisione precedente."
+      },
+      {
         id: "R08", phase: "5", feature: "Ricerca semantica", title: "Aggiungere ricerca semantica con embedding locali sotto VisibleMask",
         story: "Come lettore, voglio trovare concetti e ragionamenti simili anche se usano sinonimi o lingue diverse.",
         depends: ["R02"],
@@ -705,6 +717,7 @@
     verifiedItems["R08-REL-01"] = { stage: "review", checked: [0, 1] };
     verifiedItems["R08-A2"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-N9"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["R08-PATH"] = { stage: "done", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 

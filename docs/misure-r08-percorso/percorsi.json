@@ -1,0 +1,320 @@
+{
+  "positive_queries": [
+    {
+      "query": "Quale intervento è stato deciso quando gli alimenti freschi sono andati a male durante lo scarico?",
+      "expected": "transport-observation",
+      "retrieved": "transport-observation",
+      "expected_decision": "book shaded bays",
+      "score": 0.7890235781669617,
+      "retrieved_decisions": [
+        "book shaded bays"
+      ],
+      "correct_cited_path": true
+    },
+    {
+      "query": "Dopo il deterioramento dei cibi consegnati col caldo, che cosa si è stabilito?",
+      "expected": "transport-observation",
+      "retrieved": "transport-observation",
+      "expected_decision": "book shaded bays",
+      "score": 0.7958449125289917,
+      "retrieved_decisions": [
+        "book shaded bays"
+      ],
+      "correct_cited_path": true
+    },
+    {
+      "query": "I manoscritti della biblioteca si sono bagnati dopo il temporale. Quale rimedio è stato scelto?",
+      "expected": "archive-observation",
+      "retrieved": "archive-observation",
+      "expected_decision": "move storage upstairs",
+      "score": 0.8064109683036804,
+      "retrieved_decisions": [
+        "move storage upstairs"
+      ],
+      "correct_cited_path": true
+    },
+    {
+      "query": "Che provvedimento ha preso chi custodisce i libri antichi dopo l'allagamento del seminterrato?",
+      "expected": "archive-observation",
+      "retrieved": "archive-observation",
+      "expected_decision": "move storage upstairs",
+      "score": 0.7638067007064819,
+      "retrieved_decisions": [
+        "move storage upstairs"
+      ],
+      "correct_cited_path": true
+    },
+    {
+      "query": "Quando i pendolari hanno perso la coincidenza ferroviaria serale, quale scelta è stata fatta?",
+      "expected": "rail-observation",
+      "retrieved": "rail-observation",
+      "expected_decision": "hold last departure",
+      "score": 0.7440468668937683,
+      "retrieved_decisions": [
+        "hold last departure"
+      ],
+      "correct_cited_path": true
+    },
+    {
+      "query": "Dopo che i viaggiatori sono rimasti a piedi per il ritardo del treno, che cosa hanno stabilito?",
+      "expected": "rail-observation",
+      "retrieved": "rail-observation",
+      "expected_decision": "hold last departure",
+      "score": 0.7897576093673706,
+      "retrieved_decisions": [
+        "hold last departure"
+      ],
+      "correct_cited_path": true
+    }
+  ],
+  "top1_correct": 6,
+  "correct_cited_paths": 6,
+  "control": {
+    "retrieved": "observatory-note",
+    "paths": 0,
+    "correct": true
+  },
+  "public_example": {
+    "query": "Quale intervento è stato deciso quando gli alimenti freschi sono andati a male durante lo scarico?",
+    "response": {
+      "hits": [
+        {
+          "branch": 0,
+          "document": 1,
+          "excerpt": "Several pallets of refrigerated food spoiled after the delivery van stood open on a summer afternoon. The incident log assigns the loss to the unload investigation.",
+          "key": "transport-observation",
+          "location": {
+            "Lines": {
+              "first": 1,
+              "last": 1
+            }
+          },
+          "paths": [
+            {
+              "anchor": {
+                "object": {
+                  "kind": "finding",
+                  "name": "unload investigation"
+                },
+                "object_uid": 3,
+                "predicate": "assigned_to",
+                "sources": [
+                  {
+                    "branch": 0,
+                    "document": 1,
+                    "excerpt": "Several pallets of refrigerated food spoiled after the delivery van stood open on a summer afternoon. The incident log assigns the loss to the unload investigation.",
+                    "key": "transport-observation",
+                    "location": {
+                      "Lines": {
+                        "first": 1,
+                        "last": 1
+                      }
+                    },
+                    "revision": 1,
+                    "segment": 0
+                  }
+                ],
+                "subject": {
+                  "kind": "problem",
+                  "name": "spoiled chilled cargo"
+                },
+                "subject_uid": 2
+              },
+              "next": {
+                "object": {
+                  "kind": "decision",
+                  "name": "book shaded bays"
+                },
+                "object_uid": 5,
+                "predicate": "adopted",
+                "sources": [
+                  {
+                    "branch": 0,
+                    "document": 4,
+                    "excerpt": "At its meeting the unload investigation team adopted a standing instruction: book shaded bays for afternoon arrivals.",
+                    "key": "transport-minutes",
+                    "location": {
+                      "Lines": {
+                        "first": 1,
+                        "last": 1
+                      }
+                    },
+                    "revision": 2,
+                    "segment": 0
+                  }
+                ],
+                "subject": {
+                  "kind": "finding",
+                  "name": "unload investigation"
+                },
+                "subject_uid": 3
+              },
+              "via_uid": 3
+            }
+          ],
+          "revision": 1,
+          "score": 0.7890235781669617,
+          "segment": 0,
+          "title": "transport-observation"
+        }
+      ],
+      "revision": 7
+    }
+  },
+  "withdrawal": {
+    "decision_source": {
+      "document": 4,
+      "key": "transport-minutes",
+      "branch": 0,
+      "revision": 2,
+      "location": {
+        "Lines": {
+          "first": 1,
+          "last": 1
+        }
+      },
+      "excerpt": "At its meeting the unload investigation team adopted a standing instruction: book shaded bays for afternoon arrivals."
+    },
+    "replacement_source": {
+      "document": 19,
+      "key": "transport-minutes",
+      "branch": 0,
+      "revision": 10,
+      "location": {
+        "Lines": {
+          "first": 1,
+          "last": 1
+        }
+      },
+      "excerpt": "These minutes have been withdrawn."
+    },
+    "before_revision": 7,
+    "after_revision": 10
+  },
+  "checks": [
+    "independent cited documents",
+    "original bytes",
+    "two readers, one server",
+    "secret fork",
+    "unchanged public result after privileged warmup",
+    "historical view after replacement",
+    "repeat after clean reopen"
+  ],
+  "timings": {
+    "first_request_fresh_process": {
+      "n": 1,
+      "p50_ms": 4876.7456,
+      "p95_ms": 4876.7456,
+      "p99_ms": 4876.7456
+    },
+    "fresh_process_existing_vault": {
+      "n": 1,
+      "p50_ms": 3346.0654,
+      "p95_ms": 3346.0654,
+      "p99_ms": 3346.0654
+    },
+    "private_view_after_reopen": {
+      "n": 1,
+      "p50_ms": 104.3937,
+      "p95_ms": 104.3937,
+      "p99_ms": 104.3937
+    },
+    "private_view_first_request": {
+      "n": 1,
+      "p50_ms": 107.5055,
+      "p95_ms": 107.5055,
+      "p99_ms": 107.5055
+    },
+    "public_after_replacement": {
+      "n": 1,
+      "p50_ms": 94.2918,
+      "p95_ms": 94.2918,
+      "p99_ms": 94.2918
+    },
+    "warm_query": {
+      "n": 24,
+      "p50_ms": 22.7751,
+      "p95_ms": 23.5316,
+      "p99_ms": 24.0405
+    }
+  },
+  "samples_ms": {
+    "first_request_fresh_process": [
+      4876.745625
+    ],
+    "warm_query": [
+      22.562709,
+      22.552375,
+      22.913375,
+      22.550792,
+      22.872208,
+      22.621708,
+      22.475167,
+      22.507042,
+      22.740792,
+      22.98225,
+      23.142417,
+      22.885375,
+      23.09925,
+      22.5945,
+      22.554459,
+      23.007958,
+      23.531584,
+      22.822666,
+      22.775125,
+      22.562,
+      22.581458,
+      24.0405,
+      23.050209,
+      22.86175
+    ],
+    "private_view_first_request": [
+      107.5055
+    ],
+    "public_after_replacement": [
+      94.291833
+    ],
+    "fresh_process_existing_vault": [
+      3346.065416
+    ],
+    "private_view_after_reopen": [
+      104.39375
+    ]
+  },
+  "rss_samples": [
+    {
+      "phase": "after_first_query",
+      "server_kib": 6960,
+      "encoder_kib": 1114240,
+      "sum_kib": 1121200
+    },
+    {
+      "phase": "after_warm_queries",
+      "server_kib": 7056,
+      "encoder_kib": 1115984,
+      "sum_kib": 1123040
+    },
+    {
+      "phase": "after_private_view",
+      "server_kib": 7088,
+      "encoder_kib": 1126016,
+      "sum_kib": 1133104
+    },
+    {
+      "phase": "after_reopen_and_history",
+      "server_kib": 6448,
+      "encoder_kib": 1181168,
+      "sum_kib": 1187616
+    }
+  ],
+  "rss_note": "POSIX process-table samples after requests. Summed RSS can count shared pages twice.",
+  "fixture_sha256": "1dfad6b32d4c97448b47dfa902542ae5dd3f0db5a840e327cd798cae40eb3904",
+  "server_sha256": "2978e98187bbd0cfa00206b28bfefbafd20713586976666eda8cd7b7fe8fa12b",
+  "model_files_sha256": {
+    "config.json": "9dab198f24c8c0879e481cf7822005d5ecbceedbacb390ffafa594e28d31bac4",
+    "model.safetensors": "a18a44fad1d0b46ded15928144138cff1135d5cc8233bdd90be5f18822de09a7",
+    "special_tokens_map.json": "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f",
+    "tokenizer.json": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+    "tokenizer_config.json": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15"
+  }
+}

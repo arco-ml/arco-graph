@@ -6,6 +6,8 @@ Arco Graph è un database a grafo local-first con rami, revisioni e citazioni al
 
 Il servizio registra ipotesi e tentativi scartati e li ritrova per nodo problema dopo un riavvio. Le query del grafo seguono anche le relazioni estratte dai documenti, finché almeno una fonte attiva è visibile al lettore. [Collaudo e benchmark di R05 e R04](docs/collaudo-r05-r04.md)
 
+Su `dev` puoi porre una domanda in italiano e risalire dal passaggio pertinente al documento che attesta la decisione. Il modello locale seleziona i passaggi. Il grafo segue gli UID condivisi e permette di aprire l’originale citato per ogni arco. [Configurazione e chiamata di esempio](docs/uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) · [Misure del pilota](docs/risultati-percorso-conoscenza-r08.md)
+
 Per creare archi da documenti di un nuovo ambito, puoi dichiarare le triple in tabella o fornire un estrattore esterno. Nel test cieco il servizio ha letto tutte le 11 relazioni in tabella e nessuna delle 31 annotate nella prosa. Ogni vault può attivare anche le regole del pilota per elettronica, software e banche. [Risultati e profili di estrazione](docs/risultati-estrazione-r03.md)
 
 ## Prima prova

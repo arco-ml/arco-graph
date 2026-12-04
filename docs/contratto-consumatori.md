@@ -33,6 +33,7 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 
 | Parte | Motivo |
 |---|---|
+| `corpus_knowledge_path` (su `dev`) | Recupero C1 locale opzionale per vault. Ogni passaggio può avere zero o più percorsi con fonte, ramo e revisione. Schema e limiti sono sperimentali. [Guida e configurazione](uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) |
 | `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico in misura in R08. |
 | Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell’estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |
 | Federazione: `graph_federated_neighbors`, `graph_federation_probe`, comando `https` | Il protocollo tra autorità è alla prima versione. |
