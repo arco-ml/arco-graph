@@ -1,0 +1,95 @@
+{
+  "binary_sha256": "2978e98187bbd0cfa00206b28bfefbafd20713586976666eda8cd7b7fe8fa12b",
+  "manifest_sha256": "5272297e0d31beb27fd6d1ca5d6cc0dd15f9b9f536b8c98881c84929b3e31455",
+  "scenario": "The adapter knows only the names delivered in each cohort. After the 20 arrive, it rescans the 10 originals in RAM and resubmits changed claims only. The core does not discover newly resolvable links on its own.",
+  "reference": {
+    "revision": 30,
+    "visible_extracted_nodes": 60,
+    "distinct_triples": 25,
+    "citations": 28
+  },
+  "base_state": {
+    "revision": 10,
+    "visible_extracted_nodes": 12,
+    "distinct_triples": 2,
+    "citations": 2
+  },
+  "after_add_before_rescan": {
+    "revision": 30,
+    "visible_extracted_nodes": 60,
+    "distinct_triples": 21,
+    "citations": 24
+  },
+  "after_rescan": {
+    "revision": 33,
+    "visible_extracted_nodes": 63,
+    "distinct_triples": 25,
+    "citations": 28
+  },
+  "rescanned_sources": 10,
+  "guided_reimports": [
+    "magick",
+    "magick-convert",
+    "vlc"
+  ],
+  "resubmitted_segments": 55,
+  "rescanned_input_bytes": 19535,
+  "links_recovered": [
+    {
+      "source": "magick",
+      "predicate": "mentions_manual",
+      "target": "convert",
+      "citation_key": "magick",
+      "line": 4
+    },
+    {
+      "source": "magick",
+      "predicate": "mentions_manual",
+      "target": "mogrify",
+      "citation_key": "magick",
+      "line": 5
+    },
+    {
+      "source": "magick-convert",
+      "predicate": "mentions_manual",
+      "target": "convert",
+      "citation_key": "magick-convert",
+      "line": 4
+    },
+    {
+      "source": "vlc",
+      "predicate": "mentions_manual",
+      "target": "mpv",
+      "citation_key": "vlc",
+      "line": 4
+    }
+  ],
+  "preserved_entity_uids": 30,
+  "source_versions_unchanged_during_rescan": 27,
+  "batch_times_ms": {
+    "scan_select_ten_in_memory_ms": [
+      1.037125,
+      0.960583,
+      1.246916
+    ],
+    "resubmit_changed_sources_via_mcp_ms": [
+      1.804042,
+      1.777208,
+      1.847083
+    ]
+  },
+  "latency": {
+    "resubmit_changed_sources_via_mcp_ms": {
+      "n": 3,
+      "p50_ms": 1.804,
+      "p95_ms": 1.8471,
+      "p99_ms": 1.8471
+    },
+    "scan_select_ten_in_memory_ms": {
+      "n": 3,
+      "p50_ms": 1.0371,
+      "p95_ms": 1.2469,
+      "p99_ms": 1.2469
+    }
+  }
+}

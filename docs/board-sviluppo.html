@@ -134,6 +134,7 @@
         <a class="spec" href="./risultati-approvazioni-r08.md">R08-N9 · Replay e portabilità delle approvazioni</a>
         <a class="spec" href="./risultati-r08-recupero-eurlex.md">R08-A2 · Recupero su AI Act e GDPR</a>
         <a class="spec" href="./risultati-percorso-conoscenza-r08.md">R08-PATH · Dalla domanda alla decisione citata</a>
+        <a class="spec" href="./risultati-manutenzione-manuali-r08.md">R08-MAN · Inserimenti e modifiche ai manuali</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
     </header>
@@ -660,6 +661,17 @@
         acceptance: "Ogni arco del percorso espone una prova leggibile. Una decisione ritirata sparisce dalla vista corrente e resta verificabile alla revisione precedente."
       },
       {
+        id: "R08-MAN", phase: "5", feature: "Gestione documentale", title: "Misurare aggiunta, reimport e modifica di 20 manuali su un vault esistente",
+        story: "Come gestore del corpus, voglio capire quali entità e quali embedding vengono riusati quando aggiungo o correggo un documento.",
+        depends: ["R08-PATH"],
+        tasks: [
+          "Congela originali pubblici e rinvii controllabili, con 10 documenti iniziali e 20 aggiunte.",
+          "Misura costo e scritture effettive per inserimento, ripetizione e ritiro di un rinvio. Verifica gli UID e lo storico.",
+          "Conta le codifiche di passaggi già presenti e misura la prima domanda successiva al cambiamento."
+        ],
+        acceptance: "La misura indica quanti documenti avanzano di revisione, quanti collegamenti sopravvivono e quanti passaggi immutati il modello elabora di nuovo."
+      },
+      {
         id: "R08", phase: "5", feature: "Ricerca semantica", title: "Aggiungere ricerca semantica con embedding locali sotto VisibleMask",
         story: "Come lettore, voglio trovare concetti e ragionamenti simili anche se usano sinonimi o lingue diverse.",
         depends: ["R02"],
@@ -667,7 +679,8 @@
           "Definisci un adattatore embedder locale opzionale fuori dal core Pure Rust e salva vettori quantizzati versionati per nodo/passaggio.",
           "Integra un indice approssimato (HNSW/IVF) vincolato a VisibleMask per garantire non-interferenza su risultati, punteggi e ordinamento.",
           "Verifica la qualità su query con sinonimi e multilingue rispetto al solo hashing lessicale attuale.",
-          "Prima del rilascio, dimostra isolamento e ritiro dei vettori nel worker. Il collaudo di Approved/92 con citazione è tracciato in R08-N9."
+          "Prima del rilascio, dimostra isolamento e ritiro dei vettori nel worker. Il collaudo di Approved/92 con citazione è tracciato in R08-N9.",
+          "Ripeti R08-MAN dopo il riuso per passaggio: modificare una sola riga richiede al massimo una nuova codifica documentale, con classifiche, fonti, ACL e storico verificati."
         ],
         acceptance: "La ricerca semantica ritrova passaggi rilevanti privi di parole identiche e lascia invariate le risposte di un lettore ristretto dopo l’inserimento di contenuti Secret."
       },
@@ -718,6 +731,7 @@
     verifiedItems["R08-A2"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-N9"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-PATH"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["R08-MAN"] = { stage: "done", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 

@@ -1,0 +1,415 @@
+{
+  "platform": "macOS-26.3-arm64-arm-64bit",
+  "binary_sha256": "2978e98187bbd0cfa00206b28bfefbafd20713586976666eda8cd7b7fe8fa12b",
+  "manifest_sha256": "5272297e0d31beb27fd6d1ca5d6cc0dd15f9b9f536b8c98881c84929b3e31455",
+  "configuration": {
+    "durability": "buffer",
+    "fresh_vaults_per_mode": 3,
+    "reader_writer": "one serial writer",
+    "cli_profile": "binary default",
+    "model": null
+  },
+  "measurement": "CLI: one new process per file, end to end. MCP: prepared inputs, one mounted process, JSON round-trip per file. Per-trial batch is sum of calls; validation and fixture preparation excluded. mcp_links adds only explicit source references to identical text segments. OS caches unmanaged.",
+  "prepare_full_fixture_once_ms": 19.3132,
+  "input_preparation": {
+    "repetitions": 10,
+    "batch_ms": {
+      "text": {
+        "add20": {
+          "n": 10,
+          "p50_ms": 0.2439,
+          "p95_ms": 0.7527,
+          "p99_ms": 0.7527
+        },
+        "base10": {
+          "n": 10,
+          "p50_ms": 0.211,
+          "p95_ms": 0.2472,
+          "p99_ms": 0.2472
+        },
+        "change1": {
+          "n": 10,
+          "p50_ms": 0.0363,
+          "p95_ms": 0.0407,
+          "p99_ms": 0.0407
+        },
+        "identical20": {
+          "n": 10,
+          "p50_ms": 0.2978,
+          "p95_ms": 0.3162,
+          "p99_ms": 0.3162
+        }
+      },
+      "with_links": {
+        "add20": {
+          "n": 10,
+          "p50_ms": 0.5875,
+          "p95_ms": 0.7157,
+          "p99_ms": 0.7157
+        },
+        "base10": {
+          "n": 10,
+          "p50_ms": 0.5352,
+          "p95_ms": 0.5802,
+          "p99_ms": 0.5802
+        },
+        "change1": {
+          "n": 10,
+          "p50_ms": 0.0416,
+          "p95_ms": 0.0476,
+          "p99_ms": 0.0476
+        },
+        "identical20": {
+          "n": 10,
+          "p50_ms": 0.5337,
+          "p95_ms": 0.6362,
+          "p99_ms": 0.6362
+        }
+      }
+    },
+    "scope": "Per-batch timings from in-memory original bytes to corpus_import dictionaries, including segmentation and original byte array conversion. No disk, network or RPC."
+  },
+  "bytes": {
+    "base": 19535,
+    "add": 20710
+  },
+  "segments": {
+    "base": 325,
+    "add": 339
+  },
+  "edit": {
+    "source": "convert",
+    "target": "magick",
+    "line": 4,
+    "new_sha256": "2ff4671a2525cf4828779fbfc8b006f843a39f85cb882e443d591e7135c49b0e"
+  },
+  "same_20_linked_on_empty_vault": {
+    "per_trial_batch_ms": [
+      15.4202,
+      7.4552,
+      20.4403
+    ],
+    "median_batch_ms": 15.4202,
+    "state": {
+      "revision": 20,
+      "visible_extracted_nodes": 50,
+      "distinct_triples": 19,
+      "citations": 22
+    }
+  },
+  "modes": {
+    "cli_native": {
+      "latency": {
+        "base10": {
+          "n": 30,
+          "p50_ms": 17.601,
+          "p95_ms": 954.335,
+          "p99_ms": 1012.3485,
+          "per_trial_batch_ms": [
+            1116.708,
+            1193.2311,
+            1081.9692
+          ],
+          "median_batch_ms": 1116.708
+        },
+        "add20": {
+          "n": 60,
+          "p50_ms": 13.1601,
+          "p95_ms": 19.2843,
+          "p99_ms": 25.1349,
+          "per_trial_batch_ms": [
+            263.1403,
+            347.9165,
+            260.2632
+          ],
+          "median_batch_ms": 263.1403
+        },
+        "identical20": {
+          "n": 60,
+          "p50_ms": 8.9972,
+          "p95_ms": 17.9341,
+          "p99_ms": 19.1726,
+          "per_trial_batch_ms": [
+            190.3024,
+            259.0241,
+            176.05
+          ],
+          "median_batch_ms": 190.3024
+        },
+        "change1": {
+          "n": 3,
+          "p50_ms": 13.1119,
+          "p95_ms": 14.2802,
+          "p99_ms": 14.2802,
+          "per_trial_batch_ms": [
+            13.1119,
+            14.2802,
+            12.6925
+          ],
+          "median_batch_ms": 13.1119
+        }
+      },
+      "states": {
+        "base10": {
+          "revision": 10,
+          "visible_extracted_nodes": 10,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 10,
+          "actual_writes": 10,
+          "avoided_writes": 0
+        },
+        "add20": {
+          "revision": 30,
+          "visible_extracted_nodes": 30,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 30,
+          "actual_writes": 20,
+          "avoided_writes": 0
+        },
+        "identical20": {
+          "revision": 30,
+          "visible_extracted_nodes": 30,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 30,
+          "actual_writes": 0,
+          "avoided_writes": 20
+        },
+        "change1": {
+          "revision": 31,
+          "visible_extracted_nodes": 31,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 30,
+          "actual_writes": 1,
+          "avoided_writes": 0
+        }
+      },
+      "final_file_bytes": [
+        438381,
+        438381,
+        438381
+      ],
+      "server_peak_mib_including_validation": [
+        null,
+        null,
+        null
+      ]
+    },
+    "mcp_text": {
+      "latency": {
+        "base10": {
+          "n": 30,
+          "p50_ms": 0.8674,
+          "p95_ms": 5.7706,
+          "p99_ms": 5.7853,
+          "per_trial_batch_ms": [
+            15.9608,
+            17.348,
+            13.0754
+          ],
+          "median_batch_ms": 15.9608
+        },
+        "add20": {
+          "n": 60,
+          "p50_ms": 0.48,
+          "p95_ms": 0.9652,
+          "p99_ms": 2.889,
+          "per_trial_batch_ms": [
+            12.8107,
+            12.5507,
+            10.0908
+          ],
+          "median_batch_ms": 12.5507
+        },
+        "identical20": {
+          "n": 60,
+          "p50_ms": 0.1837,
+          "p95_ms": 0.3693,
+          "p99_ms": 1.2173,
+          "per_trial_batch_ms": [
+            4.8715,
+            4.85,
+            4.3059
+          ],
+          "median_batch_ms": 4.85
+        },
+        "change1": {
+          "n": 3,
+          "p50_ms": 0.2253,
+          "p95_ms": 0.2432,
+          "p99_ms": 0.2432,
+          "per_trial_batch_ms": [
+            0.2253,
+            0.2432,
+            0.2083
+          ],
+          "median_batch_ms": 0.2253
+        }
+      },
+      "states": {
+        "base10": {
+          "revision": 10,
+          "visible_extracted_nodes": 10,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 10,
+          "actual_writes": 10,
+          "avoided_writes": 0
+        },
+        "add20": {
+          "revision": 30,
+          "visible_extracted_nodes": 30,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 30,
+          "actual_writes": 20,
+          "avoided_writes": 0
+        },
+        "identical20": {
+          "revision": 30,
+          "visible_extracted_nodes": 30,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 30,
+          "actual_writes": 0,
+          "avoided_writes": 20
+        },
+        "change1": {
+          "revision": 31,
+          "visible_extracted_nodes": 31,
+          "distinct_triples": 0,
+          "citations": 0,
+          "documents": 30,
+          "actual_writes": 1,
+          "avoided_writes": 0
+        }
+      },
+      "final_file_bytes": [
+        67139094,
+        67139094,
+        67139094
+      ],
+      "server_peak_mib_including_validation": [
+        9.12,
+        9.11,
+        9.2
+      ]
+    },
+    "mcp_links": {
+      "latency": {
+        "base10": {
+          "n": 30,
+          "p50_ms": 0.9417,
+          "p95_ms": 5.708,
+          "p99_ms": 6.1762,
+          "per_trial_batch_ms": [
+            16.9622,
+            17.119,
+            17.1965
+          ],
+          "median_batch_ms": 17.119
+        },
+        "add20": {
+          "n": 60,
+          "p50_ms": 0.5383,
+          "p95_ms": 1.0254,
+          "p99_ms": 2.8943,
+          "per_trial_batch_ms": [
+            13.0515,
+            13.0061,
+            13.1985
+          ],
+          "median_batch_ms": 13.0515
+        },
+        "identical20": {
+          "n": 60,
+          "p50_ms": 0.199,
+          "p95_ms": 0.3572,
+          "p99_ms": 1.0985,
+          "per_trial_batch_ms": [
+            4.7319,
+            4.8714,
+            4.7694
+          ],
+          "median_batch_ms": 4.7694
+        },
+        "change1": {
+          "n": 3,
+          "p50_ms": 0.2768,
+          "p95_ms": 0.3073,
+          "p99_ms": 0.3073,
+          "per_trial_batch_ms": [
+            0.3073,
+            0.2622,
+            0.2768
+          ],
+          "median_batch_ms": 0.2768
+        }
+      },
+      "states": {
+        "base10": {
+          "revision": 10,
+          "visible_extracted_nodes": 16,
+          "distinct_triples": 6,
+          "citations": 6,
+          "documents": 10,
+          "actual_writes": 10,
+          "avoided_writes": 0,
+          "retained_entity_uids_from_previous_stage": 0,
+          "linked_manual_entities": 6,
+          "added_to_base_triples": 0
+        },
+        "add20": {
+          "revision": 30,
+          "visible_extracted_nodes": 60,
+          "distinct_triples": 25,
+          "citations": 28,
+          "documents": 30,
+          "actual_writes": 20,
+          "avoided_writes": 0,
+          "retained_entity_uids_from_previous_stage": 6,
+          "linked_manual_entities": 30,
+          "added_to_base_triples": 11
+        },
+        "identical20": {
+          "revision": 30,
+          "visible_extracted_nodes": 60,
+          "distinct_triples": 25,
+          "citations": 28,
+          "documents": 30,
+          "actual_writes": 0,
+          "avoided_writes": 20,
+          "retained_entity_uids_from_previous_stage": 30,
+          "linked_manual_entities": 30,
+          "added_to_base_triples": 11
+        },
+        "change1": {
+          "revision": 31,
+          "visible_extracted_nodes": 61,
+          "distinct_triples": 24,
+          "citations": 27,
+          "documents": 30,
+          "actual_writes": 1,
+          "avoided_writes": 0,
+          "retained_entity_uids_from_previous_stage": 30,
+          "linked_manual_entities": 30,
+          "added_to_base_triples": 10,
+          "edited_source_surviving_triples": 1
+        }
+      },
+      "final_file_bytes": [
+        67139094,
+        67139094,
+        67139094
+      ],
+      "server_peak_mib_including_validation": [
+        9.33,
+        9.41,
+        9.36
+      ]
+    }
+  }
+}

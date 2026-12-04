@@ -1,0 +1,157 @@
+{
+  "files": {
+    "gis-introduction": {
+      "url": "https://docs.qgis.org/3.40/pdf/en/QGIS-3.40-GentleGISIntroduction-en.pdf",
+      "sha256": "14bdb8c959927807fcd567290901b9e84211b69b89780e96a269f0ab39567054",
+      "bytes": 17175830
+    },
+    "pgfplotstable": {
+      "url": "https://mirrors.ctan.org/graphics/pgf/contrib/pgfplots/doc/pgfplotstable.pdf",
+      "sha256": "649728e80382b8e6b50d7ba9b51038bf4e63c82300540f4e6f08609ced6cf2d3",
+      "bytes": 630800
+    }
+  },
+  "platform": "macOS-26.3-arm64-arm-64bit",
+  "durability": "buffer",
+  "binary_sha256": "2978e98187bbd0cfa00206b28bfefbafd20713586976666eda8cd7b7fe8fa12b",
+  "trials": [
+    {
+      "initial": {
+        "gis-introduction": {
+          "elapsed_ms": 1641.628,
+          "cli_peak_rss_mib": 680.40625,
+          "receipt": {
+            "claims": 0,
+            "document": 1,
+            "revision": 1,
+            "written": true
+          }
+        },
+        "pgfplotstable": {
+          "elapsed_ms": 621.04,
+          "cli_peak_rss_mib": 99.0,
+          "receipt": {
+            "claims": 0,
+            "document": 2,
+            "revision": 2,
+            "written": true
+          }
+        }
+      },
+      "identical": {
+        "gis-introduction": {
+          "elapsed_ms": 647.021,
+          "cli_peak_rss_mib": 670.640625,
+          "receipt": {
+            "claims": 0,
+            "document": 1,
+            "revision": 1,
+            "written": false
+          }
+        },
+        "pgfplotstable": {
+          "elapsed_ms": 599.718,
+          "cli_peak_rss_mib": 98.09375,
+          "receipt": {
+            "claims": 0,
+            "document": 2,
+            "revision": 2,
+            "written": false
+          }
+        }
+      }
+    },
+    {
+      "initial": {
+        "gis-introduction": {
+          "elapsed_ms": 1651.184,
+          "cli_peak_rss_mib": 683.15625,
+          "receipt": {
+            "claims": 0,
+            "document": 1,
+            "revision": 1,
+            "written": true
+          }
+        },
+        "pgfplotstable": {
+          "elapsed_ms": 619.495,
+          "cli_peak_rss_mib": 98.96875,
+          "receipt": {
+            "claims": 0,
+            "document": 2,
+            "revision": 2,
+            "written": true
+          }
+        }
+      },
+      "identical": {
+        "gis-introduction": {
+          "elapsed_ms": 644.835,
+          "cli_peak_rss_mib": 670.625,
+          "receipt": {
+            "claims": 0,
+            "document": 1,
+            "revision": 1,
+            "written": false
+          }
+        },
+        "pgfplotstable": {
+          "elapsed_ms": 605.987,
+          "cli_peak_rss_mib": 98.109375,
+          "receipt": {
+            "claims": 0,
+            "document": 2,
+            "revision": 2,
+            "written": false
+          }
+        }
+      }
+    },
+    {
+      "initial": {
+        "gis-introduction": {
+          "elapsed_ms": 1667.498,
+          "cli_peak_rss_mib": 680.515625,
+          "receipt": {
+            "claims": 0,
+            "document": 1,
+            "revision": 1,
+            "written": true
+          }
+        },
+        "pgfplotstable": {
+          "elapsed_ms": 626.767,
+          "cli_peak_rss_mib": 98.890625,
+          "receipt": {
+            "claims": 0,
+            "document": 2,
+            "revision": 2,
+            "written": true
+          }
+        }
+      },
+      "identical": {
+        "gis-introduction": {
+          "elapsed_ms": 644.1,
+          "cli_peak_rss_mib": 670.640625,
+          "receipt": {
+            "claims": 0,
+            "document": 1,
+            "revision": 1,
+            "written": false
+          }
+        },
+        "pgfplotstable": {
+          "elapsed_ms": 601.27,
+          "cli_peak_rss_mib": 97.96875,
+          "receipt": {
+            "claims": 0,
+            "document": 2,
+            "revision": 2,
+            "written": false
+          }
+        }
+      }
+    }
+  ]
+}

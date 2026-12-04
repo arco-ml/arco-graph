@@ -1,0 +1,728 @@
+{
+  "binary_sha256": "2978e98187bbd0cfa00206b28bfefbafd20713586976666eda8cd7b7fe8fa12b",
+  "fixture_sha256": "5272297e0d31beb27fd6d1ca5d6cc0dd15f9b9f536b8c98881c84929b3e31455",
+  "model": {
+    "model": "intfloat/multilingual-e5-base",
+    "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "files_sha256": {
+      "config.json": "9dab198f24c8c0879e481cf7822005d5ecbceedbacb390ffafa594e28d31bac4",
+      "model.safetensors": "a18a44fad1d0b46ded15928144138cff1135d5cc8233bdd90be5f18822de09a7",
+      "special_tokens_map.json": "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f",
+      "tokenizer.json": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+      "tokenizer_config.json": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15"
+    }
+  },
+  "platform": "macOS-26.3-arm64-arm-64bit",
+  "query": "Come posso visualizzare le informazioni di un file?",
+  "top_k": 3,
+  "protocol": "Single persistent MCP session on a disposable Buffer vault for each schedule. The worker executes its embedded code offline using E5-base on CPU. A POSIX test shim wraps the real SentenceTransformer constructor and encode methods, records durations and hashes each input after inference. Query wall times include this instrumentation. Input bytes are UTF-8 before tokenization and model truncation. Peak RSS (MiB) is the worker process lifetime high-water mark from POSIX getrusage sampled after calls. Unchanged counts compare multisets of identical UTF-8 input texts across successive banks. The replay and the two schedules must reproduce full JSON replies on the same revision. The benchmark measures maintenance and latency, not answer quality.",
+  "batch": {
+    "base": {
+      "inputs": 10,
+      "written": 10,
+      "import_rpc_ms": 898.018,
+      "documents": 10,
+      "visible_passages": 325,
+      "unchanged_occurrences": 0,
+      "distinct_passage_texts": 283,
+      "distinct_texts_absent_from_previous_bank": 283,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 8048.996,
+      "at_first_query": {
+        "worker_source_sha256": [
+          "6cc168ff0426cf0725a0aa77d1d93004f34253ccfd8d23e1c9d6f9da174d9128"
+        ],
+        "model_load_ms": [
+          608.0626
+        ],
+        "model_max_tokens": [
+          512
+        ],
+        "model_versions": [
+          {
+            "sentence-transformers": "5.1.2",
+            "torch": "2.9.1",
+            "transformers": "4.57.3",
+            "numpy": "2.2.6"
+          }
+        ],
+        "worker_process_peak_rss_mib": 1382.59,
+        "probe_hash_inputs_ms": 0.2902,
+        "passage_encode_calls": 1,
+        "passages_encoded": 325,
+        "encoded_passage_utf8_bytes": 18996,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 3088.1301,
+        "questions_encoded": 1,
+        "query_encode_ms": 21.8389
+      },
+      "warm_query": {
+        "n": 8,
+        "p50_ms": 22.1137,
+        "p95_ms": 23.3582,
+        "p99_ms": 23.3582
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1383.27,
+        "probe_hash_inputs_ms": 0.1418,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 8,
+        "query_encode_ms": 172.1351
+      }
+    },
+    "add_20": {
+      "inputs": 20,
+      "written": 20,
+      "import_rpc_ms": 8.5227,
+      "documents": 30,
+      "visible_passages": 664,
+      "unchanged_occurrences": 325,
+      "distinct_passage_texts": 606,
+      "distinct_texts_absent_from_previous_bank": 323,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 5658.6391,
+      "at_first_query": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1409.77,
+        "probe_hash_inputs_ms": 0.3199,
+        "passage_encode_calls": 1,
+        "passages_encoded": 664,
+        "encoded_passage_utf8_bytes": 39143,
+        "encoded_matching_unchanged_occurrences": 325,
+        "passage_encode_ms": 5630.6015,
+        "questions_encoded": 1,
+        "query_encode_ms": 24.606
+      },
+      "warm_query": {
+        "n": 8,
+        "p50_ms": 22.9022,
+        "p95_ms": 24.0091,
+        "p99_ms": 24.0091
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1409.77,
+        "probe_hash_inputs_ms": 0.1498,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 8,
+        "query_encode_ms": 176.2362
+      }
+    },
+    "replay_20": {
+      "inputs": 20,
+      "written": 0,
+      "import_rpc_ms": 3.3973,
+      "documents": 30,
+      "visible_passages": 664,
+      "unchanged_occurrences": 664,
+      "distinct_passage_texts": 606,
+      "distinct_texts_absent_from_previous_bank": 0,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 21.9405,
+      "at_first_query": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1409.77,
+        "probe_hash_inputs_ms": 0.0181,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 1,
+        "query_encode_ms": 20.9523
+      },
+      "warm_query": {
+        "n": 8,
+        "p50_ms": 21.9728,
+        "p95_ms": 22.0901,
+        "p99_ms": 22.0901
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1409.77,
+        "probe_hash_inputs_ms": 0.1293,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 8,
+        "query_encode_ms": 168.355
+      }
+    },
+    "modify_one": {
+      "inputs": 1,
+      "written": 1,
+      "import_rpc_ms": 0.3565,
+      "documents": 30,
+      "visible_passages": 664,
+      "unchanged_occurrences": 663,
+      "distinct_passage_texts": 606,
+      "distinct_texts_absent_from_previous_bank": 1,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 5590.6741,
+      "at_first_query": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1412.89,
+        "probe_hash_inputs_ms": 0.3317,
+        "passage_encode_calls": 1,
+        "passages_encoded": 664,
+        "encoded_passage_utf8_bytes": 39149,
+        "encoded_matching_unchanged_occurrences": 663,
+        "passage_encode_ms": 5566.4733,
+        "questions_encoded": 1,
+        "query_encode_ms": 22.3424
+      },
+      "warm_query": {
+        "n": 8,
+        "p50_ms": 22.959,
+        "p95_ms": 23.2101,
+        "p99_ms": 23.2101
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1412.89,
+        "probe_hash_inputs_ms": 0.1343,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 8,
+        "query_encode_ms": 176.4209
+      }
+    },
+    "reopen": {
+      "inputs": 0,
+      "written": 0,
+      "import_rpc_ms": 0.003,
+      "documents": 30,
+      "visible_passages": 664,
+      "unchanged_occurrences": 664,
+      "distinct_passage_texts": 606,
+      "distinct_texts_absent_from_previous_bank": 0,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 9740.2143,
+      "at_first_query": {
+        "worker_source_sha256": [
+          "6cc168ff0426cf0725a0aa77d1d93004f34253ccfd8d23e1c9d6f9da174d9128"
+        ],
+        "model_load_ms": [
+          560.1539
+        ],
+        "model_max_tokens": [
+          512
+        ],
+        "model_versions": [
+          {
+            "sentence-transformers": "5.1.2",
+            "torch": "2.9.1",
+            "transformers": "4.57.3",
+            "numpy": "2.2.6"
+          }
+        ],
+        "worker_process_peak_rss_mib": 1448.47,
+        "probe_hash_inputs_ms": 0.4856,
+        "passage_encode_calls": 1,
+        "passages_encoded": 664,
+        "encoded_passage_utf8_bytes": 39149,
+        "encoded_matching_unchanged_occurrences": 664,
+        "passage_encode_ms": 5688.9537,
+        "questions_encoded": 1,
+        "query_encode_ms": 24.3018
+      },
+      "warm_query": {
+        "n": 8,
+        "p50_ms": 23.7048,
+        "p95_ms": 24.0363,
+        "p99_ms": 24.0363
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1448.5,
+        "probe_hash_inputs_ms": 0.1458,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 8,
+        "query_encode_ms": 179.863
+      }
+    }
+  },
+  "interleaved": {
+    "base": {
+      "inputs": 10,
+      "written": 10,
+      "import_rpc_ms": 865.7997,
+      "documents": 10,
+      "visible_passages": 325,
+      "unchanged_occurrences": 0,
+      "distinct_passage_texts": 283,
+      "distinct_texts_absent_from_previous_bank": 283,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 7073.389,
+      "at_first_query": {
+        "worker_source_sha256": [
+          "6cc168ff0426cf0725a0aa77d1d93004f34253ccfd8d23e1c9d6f9da174d9128"
+        ],
+        "model_load_ms": [
+          508.4161
+        ],
+        "model_max_tokens": [
+          512
+        ],
+        "model_versions": [
+          {
+            "sentence-transformers": "5.1.2",
+            "torch": "2.9.1",
+            "transformers": "4.57.3",
+            "numpy": "2.2.6"
+          }
+        ],
+        "worker_process_peak_rss_mib": 1416.38,
+        "probe_hash_inputs_ms": 0.2501,
+        "passage_encode_calls": 1,
+        "passages_encoded": 325,
+        "encoded_passage_utf8_bytes": 18996,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 3092.8689,
+        "questions_encoded": 1,
+        "query_encode_ms": 22.11
+      },
+      "warm_query": {
+        "n": 8,
+        "p50_ms": 21.8811,
+        "p95_ms": 22.9931,
+        "p99_ms": 22.9931
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1416.41,
+        "probe_hash_inputs_ms": 0.1469,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 8,
+        "query_encode_ms": 169.9987
+      }
+    },
+    "arrivals": [
+      {
+        "key": "magick-montage",
+        "visible_passages": 338,
+        "distinct_texts_absent_from_previous_bank": 13,
+        "import_rpc_ms": 0.7562,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3074.0372,
+        "passages_encoded": 338,
+        "encoded_passage_utf8_bytes": 20134,
+        "encoded_matching_unchanged_occurrences": 325,
+        "passage_encode_ms": 3051.1164,
+        "query_encode_ms": 21.4574,
+        "worker_peak_rss_mib": 1421.34
+      },
+      {
+        "key": "convert",
+        "visible_passages": 343,
+        "distinct_texts_absent_from_previous_bank": 5,
+        "import_rpc_ms": 0.3363,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3090.9657,
+        "passages_encoded": 343,
+        "encoded_passage_utf8_bytes": 20413,
+        "encoded_matching_unchanged_occurrences": 338,
+        "passage_encode_ms": 3065.5707,
+        "query_encode_ms": 23.9629,
+        "worker_peak_rss_mib": 1431.0
+      },
+      {
+        "key": "identify",
+        "visible_passages": 347,
+        "distinct_texts_absent_from_previous_bank": 3,
+        "import_rpc_ms": 0.2542,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3177.3203,
+        "passages_encoded": 347,
+        "encoded_passage_utf8_bytes": 20539,
+        "encoded_matching_unchanged_occurrences": 343,
+        "passage_encode_ms": 3154.0058,
+        "query_encode_ms": 21.8957,
+        "worker_peak_rss_mib": 1431.09
+      },
+      {
+        "key": "mogrify",
+        "visible_passages": 351,
+        "distinct_texts_absent_from_previous_bank": 3,
+        "import_rpc_ms": 0.2393,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3140.8215,
+        "passages_encoded": 351,
+        "encoded_passage_utf8_bytes": 20662,
+        "encoded_matching_unchanged_occurrences": 347,
+        "passage_encode_ms": 3118.1736,
+        "query_encode_ms": 21.3011,
+        "worker_peak_rss_mib": 1431.41
+      },
+      {
+        "key": "montage",
+        "visible_passages": 355,
+        "distinct_texts_absent_from_previous_bank": 3,
+        "import_rpc_ms": 0.2325,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3103.3747,
+        "passages_encoded": 355,
+        "encoded_passage_utf8_bytes": 20785,
+        "encoded_matching_unchanged_occurrences": 351,
+        "passage_encode_ms": 3080.7471,
+        "query_encode_ms": 21.1737,
+        "worker_peak_rss_mib": 1431.62
+      },
+      {
+        "key": "magick-compare",
+        "visible_passages": 362,
+        "distinct_texts_absent_from_previous_bank": 7,
+        "import_rpc_ms": 0.3095,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3207.8615,
+        "passages_encoded": 362,
+        "encoded_passage_utf8_bytes": 21210,
+        "encoded_matching_unchanged_occurrences": 355,
+        "passage_encode_ms": 3184.9056,
+        "query_encode_ms": 21.5312,
+        "worker_peak_rss_mib": 1432.14
+      },
+      {
+        "key": "compare",
+        "visible_passages": 366,
+        "distinct_texts_absent_from_previous_bank": 3,
+        "import_rpc_ms": 0.4303,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3251.0715,
+        "passages_encoded": 366,
+        "encoded_passage_utf8_bytes": 21333,
+        "encoded_matching_unchanged_occurrences": 362,
+        "passage_encode_ms": 3228.4302,
+        "query_encode_ms": 21.1939,
+        "worker_peak_rss_mib": 1432.14
+      },
+      {
+        "key": "pamcut",
+        "visible_passages": 376,
+        "distinct_texts_absent_from_previous_bank": 10,
+        "import_rpc_ms": 0.4435,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3263.1977,
+        "passages_encoded": 376,
+        "encoded_passage_utf8_bytes": 22150,
+        "encoded_matching_unchanged_occurrences": 366,
+        "passage_encode_ms": 3240.2998,
+        "query_encode_ms": 21.418,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "pamtopng",
+        "visible_passages": 388,
+        "distinct_texts_absent_from_previous_bank": 12,
+        "import_rpc_ms": 0.4033,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3514.2089,
+        "passages_encoded": 388,
+        "encoded_passage_utf8_bytes": 22839,
+        "encoded_matching_unchanged_occurrences": 376,
+        "passage_encode_ms": 3491.2483,
+        "query_encode_ms": 21.4652,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "pngtopam",
+        "visible_passages": 400,
+        "distinct_texts_absent_from_previous_bank": 12,
+        "import_rpc_ms": 0.4777,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3422.5012,
+        "passages_encoded": 400,
+        "encoded_passage_utf8_bytes": 23576,
+        "encoded_matching_unchanged_occurrences": 388,
+        "passage_encode_ms": 3399.5439,
+        "query_encode_ms": 21.5153,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "pngtopnm",
+        "visible_passages": 405,
+        "distinct_texts_absent_from_previous_bank": 5,
+        "import_rpc_ms": 0.2743,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3440.6479,
+        "passages_encoded": 405,
+        "encoded_passage_utf8_bytes": 23766,
+        "encoded_matching_unchanged_occurrences": 400,
+        "passage_encode_ms": 3417.2407,
+        "query_encode_ms": 21.9021,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "metaflac",
+        "visible_passages": 425,
+        "distinct_texts_absent_from_previous_bank": 20,
+        "import_rpc_ms": 0.522,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3550.247,
+        "passages_encoded": 425,
+        "encoded_passage_utf8_bytes": 24768,
+        "encoded_matching_unchanged_occurrences": 405,
+        "passage_encode_ms": 3526.9919,
+        "query_encode_ms": 21.7371,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "ffmpeg",
+        "visible_passages": 445,
+        "distinct_texts_absent_from_previous_bank": 20,
+        "import_rpc_ms": 0.7063,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3926.6902,
+        "passages_encoded": 445,
+        "encoded_passage_utf8_bytes": 26377,
+        "encoded_matching_unchanged_occurrences": 425,
+        "passage_encode_ms": 3903.0743,
+        "query_encode_ms": 21.8906,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "gst-launch-1.0",
+        "visible_passages": 465,
+        "distinct_texts_absent_from_previous_bank": 20,
+        "import_rpc_ms": 0.7119,
+        "write_passages_encoded": 0,
+        "first_query_ms": 3987.231,
+        "passages_encoded": 465,
+        "encoded_passage_utf8_bytes": 27909,
+        "encoded_matching_unchanged_occurrences": 445,
+        "passage_encode_ms": 3963.8065,
+        "query_encode_ms": 21.7877,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "mpv",
+        "visible_passages": 485,
+        "distinct_texts_absent_from_previous_bank": 20,
+        "import_rpc_ms": 0.5333,
+        "write_passages_encoded": 0,
+        "first_query_ms": 4088.2277,
+        "passages_encoded": 485,
+        "encoded_passage_utf8_bytes": 28639,
+        "encoded_matching_unchanged_occurrences": 465,
+        "passage_encode_ms": 4064.9755,
+        "query_encode_ms": 21.4768,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "mlr",
+        "visible_passages": 502,
+        "distinct_texts_absent_from_previous_bank": 17,
+        "import_rpc_ms": 0.5575,
+        "write_passages_encoded": 0,
+        "first_query_ms": 4541.3947,
+        "passages_encoded": 502,
+        "encoded_passage_utf8_bytes": 29715,
+        "encoded_matching_unchanged_occurrences": 485,
+        "passage_encode_ms": 4515.8182,
+        "query_encode_ms": 23.8319,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "csvcut",
+        "visible_passages": 514,
+        "distinct_texts_absent_from_previous_bank": 12,
+        "import_rpc_ms": 0.6359,
+        "write_passages_encoded": 0,
+        "first_query_ms": 4563.22,
+        "passages_encoded": 514,
+        "encoded_passage_utf8_bytes": 30292,
+        "encoded_matching_unchanged_occurrences": 502,
+        "passage_encode_ms": 4538.3003,
+        "query_encode_ms": 23.0833,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "sort",
+        "visible_passages": 533,
+        "distinct_texts_absent_from_previous_bank": 19,
+        "import_rpc_ms": 0.5214,
+        "write_passages_encoded": 0,
+        "first_query_ms": 4587.0537,
+        "passages_encoded": 533,
+        "encoded_passage_utf8_bytes": 31397,
+        "encoded_matching_unchanged_occurrences": 514,
+        "passage_encode_ms": 4563.6535,
+        "query_encode_ms": 21.6399,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "eco-intro",
+        "visible_passages": 643,
+        "distinct_texts_absent_from_previous_bank": 101,
+        "import_rpc_ms": 1.971,
+        "write_passages_encoded": 0,
+        "first_query_ms": 5280.729,
+        "passages_encoded": 643,
+        "encoded_passage_utf8_bytes": 37399,
+        "encoded_matching_unchanged_occurrences": 533,
+        "passage_encode_ms": 5257.4548,
+        "query_encode_ms": 21.3008,
+        "worker_peak_rss_mib": 1432.34
+      },
+      {
+        "key": "obs-attachments",
+        "visible_passages": 664,
+        "distinct_texts_absent_from_previous_bank": 18,
+        "import_rpc_ms": 0.9495,
+        "write_passages_encoded": 0,
+        "first_query_ms": 5548.2503,
+        "passages_encoded": 664,
+        "encoded_passage_utf8_bytes": 39143,
+        "encoded_matching_unchanged_occurrences": 643,
+        "passage_encode_ms": 5524.1131,
+        "query_encode_ms": 22.0702,
+        "worker_peak_rss_mib": 1432.34
+      }
+    ],
+    "sum_arrivals": {
+      "queries": 20,
+      "first_queries_ms": 75759.0517,
+      "import_rpc_ms": 11.2659,
+      "first_queries_encoded_passages": 8707,
+      "encoded_matching_unchanged_occurrences": 8368,
+      "first_queries_passage_encode_ms": 75289.4702,
+      "first_queries_query_encode_ms": 437.6348,
+      "encoded_passage_utf8_bytes": 513046,
+      "sum_visible_passages": 8707,
+      "sum_distinct_new_texts": 323
+    }
+  }
+}
