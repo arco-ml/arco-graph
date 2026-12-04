@@ -1,0 +1,13 @@
+{
+  "note": "Synthetic wiring check for the R08 scripts. Too small to support any conclusion.",
+  "passages": [
+    {"id": "m1", "text": "Error E42 indicates that the inlet pressure sensor reads below the minimum threshold. Check the inlet valve and bleed the circuit."},
+    {"id": "m2", "text": "To restore the factory settings, hold the SET button for ten seconds until the display flashes."},
+    {"id": "m3", "text": "Firmware 3.2 adds the scheduled start. Update from the USB port with the unit powered off."},
+    {"id": "m4", "text": "The unit does not start while the safety interlock on the front cover is open."},
+    {"id": "e1", "text": "Buongiorno, da ieri la macchina mostra il codice E42 e si ferma dopo pochi secondi."},
+    {"id": "e2", "text": "Dopo l'aggiornamento alla versione 3.2 non riusciamo più a programmare l'avvio automatico."},
+    {"id": "e3", "text": "La macchina non parte: premiamo il pulsante ma non succede nulla. Lo sportello anteriore sembra chiuso male."},
+    {"id": "e4", "text": "Vi chiediamo la fattura del mese di ottobre, non ci è ancora arrivata."}
+  ]
+}

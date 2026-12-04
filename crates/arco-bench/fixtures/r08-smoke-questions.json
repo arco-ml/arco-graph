@@ -1,0 +1,9 @@
+{
+  "note": "Synthetic wiring check for the R08 scripts. Too small to support any conclusion.",
+  "questions": [
+    {"id": "q1", "class": "code", "text": "E42", "relevant": {"m1": 2, "e1": 1}},
+    {"id": "q2", "class": "code", "text": "versione 3.2 avvio programmato", "relevant": {"m3": 2, "e2": 1}},
+    {"id": "q3", "class": "no_lexical_hook", "text": "il dispositivo resta spento quando provo ad accenderlo", "relevant": {"m4": 2, "e3": 1}},
+    {"id": "q4", "class": "no_lexical_hook", "text": "come riporto l'apparecchio alle impostazioni iniziali", "relevant": {"m2": 2}}
+  ]
+}
