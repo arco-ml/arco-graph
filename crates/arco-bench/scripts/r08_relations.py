@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import platform
 import random
+import re
 import tempfile
 import time
 import unicodedata
@@ -47,6 +48,56 @@ def identity(claim, protocol):
         subject, obj = sorted((subject, obj))
     cond = claim["condition"]
     return (subject, claim["predicate"], obj, claim["modality"], None if cond is None else surface(cond))
+
+
+# Equivalent surface forms: the shorter form must occur as a contiguous token run inside the longer one,
+# differ by at most MAX_EXTRA_TOKENS, keep a content word and must not absorb words of the other endpoint.
+MAX_EXTRA_TOKENS = 4
+FUNCTION_WORDS = {"il", "lo", "la", "i", "gli", "le", "l", "un", "uno", "una", "di", "del", "della", "dei", "degli",
+                  "delle", "da", "in", "per", "con", "su", "e", "the", "a", "an", "of", "to", "for", "by", "and",
+                  "qualora", "se", "quando", "solo", "soltanto", "where", "when", "if", "only"}
+
+
+def tokens(value):
+    return re.findall(r"\w+|[^\w\s]", surface(value))
+
+
+def content(words):
+    return {w for w in words if w.isalnum() and w.casefold() not in FUNCTION_WORDS}
+
+
+def equivalent(predicted, gold, other=None):
+    """True when two literal spans name the same endpoint or qualifier up to a few framing words."""
+    a, b = tokens(predicted), tokens(gold)
+    if a == b:
+        return True
+    short, long = sorted((a, b), key=len)
+    if not content(short) or len(long) - len(short) > MAX_EXTRA_TOKENS:
+        return False
+    for start in range(len(long) - len(short) + 1):
+        if long[start:start + len(short)] == short:
+            extra = long[:start] + long[start + len(short):]
+            return not (other and content(extra) & content(tokens(other)))
+    return False
+
+
+def same_relation(p, claim, protocol, with_condition=True):
+    if p["predicate"] != claim["predicate"] or p["modality"] != claim["modality"]:
+        return False
+    orders = [(p["subject"], p["object"])]
+    if claim["predicate"] in protocol["symmetric"]:
+        orders.append((p["object"], p["subject"]))
+    for v in variants(claim):
+        for subject, obj in orders:
+            if not (equivalent(subject, v["subject"], v["object"]) and equivalent(obj, v["object"], v["subject"])):
+                continue
+            if not with_condition:
+                return True
+            cond, gold = p["condition"], v["condition"]
+            if cond is None and gold is None or (cond is not None and gold is not None and
+                                                 equivalent(cond, gold, v["subject"] + " " + v["object"])):
+                return True
+    return False
 
 
 def variants(claim):
@@ -177,27 +228,36 @@ def evaluate(docs, protocol, outputs):
             evidence.append({s for q in quotes for s in spans(d["text"], q)})
             for v in variants(c):
                 gold[identity(v, protocol)] = i
-        correct, extras, outside = set(), [], []
+        correct, exact, extras, outside = set(), set(), [], []
+        size = len(d["text"].encode("utf-8"))
         for p in proposals:
             if p["predicate"] not in protocol["predicates"][d["domain"]]:
                 outside.append(p["predicate"])
                 continue
-            assertion = identity(p, protocol)
             interval = p["evidence_bytes"]
-            valid_span = (isinstance(interval, list) and len(interval) == 2
-                          and all(type(n) is int for n in interval))
-            i = gold.get(assertion)
-            if (p.get("source_valid", True) and valid_span and i is not None and i not in correct
-                    and tuple(interval) in evidence[i]):
+            valid_span = (p.get("source_valid", True) and isinstance(interval, list) and len(interval) == 2
+                          and all(type(n) is int for n in interval) and 0 <= interval[0] < interval[1] <= size)
+            i = gold.get(identity(p, protocol))
+            if valid_span and i is not None and i not in correct and tuple(interval) in evidence[i]:
                 correct.add(i)
-            else:
+                exact.add(i)
+                continue
+            match = next((j for j, c in enumerate(d["claims"]) if valid_span and j not in correct
+                          and any(interval[0] <= s and e <= interval[1] for s, e in evidence[j])
+                          and same_relation(p, c, protocol)), None)
+            if match is None:
                 extras.append(p)
+            else:
+                correct.add(match)
+        pairs = sum(any(p["predicate"] in protocol["predicates"][d["domain"]]
+                        and same_relation(p, c, protocol, with_condition=False) for p in proposals)
+                    for c in d["claims"])
         for i, c in enumerate(d["claims"]):
             by_predicate[(d["group"], c["predicate"])]["tp" if i in correct else "fn"] += 1
         for p in extras:
             by_predicate[(d["group"], p["predicate"])]["fp"] += 1
         details.append({"id": d["id"], "domain": d["domain"], "lang": d["lang"], "group": d["group"],
-                        "family": d.get("family", d.get("pair")), "gold": len(evidence), "tp": len(correct),
+                        "family": d.get("family", d.get("pair")), "gold": len(evidence), "tp": len(correct), "exact_tp": len(exact), "pairs_found": pairs,
                         "fp": len(extras), "fn": len(evidence) - len(correct), "out_of_scope": outside,
                         "false_positives": extras})
     def summarize(rows):
@@ -205,6 +265,7 @@ def evaluate(docs, protocol, outputs):
         return {"passages": len(rows), "positive_passages": sum(r["gold"] > 0 for r in rows),
                 "gold": sum(r["gold"] for r in rows),
                 **metrics(*(sum(r[k] for r in rows) for k in ("tp", "fp", "fn"))),
+                "exact_tp": sum(r["exact_tp"] for r in rows),
                 "out_of_scope": dict(sorted(extra.items()))}
     public = [r for r in details if r["group"] != "stress"]
     predicates = {}
@@ -213,6 +274,8 @@ def evaluate(docs, protocol, outputs):
                  else sorted({p for values in protocol["predicates"].values() for p in values}))
         predicates[group] = {p: metrics(*(by_predicate[group, p][k] for k in ("tp", "fp", "fn"))) for p in names}
     return {"public": summarize(public), "public_recall_bootstrap": paired_recall(public),
+            "diagnosis_pairs": {"found": sum(r["pairs_found"] for r in public), "gold": sum(r["gold"] for r in public),
+                                "rule": "predicate, direction, modality and equivalent endpoints; condition and citation ignored"},
             "by_group_and_predicate": predicates,
             "by_group": {g: summarize([r for r in details if r["group"] == g])
             for g in GROUPS}, "by_group_and_language": {f"{g}/{lang}": summarize([
