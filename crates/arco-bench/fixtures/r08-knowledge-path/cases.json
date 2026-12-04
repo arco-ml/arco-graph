@@ -1,0 +1,61 @@
+{
+  "scope": "Synthetic multilingual acceptance and timing fixture. Each path is judged against two originally independent document keys. No generated graph edges or model-written labels.",
+  "retrieval_k": 1,
+  "warm_repetitions": 4,
+  "cases": [
+    {
+      "id": "cold",
+      "anchor": "transport-observation",
+      "finding": "unload investigation",
+      "problem": "spoiled chilled cargo",
+      "passage": "Several pallets of refrigerated food spoiled after the delivery van stood open on a summer afternoon. The incident log assigns the loss to the unload investigation.",
+      "record": "transport-minutes",
+      "decision": "book shaded bays",
+      "evidence": "At its meeting the unload investigation team adopted a standing instruction: book shaded bays for afternoon arrivals.",
+      "questions": [
+        "Quale intervento è stato deciso quando gli alimenti freschi sono andati a male durante lo scarico?",
+        "Dopo il deterioramento dei cibi consegnati col caldo, che cosa si è stabilito?"
+      ]
+    },
+    {
+      "id": "paper",
+      "anchor": "archive-observation",
+      "finding": "bindery review",
+      "problem": "flooded manuscripts",
+      "passage": "Rainwater seeped into the library cellar and soaked the handwritten volumes. The conservator recorded the water damage in the bindery review.",
+      "record": "archive-minutes",
+      "decision": "move storage upstairs",
+      "evidence": "The bindery review concluded with this decision: move storage upstairs before the next wet season.",
+      "questions": [
+        "I manoscritti della biblioteca si sono bagnati dopo il temporale. Quale rimedio è stato scelto?",
+        "Che provvedimento ha preso chi custodisce i libri antichi dopo l'allagamento del seminterrato?"
+      ]
+    },
+    {
+      "id": "train",
+      "anchor": "rail-observation",
+      "finding": "platform inquiry",
+      "problem": "passengers stranded",
+      "passage": "A late incoming train left commuters stranded after the last connecting service departed. The station manager referred the missed connections to the platform inquiry.",
+      "record": "rail-minutes",
+      "decision": "hold last departure",
+      "evidence": "The platform inquiry issued its final decision: hold the last departure until the delayed feeder service arrives.",
+      "questions": [
+        "Quando i pendolari hanno perso la coincidenza ferroviaria serale, quale scelta è stata fatta?",
+        "Dopo che i viaggiatori sono rimasti a piedi per il ritardo del treno, che cosa hanno stabilito?"
+      ]
+    }
+  ],
+  "control": {
+    "key": "observatory-note",
+    "passage": "The astronomer watched shooting stars and wrote down their colours. This notebook contains only a first-hand observation of the night sky.",
+    "query": "Quali colori aveva annotato lo studioso osservando le stelle cadenti?",
+    "expected_paths_from_this_passage": 0
+  },
+  "private": {
+    "key": "restricted-annex",
+    "finding": "unload investigation",
+    "decision": "reserve amber dock",
+    "evidence": "The unload investigation has a second decision in the confidential annex: reserve amber dock for the controlled trial."
+  }
+}
