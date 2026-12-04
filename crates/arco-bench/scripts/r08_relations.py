@@ -13,7 +13,9 @@ import time
 import unicodedata
 
 from r03_evaluate import distribution, import_cli, metrics
+from r08_assignment import assign_matches
 from r08_bank_v2 import validate_qualifier
+from r08_v2_equivalence import conditions_equivalent, endpoint_equivalent
 from review_service import Server, configuration
 
 BANK = Path(__file__).resolve().parents[1] / "fixtures" / "r08-rel-01"
@@ -64,7 +66,7 @@ def tokens(value):
 
 
 def content(words):
-    return {w for w in words if w.isalnum() and w.casefold() not in FUNCTION_WORDS}
+    return {w.casefold() for w in words if any(ch.isalnum() for ch in w) and w.casefold() not in FUNCTION_WORDS}
 
 
 def equivalent(predicted, gold, other=None):
@@ -78,7 +80,8 @@ def equivalent(predicted, gold, other=None):
     for start in range(len(long) - len(short) + 1):
         if long[start:start + len(short)] == short:
             extra = long[:start] + long[start + len(short):]
-            return not (other and content(extra) & content(tokens(other)))
+            if not other or not content(extra) & content(tokens(other)):
+                return True
     return False
 
 
@@ -88,15 +91,29 @@ def same_relation(p, claim, protocol, with_condition=True):
     orders = [(p["subject"], p["object"])]
     if claim["predicate"] in protocol["symmetric"]:
         orders.append((p["object"], p["subject"]))
+    v2 = protocol["version"] == "r08-rel-01/2"
+
+    def endpoint(name, reference, other):
+        if v2:
+            return endpoint_equivalent(name, reference, other, claim["evidence"], equivalent)
+        return equivalent(name, reference, other)
+
     for v in variants(claim):
         for subject, obj in orders:
-            if not (equivalent(subject, v["subject"], v["object"]) and equivalent(obj, v["object"], v["subject"])):
+            if not (endpoint(subject, v["subject"], v["object"]) and endpoint(obj, v["object"], v["subject"])):
                 continue
             if not with_condition:
                 return True
             cond, gold = p["condition"], v["condition"]
-            if cond is None and gold is None or (cond is not None and gold is not None and
-                                                 equivalent(cond, gold, v["subject"] + " " + v["object"])):
+            if cond is None or gold is None:
+                if cond is gold:
+                    return True
+                continue
+            other = v["subject"] + " " + v["object"]
+            if v2:
+                if conditions_equivalent(cond, gold, other, equivalent):
+                    return True
+            elif equivalent(cond, gold, other):
                 return True
     return False
 
@@ -188,6 +205,24 @@ def blind(d):
     return {k: d[k] for k in ("id", "domain", "lang", "text", "sha256")}
 
 
+def scoring_manifest(bank):
+    scripts = Path(__file__).parent
+    names = ("r08_relations.py", "r08_assignment.py", "r08_v2_equivalence.py", "r08_bank_v2.py", "r03_evaluate.py")
+    # Hash source text with LF so a Windows checkout identifies the same evaluator.
+    return {"data_manifest_sha256": digest((bank / "manifest.json").read_bytes()),
+            "upstream_commit": "3804ce00e6697ec4fa552458fb02ab361d0da5a4",
+            "sources_utf8_lf_sha256": {name: digest((scripts / name).read_text(encoding="utf-8").encode())
+                                      for name in names}}
+
+
+def review_passages(docs, outputs):
+    ids = {p["id"] for p in outputs}
+    require(len(outputs) == len(ids) == 60, "review60 requires 60 distinct records, including abstentions")
+    selected = [d for d in docs if d["id"] in ids and d["group"] != "stress"]
+    require(len(selected) == 60, "review60 requires public passages from this bank")
+    return selected
+
+
 def paired_recall(rows, baseline=None):
     """Stratify by domain and resample whole source families, preserving translations."""
     clusters = defaultdict(lambda: defaultdict(Counter))
@@ -215,6 +250,59 @@ def paired_recall(rows, baseline=None):
             "percentile_95": [samples[int((len(samples)-1) * q)] for q in (0.025, 0.975)] if samples else None}
 
 
+def score_passage(doc, protocol, proposals):
+    """Match qualified proposals once per identity, even with multiple citations."""
+    text_bytes = doc["text"].encode("utf-8")
+    boundaries = {i for i, byte in enumerate(text_bytes) if byte & 0xC0 != 0x80}
+    boundaries.add(len(text_bytes))
+    claims = doc["claims"]
+    evidence, literal = [], {}
+    for i, claim in enumerate(claims):
+        quotes = [claim["evidence"], *claim.get("evidence_alternatives", [])]
+        evidence.append({span for q in quotes for span in spans(doc["text"], q)})
+        for variant in variants(claim):
+            literal[identity(variant, protocol)] = i
+
+    groups, outside = defaultdict(list), []
+    allowed = protocol["predicates"][doc["domain"]]
+    # The canonical order also makes the false-positive list reproducible on ties.
+    ordered = sorted(proposals, key=lambda p: json.dumps(p, sort_keys=True))
+    for index, p in enumerate(ordered):
+        if p["predicate"] in allowed:
+            groups[identity(p, protocol)].append(index)
+        else:
+            outside.append(p["predicate"])
+
+    choices, exact, pair_refs = [], [], []
+    for key, indices in groups.items():
+        matches, strict = {}, set()
+        representative = ordered[indices[0]]
+        pairs = {j for j, c in enumerate(claims) if same_relation(representative, c, protocol, with_condition=False)}
+        for index in indices:
+            p = ordered[index]
+            interval = p["evidence_bytes"]
+            if (p.get("source_valid", True) is not True or not isinstance(interval, list) or len(interval) != 2
+                    or any(type(n) is not int or n not in boundaries for n in interval) or interval[0] >= interval[1]):
+                continue
+            i = literal.get(key)
+            if i is not None and tuple(interval) in evidence[i]:
+                strict.add(i)
+                matches[i] = index
+            for j in pairs:
+                if (j not in matches and any(interval[0] <= s and e <= interval[1] for s, e in evidence[j])
+                        and same_relation(p, claims[j], protocol)):
+                    matches[j] = index
+        choices.append(matches)
+        exact.append(strict)
+        pair_refs.append(pairs)
+
+    assignment = assign_matches(choices, exact)
+    used = {choices[row][ref] for row, ref in assignment.items()}
+    extras = [ordered[i] for indices in groups.values() for i in indices if i not in used]
+    pairs = assign_matches(pair_refs, [set() for _ in pair_refs])
+    return set(assignment.values()), sum(ref in exact[row] for row, ref in assignment.items()), extras, outside, len(pairs)
+
+
 def evaluate(docs, protocol, outputs):
     by_id = {p["id"]: p for p in outputs}
     require(len(outputs) == len(by_id) == len(docs) and set(by_id) == {d["id"] for d in docs},
@@ -226,43 +314,15 @@ def evaluate(docs, protocol, outputs):
         require(row["sha256"] == d["sha256"], f"{d['id']}: stale result")
         proposals = row["proposals"]
         require(isinstance(proposals, list) and (proposals or row.get("reason")), f"{d['id']}: missing proposals/abstention")
-        gold, evidence = {}, []
-        for i, c in enumerate(d["claims"]):
-            quotes = [c["evidence"], *c.get("evidence_alternatives", [])]
-            evidence.append({s for q in quotes for s in spans(d["text"], q)})
-            for v in variants(c):
-                gold[identity(v, protocol)] = i
-        correct, exact, extras, outside = set(), set(), [], []
-        size = len(d["text"].encode("utf-8"))
-        for p in proposals:
-            if p["predicate"] not in protocol["predicates"][d["domain"]]:
-                outside.append(p["predicate"])
-                continue
-            interval = p["evidence_bytes"]
-            valid_span = (p.get("source_valid", True) and isinstance(interval, list) and len(interval) == 2
-                          and all(type(n) is int for n in interval) and 0 <= interval[0] < interval[1] <= size)
-            i = gold.get(identity(p, protocol))
-            if valid_span and i is not None and i not in correct and tuple(interval) in evidence[i]:
-                correct.add(i)
-                exact.add(i)
-                continue
-            match = next((j for j, c in enumerate(d["claims"]) if valid_span and j not in correct
-                          and any(interval[0] <= s and e <= interval[1] for s, e in evidence[j])
-                          and same_relation(p, c, protocol)), None)
-            if match is None:
-                extras.append(p)
-            else:
-                correct.add(match)
-        pairs = sum(any(p["predicate"] in protocol["predicates"][d["domain"]]
-                        and same_relation(p, c, protocol, with_condition=False) for p in proposals)
-                    for c in d["claims"])
+        correct, exact_tp, extras, outside, pairs = score_passage(d, protocol, proposals)
+        count = len(d["claims"])
         for i, c in enumerate(d["claims"]):
             by_predicate[(d["group"], c["predicate"])]["tp" if i in correct else "fn"] += 1
         for p in extras:
             by_predicate[(d["group"], p["predicate"])]["fp"] += 1
         details.append({"id": d["id"], "domain": d["domain"], "lang": d["lang"], "group": d["group"],
-                        "family": d.get("family", d.get("pair")), "gold": len(evidence), "tp": len(correct), "exact_tp": len(exact), "pairs_found": pairs,
-                        "fp": len(extras), "fn": len(evidence) - len(correct), "out_of_scope": outside,
+                        "family": d.get("family", d.get("pair")), "gold": count, "tp": len(correct), "exact_tp": exact_tp, "pairs_found": pairs,
+                        "fp": len(extras), "fn": count - len(correct), "out_of_scope": outside,
                         "false_positives": extras})
     def summarize(rows):
         extra = Counter(p for r in rows for p in r["out_of_scope"])
@@ -279,7 +339,7 @@ def evaluate(docs, protocol, outputs):
         predicates[group] = {p: metrics(*(by_predicate[group, p][k] for k in ("tp", "fp", "fn"))) for p in names}
     return {"public": summarize(public), "public_recall_bootstrap": paired_recall(public),
             "diagnosis_pairs": {"found": sum(r["pairs_found"] for r in public), "gold": sum(r["gold"] for r in public),
-                                "rule": "predicate, direction, modality and equivalent endpoints; condition and citation ignored"},
+                                "rule": "one-to-one matches of predicate, direction, modality and equivalent endpoints; condition and citation ignored"},
             "by_group_and_predicate": predicates,
             "by_group": {g: summarize([r for r in details if r["group"] == g])
             for g in GROUPS}, "by_group_and_language": {f"{g}/{lang}": summarize([
@@ -383,6 +443,7 @@ def main():
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("freeze")
     commands.add_parser("verify")
+    commands.add_parser("scoring-manifest", help="print the reproducible evaluator and data fingerprint")
     export = commands.add_parser("inputs")
     export.add_argument("output", type=Path)
     b0 = commands.add_parser("b0")
@@ -394,6 +455,9 @@ def main():
     score.add_argument("predictions", type=Path)
     score.add_argument("output", type=Path)
     score.add_argument("--against", type=Path, help="frozen B0 report for paired recall difference")
+    review = commands.add_parser("review60", help="score a supplied independent review of 60 public passages")
+    review.add_argument("predictions", type=Path)
+    review.add_argument("output", type=Path)
     args = parser.parse_args()
     protocol, docs = load_bank(args.bank)
     path = args.bank / "manifest.json"
@@ -403,12 +467,20 @@ def main():
         write(path, frozen)
         return
     require(read(path) == frozen, "frozen files differ from manifest")
+    evaluator = scoring_manifest(args.bank)
+    if args.action == "scoring-manifest":
+        print(json.dumps(evaluator, indent=2))
+        return
+    if protocol["version"] == "r08-rel-01/2":
+        require(read(args.bank / "scoring-manifest.json") == evaluator, "evaluator differs from scoring manifest")
     if args.action == "inputs":
         write(args.output, [blind(d) for d in docs])
     elif args.action == "positive-control":
         print(json.dumps(positive_control(args.binary.resolve(strict=True), docs, protocol), indent=2))
-    elif args.action in ("b0", "score"):
+    elif args.action in ("b0", "score", "review60"):
         report = {"manifest_sha256": digest(path.read_bytes()), "protocol": protocol["version"]}
+        if protocol["version"] == "r08-rel-01/2":
+            report["scoring_manifest_sha256"] = digest((args.bank / "scoring-manifest.json").read_bytes())
         if args.action == "b0":
             binary = args.binary.resolve(strict=True)
             outputs, timings = native(binary, docs, protocol)
@@ -419,10 +491,18 @@ def main():
             require(isinstance(candidate["pipeline"], str) and candidate["pipeline"].strip(), "pipeline version required")
             outputs = candidate["passages"]
             report["pipeline"] = candidate["pipeline"]
+            if args.action == "review60":
+                docs = review_passages(docs, outputs)
+                report["submission_sha256"] = digest(args.predictions.read_bytes())
         report["quality"] = evaluate(docs, protocol, outputs)
+        if args.action == "review60":
+            result = report["quality"]["public"]
+            report["precision_above_0_90"] = 10 * result["tp"] > 9 * (result["tp"] + result["fp"])
         if args.action == "score" and args.against:
             baseline = read(args.against)
             require(baseline["manifest_sha256"] == report["manifest_sha256"], "baseline bank mismatch")
+            require(baseline.get("scoring_manifest_sha256") == report.get("scoring_manifest_sha256"),
+                    "baseline evaluator mismatch")
             reference = {r["id"]: r for r in baseline["quality"]["per_passage"]}
             public = [r for r in report["quality"]["per_passage"] if r["group"] != "stress"]
             report["public_recall_difference"] = {

@@ -615,8 +615,8 @@
         story: "Come lettore, voglio conoscere la fonte, il verso e le condizioni di una relazione proposta e sapere quando il testo lascia la questione aperta.",
         depends: ["R03", "G0"],
         tasks: [
-          "Congela i 150 passaggi per dominio e i 120 casi di stress. Conserva il riferimento v1, pubblica il banco v2 corretto e ripeti B0.",
-          "Integra il valutatore di Claude con i test di equivalenza, coppia e verso. Ripeti il controllo positivo e B0 con quel commit, poi confronta E5 e B2 dal testo e con menzioni fornite.",
+          "Congela il banco v2, integra il valutatore di Claude (3804ce0) e pubblica manifest, controllo positivo e B0 sui 420 passaggi.",
+          "Attendi il riscontro di Claude sulle proposte cieche dei 60 passaggi (d38ceb40). Con precisione strettamente superiore a 0,90 avvia B2 e confronta E5 e B2 dal testo e con menzioni fornite.",
           "Verifica replay di Approved, ritiro indipendente, job tardivo, due lettori, fork e storico. Il worker scrive proposte nel derivato e conserva la distinzione dalle decisioni umane.",
           "Confronta finestre e segmenti strutturali su modifiche alla fonte per token riusabili, citazioni, qualità e tempo di ricalcolo.",
           "Se l’analisi degli errori lo giustifica, prova B3 sui casi difficili e valuta l’intera pipeline su passaggi nuovi. Misura costo di revisione e impatto del worker sul Gate 0."

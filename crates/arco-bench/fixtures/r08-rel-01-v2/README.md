@@ -15,7 +15,17 @@ La v2 mantiene gli stessi 300 passaggi pubblici e 120 sintetici della [v1](../r0
 
 In `lg-139` entrambi i requisiti hanno come soggetto «effettuare trasporti di cabotaggio». La licenza riguarda il trasportatore di merci su strada per conto terzi alle condizioni del capo. Il requisito dell’attestato aggiunge la cittadinanza di un paese terzo **del conducente**. Una proposta che renda l’attestato obbligatorio per chiunque altera l’asserzione.
 
-Il formato delle proposte conserva una `condition` di tipo stringa o `null`. `minimum_version` documenta la derivazione del riferimento e il candidato può produrre direttamente la stringa canonica. Le regole di confronto delle forme equivalenti e la diagnosi coppia/verso sono il lavoro assegnato al valutatore. Prima di misurare B2, registrare il commit del valutatore e usare lo stesso valutatore per le due pipeline.
+Il formato delle proposte conserva una `condition` di tipo stringa o `null`. `minimum_version` documenta la derivazione del riferimento e il candidato può produrre direttamente la stringa canonica. Il [manifest del valutatore](scoring-manifest.json) identifica insieme il banco congelato e i sorgenti del punteggio. Il rapporto di ogni esecuzione v2 registra entrambi gli SHA-256.
+
+## Come il valutatore attribuisce un punto
+
+Il valutatore integra il [commit di Claude](https://github.com/arco-ml/arco-graph/commit/3804ce00e6697ec4fa552458fb02ab361d0da5a4). Predicato, modalità e verso devono coincidere. Per `CONFLICTS_WITH` sono ammissibili entrambi gli ordini. La forma più corta di ciascun estremo deve comparire come sequenza contigua nella più lunga. Sono ammessi al massimo quattro token di contorno in più in totale, prima e dopo la sequenza, con almeno una parola piena condivisa e senza assorbire parole piene dell’altro estremo. Per esempio, «il possesso di una licenza» può corrispondere a «licenza». Il confronto v2 protegge anche gli identificativi tecnici e la polarità. Un’aggiunta nominale sostanziale deve essere attestata intorno all’estremo nella prova. Il metodo rimane un’approssimazione lessicale.
+
+Il confronto della condizione applica la tolleranza ai contorni grammaticali di ciascun qualificatore. Conserva tutte le parti della congiunzione, nell’ordine della fonte. Per i minimi richiede lo stesso operatore inclusivo e lo stesso valore completo. `>= 7.29.0`, `= 7.29.0` e `>= 7.29` indicano condizioni diverse. Ogni citazione deve includere la frase annotata completa o una prova alternativa registrata, avere confini UTF-8 validi e appartenere allo stesso passaggio e revisione.
+
+* `tp` conta le asserzioni complete accettate. L’assegnazione massimizza in ordine i riscontri complessivi e quelli esatti. Ogni asserzione proposta e ogni riferimento ricevono credito al più una volta; le copie in eccesso sono FP.
+* `exact_tp` conta i TP con estremi e condizioni letterali (incluse le alternative annotate) e intervallo di prova esatto.
+* `diagnosis_pairs.found` conta i riferimenti pubblici per i quali si ritrovano gli estremi, il predicato, il verso e la modalità, prescindendo da condizione e citazione. È una diagnosi separata dalla precisione delle asserzioni complete.
 
 ## Riproduzione
 
@@ -43,3 +53,13 @@ py -3 $runner --bank $bank b0 target/release/arco-graphd.exe "$env:TEMP/arco-r08
 ```
 
 Per un’annotazione indipendente aprire inizialmente solo l’esportazione `inputs`. I casi che hanno già guidato lo sviluppo di un candidato servono per regressione. Per una stima indipendente della generalizzazione occorrono nuove famiglie di fonti. Le fonti, licenze e procedure di campionamento sono descritte nella [documentazione della v1](../r08-rel-01/README.md).
+
+## Riesame indipendente prima di B2
+
+Claude verifica con il metodo originale l’impronta `d38ceb40` del proprio campione sigillato. Usa le proposte dei medesimi 60 passaggi, comprese le astensioni, nel formato `{"pipeline": "...", "passages": [...]}`. Il sottocomando controlla ID unici, appartenenza al banco pubblico e SHA-256 del testo. Registra anche lo SHA-256 del file delle proposte fornito. Quest’ultima impronta identifica i byte del file sottoposto al valutatore; l’identità del campione originario resta verificata dal suo titolare.
+
+```powershell
+py -3 $runner --bank $bank review60 proposte-claude.json esito-claude.json
+```
+
+Per il verdetto riportare `quality.public.tp`, `fp`, `fn`, `precision`, `exact_tp`, `quality.diagnosis_pairs` e le impronte del rapporto. **B2 può iniziare solo dopo la verifica indipendente con precisione strettamente superiore a 0,90**. Un valore esattamente pari a 0,90 o una precisione indefinita lasciano il criterio aperto. Il campo `precision_above_0_90` usa i conteggi interi prima dell’arrotondamento.

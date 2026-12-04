@@ -1,0 +1,11 @@
+{
+  "data_manifest_sha256": "9c077f22c9309eb7cf646090f6d5491dd71b9fee0601c58cfeecb78cfcb50605",
+  "upstream_commit": "3804ce00e6697ec4fa552458fb02ab361d0da5a4",
+  "sources_utf8_lf_sha256": {
+    "r08_relations.py": "8b237639ab128c9e63e11cc92accc8784dd50906f80801c10545b390fcd83209",
+    "r08_assignment.py": "696dc9f40342f520ac3c4fa3d45bba3147dbeb20b5a31c8fd9b96369d6e03fd2",
+    "r08_v2_equivalence.py": "4e94e5c8f55ffad14cdc19597a5676823e036bbcd151a4d0a58f5e0d27e78e30",
+    "r08_bank_v2.py": "3bde95567a16d4d0b771a1bfc91f43bdbb98b8ed5e642c144058e66c2c092945",
+    "r03_evaluate.py": "e5c2f88d5e5e09c7c3b656fe0be8cbed419179c0ce17e8245027dd2029a945d8"
+  }
+}
