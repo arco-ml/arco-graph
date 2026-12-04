@@ -5,6 +5,7 @@ mod change_log;
 mod compact_fanout;
 mod corpus;
 mod evidence;
+mod evidence_path;
 mod forward_read;
 mod history;
 mod merge;
@@ -22,6 +23,7 @@ mod writer;
 pub use corpus::{
     Claim, CorpusDocument, CorpusInput, Entity, EntityRef, ResolvedClaim, Segment, SourceLocation,
 };
+pub use evidence_path::{EvidenceEdge, EvidenceNative, EvidencePath, EvidenceSource, EvidenceView};
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
 pub use projection::{CorpusCitation, CorpusRelation};

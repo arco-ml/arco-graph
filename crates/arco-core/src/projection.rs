@@ -568,6 +568,12 @@ mod tests {
             let rows = view.corpus_relations(None, 10).unwrap();
             assert_eq!(rows.len(), 1);
             assert_eq!(rows[0].predicate, stored_nfc);
+            let paths = crate::EvidenceView::load(&view)
+                .unwrap()
+                .paths(doc.uid, 0, 1)
+                .unwrap();
+            assert_eq!(paths[0].anchor.predicate, stored_nfc);
+            assert_eq!(paths[0].anchor.sources[0].citation.document, doc.uid);
             for name in [v1_spelling, stored_nfc] {
                 assert_eq!(
                     view.corpus_edge_sources(source, name, target).unwrap()[0].document,

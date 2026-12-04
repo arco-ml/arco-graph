@@ -14,6 +14,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::federation::{Federation, Neighbors, NodeRef};
+use crate::semantic_encoder::{SemanticConfig, SemanticEncoder};
 
 pub type Result<T> = arco_doc::Result<T>;
 
@@ -43,6 +44,7 @@ struct VaultConfig {
     forward_cache_bytes: Option<usize>,
     #[serde(default)]
     extraction_profile: ExtractionProfile,
+    semantic: Option<SemanticConfig>,
     #[serde(default)]
     create: bool,
 }
@@ -92,6 +94,7 @@ struct SearchEntry {
 pub struct Mounted {
     pub vault: Vault,
     search: Mutex<VecDeque<SearchEntry>>,
+    semantic: Option<SemanticEncoder>,
 }
 
 impl Mounted {
@@ -147,6 +150,9 @@ impl Service {
         let mut paths = BTreeSet::new();
         for vault in config.vaults.values_mut() {
             vault.extraction_profile.validate()?;
+            if let Some(semantic) = &mut vault.semantic {
+                semantic.resolve(&root)?;
+            }
             let candidate = root.join(&vault.path);
             vault.path = if candidate.exists() {
                 candidate.canonicalize()?
@@ -267,6 +273,7 @@ impl Service {
         let vault = Arc::new(Mounted {
             vault: Vault::open_with_options(&config.path, durability, options)?,
             search: Mutex::new(VecDeque::new()),
+            semantic: config.semantic.clone().map(SemanticEncoder::new),
         });
         mounted.insert(name.into(), Arc::clone(&vault));
         Ok(vault)
@@ -498,6 +505,23 @@ impl Service {
                 }
                 Ok(results)
             }
+            "corpus_knowledge_path" => {
+                let p: KnowledgeQuery = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                if p.query.trim().is_empty()
+                    || !(1..=crate::knowledge_path::MAX_HITS).contains(&p.limit)
+                {
+                    return Err(
+                        "knowledge path requires a nonempty query and a limit between 1 and 20"
+                            .into(),
+                    );
+                }
+                let encoder = mounted
+                    .semantic
+                    .as_ref()
+                    .ok_or("semantic retrieval is not configured for this vault")?;
+                crate::knowledge_path::search(&view, &p.query, p.limit, encoder)
+            }
             "corpus_similar" => {
                 let p: Search = serde_json::from_value(parameters)?;
                 if p.include_native {
@@ -653,6 +677,19 @@ struct Search {
     limit: usize,
     #[serde(default)]
     include_native: bool,
+}
+fn default_knowledge_limit() -> usize {
+    5
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KnowledgeQuery {
+    #[serde(flatten)]
+    view: View,
+    query: String,
+    #[serde(default = "default_knowledge_limit")]
+    limit: usize,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

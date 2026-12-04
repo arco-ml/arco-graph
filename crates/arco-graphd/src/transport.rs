@@ -138,6 +138,12 @@ const TOOLS: &[Tool] = &[
         &["branch", "revision", "limit", "include_native"],
     ),
     tool(
+        "corpus_knowledge_path",
+        "Rank visible passages with local C1 and follow documented relations to their sources",
+        &["query"],
+        &["branch", "revision", "limit"],
+    ),
+    tool(
         "corpus_similar",
         "Rank authorized passages by lexical similarity",
         &["query"],
@@ -265,6 +271,9 @@ static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
             .map(|tool| {
                 let mut schema = input_schema(tool.required, tool.optional);
                 match tool.name {
+                    "corpus_knowledge_path" => {
+                        schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":crate::knowledge_path::MAX_HITS,"default":5});
+                    }
                     "branch_control" => schema = branch_schema(),
                     "graph_update_node" => {
                         schema["anyOf"] = json!([{"required":["status"]},{"required":["horizon"]}])

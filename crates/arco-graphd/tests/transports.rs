@@ -268,6 +268,7 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
                 "corpus_relations"
                     | "corpus_search"
                     | "corpus_similar"
+                    | "corpus_knowledge_path"
                     | "graph_federated_neighbors"
             ),
             "{name}"
@@ -287,6 +288,18 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
             name == "corpus_search",
             "{name}"
         );
+        if name == "corpus_knowledge_path" {
+            assert_eq!(
+                props["limit"],
+                json!({"type":"integer","minimum":1,"maximum":20,"default":5})
+            );
+            assert!(
+                schema["required"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!("query"))
+            );
+        }
         if name == "branch_control" {
             let variants = schema["oneOf"].as_array().unwrap();
             assert_eq!(variants.len(), 7);
@@ -448,6 +461,120 @@ fn search_responses_stay_equal_for_a_reader_after_private_import_and_restart() {
     );
     assert_eq!(allowed["hits"][0]["key"], "private");
     assert_eq!(allowed["hits"][1]["key"], "public");
+}
+
+#[test]
+fn knowledge_path_requires_configured_encoder_and_bounded_query() {
+    let temp = tempfile::tempdir().unwrap();
+    let config = temp.path().join("server.json");
+    fixture(&config);
+    call(&config, "staff", "vault_mount", json!({"vault":"alpha"}));
+    for (query, limit, error) in [
+        ("passage", 1, "not configured"),
+        (" ", 1, "nonempty"),
+        ("passage", 0, "limit"),
+        ("passage", 21, "limit"),
+    ] {
+        assert!(
+            call_error(
+                &config,
+                "visitor",
+                "corpus_knowledge_path",
+                json!({"vault":"alpha","query":query,"limit":limit})
+            )
+            .contains(error)
+        );
+    }
+    // A missing installation affects only calls that actually need that model.
+    let mut settings: Value = serde_json::from_slice(&std::fs::read(&config).unwrap()).unwrap();
+    settings["vaults"]["alpha"]["semantic"] = json!({"python":"missing/python","model":"offline"});
+    std::fs::write(&config, settings.to_string()).unwrap();
+    let q = json!({"vault":"alpha","query":"passage"});
+    assert_eq!(
+        call(&config, "visitor", "corpus_search", q.clone())["hits"],
+        json!([])
+    );
+    assert_eq!(
+        call(&config, "visitor", "corpus_knowledge_path", q)["hits"],
+        json!([])
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn knowledge_path_only_encodes_visible_segments_and_preserves_cited_source() {
+    use std::{fs, os::unix::fs::PermissionsExt};
+    let temp = tempfile::tempdir().unwrap();
+    let config = temp.path().join("server.json");
+    fixture(&config);
+    let mut settings: Value = serde_json::from_slice(&fs::read(&config).unwrap()).unwrap();
+    settings["vaults"]["alpha"]["semantic"] = json!({"python":"rank-one","model":"."});
+    fs::write(&config, settings.to_string()).unwrap();
+    let executable = temp.path().join("rank-one");
+    fs::write(
+        &executable,
+        r#"#!/bin/sh
+while IFS= read -r line; do
+    printf '%s\n' "$line" >> "$5/seen"
+    printf '{"ranked":[[0,0.75]]}\n'
+done
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(executable, fs::Permissions::from_mode(0o700)).unwrap();
+    let source = "The archive board chose dry storage.";
+    let import = |branch: u64, key: &str, text: &str, ring: &str, scope: u32, claims: Value| {
+        call(
+            &config,
+            "staff",
+            "corpus_import",
+            json!({"vault":"alpha","branch":branch,"document":{
+                "key":key,"title":key,"original":text.as_bytes(),"ring":ring,"scope":scope,
+                "segments":[{"text":text,"location":{"Lines":{"first":1,"last":1}}}],"claims":claims
+            }}),
+        )
+    };
+    import(
+        0,
+        "public",
+        source,
+        "Public",
+        0,
+        json!([{
+            "subject":{"kind":"board","name":"archive board"},"predicate":"chose",
+            "object":{"kind":"decision","name":"dry storage"},"segment":0
+        }]),
+    );
+    let q = json!({"vault":"alpha","query":"What happened?","limit":1});
+    let before = call(&config, "visitor", "corpus_knowledge_path", q.clone());
+    let anchor = &before["hits"][0]["paths"][0]["anchor"];
+    assert_eq!(anchor["predicate"], "chose");
+    assert_eq!(anchor["sources"][0]["excerpt"], source);
+    let private = "Restricted investigation findings.";
+    let branch = call(
+        &config,
+        "staff",
+        "branch_control",
+        json!({"vault":"alpha","action":"fork",
+        "branch":0,"name":"staff","premise":"restricted","policy":{"ring":"Secret","scopes":[2]}}),
+    )["branch_id"]
+        .as_u64()
+        .unwrap();
+    import(branch, "secret", private, "Secret", 2, json!([]));
+    let mut scoped = q.clone();
+    scoped["branch"] = json!(branch);
+    call(&config, "staff", "corpus_knowledge_path", scoped);
+    let after = call(&config, "visitor", "corpus_knowledge_path", q);
+    assert_eq!(before, after);
+    let seen: Vec<Value> = fs::read_to_string(temp.path().join("seen"))
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(seen.len(), 3);
+    assert_eq!(seen[0]["passages"], json!([source]));
+    assert_eq!(seen[1]["passages"], json!([source, private]));
+    assert_eq!(seen[2]["passages"], json!([source]));
 }
 
 struct TestSigningKey {

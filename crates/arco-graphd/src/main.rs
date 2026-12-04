@@ -2,6 +2,8 @@
 
 mod federation;
 mod https;
+mod knowledge_path;
+mod semantic_encoder;
 mod service;
 mod transport;
 
