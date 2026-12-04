@@ -1,0 +1,2168 @@
+[
+  {
+    "id": "st-001",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-01",
+    "challenge": "direction",
+    "text": "Il modulo Bilancia richiede il pacchetto Peso.",
+    "claims": [
+      {
+        "subject": "modulo Bilancia",
+        "predicate": "REQUIRES",
+        "object": "pacchetto Peso",
+        "evidence": "Il modulo Bilancia richiede il pacchetto Peso.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-002",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-01",
+    "challenge": "direction",
+    "text": "Il pacchetto Peso richiede il modulo Bilancia.",
+    "claims": [
+      {
+        "subject": "pacchetto Peso",
+        "predicate": "REQUIRES",
+        "object": "modulo Bilancia",
+        "evidence": "Il pacchetto Peso richiede il modulo Bilancia.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-003",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-02",
+    "challenge": "passive",
+    "text": "LettoreBase è sostituito da LettoreNuovo.",
+    "claims": [
+      {
+        "subject": "LettoreNuovo",
+        "predicate": "SUPERSEDES",
+        "object": "LettoreBase",
+        "evidence": "LettoreBase è sostituito da LettoreNuovo.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-004",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-02",
+    "challenge": "passive",
+    "text": "LettoreBase ha sostituito LettoreNuovo.",
+    "claims": [
+      {
+        "subject": "LettoreBase",
+        "predicate": "SUPERSEDES",
+        "object": "LettoreNuovo",
+        "evidence": "LettoreBase ha sostituito LettoreNuovo.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-005",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-03",
+    "challenge": "modality",
+    "text": "Dal collaudo risulta che il convertitore Aria richiede il filtro Brina.",
+    "claims": [
+      {
+        "subject": "convertitore Aria",
+        "predicate": "REQUIRES",
+        "object": "filtro Brina",
+        "evidence": "Dal collaudo risulta che il convertitore Aria richiede il filtro Brina.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-006",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-03",
+    "challenge": "modality",
+    "text": "Dal collaudo deve ancora risultare se il convertitore Aria richiede il filtro Brina.",
+    "claims": [],
+    "reason": "La dipendenza è da verificare."
+  },
+  {
+    "id": "st-007",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-04",
+    "challenge": "negation",
+    "text": "La procedura Conta richiede il servizio Riga.",
+    "claims": [
+      {
+        "subject": "procedura Conta",
+        "predicate": "REQUIRES",
+        "object": "servizio Riga",
+        "evidence": "La procedura Conta richiede il servizio Riga.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-008",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-04",
+    "challenge": "negation",
+    "text": "La procedura Conta non richiede il servizio Riga.",
+    "claims": [
+      {
+        "subject": "procedura Conta",
+        "predicate": "REQUIRES",
+        "object": "servizio Riga",
+        "evidence": "La procedura Conta non richiede il servizio Riga.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-009",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-05",
+    "challenge": "version_scope",
+    "text": "Prima della versione 4, il parser Lido richiede lo schema Riva.",
+    "claims": [
+      {
+        "subject": "parser Lido",
+        "predicate": "REQUIRES",
+        "object": "schema Riva",
+        "evidence": "Prima della versione 4, il parser Lido richiede lo schema Riva.",
+        "condition": "Prima della versione 4",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-010",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-05",
+    "challenge": "version_scope",
+    "text": "Dalla versione 4, il parser Lido richiede lo schema Riva.",
+    "claims": [
+      {
+        "subject": "parser Lido",
+        "predicate": "REQUIRES",
+        "object": "schema Riva",
+        "evidence": "Dalla versione 4, il parser Lido richiede lo schema Riva.",
+        "condition": "Dalla versione 4",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-011",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-06",
+    "challenge": "clause_attachment",
+    "text": "Su Linux il modulo Nebbia richiede il driver Faro. Il modulo Seta richiede il driver Ago.",
+    "claims": [
+      {
+        "subject": "modulo Nebbia",
+        "predicate": "REQUIRES",
+        "object": "driver Faro",
+        "evidence": "Su Linux il modulo Nebbia richiede il driver Faro.",
+        "condition": "Su Linux",
+        "modality": "affirmed"
+      },
+      {
+        "subject": "modulo Seta",
+        "predicate": "REQUIRES",
+        "object": "driver Ago",
+        "evidence": "Il modulo Seta richiede il driver Ago.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-012",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-06",
+    "challenge": "clause_attachment",
+    "text": "Il modulo Nebbia richiede il driver Faro. Su Linux il modulo Seta richiede il driver Ago.",
+    "claims": [
+      {
+        "subject": "modulo Nebbia",
+        "predicate": "REQUIRES",
+        "object": "driver Faro",
+        "evidence": "Il modulo Nebbia richiede il driver Faro.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "modulo Seta",
+        "predicate": "REQUIRES",
+        "object": "driver Ago",
+        "evidence": "Su Linux il modulo Seta richiede il driver Ago.",
+        "condition": "Su Linux",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-013",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-07",
+    "challenge": "reciprocity",
+    "text": "I componenti Arco e Pila dipendono l’uno dall’altro.",
+    "claims": [
+      {
+        "subject": "Arco",
+        "predicate": "REQUIRES",
+        "object": "Pila",
+        "evidence": "I componenti Arco e Pila dipendono l’uno dall’altro.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "Pila",
+        "predicate": "REQUIRES",
+        "object": "Arco",
+        "evidence": "I componenti Arco e Pila dipendono l’uno dall’altro.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-014",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-07",
+    "challenge": "reciprocity",
+    "text": "Dei componenti Arco e Pila, il solo Arco dipende da Pila. Pila è indipendente da Arco.",
+    "claims": [
+      {
+        "subject": "Arco",
+        "predicate": "REQUIRES",
+        "object": "Pila",
+        "evidence": "Dei componenti Arco e Pila, il solo Arco dipende da Pila.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "Pila",
+        "predicate": "REQUIRES",
+        "object": "Arco",
+        "evidence": "Pila è indipendente da Arco.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-015",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-08",
+    "challenge": "symmetry",
+    "text": "Argilla è incompatibile con Tufo.",
+    "claims": [
+      {
+        "subject": "Argilla",
+        "predicate": "CONFLICTS_WITH",
+        "object": "Tufo",
+        "evidence": "Argilla è incompatibile con Tufo.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-016",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-08",
+    "challenge": "symmetry",
+    "text": "Tufo è incompatibile con Argilla.",
+    "claims": [
+      {
+        "subject": "Argilla",
+        "predicate": "CONFLICTS_WITH",
+        "object": "Tufo",
+        "evidence": "Tufo è incompatibile con Argilla.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-017",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-09",
+    "challenge": "coreference",
+    "text": "Il correttore Alba e il compilatore Vespro sono stati esaminati. Il primo richiede il dizionario Sol.",
+    "claims": [
+      {
+        "subject": "correttore Alba",
+        "predicate": "REQUIRES",
+        "object": "dizionario Sol",
+        "evidence": "Il correttore Alba e il compilatore Vespro sono stati esaminati. Il primo richiede il dizionario Sol.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-018",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-09",
+    "challenge": "coreference",
+    "text": "Il correttore Alba e il compilatore Vespro sono stati esaminati. Il secondo richiede il dizionario Sol.",
+    "claims": [
+      {
+        "subject": "compilatore Vespro",
+        "predicate": "REQUIRES",
+        "object": "dizionario Sol",
+        "evidence": "Il correttore Alba e il compilatore Vespro sono stati esaminati. Il secondo richiede il dizionario Sol.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-019",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-10",
+    "challenge": "homonym",
+    "text": "Due programmi usano l’alias Nodo: Nodo Web e Nodo Batch. Nodo richiede Luna.",
+    "claims": [],
+    "reason": "L’alias Nodo può designare due programmi."
+  },
+  {
+    "id": "st-020",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-10",
+    "challenge": "homonym",
+    "text": "Due programmi usano l’alias Nodo: Nodo Web e Nodo Batch. Nodo Batch richiede Luna.",
+    "claims": [
+      {
+        "subject": "Nodo Batch",
+        "predicate": "REQUIRES",
+        "object": "Luna",
+        "evidence": "Nodo Batch richiede Luna.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-021",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-11",
+    "challenge": "cause_vs_sequence",
+    "text": "Il build Rovere è fallito a causa del timeout Dora.",
+    "claims": [
+      {
+        "subject": "build Rovere",
+        "predicate": "FAILED_DUE_TO",
+        "object": "timeout Dora",
+        "evidence": "Il build Rovere è fallito a causa del timeout Dora.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-022",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-11",
+    "challenge": "cause_vs_sequence",
+    "text": "Il build Rovere è fallito dopo il timeout Dora.",
+    "claims": [],
+    "reason": "L’ordine temporale non attribuisce la causa."
+  },
+  {
+    "id": "st-023",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-12",
+    "challenge": "resolution_status",
+    "text": "Il difetto Barra risulta corretto nella release 8.1.",
+    "claims": [
+      {
+        "subject": "difetto Barra",
+        "predicate": "FIXED_IN",
+        "object": "release 8.1",
+        "evidence": "Il difetto Barra risulta corretto nella release 8.1.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-024",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-12",
+    "challenge": "resolution_status",
+    "text": "Il difetto Barra dovrebbe essere corretto nella release 8.1.",
+    "claims": [],
+    "reason": "La correzione è prevista, senza esito confermato."
+  },
+  {
+    "id": "st-025",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-13",
+    "challenge": "quotation",
+    "text": "Il verbale conferma l’asserzione «Pixel richiede Croma».",
+    "claims": [
+      {
+        "subject": "Pixel",
+        "predicate": "REQUIRES",
+        "object": "Croma",
+        "evidence": "Il verbale conferma l’asserzione «Pixel richiede Croma».",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-026",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-13",
+    "challenge": "quotation",
+    "text": "Il verbale cita, senza verificarla, l’asserzione «Pixel richiede Croma».",
+    "claims": [],
+    "reason": "È riportata una dichiarazione senza convalida nel verbale."
+  },
+  {
+    "id": "st-027",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-14",
+    "challenge": "exception",
+    "text": "Il servizio Prua richiede Sale soltanto durante il ripristino.",
+    "claims": [
+      {
+        "subject": "servizio Prua",
+        "predicate": "REQUIRES",
+        "object": "Sale",
+        "evidence": "Il servizio Prua richiede Sale soltanto durante il ripristino.",
+        "condition": "soltanto durante il ripristino",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-028",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-14",
+    "challenge": "exception",
+    "text": "Il servizio Prua richiede Sale tranne durante il ripristino.",
+    "claims": [
+      {
+        "subject": "servizio Prua",
+        "predicate": "REQUIRES",
+        "object": "Sale",
+        "evidence": "Il servizio Prua richiede Sale tranne durante il ripristino.",
+        "condition": "tranne durante il ripristino",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-029",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-15",
+    "challenge": "enumeration",
+    "text": "Il registro elenca un guasto Rame e la versione 7.3.",
+    "claims": [],
+    "reason": "Una menzione nella stessa lista non documenta una correzione."
+  },
+  {
+    "id": "st-030",
+    "domain": "software",
+    "lang": "it",
+    "pair": "pair-15",
+    "challenge": "enumeration",
+    "text": "Il registro elenca un guasto Rame corretto nella versione 7.3.",
+    "claims": [
+      {
+        "subject": "guasto Rame",
+        "predicate": "FIXED_IN",
+        "object": "versione 7.3",
+        "evidence": "Il registro elenca un guasto Rame corretto nella versione 7.3.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-031",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-16",
+    "challenge": "direction",
+    "text": "The Amber reader needs the Opal index.",
+    "claims": [
+      {
+        "subject": "Amber reader",
+        "predicate": "REQUIRES",
+        "object": "Opal index",
+        "evidence": "The Amber reader needs the Opal index.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-032",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-16",
+    "challenge": "direction",
+    "text": "The Opal index needs the Amber reader.",
+    "claims": [
+      {
+        "subject": "Opal index",
+        "predicate": "REQUIRES",
+        "object": "Amber reader",
+        "evidence": "The Opal index needs the Amber reader.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-033",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-17",
+    "challenge": "passive",
+    "text": "Tide API was superseded by Wave API.",
+    "claims": [
+      {
+        "subject": "Wave API",
+        "predicate": "SUPERSEDES",
+        "object": "Tide API",
+        "evidence": "Tide API was superseded by Wave API.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-034",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-17",
+    "challenge": "passive",
+    "text": "Tide API superseded Wave API.",
+    "claims": [
+      {
+        "subject": "Tide API",
+        "predicate": "SUPERSEDES",
+        "object": "Wave API",
+        "evidence": "Tide API superseded Wave API.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-035",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-18",
+    "challenge": "modality",
+    "text": "The release notes establish that Pebble conflicts with Slate.",
+    "claims": [
+      {
+        "subject": "Pebble",
+        "predicate": "CONFLICTS_WITH",
+        "object": "Slate",
+        "evidence": "The release notes establish that Pebble conflicts with Slate.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-036",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-18",
+    "challenge": "modality",
+    "text": "The release notes ask whether Pebble conflicts with Slate.",
+    "claims": [],
+    "reason": "The release notes pose a question."
+  },
+  {
+    "id": "st-037",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-19",
+    "challenge": "negation_scope",
+    "text": "The Quartz tool cannot start without the Iris library.",
+    "claims": [
+      {
+        "subject": "Quartz tool",
+        "predicate": "REQUIRES",
+        "object": "Iris library",
+        "evidence": "The Quartz tool cannot start without the Iris library.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-038",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-19",
+    "challenge": "negation_scope",
+    "text": "The Quartz tool can start without the Iris library.",
+    "claims": [
+      {
+        "subject": "Quartz tool",
+        "predicate": "REQUIRES",
+        "object": "Iris library",
+        "evidence": "The Quartz tool can start without the Iris library.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-039",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-20",
+    "challenge": "environment_scope",
+    "text": "The Canvas exporter requires the Loom service in offline mode.",
+    "claims": [
+      {
+        "subject": "Canvas exporter",
+        "predicate": "REQUIRES",
+        "object": "Loom service",
+        "evidence": "The Canvas exporter requires the Loom service in offline mode.",
+        "condition": "in offline mode",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-040",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-20",
+    "challenge": "environment_scope",
+    "text": "The Canvas exporter requires the Loom service in online mode.",
+    "claims": [
+      {
+        "subject": "Canvas exporter",
+        "predicate": "REQUIRES",
+        "object": "Loom service",
+        "evidence": "The Canvas exporter requires the Loom service in online mode.",
+        "condition": "in online mode",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-041",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-21",
+    "challenge": "clause_attachment",
+    "text": "Before build 17, Maple requires Syrup. Cedar requires Cone.",
+    "claims": [
+      {
+        "subject": "Maple",
+        "predicate": "REQUIRES",
+        "object": "Syrup",
+        "evidence": "Before build 17, Maple requires Syrup.",
+        "condition": "Before build 17",
+        "modality": "affirmed"
+      },
+      {
+        "subject": "Cedar",
+        "predicate": "REQUIRES",
+        "object": "Cone",
+        "evidence": "Cedar requires Cone.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-042",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-21",
+    "challenge": "clause_attachment",
+    "text": "Maple requires Syrup. Before build 17, Cedar requires Cone.",
+    "claims": [
+      {
+        "subject": "Maple",
+        "predicate": "REQUIRES",
+        "object": "Syrup",
+        "evidence": "Maple requires Syrup.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "Cedar",
+        "predicate": "REQUIRES",
+        "object": "Cone",
+        "evidence": "Before build 17, Cedar requires Cone.",
+        "condition": "Before build 17",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-043",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-22",
+    "challenge": "reciprocity",
+    "text": "Harbor and Beacon each require the other.",
+    "claims": [
+      {
+        "subject": "Harbor",
+        "predicate": "REQUIRES",
+        "object": "Beacon",
+        "evidence": "Harbor and Beacon each require the other.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "Beacon",
+        "predicate": "REQUIRES",
+        "object": "Harbor",
+        "evidence": "Harbor and Beacon each require the other.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-044",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-22",
+    "challenge": "reciprocity",
+    "text": "Harbor and Beacon were tested together; whether they require each other is unknown.",
+    "claims": [],
+    "reason": "Their dependency remains unknown."
+  },
+  {
+    "id": "st-045",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-23",
+    "challenge": "symmetry",
+    "text": "Plugin Alder conflicts with plugin Birch.",
+    "claims": [
+      {
+        "subject": "Plugin Alder",
+        "predicate": "CONFLICTS_WITH",
+        "object": "plugin Birch",
+        "evidence": "Plugin Alder conflicts with plugin Birch.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-046",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-23",
+    "challenge": "symmetry",
+    "text": "Plugin Alder and plugin Birch were tested for conflicts.",
+    "claims": [],
+    "reason": "The test outcome is missing."
+  },
+  {
+    "id": "st-047",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-24",
+    "challenge": "coreference",
+    "text": "LintJet and ScanFox were audited. The former needs the Orbit runtime.",
+    "claims": [
+      {
+        "subject": "LintJet",
+        "predicate": "REQUIRES",
+        "object": "Orbit runtime",
+        "evidence": "LintJet and ScanFox were audited. The former needs the Orbit runtime.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-048",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-24",
+    "challenge": "coreference",
+    "text": "LintJet and ScanFox were audited. The latter needs the Orbit runtime.",
+    "claims": [
+      {
+        "subject": "ScanFox",
+        "predicate": "REQUIRES",
+        "object": "Orbit runtime",
+        "evidence": "LintJet and ScanFox were audited. The latter needs the Orbit runtime.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-049",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-25",
+    "challenge": "homonym",
+    "text": "Mercury UI and Mercury CLI share the nickname Mercury. Mercury supersedes Flint.",
+    "claims": [],
+    "reason": "The alias Mercury cannot be linked uniquely."
+  },
+  {
+    "id": "st-050",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-25",
+    "challenge": "homonym",
+    "text": "Mercury UI and Mercury CLI share the nickname Mercury. Mercury UI supersedes Flint.",
+    "claims": [
+      {
+        "subject": "Mercury UI",
+        "predicate": "SUPERSEDES",
+        "object": "Flint",
+        "evidence": "Mercury UI supersedes Flint.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-051",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-26",
+    "challenge": "cause_vs_sequence",
+    "text": "The Wren compilation failed because of error ORB9.",
+    "claims": [
+      {
+        "subject": "Wren compilation",
+        "predicate": "FAILED_DUE_TO",
+        "object": "error ORB9",
+        "evidence": "The Wren compilation failed because of error ORB9.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-052",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-26",
+    "challenge": "cause_vs_sequence",
+    "text": "The Wren compilation failed before error ORB9.",
+    "claims": [],
+    "reason": "The event order gives no cause of failure."
+  },
+  {
+    "id": "st-053",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-27",
+    "challenge": "resolution_status",
+    "text": "Issue CB7 has been fixed in build 9.",
+    "claims": [
+      {
+        "subject": "Issue CB7",
+        "predicate": "FIXED_IN",
+        "object": "build 9",
+        "evidence": "Issue CB7 has been fixed in build 9.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-054",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-27",
+    "challenge": "resolution_status",
+    "text": "Issue CB7 has not been fixed in build 9.",
+    "claims": [
+      {
+        "subject": "Issue CB7",
+        "predicate": "FIXED_IN",
+        "object": "build 9",
+        "evidence": "Issue CB7 has not been fixed in build 9.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-055",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-28",
+    "challenge": "counterfactual",
+    "text": "If Gale required Mist, the licence would change.",
+    "claims": [],
+    "reason": "The writer assumes a counterfactual dependency."
+  },
+  {
+    "id": "st-056",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-28",
+    "challenge": "counterfactual",
+    "text": "Because Gale requires Mist, the licence will change.",
+    "claims": [
+      {
+        "subject": "Gale",
+        "predicate": "REQUIRES",
+        "object": "Mist",
+        "evidence": "Because Gale requires Mist, the licence will change.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-057",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-29",
+    "challenge": "version_bound",
+    "text": "Through release 6 the Clay codec conflicts with the Silt codec.",
+    "claims": [
+      {
+        "subject": "Clay codec",
+        "predicate": "CONFLICTS_WITH",
+        "object": "Silt codec",
+        "evidence": "Through release 6 the Clay codec conflicts with the Silt codec.",
+        "condition": "Through release 6",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-058",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-29",
+    "challenge": "version_bound",
+    "text": "After release 6 the Clay codec conflicts with the Silt codec.",
+    "claims": [
+      {
+        "subject": "Clay codec",
+        "predicate": "CONFLICTS_WITH",
+        "object": "Silt codec",
+        "evidence": "After release 6 the Clay codec conflicts with the Silt codec.",
+        "condition": "After release 6",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-059",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-30",
+    "challenge": "reported_test",
+    "text": "The test log confirms that Lamp requires Wick.",
+    "claims": [
+      {
+        "subject": "Lamp",
+        "predicate": "REQUIRES",
+        "object": "Wick",
+        "evidence": "The test log confirms that Lamp requires Wick.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-060",
+    "domain": "software",
+    "lang": "en",
+    "pair": "pair-30",
+    "challenge": "reported_test",
+    "text": "The test log describes how to check whether Lamp requires Wick.",
+    "claims": [],
+    "reason": "A test procedure is given without an outcome."
+  },
+  {
+    "id": "st-061",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-31",
+    "challenge": "direction",
+    "text": "La verifica doganale richiede il verbale di scarico.",
+    "claims": [
+      {
+        "subject": "verifica doganale",
+        "predicate": "REQUIRES",
+        "object": "verbale di scarico",
+        "evidence": "La verifica doganale richiede il verbale di scarico.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-062",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-31",
+    "challenge": "direction",
+    "text": "Il verbale di scarico richiede la verifica doganale.",
+    "claims": [
+      {
+        "subject": "verbale di scarico",
+        "predicate": "REQUIRES",
+        "object": "verifica doganale",
+        "evidence": "Il verbale di scarico richiede la verifica doganale.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-063",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-32",
+    "challenge": "passive",
+    "text": "La spedizione Vega viene bloccata dal fermo Q.",
+    "claims": [
+      {
+        "subject": "spedizione Vega",
+        "predicate": "BLOCKED_BY",
+        "object": "fermo Q",
+        "evidence": "La spedizione Vega viene bloccata dal fermo Q.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-064",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-32",
+    "challenge": "passive",
+    "text": "La spedizione Vega blocca il fermo Q.",
+    "claims": [
+      {
+        "subject": "fermo Q",
+        "predicate": "BLOCKED_BY",
+        "object": "spedizione Vega",
+        "evidence": "La spedizione Vega blocca il fermo Q.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-065",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-33",
+    "challenge": "modality",
+    "text": "La chiusura del varco attiva la procedura Arancio.",
+    "claims": [
+      {
+        "subject": "chiusura del varco",
+        "predicate": "TRIGGERS",
+        "object": "procedura Arancio",
+        "evidence": "La chiusura del varco attiva la procedura Arancio.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-066",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-33",
+    "challenge": "modality",
+    "text": "Si ipotizza che la chiusura del varco attivi la procedura Arancio.",
+    "claims": [],
+    "reason": "Il nesso operativo è presentato come ipotesi."
+  },
+  {
+    "id": "st-067",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-34",
+    "challenge": "negation",
+    "text": "Il movimento R7 è bloccato dall’ispezione Porto.",
+    "claims": [
+      {
+        "subject": "movimento R7",
+        "predicate": "BLOCKED_BY",
+        "object": "ispezione Porto",
+        "evidence": "Il movimento R7 è bloccato dall’ispezione Porto.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-068",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-34",
+    "challenge": "negation",
+    "text": "Il movimento R7 non è bloccato dall’ispezione Porto.",
+    "claims": [
+      {
+        "subject": "movimento R7",
+        "predicate": "BLOCKED_BY",
+        "object": "ispezione Porto",
+        "evidence": "Il movimento R7 non è bloccato dall’ispezione Porto.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-069",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-35",
+    "challenge": "environment_scope",
+    "text": "Il ritiro della cassa richiede il sigillo giallo durante il turno notturno.",
+    "claims": [
+      {
+        "subject": "ritiro della cassa",
+        "predicate": "REQUIRES",
+        "object": "sigillo giallo",
+        "evidence": "Il ritiro della cassa richiede il sigillo giallo durante il turno notturno.",
+        "condition": "durante il turno notturno",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-070",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-35",
+    "challenge": "environment_scope",
+    "text": "Il ritiro della cassa richiede il sigillo giallo durante il turno diurno.",
+    "claims": [
+      {
+        "subject": "ritiro della cassa",
+        "predicate": "REQUIRES",
+        "object": "sigillo giallo",
+        "evidence": "Il ritiro della cassa richiede il sigillo giallo durante il turno diurno.",
+        "condition": "durante il turno diurno",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-071",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-36",
+    "challenge": "clause_attachment",
+    "text": "Alla banchina est il controllo P richiede il timbro Blu. Il controllo Q richiede il timbro Oro.",
+    "claims": [
+      {
+        "subject": "controllo P",
+        "predicate": "REQUIRES",
+        "object": "timbro Blu",
+        "evidence": "Alla banchina est il controllo P richiede il timbro Blu.",
+        "condition": "Alla banchina est",
+        "modality": "affirmed"
+      },
+      {
+        "subject": "controllo Q",
+        "predicate": "REQUIRES",
+        "object": "timbro Oro",
+        "evidence": "Il controllo Q richiede il timbro Oro.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-072",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-36",
+    "challenge": "clause_attachment",
+    "text": "Il controllo P richiede il timbro Blu. Alla banchina est il controllo Q richiede il timbro Oro.",
+    "claims": [
+      {
+        "subject": "controllo P",
+        "predicate": "REQUIRES",
+        "object": "timbro Blu",
+        "evidence": "Il controllo P richiede il timbro Blu.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "controllo Q",
+        "predicate": "REQUIRES",
+        "object": "timbro Oro",
+        "evidence": "Alla banchina est il controllo Q richiede il timbro Oro.",
+        "condition": "Alla banchina est",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-073",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-37",
+    "challenge": "reciprocity",
+    "text": "La procedura A richiede la procedura B e la procedura B richiede la procedura A.",
+    "claims": [
+      {
+        "subject": "procedura A",
+        "predicate": "REQUIRES",
+        "object": "procedura B",
+        "evidence": "La procedura A richiede la procedura B e la procedura B richiede la procedura A.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "procedura B",
+        "predicate": "REQUIRES",
+        "object": "procedura A",
+        "evidence": "La procedura A richiede la procedura B e la procedura B richiede la procedura A.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-074",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-37",
+    "challenge": "reciprocity",
+    "text": "La procedura A richiede la procedura B e la procedura B non richiede la procedura A.",
+    "claims": [
+      {
+        "subject": "procedura A",
+        "predicate": "REQUIRES",
+        "object": "procedura B",
+        "evidence": "La procedura A richiede la procedura B e la procedura B non richiede la procedura A.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "procedura B",
+        "predicate": "REQUIRES",
+        "object": "procedura A",
+        "evidence": "La procedura A richiede la procedura B e la procedura B non richiede la procedura A.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-075",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-38",
+    "challenge": "coreference",
+    "text": "Sono sospesi il carico Lince e il carico Volpe. Il primo è bloccato dal vincolo Verde.",
+    "claims": [
+      {
+        "subject": "carico Lince",
+        "predicate": "BLOCKED_BY",
+        "object": "vincolo Verde",
+        "evidence": "Sono sospesi il carico Lince e il carico Volpe. Il primo è bloccato dal vincolo Verde.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-076",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-38",
+    "challenge": "coreference",
+    "text": "Sono sospesi il carico Lince e il carico Volpe. Il secondo è bloccato dal vincolo Verde.",
+    "claims": [
+      {
+        "subject": "carico Volpe",
+        "predicate": "BLOCKED_BY",
+        "object": "vincolo Verde",
+        "evidence": "Sono sospesi il carico Lince e il carico Volpe. Il secondo è bloccato dal vincolo Verde.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-077",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-39",
+    "challenge": "homonym",
+    "text": "Il varco Riva e il molo Riva usano la sigla Riva. Il trasferimento 14 richiede Riva.",
+    "claims": [],
+    "reason": "Il riferimento Riva può indicare il varco o il molo."
+  },
+  {
+    "id": "st-078",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-39",
+    "challenge": "homonym",
+    "text": "Il varco Riva e il molo Riva usano la sigla Riva. Il trasferimento 14 richiede il varco Riva.",
+    "claims": [
+      {
+        "subject": "trasferimento 14",
+        "predicate": "REQUIRES",
+        "object": "varco Riva",
+        "evidence": "Il trasferimento 14 richiede il varco Riva.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-079",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-40",
+    "challenge": "cause_vs_sequence",
+    "text": "Il ritardo del treno è stato causato dalla chiusura del ponte.",
+    "claims": [
+      {
+        "subject": "ritardo del treno",
+        "predicate": "CAUSED_BY",
+        "object": "chiusura del ponte",
+        "evidence": "Il ritardo del treno è stato causato dalla chiusura del ponte.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-080",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-40",
+    "challenge": "cause_vs_sequence",
+    "text": "Il ritardo del treno è stato registrato dopo la chiusura del ponte.",
+    "claims": [],
+    "reason": "La cronologia non stabilisce un nesso causale."
+  },
+  {
+    "id": "st-081",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-41",
+    "challenge": "resolution_status",
+    "text": "Il disallineamento scorte è stato risolto dal riconteggio mensile.",
+    "claims": [
+      {
+        "subject": "disallineamento scorte",
+        "predicate": "RESOLVED_BY",
+        "object": "riconteggio mensile",
+        "evidence": "Il disallineamento scorte è stato risolto dal riconteggio mensile.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-082",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-41",
+    "challenge": "resolution_status",
+    "text": "Il disallineamento scorte potrebbe essere risolto dal riconteggio mensile.",
+    "claims": [],
+    "reason": "Il rimedio è proposto senza verifica."
+  },
+  {
+    "id": "st-083",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-42",
+    "challenge": "exception",
+    "text": "Il trasferimento Vela richiede un buono cartaceo tranne il sabato.",
+    "claims": [
+      {
+        "subject": "trasferimento Vela",
+        "predicate": "REQUIRES",
+        "object": "buono cartaceo",
+        "evidence": "Il trasferimento Vela richiede un buono cartaceo tranne il sabato.",
+        "condition": "tranne il sabato",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-084",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-42",
+    "challenge": "exception",
+    "text": "Il trasferimento Vela richiede un buono cartaceo solo il sabato.",
+    "claims": [
+      {
+        "subject": "trasferimento Vela",
+        "predicate": "REQUIRES",
+        "object": "buono cartaceo",
+        "evidence": "Il trasferimento Vela richiede un buono cartaceo solo il sabato.",
+        "condition": "solo il sabato",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-085",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-43",
+    "challenge": "reported_test",
+    "text": "Il responsabile ha verificato che il fermo doganale blocca il lotto 22.",
+    "claims": [
+      {
+        "subject": "lotto 22",
+        "predicate": "BLOCKED_BY",
+        "object": "fermo doganale",
+        "evidence": "Il responsabile ha verificato che il fermo doganale blocca il lotto 22.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-086",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-43",
+    "challenge": "reported_test",
+    "text": "Il responsabile deve verificare se il fermo doganale blocca il lotto 22.",
+    "claims": [],
+    "reason": "L’esito della verifica è ancora atteso."
+  },
+  {
+    "id": "st-087",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-44",
+    "challenge": "trigger_vs_mention",
+    "text": "L’avviso Delta avvia il conteggio dei colli.",
+    "claims": [
+      {
+        "subject": "avviso Delta",
+        "predicate": "TRIGGERS",
+        "object": "conteggio dei colli",
+        "evidence": "L’avviso Delta avvia il conteggio dei colli.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-088",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-44",
+    "challenge": "trigger_vs_mention",
+    "text": "L’avviso Delta cita il conteggio dei colli.",
+    "claims": [],
+    "reason": "La citazione non innesca il conteggio."
+  },
+  {
+    "id": "st-089",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-45",
+    "challenge": "qualifier_polarity",
+    "text": "Con pioggia intensa, la chiusura della rampa è causata dal sensore Goccia.",
+    "claims": [
+      {
+        "subject": "chiusura della rampa",
+        "predicate": "CAUSED_BY",
+        "object": "sensore Goccia",
+        "evidence": "Con pioggia intensa, la chiusura della rampa è causata dal sensore Goccia.",
+        "condition": "Con pioggia intensa",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-090",
+    "domain": "logistics",
+    "lang": "it",
+    "pair": "pair-45",
+    "challenge": "qualifier_polarity",
+    "text": "Con pioggia intensa, la chiusura della rampa non è causata dal sensore Goccia.",
+    "claims": [
+      {
+        "subject": "chiusura della rampa",
+        "predicate": "CAUSED_BY",
+        "object": "sensore Goccia",
+        "evidence": "Con pioggia intensa, la chiusura della rampa non è causata dal sensore Goccia.",
+        "condition": "Con pioggia intensa",
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-091",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-46",
+    "challenge": "direction",
+    "text": "The carton count triggers the dock audit.",
+    "claims": [
+      {
+        "subject": "carton count",
+        "predicate": "TRIGGERS",
+        "object": "dock audit",
+        "evidence": "The carton count triggers the dock audit.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-092",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-46",
+    "challenge": "direction",
+    "text": "The dock audit triggers the carton count.",
+    "claims": [
+      {
+        "subject": "dock audit",
+        "predicate": "TRIGGERS",
+        "object": "carton count",
+        "evidence": "The dock audit triggers the carton count.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-093",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-47",
+    "challenge": "passive",
+    "text": "Scan S is required by release R.",
+    "claims": [
+      {
+        "subject": "release R",
+        "predicate": "REQUIRES",
+        "object": "Scan S",
+        "evidence": "Scan S is required by release R.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-094",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-47",
+    "challenge": "passive",
+    "text": "Scan S requires release R.",
+    "claims": [
+      {
+        "subject": "Scan S",
+        "predicate": "REQUIRES",
+        "object": "release R",
+        "evidence": "Scan S requires release R.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-095",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-48",
+    "challenge": "modality",
+    "text": "The dispatcher established that red tape blocks shipment Cedar.",
+    "claims": [
+      {
+        "subject": "shipment Cedar",
+        "predicate": "BLOCKED_BY",
+        "object": "red tape",
+        "evidence": "The dispatcher established that red tape blocks shipment Cedar.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-096",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-48",
+    "challenge": "modality",
+    "text": "The dispatcher asked whether red tape blocks shipment Cedar.",
+    "claims": [],
+    "reason": "The question has no documented answer."
+  },
+  {
+    "id": "st-097",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-49",
+    "challenge": "negation",
+    "text": "The duplicate entry was resolved by audit K.",
+    "claims": [
+      {
+        "subject": "duplicate entry",
+        "predicate": "RESOLVED_BY",
+        "object": "audit K",
+        "evidence": "The duplicate entry was resolved by audit K.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-098",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-49",
+    "challenge": "negation",
+    "text": "The duplicate entry was not resolved by audit K.",
+    "claims": [
+      {
+        "subject": "duplicate entry",
+        "predicate": "RESOLVED_BY",
+        "object": "audit K",
+        "evidence": "The duplicate entry was not resolved by audit K.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-099",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-50",
+    "challenge": "threshold_scope",
+    "text": "When the load exceeds 8 pallets, dispatch requires a countercheck.",
+    "claims": [
+      {
+        "subject": "dispatch",
+        "predicate": "REQUIRES",
+        "object": "countercheck",
+        "evidence": "When the load exceeds 8 pallets, dispatch requires a countercheck.",
+        "condition": "When the load exceeds 8 pallets",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-100",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-50",
+    "challenge": "threshold_scope",
+    "text": "When the load is below 8 pallets, dispatch requires a countercheck.",
+    "claims": [
+      {
+        "subject": "dispatch",
+        "predicate": "REQUIRES",
+        "object": "countercheck",
+        "evidence": "When the load is below 8 pallets, dispatch requires a countercheck.",
+        "condition": "When the load is below 8 pallets",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-101",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-51",
+    "challenge": "clause_attachment",
+    "text": "On weekends, the gate scan triggers a desk check. The shelf scan triggers a recount.",
+    "claims": [
+      {
+        "subject": "gate scan",
+        "predicate": "TRIGGERS",
+        "object": "desk check",
+        "evidence": "On weekends, the gate scan triggers a desk check.",
+        "condition": "On weekends",
+        "modality": "affirmed"
+      },
+      {
+        "subject": "shelf scan",
+        "predicate": "TRIGGERS",
+        "object": "recount",
+        "evidence": "The shelf scan triggers a recount.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-102",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-51",
+    "challenge": "clause_attachment",
+    "text": "The gate scan triggers a desk check. On weekends, the shelf scan triggers a recount.",
+    "claims": [
+      {
+        "subject": "gate scan",
+        "predicate": "TRIGGERS",
+        "object": "desk check",
+        "evidence": "The gate scan triggers a desk check.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "shelf scan",
+        "predicate": "TRIGGERS",
+        "object": "recount",
+        "evidence": "On weekends, the shelf scan triggers a recount.",
+        "condition": "On weekends",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-103",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-52",
+    "challenge": "reciprocity",
+    "text": "The yard pass and the cargo permit each require the other.",
+    "claims": [
+      {
+        "subject": "yard pass",
+        "predicate": "REQUIRES",
+        "object": "cargo permit",
+        "evidence": "The yard pass and the cargo permit each require the other.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "cargo permit",
+        "predicate": "REQUIRES",
+        "object": "yard pass",
+        "evidence": "The yard pass and the cargo permit each require the other.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-104",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-52",
+    "challenge": "reciprocity",
+    "text": "The yard pass and the cargo permit can each be used without the other.",
+    "claims": [
+      {
+        "subject": "yard pass",
+        "predicate": "REQUIRES",
+        "object": "cargo permit",
+        "evidence": "The yard pass and the cargo permit can each be used without the other.",
+        "condition": null,
+        "modality": "negated"
+      },
+      {
+        "subject": "cargo permit",
+        "predicate": "REQUIRES",
+        "object": "yard pass",
+        "evidence": "The yard pass and the cargo permit can each be used without the other.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-105",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-53",
+    "challenge": "coreference",
+    "text": "Container Mint and container Fern both arrived. The latter was blocked by hold Z.",
+    "claims": [
+      {
+        "subject": "container Fern",
+        "predicate": "BLOCKED_BY",
+        "object": "hold Z",
+        "evidence": "Container Mint and container Fern both arrived. The latter was blocked by hold Z.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-106",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-53",
+    "challenge": "coreference",
+    "text": "Container Mint and container Fern both arrived. The former was blocked by hold Z.",
+    "claims": [
+      {
+        "subject": "Container Mint",
+        "predicate": "BLOCKED_BY",
+        "object": "hold Z",
+        "evidence": "Container Mint and container Fern both arrived. The former was blocked by hold Z.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-107",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-54",
+    "challenge": "homonym",
+    "text": "Bay East and rack East share the label East. The move to East requires a tally slip.",
+    "claims": [],
+    "reason": "The move destination has two unresolved identities."
+  },
+  {
+    "id": "st-108",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-54",
+    "challenge": "homonym",
+    "text": "Bay East and rack East share the label East. The move to rack East requires a tally slip.",
+    "claims": [
+      {
+        "subject": "move to rack East",
+        "predicate": "REQUIRES",
+        "object": "tally slip",
+        "evidence": "The move to rack East requires a tally slip.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-109",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-55",
+    "challenge": "cause_vs_sequence",
+    "text": "The pallet delay was caused by the weighbridge outage.",
+    "claims": [
+      {
+        "subject": "pallet delay",
+        "predicate": "CAUSED_BY",
+        "object": "weighbridge outage",
+        "evidence": "The pallet delay was caused by the weighbridge outage.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-110",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-55",
+    "challenge": "cause_vs_sequence",
+    "text": "The pallet delay coincided with the weighbridge outage.",
+    "claims": [],
+    "reason": "Co-occurrence is not a causal attribution."
+  },
+  {
+    "id": "st-111",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-56",
+    "challenge": "resolution_status",
+    "text": "The missing-count discrepancy was cleared by scan Q.",
+    "claims": [
+      {
+        "subject": "missing-count discrepancy",
+        "predicate": "RESOLVED_BY",
+        "object": "scan Q",
+        "evidence": "The missing-count discrepancy was cleared by scan Q.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-112",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-56",
+    "challenge": "resolution_status",
+    "text": "Could the missing-count discrepancy be cleared by scan Q?",
+    "claims": [],
+    "reason": "The writer asks about a possible resolution."
+  },
+  {
+    "id": "st-113",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-57",
+    "challenge": "counterfactual",
+    "text": "If the dock receipt triggered the entry check, we would expect a timestamp.",
+    "claims": [],
+    "reason": "Conditional speculation does not document a trigger."
+  },
+  {
+    "id": "st-114",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-57",
+    "challenge": "counterfactual",
+    "text": "The dock receipt triggered the entry check, as the timestamp confirms.",
+    "claims": [
+      {
+        "subject": "dock receipt",
+        "predicate": "TRIGGERS",
+        "object": "entry check",
+        "evidence": "The dock receipt triggered the entry check, as the timestamp confirms.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-115",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-58",
+    "challenge": "interval_scope",
+    "text": "Loading the ferry requires ticket N until the evening shift starts.",
+    "claims": [
+      {
+        "subject": "Loading the ferry",
+        "predicate": "REQUIRES",
+        "object": "ticket N",
+        "evidence": "Loading the ferry requires ticket N until the evening shift starts.",
+        "condition": "until the evening shift starts",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-116",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-58",
+    "challenge": "interval_scope",
+    "text": "Loading the ferry requires ticket N after the evening shift starts.",
+    "claims": [
+      {
+        "subject": "Loading the ferry",
+        "predicate": "REQUIRES",
+        "object": "ticket N",
+        "evidence": "Loading the ferry requires ticket N after the evening shift starts.",
+        "condition": "after the evening shift starts",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-117",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-59",
+    "challenge": "cause_vs_plan",
+    "text": "The queue at gate 3 was resolved by opening bay 8.",
+    "claims": [
+      {
+        "subject": "queue at gate 3",
+        "predicate": "RESOLVED_BY",
+        "object": "opening bay 8",
+        "evidence": "The queue at gate 3 was resolved by opening bay 8.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-118",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-59",
+    "challenge": "cause_vs_plan",
+    "text": "The plan suggests resolving the queue at gate 3 by opening bay 8.",
+    "claims": [],
+    "reason": "The plan does not report a verified resolution."
+  },
+  {
+    "id": "st-119",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-60",
+    "challenge": "citation_scope",
+    "text": "The port report attributes delay T to inspection K.",
+    "claims": [
+      {
+        "subject": "delay T",
+        "predicate": "CAUSED_BY",
+        "object": "inspection K",
+        "evidence": "The port report attributes delay T to inspection K.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "st-120",
+    "domain": "logistics",
+    "lang": "en",
+    "pair": "pair-60",
+    "challenge": "citation_scope",
+    "text": "The port report retracts its attribution of delay T to inspection K.",
+    "claims": [],
+    "reason": "A retracted attribution no longer supports the cause."
+  }
+]

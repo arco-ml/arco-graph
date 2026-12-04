@@ -2,6 +2,7 @@
 //! Optional rules preserved from the original corpus pilot. The adapter only
 //! produces claims, leaving parsing, permissions and persistence to the caller.
 mod document_rules;
+mod knowledge_prose;
 mod prose;
 
 use arco_core::{Claim, Entity};
@@ -79,6 +80,9 @@ impl<'a> CompatibilityRules<'a> {
                 self.wiring = false;
                 if !text.trim_start().starts_with('|') {
                     prose::extract(text, segment, claims);
+                    if !in_code_block && let Some(claim) = knowledge_prose::extract(text, segment) {
+                        claims.push(claim);
+                    }
                     if !in_code_block && let Some(rules) = &self.document {
                         rules.extract(text, segment, claims);
                     }

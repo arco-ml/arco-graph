@@ -137,6 +137,15 @@ fn cells(line: &str) -> Vec<&str> {
         .collect()
 }
 
+fn markdown_fence(line: &str) -> Option<(u8, usize)> {
+    let marker = *line.as_bytes().first()?;
+    if !matches!(marker, b'`' | b'~') {
+        return None;
+    }
+    let width = line.bytes().take_while(|byte| *byte == marker).count();
+    (width >= 3).then_some((marker, width))
+}
+
 fn extract_text(
     format: Format,
     text: &str,
@@ -165,19 +174,21 @@ fn extract_text(
         });
         let leading = line.trim_start();
         let fence = if format == Format::Markdown {
-            ["```", "~~~"]
-                .into_iter()
-                .find(|marker| leading.starts_with(marker))
+            markdown_fence(leading)
         } else {
             None
         };
         let in_code_block = code_fence.is_some() || fence.is_some();
         match (code_fence, fence) {
-            (None, Some(marker)) => code_fence = Some(marker),
-            (Some(open), Some(close)) if open == close => code_fence = None,
+            (None, Some(fence)) => code_fence = Some(fence),
+            (Some((open, width)), Some((close, n)))
+                if open == close && n >= width && leading[n..].trim().is_empty() =>
+            {
+                code_fence = None;
+            }
             _ => {}
         }
-        if format == Format::Markdown && leading.starts_with('|') {
+        if format == Format::Markdown && !in_code_block && leading.starts_with('|') {
             let row = cells(line);
             if explicit_relations_header(&row) {
                 table_relations = true;
