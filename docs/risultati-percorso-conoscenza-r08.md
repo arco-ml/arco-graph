@@ -15,6 +15,17 @@ Il collegamento fra i documenti passa per l’UID 3 dell’indagine. Il collaudo
 
 La stessa istanza HTTP ha servito due sessioni. Nel fork riservato il lettore abilitato ha trovato anche una seconda decisione. Dopo questa lettura la risposta pubblica è rimasta identica, inclusi punteggi, ordine e revisione. Dopo il ritiro del verbale, alla revisione 10 è rimasto solo il primo arco. La revisione 7 e il fork hanno conservato il percorso originale anche dopo la riapertura. I test Rust coprono inoltre omonimi, segmenti sulla stessa pagina, un tentativo fallito documentato, predicati dei vecchi vault e ritiro della fonte di un’approvazione con una seconda fonte ancora attiva. [Test del grafo](../crates/arco-core/tests/evidence_paths.rs)
 
+## Verifica dall’importazione di file Markdown
+
+Una prova separata ha usato il comando CLI `import` con il profilo `compatibility` su due file UTF-8. L’estrattore ha prodotto un arco da ciascuna delle due righe.
+
+| File | Riga 1 |
+|---|---|
+| `sopralluogo.md` | L’attività «Ispezione del tetto bagnato» ha prodotto il documento «Verbale Z». |
+| `verbale.md` | Il documento «Verbale Z» propone la soluzione «Sostituire la guaina». |
+
+Alla domanda «Dopo aver ispezionato il tetto bagnato, quale intervento è stato proposto?» il servizio ha restituito per primo il sopralluogo. Il percorso `Ispezione del tetto bagnato → produce → Verbale Z → propone → Sostituire la guaina` conservava il significato di proposta espresso nel verbale. Le citazioni puntavano alla riga 1 dei documenti 1 e 4, alle rispettive revisioni 1 e 2. Gli originali aperti dal lettore sono risultati identici byte per byte ai due Markdown. Questo esempio esercita due formulazioni riconosciute dal profilo e resta fuori dal punteggio sulle sei domande congelate.
+
 ## Confronto con il banco pubblico EUR-Lex
 
 Via MCP, sullo stesso binario, una sessione di sola lettura ha interrogato 689 passaggi dei 212 articoli di AI Act e GDPR. I primi dieci ID hanno riprodotto **lo stesso ordine del riferimento per tutte le 32 domande**. Le finestre erano state congelate con giudizi di pertinenza sulla risposta attesa. Nessuna relazione era stata importata in questo banco e tutti i passaggi restituiti avevano zero percorsi.
@@ -36,6 +47,8 @@ Il runtime semantico è opzionale per vault. Il core Rust conserva identità, st
 ## Replica
 
 I manifest Cargo e il lockfile sono quelli del checkpoint precedente. La dipendenza operativa aggiunta è l’ambiente Python opzionale con i pesi E5. Il worker conserva in RAM l’ultima matrice usata e la sostituisce alla prima ricerca su una diversa sequenza di passaggi non vuota. Lo smontaggio del vault chiude il worker. Il ritiro verificato riguarda ciò che è consultabile nelle singole viste.
+
+Su macOS arm64 sono passati tutti i **104 test Rust** di `cargo test --locked --workspace --release` e i **78 test Python** di `python3 -m unittest discover -s crates/arco-bench/scripts -p 'test_r08*.py'`. Verificati anche la formattazione, Clippy con warning trattati come errori e la compilazione di `arco-graphd` con `--no-default-features`.
 
 Usare l’ambiente Python e il checkpoint locale con le versioni e le impronte del banco EUR-Lex. I due comandi creano vault Fjall temporanei, importano rispettivamente la fixture sintetica e i passaggi pubblici e scrivono il rapporto JSON su stdout. Il primo apre una porta assegnata dal sistema sul loopback, il secondo interroga MCP su stdio. [Preparazione dell’ambiente](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)
 
