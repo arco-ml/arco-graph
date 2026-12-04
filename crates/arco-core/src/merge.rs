@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use arco_proto::{
-    BranchId, BranchState, EdgeCitation, EdgeMeta, EpistemicStatus, NodeEnvelope, PredId,
+    BranchId, BranchState, EdgeCitation, EdgeMeta, EdgeProperties, NodeEnvelope, PredId,
     ReadContext, RevSeq, Uid,
 };
 use fjall::{OwnedWriteBatch, Readable};
@@ -224,6 +224,7 @@ pub struct NativeEdge {
     pub predicate: String,
     pub target: Uid,
     pub citation: Option<EdgeCitation>,
+    pub properties: EdgeProperties,
 }
 
 #[derive(Debug)]
@@ -239,15 +240,6 @@ impl GraphSnapshot<'_> {
         let mut edges = Vec::with_capacity(state.edges.len());
         for ((source, predicate, target), edge) in state.edges {
             let citation = crate::evidence::CitationRecord::decode(&edge.attrs_json)?;
-            if edge.status != EpistemicStatus::Extracted
-                || edge.confidence != 100
-                || edge.weight_cost != 0.0
-                || (!edge.attrs_json.is_empty() && citation.is_none())
-            {
-                return Err(Error::Invalid(
-                    "unsupported native edge metadata for snapshot transfer",
-                ));
-            }
             if let Some(citation) = citation
                 && !crate::evidence::citation_visible(
                     self,
@@ -272,6 +264,17 @@ impl GraphSnapshot<'_> {
                 predicate,
                 target,
                 citation,
+                properties: EdgeProperties {
+                    status: edge.status,
+                    confidence: edge.confidence,
+                    weight_cost: edge.weight_cost,
+                    // Provenance carries local IDs; the importer remaps it separately.
+                    attrs_json: if citation.is_some() {
+                        Vec::new()
+                    } else {
+                        edge.attrs_json
+                    },
+                },
             });
         }
         Ok(NativeSnapshot {

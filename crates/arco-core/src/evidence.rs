@@ -1,6 +1,6 @@
 use arco_proto::{
-    BranchId, BranchRecord, Commit, EdgeCitation, EdgeProperties, GraphBatch, LineRange,
-    ReadContext, RevSeq, SourcedBatch, Uid,
+    BranchId, BranchRecord, Commit, EdgeCitation, EdgeMeta, EdgeProperties, EpistemicStatus,
+    GraphBatch, LineRange, ReadContext, RevSeq, SourcedBatch, Uid,
 };
 use fjall::{OwnedWriteBatch, Readable};
 
@@ -11,6 +11,78 @@ use crate::{ArchiveError, Error, GraphSnapshot, Result, Vault, aligned};
 
 const CITATION_HEADER: &str = r#"{"arco_citation_v1":["#;
 const CITATION_FOOTER: &str = "]}";
+
+/// Validate caller-supplied edge properties before writing or restoring a batch.
+/// Citations have a reserved representation written only by the sourced path.
+pub fn validate_edge_properties(properties: &EdgeProperties, sourced: bool) -> Result<()> {
+    if properties.confidence > 100 || !properties.weight_cost.is_finite() {
+        return Err(Error::Invalid("invalid edge confidence or weight"));
+    }
+    if !properties.attrs_json.is_empty() {
+        if sourced {
+            return Err(Error::Invalid(
+                "sourced edge attributes reserved for citation",
+            ));
+        }
+        let value: serde_json::Value = serde_json::from_slice(&properties.attrs_json)
+            .map_err(|_| Error::Invalid("invalid JSON edge attributes"))?;
+        if value.get("arco_citation_v1").is_some() {
+            return Err(Error::Invalid("reserved edge citation attribute"));
+        }
+    }
+    Ok(())
+}
+
+/// Returns true for an existing approval that should be left byte-for-byte intact.
+/// A plain promotion of an extracted edge carries its pinned citation forward.
+pub(crate) fn preserve_approval(
+    previous: EdgeMeta,
+    proposed: &mut EdgeProperties,
+    citation: Option<&CitationRecord>,
+    custom: bool,
+) -> Result<bool> {
+    if previous.status != EpistemicStatus::Approved {
+        if proposed.status == EpistemicStatus::Approved
+            && citation.is_none()
+            && CitationRecord::decode(&previous.attrs_json)?.is_some()
+        {
+            if !proposed.attrs_json.is_empty() {
+                return Err(Error::Invalid(
+                    "approved edge attributes would replace its citation",
+                ));
+            }
+            proposed.attrs_json = previous.attrs_json;
+        }
+        return Ok(false);
+    }
+    if !custom && citation.is_none() {
+        return Ok(true);
+    }
+    let pinned = CitationRecord::decode(&previous.attrs_json)?;
+    if let Some(citation) = citation
+        && !pinned.is_some_and(|p| p.document == citation.0.document && p.lines == citation.0.lines)
+    {
+        return Err(Error::MergeConflict(
+            "cannot replace an approved edge citation",
+        ));
+    }
+    let attrs = if pinned.is_some() {
+        &[][..]
+    } else {
+        previous.attrs_json.as_slice()
+    };
+    if custom
+        && (proposed.status != previous.status
+            || proposed.confidence != previous.confidence
+            || proposed.weight_cost != previous.weight_cost
+            || proposed.attrs_json != attrs)
+    {
+        return Err(Error::MergeConflict(
+            "cannot replace approved edge properties",
+        ));
+    }
+    Ok(true)
+}
 
 pub(crate) struct Sourcing {
     receipt: Vec<u8>,

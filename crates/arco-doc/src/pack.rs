@@ -1,15 +1,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use arco_core::{Claim, CorpusInput, ResolvedClaim, Segment, Vault};
+use arco_core::{
+    Claim, CorpusInput, ResolvedClaim, Segment, Vault, canonical_label, validate_edge_properties,
+};
 use arco_proto::{
-    AccessRing, BranchId, BranchPolicy, Endpoint, EpistemicStatus, GraphBatch, LineRange, NewEdge,
-    NewNode, ReadContext, ScopeId, SourcedBatch, SourcedEdge, Uid,
+    AccessRing, BranchId, BranchPolicy, EdgeProperties, Endpoint, EpistemicStatus, GraphBatch,
+    LineRange, NewEdge, NewNode, ReadContext, ScopeId, SourcedBatch, SourcedEdge, Uid,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::Result;
 
-const SCHEMA: &str = "arco.snapshot.v2";
+const V2: &str = "arco.snapshot.v2";
+const V3: &str = "arco.snapshot.v3";
 
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,10 +32,10 @@ struct Node {
     scope: String,
 }
 
-// Snapshot v2 restores each mention at the document's own classification.
+// Both snapshot versions restore each mention at the document's own classification.
 fn check_projection_acl(doc: &Node, endpoint: &Node) -> Result<()> {
     if doc.ring != endpoint.ring || doc.scope != endpoint.scope {
-        return Err("snapshot v2 cannot restore cross-ACL corpus entity references".into());
+        return Err("snapshot cannot restore cross-ACL corpus entity references".into());
     }
     Ok(())
 }
@@ -54,6 +57,29 @@ struct Edge {
     predicate: String,
     target: Uid,
     citation: Option<(Uid, LineRange)>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "packed_properties"
+    )]
+    properties: Option<EdgeProperties>,
+}
+
+// API writes have defaults. A v3 snapshot must explicitly describe every edge
+// so a missing approval field cannot accidentally turn into Extracted/100.
+#[derive(Deserialize)]
+#[serde(remote = "EdgeProperties", deny_unknown_fields)]
+struct PackedProperties {
+    status: EpistemicStatus,
+    weight_cost: f32,
+    confidence: u8,
+    attrs_json: Vec<u8>,
+}
+
+fn packed_properties<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<EdgeProperties>, D::Error> {
+    PackedProperties::deserialize(deserializer).map(Some)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -121,14 +147,20 @@ pub fn export_pack(
             },
         );
     }
-    let mut edges = Vec::new();
+    let defaults = EdgeProperties::default();
+    let extended = native.edges.iter().any(|edge| edge.properties != defaults);
+    let mut edges = Vec::with_capacity(native.edges.len());
     for edge in native.edges {
         let citation = if let Some(citation) = edge.citation {
             included_policies.insert(citation.branch);
             let original = vault
                 .snapshot_for(citation.branch, Some(citation.revision), context)?
                 .original(citation.document)?;
-            if original.as_ref() != nodes.get(&citation.document).map(|node| &node.original) {
+            if !original.as_ref().is_some_and(|bytes| {
+                nodes
+                    .get(&citation.document)
+                    .is_some_and(|node| &node.original == bytes)
+            }) {
                 return Err("citation refers to a document outside the exported snapshot".into());
             }
             Some((citation.document, citation.lines))
@@ -140,6 +172,7 @@ pub fn export_pack(
             predicate: edge.predicate,
             target: edge.target,
             citation,
+            properties: extended.then_some(edge.properties),
         });
     }
     let mut documents = Vec::new();
@@ -175,7 +208,7 @@ pub fn export_pack(
     }
 
     Ok(serde_json::to_vec(&Pack {
-        schema: SCHEMA.into(),
+        schema: if extended { V3 } else { V2 }.into(),
         namespace: namespace.into(),
         ring,
         required_scopes,
@@ -185,8 +218,11 @@ pub fn export_pack(
     })?)
 }
 
-fn validate(pack: &Pack) -> Result<()> {
-    if pack.schema != SCHEMA || pack.namespace.trim().is_empty() || pack.nodes.is_empty() {
+fn validate(pack: &mut Pack) -> Result<()> {
+    if !matches!(pack.schema.as_str(), V2 | V3)
+        || pack.namespace.trim().is_empty()
+        || pack.nodes.is_empty()
+    {
         return Err("invalid or unsupported arcopack".into());
     }
     let mut nodes = BTreeMap::new();
@@ -222,7 +258,18 @@ fn validate(pack: &Pack) -> Result<()> {
         }
     }
     let mut edges = BTreeSet::new();
-    for edge in &pack.edges {
+    let mut last_cited_lines: BTreeMap<Uid, u32> = BTreeMap::new();
+    for edge in &mut pack.edges {
+        // Validate the same triple the vault will write. ASCII is already NFC.
+        if !edge.predicate.is_ascii() {
+            edge.predicate = canonical_label(&edge.predicate);
+        }
+        if edge.properties.is_some() != (pack.schema == V3) {
+            return Err("edge properties do not match the arcopack schema".into());
+        }
+        if let Some(properties) = &edge.properties {
+            validate_edge_properties(properties, edge.citation.is_some())?;
+        }
         if !nodes.contains_key(&edge.source)
             || !nodes.contains_key(&edge.target)
             || edge.predicate.trim().is_empty()
@@ -232,6 +279,16 @@ fn validate(pack: &Pack) -> Result<()> {
             })
         {
             return Err("invalid graph relationship in arcopack".into());
+        }
+        if let Some((document, lines)) = edge.citation {
+            let last = last_cited_lines.entry(document).or_default();
+            *last = (*last).max(lines.last);
+        }
+    }
+    for (document, last) in last_cited_lines {
+        let text = std::str::from_utf8(&nodes[&document].original)?;
+        if last as usize > text.lines().count() {
+            return Err("citation line range is outside the packed document".into());
         }
     }
     Ok(())
@@ -341,7 +398,7 @@ fn stage_graph(
     for edge in pack.edges {
         let lookup = |source| remapped.get(&source).copied().ok_or("missing remapped UID");
         let relation = NewEdge {
-            properties: Default::default(),
+            properties: edge.properties.unwrap_or_default(),
             source: Endpoint::Existing(lookup(edge.source)?),
             predicate: edge.predicate,
             target: Endpoint::Existing(lookup(edge.target)?),
@@ -388,8 +445,8 @@ pub fn import_pack(
     bytes: &[u8],
     mapping: &ScopeMapping,
 ) -> Result<PackImport> {
-    let pack: Pack = serde_json::from_slice(bytes)?;
-    validate(&pack)?;
+    let mut pack: Pack = serde_json::from_slice(bytes)?;
+    validate(&mut pack)?;
     vault.snapshot_for(parent, None, context)?;
     let parent = vault
         .branches_for(context)?

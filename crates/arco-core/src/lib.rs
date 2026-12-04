@@ -27,6 +27,7 @@ pub use motif::MotifHash;
 pub use projection::{CorpusCitation, CorpusRelation};
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
+pub use text::canonical_label;
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -39,6 +40,7 @@ use arco_proto::{
     EpistemicStatus, GraphBatch, NewEdge, NodeEnvelope, PredId, RawBlobRecord, ReadContext, RevSeq,
     Uid,
 };
+pub use evidence::validate_edge_properties;
 pub use fjall::PersistMode;
 use fjall::{Database, Readable, Snapshot};
 use rkyv::rancor::Error as ArchiveError;
@@ -601,7 +603,8 @@ impl Vault {
 
         let revision = next_revision(&base.inner, &self.keys)?;
         let mut next_uid = u64::from_be_bytes(counter(&base.inner, &self.keys, NEXT_UID)?);
-        let mut next_pred = u32::from_be_bytes(counter(&base.inner, &self.keys, NEXT_PRED)?);
+        let first_new_pred = u32::from_be_bytes(counter(&base.inner, &self.keys, NEXT_PRED)?);
+        let mut next_pred = first_new_pred;
         let capacity = input
             .nodes
             .len()
@@ -722,26 +725,13 @@ impl Vault {
         let encoded_meta = fjall::UserValue::from(rkyv::to_bytes::<ArchiveError>(&meta)?.to_vec());
         let default_properties = arco_proto::EdgeProperties::default();
         let mut custom_edges = BTreeSet::new();
+        let mut preserved_approvals = Vec::new();
+        let mut previous_edges = history::EdgeReader::new(&base);
         for (index, edge) in input.edges.into_iter().enumerate() {
-            let properties = edge.properties;
+            let mut properties = edge.properties;
             let custom = properties != default_properties;
             if custom {
-                if properties.confidence > 100 || !properties.weight_cost.is_finite() {
-                    return Err(Error::Invalid("invalid edge confidence or weight"));
-                }
-                if !properties.attrs_json.is_empty() {
-                    if sourcing.is_some() {
-                        return Err(Error::Invalid(
-                            "sourced edge attributes reserved for citation",
-                        ));
-                    }
-                    let value: serde_json::Value =
-                        serde_json::from_slice(&properties.attrs_json)
-                            .map_err(|_| Error::Invalid("invalid JSON edge attributes"))?;
-                    if value.get("arco_citation_v1").is_some() {
-                        return Err(Error::Invalid("reserved edge citation attribute"));
-                    }
-                }
+                validate_edge_properties(&properties, sourcing.is_some())?;
             }
             let predicate = if let Some(id) = predicates.get(&edge.predicate).copied() {
                 id
@@ -784,18 +774,38 @@ impl Vault {
                 }
                 continue;
             }
+            if custom {
+                custom_edges.insert((from, predicate, to));
+            }
+            let citation = sourcing
+                .as_ref()
+                .map(|s| s.citation_at(index, base.revision()));
+            if !remove
+                && predicate < first_new_pred
+                && matches!(
+                    (edge.source, edge.target),
+                    (Endpoint::Existing(_), Endpoint::Existing(_))
+                )
+                && let Some(previous) = previous_edges.read((from, predicate, to))?
+                && evidence::preserve_approval(
+                    previous,
+                    &mut properties,
+                    citation.as_ref(),
+                    custom,
+                )?
+            {
+                preserved_approvals.push((predicate, from, to));
+                continue;
+            }
             if let Some(source) = &fanout {
                 ordered_reverse.push(((predicate, to), Cow::Borrowed(source)));
             } else {
                 reverse.entry((predicate, to)).or_default().insert(from);
             }
             let key = storage::edge_key(branch, predicate, from, to);
-            let value = if custom || sourcing.is_some() {
-                if custom {
-                    custom_edges.insert((from, predicate, to));
-                }
-                let attrs_json = match &sourcing {
-                    Some(source) => source.citation_at(index, base.revision()).encode(),
+            let value = if custom || citation.is_some() {
+                let attrs_json = match citation {
+                    Some(record) => record.encode(),
                     None => properties.attrs_json,
                 };
                 let metadata = EdgeMeta {
@@ -810,6 +820,36 @@ impl Vault {
                 encoded_meta.clone()
             };
             batch.insert(&self.keys[EDGES], revised(&key, revision), value);
+        }
+
+        // Keep preserved triples in the per-batch duplicate check above, but never
+        // journal them as changes or write another copy of their approval.
+        for (predicate, from, to) in preserved_approvals {
+            let group = (predicate, from);
+            let targets = forward.get_mut(&group).expect("recorded input edge");
+            targets.remove(to);
+            if targets.is_empty() {
+                forward.remove(&group);
+            }
+        }
+        if forward.is_empty() && nodes.is_empty() {
+            let commit = Commit {
+                revision: base.revision(),
+                nodes,
+            };
+            if let Some(sourcing) = &sourcing {
+                // A distinct request can match existing approvals. Subsequent
+                // exact retries must return the same receipt after other writes.
+                sourcing.record(&mut batch, &self.keys, &commit)?;
+                batch.commit()?;
+            }
+            if let Some((timings, waiting, acquired)) = profile {
+                // A profiled ordinary replay did the checks under the writer
+                // turn and submitted no posting or storage commit.
+                timings.writer_wait = acquired - waiting;
+                timings.prepare = acquired.elapsed();
+            }
+            return Ok((commit, false));
         }
 
         let prepared = profile.as_ref().map(|_| Instant::now());

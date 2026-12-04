@@ -1,13 +1,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use arco_proto::{BranchId, BranchRecord, EdgeMeta, PredId, RevSeq, Uid};
+use arco_proto::{BranchRecord, EdgeMeta, PredId, Uid};
 use fjall::Readable;
 use roaring::RoaringTreemap;
 
 use super::{Changes, DiffCounts, EdgeKey, GraphDiff};
 use crate::acl::branch_accepts;
 use crate::change_log::{candidates, changed_nodes};
-use crate::storage::{FORWARD, PRED, REVERSE, posting_key, revised};
+use crate::history::EdgeReader;
+use crate::storage::{FORWARD, PRED, REVERSE};
 use crate::{Error, GraphSnapshot, Result, number};
 
 impl GraphSnapshot<'_> {
@@ -26,58 +27,6 @@ impl GraphSnapshot<'_> {
             }
         }
         Ok(edges)
-    }
-}
-
-/// Every native edge mutation also versions its forward posting, including a
-/// compact birth, a tombstone or a metadata-only write. After several point
-/// lookups for the same posting we can discard provably untouched layers at
-/// this snapshot's cut without decoding the adjacency of a high-degree hub.
-struct EdgeReader<'s, 'db> {
-    view: &'s GraphSnapshot<'db>,
-    group: Option<(Uid, PredId)>,
-    probes: usize,
-    layers: Vec<(BranchId, RevSeq)>,
-}
-
-impl<'s, 'db> EdgeReader<'s, 'db> {
-    fn new(view: &'s GraphSnapshot<'db>) -> Self {
-        Self {
-            view,
-            group: None,
-            probes: 0,
-            layers: Vec::new(),
-        }
-    }
-
-    fn read(&mut self, (source, pred, target): EdgeKey) -> Result<Option<EdgeMeta>> {
-        const FILTER_AT: usize = 8;
-        if self.group != Some((source, pred)) {
-            self.group = Some((source, pred));
-            self.probes = 0;
-        }
-        self.probes += 1;
-        if self.probes < FILTER_AT {
-            return self.view.edge_meta(source, pred, target);
-        }
-        if self.probes == FILTER_AT {
-            self.layers.clear();
-            for &(branch, rev) in &self.view.lineage {
-                let key = posting_key(branch, pred, source);
-                if self
-                    .view
-                    .inner
-                    .range(&self.view.keys[FORWARD], key.to_vec()..=revised(&key, rev))
-                    .next()
-                    .map(|row| row.key())
-                    .transpose()?
-                    .is_some()
-                {
-                    self.layers.push((branch, rev));
-                }
-            }
-        }
-        self.view.edge_meta_in(source, pred, target, &self.layers)
     }
 }
 

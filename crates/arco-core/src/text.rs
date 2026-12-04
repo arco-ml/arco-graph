@@ -1,7 +1,8 @@
 use arco_proto::NormTextRecord;
 use unicode_normalization::UnicodeNormalization;
 
-pub(crate) fn canonical_label(value: &str) -> String {
+/// The NFC spelling used by the vault for labels, including native predicates.
+pub fn canonical_label(value: &str) -> String {
     value.nfc().collect()
 }
 

@@ -279,3 +279,260 @@ fn invalid_edge_metadata_cannot_publish_graph_data_or_forge_citations() {
         assert_eq!(vault.snapshot().unwrap().revision(), before);
     }
 }
+
+#[test]
+fn promotion_and_replay_keep_the_original_approval_and_pinned_proof() {
+    use arco_proto::{EdgeProperties, EpistemicStatus};
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let nodes = vault
+        .graph_put_batch(GraphBatch {
+            nodes: vec![
+                NewNode::public("note", b"Intro\nEvidence"),
+                NewNode::public("component", b"A"),
+                NewNode::public("component", b"B"),
+            ],
+            edges: vec![],
+        })
+        .unwrap()
+        .nodes;
+    let [doc, from, to] = nodes[..] else {
+        panic!("expected three nodes")
+    };
+    let lines = LineRange { first: 2, last: 2 };
+    let sourced_request = || sourced(doc, Endpoint::Existing(from), Endpoint::Existing(to), lines);
+    let ordinary = |properties| GraphBatch {
+        nodes: vec![],
+        edges: vec![NewEdge {
+            source: Endpoint::Existing(from),
+            predicate: "uses".into(),
+            target: Endpoint::Existing(to),
+            properties,
+        }],
+    };
+    let (extracted, _) = vault
+        .graph_put_sourced_batch_on(0, sourced_request())
+        .unwrap();
+    let citation = vault
+        .snapshot()
+        .unwrap()
+        .edge_citation(from, "uses", to)
+        .unwrap()
+        .unwrap();
+    let approved = EdgeProperties {
+        status: EpistemicStatus::Approved,
+        confidence: 92,
+        weight_cost: 2.5,
+        attrs_json: Vec::new(),
+    };
+    let mut conflicting = approved.clone();
+    conflicting.attrs_json = b"{}".to_vec();
+    assert!(matches!(
+        vault.graph_put_batch(ordinary(conflicting)),
+        Err(Error::Invalid(_))
+    ));
+    assert_eq!(vault.snapshot().unwrap().revision(), extracted.revision);
+
+    let approval = vault.graph_put_batch(ordinary(approved.clone())).unwrap();
+    vault.flush().unwrap();
+    drop(vault);
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    for props in [Default::default(), approved.clone()] {
+        let replay = vault.graph_put_batch(ordinary(props)).unwrap();
+        assert_eq!(replay.revision, approval.revision);
+    }
+    let fork = vault
+        .fork(0, "test-replay", "pinned source")
+        .unwrap()
+        .branch_id;
+    let mut equivalent = sourced_request();
+    equivalent.edges[0].edge.properties = approved.clone();
+    let (receipt, wrote) = vault.graph_put_sourced_batch_on(fork, equivalent).unwrap();
+    assert!(!wrote);
+    let between = vault
+        .graph_put_batch_on(
+            fork,
+            GraphBatch {
+                nodes: vec![NewNode::public("note", b"second revision")],
+                edges: vec![],
+            },
+        )
+        .unwrap();
+    let mut equivalent = sourced_request();
+    equivalent.edges[0].edge.properties = approved.clone();
+    let (retry, wrote) = vault.graph_put_sourced_batch_on(fork, equivalent).unwrap();
+    assert!(!wrote);
+    assert_eq!(retry.revision, receipt.revision);
+    assert_eq!(
+        vault.snapshot_on(fork, None).unwrap().revision(),
+        between.revision
+    );
+    for branch in [0, fork] {
+        let view = vault.snapshot_on(branch, None).unwrap();
+        assert_eq!(
+            view.edge_properties(from, "uses", to).unwrap(),
+            Some(approved.clone())
+        );
+        assert_eq!(
+            view.edge_citation(from, "uses", to).unwrap(),
+            Some(citation)
+        );
+    }
+    let before = vault.snapshot_on(0, Some(extracted.revision)).unwrap();
+    assert_eq!(
+        before.edge_properties(from, "uses", to).unwrap(),
+        Some(EdgeProperties::default())
+    );
+    assert_eq!(
+        before.edge_citation(from, "uses", to).unwrap(),
+        Some(citation)
+    );
+    assert_eq!(
+        vault
+            .snapshot_on(citation.branch, Some(citation.revision))
+            .unwrap()
+            .original(doc)
+            .unwrap()
+            .unwrap(),
+        b"Intro\nEvidence"
+    );
+}
+
+#[test]
+fn conflicting_approval_properties_or_proof_reject_the_whole_batch() {
+    use arco_proto::{EdgeProperties, EpistemicStatus};
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let nodes = vault
+        .graph_put_batch(GraphBatch {
+            nodes: vec![
+                NewNode::public("note", b"A\nB"),
+                NewNode::public("note", b"C\nD"),
+            ],
+            edges: vec![],
+        })
+        .unwrap()
+        .nodes;
+    let [a, b] = nodes[..] else {
+        panic!("expected two nodes")
+    };
+    let first = LineRange { first: 1, last: 1 };
+    let request = |doc, lines| sourced(doc, Endpoint::Existing(a), Endpoint::Existing(b), lines);
+    let approved = EdgeProperties {
+        status: EpistemicStatus::Approved,
+        confidence: 92,
+        ..Default::default()
+    };
+    let mut input = request(a, first);
+    input.edges[0].edge.properties = approved.clone();
+    let (saved, _) = vault.graph_put_sourced_batch_on(0, input).unwrap();
+    let original = vault
+        .snapshot()
+        .unwrap()
+        .edge_citation(a, "uses", b)
+        .unwrap()
+        .unwrap();
+    for (doc, span, props) in [
+        (b, first, EdgeProperties::default()),
+        (a, LineRange { first: 2, last: 2 }, approved.clone()),
+        (
+            a,
+            first,
+            EdgeProperties {
+                confidence: 91,
+                ..approved.clone()
+            },
+        ),
+        (
+            a,
+            first,
+            EdgeProperties {
+                status: EpistemicStatus::RolledBack,
+                ..Default::default()
+            },
+        ),
+    ] {
+        let mut input = request(doc, span);
+        input
+            .nodes
+            .push(NewNode::public("note", b"must be rolled back"));
+        input.edges[0].edge.properties = props;
+        assert!(matches!(
+            vault.graph_put_sourced_batch_on(0, input),
+            Err(Error::MergeConflict(_))
+        ));
+        let view = vault.snapshot().unwrap();
+        assert_eq!(view.revision(), saved.revision);
+        assert!(view.node(b + 1).unwrap().is_none());
+        assert_eq!(
+            view.edge_properties(a, "uses", b).unwrap(),
+            Some(approved.clone())
+        );
+        assert_eq!(view.edge_citation(a, "uses", b).unwrap(), Some(original));
+    }
+}
+
+#[test]
+fn uniform_replay_with_new_targets_preserves_the_inherited_approved_edge() {
+    use arco_proto::{EdgeProperties, EpistemicStatus};
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let nodes = vault
+        .graph_put_batch(GraphBatch {
+            nodes: (0..129)
+                .map(|id: u16| NewNode::public("component", id.to_be_bytes().to_vec()))
+                .collect(),
+            edges: vec![],
+        })
+        .unwrap()
+        .nodes;
+    let source = nodes[0];
+    let last = *nodes.last().unwrap();
+    let ordinary = |target, properties| NewEdge {
+        source: Endpoint::Existing(source),
+        predicate: "depends".into(),
+        target: Endpoint::Existing(target),
+        properties,
+    };
+    let approved = EdgeProperties {
+        status: EpistemicStatus::Approved,
+        confidence: 92,
+        attrs_json: br#"{"review":1}"#.to_vec(),
+        ..Default::default()
+    };
+    vault
+        .graph_put_batch(GraphBatch {
+            nodes: vec![],
+            edges: vec![ordinary(last, approved.clone())],
+        })
+        .unwrap();
+    let fork = vault
+        .fork(0, "mixed", "batch over compact threshold")
+        .unwrap()
+        .branch_id;
+    let edges = nodes[1..]
+        .iter()
+        .map(|&uid| ordinary(uid, EdgeProperties::default()))
+        .collect();
+    vault
+        .graph_put_batch_on(
+            fork,
+            GraphBatch {
+                nodes: vec![],
+                edges,
+            },
+        )
+        .unwrap();
+    let view = vault.snapshot_on(fork, None).unwrap();
+    assert_eq!(
+        view.edge_properties(source, "depends", last).unwrap(),
+        Some(approved.clone())
+    );
+    assert_eq!(view.outgoing(source, "depends").unwrap().len(), 128);
+    let main = vault.snapshot().unwrap();
+    assert_eq!(main.outgoing(source, "depends").unwrap().len(), 1);
+    assert_eq!(
+        main.edge_properties(source, "depends", last).unwrap(),
+        Some(approved)
+    );
+}

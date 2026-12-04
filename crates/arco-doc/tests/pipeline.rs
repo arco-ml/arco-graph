@@ -206,109 +206,234 @@ fn sync_preserves_bom_crlf_and_refuses_conflicting_edits() {
     assert_eq!(std::fs::read(&path).unwrap(), b"local");
 }
 
+// Captured from the default native-edge exporter at commit 862583e.
+const CITED_V2: &[u8] = include_bytes!("fixtures/cited-native-v2.arcopack");
+
+fn check_cited_use(
+    vault: &Vault,
+    branch: arco_proto::BranchId,
+    reader: &ReadContext,
+    [document, source, target]: [arco_proto::Uid; 3],
+    expected: &EdgeProperties,
+) -> arco_proto::EdgeCitation {
+    let view = vault.snapshot_for(branch, None, reader).unwrap();
+    assert!(view.outgoing(source, "uses").unwrap().contains(target));
+    assert_eq!(
+        view.edge_properties(source, "uses", target)
+            .unwrap()
+            .as_ref(),
+        Some(expected)
+    );
+    let citation = view.edge_citation(source, "uses", target).unwrap().unwrap();
+    assert_eq!(citation.document, document);
+    assert_eq!(citation.lines, arco_proto::LineRange { first: 1, last: 1 });
+    let cited = vault
+        .snapshot_for(citation.branch, Some(citation.revision), reader)
+        .unwrap();
+    assert_eq!(cited.original(document).unwrap().unwrap(), b"Evidence\r\n");
+    assert_eq!(view.original(source).unwrap().unwrap(), b"One");
+    assert_eq!(view.original(target).unwrap().unwrap(), b"Two");
+    citation
+}
+
 #[test]
 fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
-    check_cited_edge_round_trip(EdgeProperties::default());
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let reader = ReadContext::default();
+    let mapping = ScopeMapping::default();
+    let first = import_pack(&vault, 0, &reader, CITED_V2, &mapping).unwrap();
+    assert_eq!((first.nodes, first.edges), (3, 2));
+    check_cited_use(
+        &vault,
+        first.branch,
+        &reader,
+        [1, 2, 3],
+        &EdgeProperties::default(),
+    );
+    let bytes = export_pack(&vault, first.branch, None, &reader, "native-fixture").unwrap();
+    assert_eq!(bytes, CITED_V2);
+    let next = import_pack(&vault, 0, &reader, &bytes, &mapping).unwrap();
+    check_cited_use(
+        &vault,
+        next.branch,
+        &reader,
+        [4, 5, 6],
+        &EdgeProperties::default(),
+    );
+    let view = vault.snapshot_on(next.branch, None).unwrap();
+    assert!(view.outgoing(6, "reverse").unwrap().contains(5));
 }
 
-// Run explicitly before an R08 product release. This gate must also pass with an
-// approval; changing the expectation to an export error would hide loss of evidence.
 #[test]
-#[ignore = "R08 product release gate for a cited approval in .arcopack"]
 fn r08_approved_edge_and_its_source_survive_pack_restore() {
-    check_cited_edge_round_trip(EdgeProperties {
+    use arco_proto::{Endpoint, GraphBatch, NewEdge, NewNode};
+
+    let source_dir = tempfile::tempdir().unwrap();
+    let dest_dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(source_dir.path(), PersistMode::Buffer).unwrap();
+    let reader = ReadContext::default();
+    let staff = ReadContext {
+        max_ring: AccessRing::Secret,
+        allowed_scopes: vec![],
+    };
+    let mapping = ScopeMapping::default();
+    let base = import_pack(&vault, 0, &reader, CITED_V2, &mapping)
+        .unwrap()
+        .branch;
+    let review = vault
+        .fork_with_policy(
+            base,
+            "review",
+            "private decision",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let extracted = EdgeProperties::default();
+    let approved = EdgeProperties {
         status: EpistemicStatus::Approved,
         confidence: 92,
+        weight_cost: 2.5,
         ..Default::default()
-    });
-}
-
-fn check_cited_edge_round_trip(properties: EdgeProperties) {
-    use arco_proto::{
-        Endpoint, GraphBatch, LineRange, NewEdge, NewNode, SourcedBatch, SourcedEdge,
     };
-    let source_dir = tempfile::tempdir().unwrap();
-    let destination_dir = tempfile::tempdir().unwrap();
-    let source = Vault::open(source_dir.path(), PersistMode::Buffer).unwrap();
-    let destination = Vault::open(destination_dir.path(), PersistMode::Buffer).unwrap();
-    let ids = source
-        .graph_put_batch(GraphBatch {
-            nodes: vec![
-                NewNode::public("note", b"Evidence\r\n"),
-                NewNode::public("component", b"One"),
-                NewNode::public("component", b"Two"),
-            ],
-            edges: vec![NewEdge {
-                properties: Default::default(),
-                source: Endpoint::New(2),
-                predicate: "reverse".into(),
-                target: Endpoint::New(1),
-            }],
-        })
+    let citation = check_cited_use(&vault, review, &staff, [1, 2, 3], &extracted);
+    let write = |properties| GraphBatch {
+        nodes: vec![],
+        edges: vec![NewEdge {
+            source: Endpoint::Existing(2),
+            predicate: "uses".into(),
+            target: Endpoint::Existing(3),
+            properties,
+        }],
+    };
+    vault
+        .graph_put_batch_on(review, write(approved.clone()))
         .unwrap();
-    source
-        .graph_put_sourced_batch_on(
-            0,
-            SourcedBatch {
-                document: ids.nodes[0],
-                nodes: vec![],
-                edges: vec![SourcedEdge {
-                    edge: NewEdge {
-                        properties: properties.clone(),
-                        source: Endpoint::Existing(ids.nodes[1]),
-                        predicate: "uses".into(),
-                        target: Endpoint::Existing(ids.nodes[2]),
-                    },
-                    lines: LineRange { first: 1, last: 1 },
-                }],
-            },
-        )
+    assert_eq!(
+        check_cited_use(&vault, review, &staff, [1, 2, 3], &approved),
+        citation
+    );
+    vault
+        .graph_put_batch_on(review, write(extracted.clone()))
         .unwrap();
+    vault.flush().unwrap();
+    drop(vault);
+
+    let reopened = Vault::open(source_dir.path(), PersistMode::Buffer).unwrap();
+    assert_eq!(
+        check_cited_use(&reopened, review, &staff, [1, 2, 3], &approved),
+        citation
+    );
+    assert!(export_pack(&reopened, review, None, &reader, "native-fixture").is_err());
+    let public_bytes = export_pack(&reopened, base, None, &reader, "native-fixture").unwrap();
+    assert_eq!(public_bytes, CITED_V2);
+    let pack = export_pack(&reopened, review, None, &staff, "native-fixture").unwrap();
+
+    let destination = Vault::open(dest_dir.path(), PersistMode::Buffer).unwrap();
     destination
         .graph_put_batch(GraphBatch {
             nodes: vec![NewNode::public("note", b"Already exists")],
             edges: vec![],
         })
         .unwrap();
-    let context = ReadContext::default();
-    let before = source.snapshot().unwrap();
-    let written = before
-        .edge_properties(ids.nodes[1], "uses", ids.nodes[2])
-        .unwrap()
-        .unwrap();
-    assert_eq!(
-        (written.status, written.confidence),
-        (properties.status, properties.confidence)
-    );
-    let citation = before
-        .edge_citation(ids.nodes[1], "uses", ids.nodes[2])
-        .unwrap()
-        .unwrap();
-    assert_eq!(citation.document, ids.nodes[0]);
-    let pack = export_pack(&source, 0, None, &context, "native-fixture").unwrap();
-    let restored = import_pack(&destination, 0, &context, &pack, &ScopeMapping::default()).unwrap();
-    assert_eq!(restored.nodes, 3);
-    assert_eq!(restored.edges, 2);
-    let view = destination.snapshot_on(restored.branch, None).unwrap();
-    assert_eq!(view.original(2).unwrap().unwrap(), b"Evidence\r\n");
-    assert!(view.outgoing(3, "uses").unwrap().contains(4));
-    assert!(view.outgoing(4, "reverse").unwrap().contains(3));
-    let restored = view.edge_properties(3, "uses", 4).unwrap().unwrap();
-    assert_eq!(
-        (restored.status, restored.confidence),
-        (written.status, written.confidence)
-    );
-    let source = view.edge_citation(3, "uses", 4).unwrap().unwrap();
-    assert_eq!(source.document, 2);
-    assert_eq!(source.lines, citation.lines);
-    assert_eq!(
+    assert!(import_pack(&destination, 0, &reader, &pack, &mapping).is_err());
+    let restored = import_pack(&destination, 0, &staff, &pack, &mapping).unwrap();
+    assert_eq!((restored.nodes, restored.edges), (3, 2));
+    destination.flush().unwrap();
+    drop(destination);
+
+    let destination = Vault::open(dest_dir.path(), PersistMode::Buffer).unwrap();
+    assert!(
         destination
-            .snapshot_on(source.branch, Some(source.revision))
+            .snapshot_for(restored.branch, None, &reader)
+            .is_err()
+    );
+    let remapped = check_cited_use(&destination, restored.branch, &staff, [2, 3, 4], &approved);
+    assert_eq!(remapped.branch, restored.branch);
+    let view = destination
+        .snapshot_for(restored.branch, None, &staff)
+        .unwrap();
+    assert_eq!(view.original(1).unwrap().unwrap(), b"Already exists");
+    assert!(view.outgoing(4, "reverse").unwrap().contains(3));
+    assert_eq!(
+        view.edge_properties(4, "reverse", 3).unwrap(),
+        Some(extracted)
+    );
+}
+
+#[test]
+fn reimported_markdown_keeps_its_approved_native_edge_and_cited_line() {
+    use arco_proto::{Endpoint, LineRange, NewEdge, SourcedBatch, SourcedEdge};
+    let original = tempfile::tempdir().unwrap();
+    let destination = tempfile::tempdir().unwrap();
+    let vault = Vault::open(original.path(), PersistMode::Buffer).unwrap();
+    let (document, _) = vault.import_document(0, input("guide", A)).unwrap();
+    let claim = &document.claims[0];
+    let approved = EdgeProperties {
+        status: EpistemicStatus::Approved,
+        confidence: 92,
+        ..Default::default()
+    };
+    let lines = LineRange { first: 3, last: 3 };
+    let (decision, _) = vault
+        .graph_put_sourced_batch_on(
+            0,
+            SourcedBatch {
+                document: document.uid,
+                nodes: vec![],
+                edges: vec![SourcedEdge {
+                    edge: NewEdge {
+                        source: Endpoint::Existing(claim.subject_uid),
+                        predicate: claim.predicate.clone(),
+                        target: Endpoint::Existing(claim.object_uid),
+                        properties: approved.clone(),
+                    },
+                    lines,
+                }],
+            },
+        )
+        .unwrap();
+    let (retry, written) = vault.import_document(0, input("guide", A)).unwrap();
+    assert!(!written);
+    assert_eq!(retry.uid, document.uid);
+    assert_eq!(vault.snapshot().unwrap().revision(), decision.revision);
+
+    let reader = ReadContext::default();
+    let pack = export_pack(&vault, 0, None, &reader, "guides").unwrap();
+    let restored = Vault::open(destination.path(), PersistMode::Buffer).unwrap();
+    let branch = import_pack(&restored, 0, &reader, &pack, &ScopeMapping::default())
+        .unwrap()
+        .branch;
+    let view = restored.snapshot_for(branch, None, &reader).unwrap();
+    let docs = view.corpus_documents().unwrap();
+    let [doc] = docs.as_slice() else {
+        panic!("expected one restored source")
+    };
+    let [claim] = doc.claims.as_slice() else {
+        panic!("expected one documented relation")
+    };
+    assert_eq!(
+        view.edge_properties(claim.subject_uid, &claim.predicate, claim.object_uid)
+            .unwrap(),
+        Some(approved)
+    );
+    let citation = view
+        .edge_citation(claim.subject_uid, &claim.predicate, claim.object_uid)
+        .unwrap()
+        .unwrap();
+    assert_eq!((citation.document, citation.lines), (doc.uid, lines));
+    assert_eq!(
+        restored
+            .snapshot_for(citation.branch, Some(citation.revision), &reader)
             .unwrap()
-            .original(source.document)
+            .original(citation.document)
             .unwrap()
             .unwrap(),
-        b"Evidence\r\n"
+        A
     );
 }
 

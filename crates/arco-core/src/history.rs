@@ -3,13 +3,13 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use arco_proto::{
-    ArchivedPostingPatch, BranchId, BranchRecord, GuardHint, PostingPatch, PredId, ReadContext,
-    RevSeq, Uid,
+    ArchivedPostingPatch, BranchId, BranchRecord, EdgeMeta, GuardHint, PostingPatch, PredId,
+    ReadContext, RevSeq, Uid,
 };
 use fjall::{Readable, Snapshot};
 use roaring::RoaringTreemap;
 
-use crate::storage::{ACL, BRANCHES, Keyspaces, bitmap_bytes, posting_key, revised};
+use crate::storage::{ACL, BRANCHES, FORWARD, Keyspaces, bitmap_bytes, posting_key, revised};
 use crate::{ArchiveError, Error, GraphSnapshot, MAIN, Result, Vault, acl, aligned};
 
 const CHECKPOINT_INTERVAL: usize = 8;
@@ -17,6 +17,61 @@ const CHECKPOINT_INTERVAL: usize = 8;
 const DENSE_CHECKPOINT_INTERVAL: usize = 16;
 // A range pays off when the affected posting keys are contiguous.
 const MIN_POSTING_RUN: usize = 8;
+
+/// Every native edge mutation also versions its forward posting, including a
+/// compact birth, a tombstone or a metadata-only write. After several point
+/// lookups for the same posting we can discard provably untouched layers at
+/// this snapshot's cut without decoding the adjacency of a high-degree hub.
+pub(crate) struct EdgeReader<'s, 'db> {
+    view: &'s GraphSnapshot<'db>,
+    group: Option<(Uid, PredId)>,
+    probes: usize,
+    layers: Vec<(BranchId, RevSeq)>,
+}
+
+impl<'s, 'db> EdgeReader<'s, 'db> {
+    pub(crate) fn new(view: &'s GraphSnapshot<'db>) -> Self {
+        Self {
+            view,
+            group: None,
+            probes: 0,
+            layers: Vec::new(),
+        }
+    }
+
+    pub(crate) fn read(
+        &mut self,
+        (source, pred, target): (Uid, PredId, Uid),
+    ) -> Result<Option<EdgeMeta>> {
+        const FILTER_AT: usize = 8;
+        if self.group != Some((source, pred)) {
+            self.group = Some((source, pred));
+            self.probes = 0;
+        }
+        self.probes += 1;
+        if self.probes < FILTER_AT {
+            return self.view.edge_meta(source, pred, target);
+        }
+        if self.probes == FILTER_AT {
+            self.layers.clear();
+            for &(branch, rev) in &self.view.lineage {
+                let key = posting_key(branch, pred, source);
+                if self
+                    .view
+                    .inner
+                    .range(&self.view.keys[FORWARD], key.to_vec()..=revised(&key, rev))
+                    .next()
+                    .map(|row| row.key())
+                    .transpose()?
+                    .is_some()
+                {
+                    self.layers.push((branch, rev));
+                }
+            }
+        }
+        self.view.edge_meta_in(source, pred, target, &self.layers)
+    }
+}
 
 pub(crate) fn branch_record(
     snapshot: &Snapshot,
