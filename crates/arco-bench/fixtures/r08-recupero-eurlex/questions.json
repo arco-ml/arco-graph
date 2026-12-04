@@ -1,0 +1,319 @@
+{
+  "questions": [
+    {
+      "id": "hg01",
+      "class": "ordinaria",
+      "text": "Un’impresa senza sedi in Europa segue gli spostamenti di persone che si trovano qui. Le regole europee sui dati valgono anche per lei?",
+      "relevant": {
+        "gdpr/3/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 2, lettera b, include chi osserva dall’estero il comportamento di persone che si trovano nell’Unione, per la parte di comportamento che vi si svolge."
+    },
+    {
+      "id": "hg02",
+      "class": "ordinaria",
+      "text": "Chi può tenere un registro completo delle condanne penali delle persone?",
+      "relevant": {
+        "gdpr/10/1-69": 2
+      },
+      "evidence_note": "L’ultima frase riserva il registro completo delle condanne al controllo dell’autorità pubblica."
+    },
+    {
+      "id": "hg03",
+      "class": "ordinaria",
+      "text": "Una società ha avuto il mio indirizzo da qualcun altro. Entro quando deve farmi sapere da dove lo ha preso?",
+      "relevant": {
+        "gdpr/14/241-384": 1,
+        "gdpr/14/361-504": 2,
+        "gdpr/14/481-624": 1
+      },
+      "evidence_note": "Il paragrafo 2, lettera f, identifica la provenienza da comunicare. Il paragrafo 3 fissa il termine ragionevole entro un mese e le scadenze della prima comunicazione o divulgazione. La finestra successiva riprende la scadenza per la prima divulgazione."
+    },
+    {
+      "id": "hg04",
+      "class": "ordinaria",
+      "text": "L’azienda ha corretto il mio cognome. Deve avvertire anche chi aveva già ricevuto il cognome sbagliato?",
+      "relevant": {
+        "gdpr/19/1-62": 2
+      },
+      "evidence_note": "L’articolo prescrive di comunicare la rettifica a ciascun destinatario, salvo impossibilità o sforzo sproporzionato."
+    },
+    {
+      "id": "hg05",
+      "class": "ordinaria",
+      "text": "Il dirigente può punire la persona incaricata di vigilare sulla protezione dei dati perché ha svolto il proprio compito?",
+      "relevant": {
+        "gdpr/38/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 3 vieta al titolare o al responsabile del trattamento di licenziare o penalizzare il responsabile della protezione dei dati per lo svolgimento dei suoi compiti."
+    },
+    {
+      "id": "hg06",
+      "class": "ordinaria",
+      "text": "Ritengo che i miei dati siano stati usati illecitamente all’estero. Posso presentare reclamo al garante nel paese in cui lavoro?",
+      "relevant": {
+        "gdpr/77/1-100": 2
+      },
+      "evidence_note": "Il paragrafo 1 indica espressamente lo Stato membro del luogo di lavoro tra quelli in cui l’interessato può proporre reclamo."
+    },
+    {
+      "id": "hg07",
+      "class": "ordinaria",
+      "text": "Posso incaricare un’associazione senza scopo di lucro di presentare per mio conto un reclamo sull’uso dei miei dati?",
+      "relevant": {
+        "gdpr/80/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 1 consente il mandato a un ente senza scopo di lucro e specifica i requisiti di costituzione, scopo statutario e attività."
+    },
+    {
+      "id": "hg08",
+      "class": "ordinaria",
+      "text": "Ho subito un danno morale a causa di un uso illecito dei miei dati. Ho diritto a essere risarcito anche senza una perdita economica?",
+      "relevant": {
+        "gdpr/82/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 1 riconosce il risarcimento per il danno materiale o immateriale causato da una violazione."
+    },
+    {
+      "id": "hg09",
+      "class": "termine",
+      "text": "Se sostituiamo i nomi con codici, quali condizioni deve rispettare la tabella di collegamento perché si possa parlare di pseudonymisation?",
+      "relevant": {
+        "gdpr/4/121-264": 2,
+        "gdpr/4/241-384": 2
+      },
+      "evidence_note": "Entrambe le finestre contengono la separazione delle informazioni aggiuntive e le misure tecniche e organizzative. La prima introduce la definizione e la seconda completa il vincolo sulla riattribuzione."
+    },
+    {
+      "id": "hg10",
+      "class": "termine",
+      "text": "Il fornitore descrive le impronte digitali come biometric data. Quali eccezioni permettono di usarle per identificare in modo univoco una persona?",
+      "relevant": {
+        "gdpr/9/1-144": 2,
+        "gdpr/9/121-264": 1,
+        "gdpr/9/241-384": 1,
+        "gdpr/9/361-504": 1,
+        "gdpr/9/481-624": 1,
+        "gdpr/9/601-705": 1
+      },
+      "evidence_note": "La prima finestra collega il divieto di identificazione biometrica alle eccezioni e al consenso esplicito. Le successive completano i presupposti del paragrafo 2 e precisano il segreto professionale e gli eventuali limiti nazionali."
+    },
+    {
+      "id": "hg11",
+      "class": "termine",
+      "text": "Se il profilo è visibile a chiunque by default, quale regola deve considerare chi progetta le impostazioni iniziali?",
+      "relevant": {
+        "gdpr/25/1-144": 1,
+        "gdpr/25/121-225": 2
+      },
+      "evidence_note": "La prima finestra collega progettazione e minimizzazione. La seconda indica la regola specifica sulla visibilità a un numero indeterminato di persone senza intervento dell’interessato."
+    },
+    {
+      "id": "hg12",
+      "class": "termine",
+      "text": "Stiamo compilando il record of processing activities della nostra impresa. Quali voci dobbiamo riportare e quando si applica l’esenzione per le imprese piccole?",
+      "relevant": {
+        "gdpr/30/1-144": 2,
+        "gdpr/30/121-264": 1,
+        "gdpr/30/241-384": 1,
+        "gdpr/30/361-437": 2
+      },
+      "evidence_note": "La domanda lascia aperto il ruolo dell’impresa. La prima finestra elenca le voci principali per il titolare, le due centrali completano le voci e coprono il responsabile. L’ultima riporta la soglia dei 250 addetti e tutte le eccezioni all’esenzione."
+    },
+    {
+      "id": "hg13",
+      "class": "termine",
+      "text": "Oltre alla encryption, quali misure permettono di recuperare rapidamente i dati personali dopo un guasto fisico?",
+      "relevant": {
+        "gdpr/32/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 1, lettere b e c, richiede resilienza e capacità di ripristinare tempestivamente disponibilità e accesso dopo un incidente fisico o tecnico."
+    },
+    {
+      "id": "hg14",
+      "class": "termine",
+      "text": "Possiamo usare le standard data protection clauses della Commissione per inviare dati a un fornitore estero se manca una decisione di adeguatezza?",
+      "relevant": {
+        "gdpr/46/1-144": 2
+      },
+      "evidence_note": "Per il trasferimento verso un paese terzo, il paragrafo 1 richiede garanzie adeguate, diritti azionabili e rimedi effettivi. Il paragrafo 2, lettera c, ammette le clausole adottate dalla Commissione."
+    },
+    {
+      "id": "hg15",
+      "class": "termine",
+      "text": "Il nostro gruppo è indicato nel contratto come group of undertakings. Chi approva le regole aziendali vincolanti per i trasferimenti interni e cosa devono contenere?",
+      "relevant": {
+        "gdpr/47/1-144": 2,
+        "gdpr/47/121-264": 1,
+        "gdpr/47/241-384": 1,
+        "gdpr/47/361-504": 1,
+        "gdpr/47/481-624": 1,
+        "gdpr/47/601-744": 1
+      },
+      "evidence_note": "La prima finestra identifica l’autorità di controllo competente e le condizioni per l’approvazione. Le altre cinque completano l’elenco dei contenuti minimi del paragrafo 2, fino alla formazione del personale."
+    },
+    {
+      "id": "hg16",
+      "class": "termine",
+      "text": "Un’impresa tratta dati in più Stati europei. Come si individua la lead supervisory authority in base alla sua sede principale?",
+      "relevant": {
+        "gdpr/56/1-144": 2
+      },
+      "evidence_note": "Per il trattamento transfrontaliero il paragrafo 1 assegna il ruolo di capofila all’autorità dello stabilimento principale o unico del titolare o del responsabile."
+    },
+    {
+      "id": "ha01",
+      "class": "ordinaria",
+      "text": "Per quanti anni dopo la vendita il fornitore di un sistema ad alto rischio deve tenere il fascicolo tecnico a disposizione delle autorità nazionali?",
+      "relevant": {
+        "ai-act/18/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 1 include il fascicolo tecnico e fissa dieci anni dall’immissione sul mercato o dalla messa in servizio. «Dopo la vendita» è una semplificazione della domanda."
+    },
+    {
+      "id": "ha02",
+      "class": "ordinaria",
+      "text": "Per quanto tempo il fornitore deve conservare le registrazioni automatiche di un sistema ad alto rischio che sono sotto il suo controllo?",
+      "relevant": {
+        "ai-act/19/1-127": 2
+      },
+      "evidence_note": "Il paragrafo 1 unisce ambito dei registri, durata adeguata allo scopo e minimo di sei mesi, fatte salve le norme applicabili."
+    },
+    {
+      "id": "ha03",
+      "class": "ordinaria",
+      "text": "Un produttore che ha sede fuori dall’Unione vuole vendere qui un sistema ad alto rischio. A chi deve dare un mandato scritto prima di metterlo sul mercato?",
+      "relevant": {
+        "ai-act/22/1-144": 2,
+        "ai-act/22/121-264": 1,
+        "ai-act/22/361-480": 1
+      },
+      "evidence_note": "Il paragrafo 1 identifica il rappresentante autorizzato stabilito nell’Unione e il mandato scritto preventivo. Il secondo passaggio conferma chi viene nominato dal fornitore e l’ultimo identifica chi riceve i poteri del mandato."
+    },
+    {
+      "id": "ha04",
+      "class": "ordinaria",
+      "text": "Se l’organismo che verifica la conformità di un sistema di intelligenza artificiale affida parte delle verifiche a una filiale, chi resta responsabile del lavoro?",
+      "relevant": {
+        "ai-act/33/1-137": 2
+      },
+      "evidence_note": "Il paragrafo 2 mantiene la piena responsabilità in capo all’organismo notificato per le attività di filiali e subappaltatori."
+    },
+    {
+      "id": "ha05",
+      "class": "ordinaria",
+      "text": "Qual è la durata massima del certificato rilasciato per un sistema ad alto rischio e si può chiedere una nuova valutazione per prolungarlo?",
+      "relevant": {
+        "ai-act/44/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 2 distingue cinque anni per l’allegato I e quattro per l’allegato III, anche per le proroghe su richiesta dopo una nuova valutazione."
+    },
+    {
+      "id": "ha06",
+      "class": "ordinaria",
+      "text": "Prima di farmi partecipare alla prova di un sistema di intelligenza artificiale in condizioni reali, quali informazioni devono darmi per raccogliere il mio consenso?",
+      "relevant": {
+        "ai-act/61/1-144": 2,
+        "ai-act/61/121-220": 1
+      },
+      "evidence_note": "Il primo passaggio stabilisce il requisito e descrive natura, obiettivi, disagi, durata e diritti. Il secondo completa le informazioni con il riesame delle decisioni, l’identificativo della prova e i recapiti."
+    },
+    {
+      "id": "ha07",
+      "class": "ordinaria",
+      "text": "Un ente ha preso una decisione che mi danneggia utilizzando un sistema ad alto rischio. Posso farmi spiegare quale ruolo abbia avuto il sistema nella decisione?",
+      "relevant": {
+        "ai-act/86/1-144": 2,
+        "ai-act/86/121-160": 1
+      },
+      "evidence_note": "Il paragrafo 1 indica quali persone possono chiedere spiegazioni al soggetto che impiega il sistema e su quali decisioni. L’ultima finestra precisa l’applicazione sussidiaria della disposizione."
+    },
+    {
+      "id": "ha08",
+      "class": "ordinaria",
+      "text": "Se a violare le regole sull’intelligenza artificiale è un’agenzia dell’Unione europea, chi può infliggerle una sanzione pecuniaria?",
+      "relevant": {
+        "ai-act/100/1-144": 2,
+        "ai-act/100/241-384": 1,
+        "ai-act/100/361-504": 1,
+        "ai-act/100/481-533": 2
+      },
+      "evidence_note": "Il paragrafo 1 attribuisce il potere al Garante europeo della protezione dei dati. Il paragrafo 7 gli attribuisce espressamente le sanzioni già irrogate. Le finestre intermedie selezionate identificano il Garante come decisore nel procedimento sanzionatorio."
+    },
+    {
+      "id": "ha09",
+      "class": "termine",
+      "text": "Distribuiamo solo via internet un sistema ad alto rischio. Si può usare il digital CE marking e da dove deve essere visibile agli utenti?",
+      "relevant": {
+        "ai-act/48/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 2 prescrive il marchio digitale per i sistemi forniti digitalmente a condizione che sia facilmente accessibile tramite interfaccia, codice leggibile da macchina o altri mezzi elettronici."
+    },
+    {
+      "id": "ha10",
+      "class": "termine",
+      "text": "Il laboratorio misura in floating point operations il calcolo speso per addestrare un modello di uso generale. Quale soglia fa presumere capacità di impatto elevato?",
+      "relevant": {
+        "ai-act/51/1-144": 2,
+        "ai-act/51/121-184": 1
+      },
+      "evidence_note": "Il paragrafo 2 lega la presunzione a un calcolo cumulativo di addestramento superiore a 10^25 operazioni in virgola mobile. La seconda finestra ripete la disuguaglianza."
+    },
+    {
+      "id": "ha11",
+      "class": "termine",
+      "text": "Chi distribuisce un modello di uso generale deve dotarsi di una politica sul copyright e pubblicare una sintesi dei contenuti usati per addestrarlo?",
+      "relevant": {
+        "ai-act/53/121-264": 2
+      },
+      "evidence_note": "Le lettere c e d richiedono la politica sul diritto d’autore e una sintesi pubblica sufficientemente dettagliata dei contenuti di addestramento. L’articolo individua come destinatari i fornitori di modelli di uso generale."
+    },
+    {
+      "id": "ha12",
+      "class": "termine",
+      "text": "Per un modello con rischio sistemico siamo tenuti a documentare l’adversarial testing oltre a svolgerlo?",
+      "relevant": {
+        "ai-act/55/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 1, lettera a, impone ai fornitori sia lo svolgimento sia la documentazione delle prove avversarie."
+    },
+    {
+      "id": "ha13",
+      "class": "termine",
+      "text": "Due Stati possono creare insieme una AI regulatory sandbox invece di aprire ciascuno un proprio ambiente di sperimentazione?",
+      "relevant": {
+        "ai-act/57/1-144": 2
+      },
+      "evidence_note": "Il paragrafo 1 ammette l’istituzione congiunta da parte delle autorità competenti di più Stati membri. Specifica anche quando basta partecipare a uno spazio esistente."
+    },
+    {
+      "id": "ha14",
+      "class": "termine",
+      "text": "Associazioni della civil society e università possono sedere insieme alle aziende nell’organo che fornisce consulenza tecnica al comitato europeo per l’intelligenza artificiale?",
+      "relevant": {
+        "ai-act/67/1-144": 2
+      },
+      "evidence_note": "I paragrafi 1 e 2 definiscono l’organo consultivo e includono espressamente mondo accademico, società civile e imprese tra i membri."
+    },
+    {
+      "id": "ha15",
+      "class": "termine",
+      "text": "Dopo il lancio del sistema ad alto rischio, dove dobbiamo inserire il post-market monitoring plan con cui ne seguiremo le prestazioni?",
+      "relevant": {
+        "ai-act/72/121-264": 2,
+        "ai-act/72/241-337": 1
+      },
+      "evidence_note": "Il paragrafo 3 colloca il piano nella documentazione tecnica dell’allegato IV. Per i casi disciplinati dal paragrafo 4 la finestra successiva precisa quando è ammessa l’integrazione in sistemi e piani già esistenti."
+    },
+    {
+      "id": "ha16",
+      "class": "termine",
+      "text": "Quando gli esperti scientifici sospettano un rischio concreto legato a un modello di uso generale, a chi possono inviare una qualified alert e cosa deve spiegare?",
+      "relevant": {
+        "ai-act/90/1-144": 2,
+        "ai-act/90/121-162": 1
+      },
+      "evidence_note": "Il primo passaggio identifica l’Ufficio per l’IA, i presupposti della segnalazione e il suo contenuto. La finestra finale riprende fatti e motivi e aggiunge le altre informazioni pertinenti."
+    }
+  ]
+}
