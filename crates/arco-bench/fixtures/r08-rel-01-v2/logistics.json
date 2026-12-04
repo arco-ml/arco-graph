@@ -1,0 +1,2584 @@
+[
+  {
+    "id": "lg-001",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_2",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_2; p.oj-normal 18; sentence 1",
+    "family": "eFTI",
+    "text": "By 21 August 2021, Member States shall notify the Commission of the provisions of national law and corresponding regulatory information requirements that require the provision of information identical, in whole or in part, to the information to be provided pursuant to the regulatory information requirements referred to in points (a) and (b) of paragraph 1.",
+    "claims": [],
+    "reason": "Il termine di notifica e il rinvio ai requisiti nazionali non identificano un singolo dato richiesto."
+  },
+  {
+    "id": "lg-002",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_2",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_2; p.oj-normal 24; sentence 1",
+    "family": "eFTI",
+    "text": "Member States shall make such notifications within one month from the adoption of such provisions.",
+    "claims": [],
+    "reason": "Il termine si riferisce a notifiche e disposizioni non identificate nella frase."
+  },
+  {
+    "id": "lg-003",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_4",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 2; sentence 1",
+    "family": "eFTI",
+    "text": "Where the economic operators concerned make regulatory information available electronically to a competent authority, they shall do so on the basis of data processed on a certified eFTI platform and, if applicable, by a certified eFTI service provider.",
+    "claims": [
+      {
+        "subject": "make regulatory information available electronically to a competent authority",
+        "predicate": "REQUIRES",
+        "object": "data processed on a certified eFTI platform",
+        "evidence": "Where the economic operators concerned make regulatory information available electronically to a competent authority, they shall do so on the basis of data processed on a certified eFTI platform and, if applicable, by a certified eFTI service provider.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "make regulatory information available electronically to a competent authority",
+        "predicate": "REQUIRES",
+        "object": "a certified eFTI service provider",
+        "evidence": "Where the economic operators concerned make regulatory information available electronically to a competent authority, they shall do so on the basis of data processed on a certified eFTI platform and, if applicable, by a certified eFTI service provider.",
+        "condition": "if applicable",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-004",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_4",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 2; sentence 2",
+    "family": "eFTI",
+    "text": "That regulatory information shall be made available by the economic operators concerned in machine-readable format and, at the request of the competent authority, in human-readable format.",
+    "claims": [],
+    "reason": "La prescrizione dei due formati dipende da «That regulatory information». La frase non identifica la categoria cui si riferisce il dimostrativo."
+  },
+  {
+    "id": "lg-005",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_4",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 3; sentence 1",
+    "family": "eFTI",
+    "text": "Information in machine-readable format shall be made available via an authenticated and secure connection to the data source of an eFTI platform.",
+    "claims": [
+      {
+        "subject": "Information in machine-readable format",
+        "predicate": "REQUIRES",
+        "object": "an authenticated and secure connection to the data source of an eFTI platform",
+        "evidence": "Information in machine-readable format shall be made available via an authenticated and secure connection to the data source of an eFTI platform.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-006",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_5",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 2; sentence 1",
+    "family": "eFTI",
+    "text": "Where the economic operator concerned has made, regulatory information required pursuant to Regulation (EC) No 1013/2006 available electronically in accordance with Article 4 of this Regulation, the competent authorities concerned shall also accept such regulatory information without the agreement referred to in Article 26(3) and (4) of Regulation (EC) No 1013/2006.",
+    "claims": [
+      {
+        "subject": "accept such regulatory information",
+        "predicate": "REQUIRES",
+        "object": "the agreement referred to in Article 26(3) and (4) of Regulation (EC) No 1013/2006",
+        "evidence": "Where the economic operator concerned has made, regulatory information required pursuant to Regulation (EC) No 1013/2006 available electronically in accordance with Article 4 of this Regulation, the competent authorities concerned shall also accept such regulatory information without the agreement referred to in Article 26(3) and (4) of Regulation (EC) No 1013/2006.",
+        "condition": "Where the economic operator concerned has made, regulatory information required pursuant to Regulation (EC) No 1013/2006 available electronically in accordance with Article 4 of this Regulation",
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-007",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_5",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 3; sentence 1",
+    "family": "eFTI",
+    "text": "Where regulatory information required pursuant to a specific Union legal act or national law referred to in Article 2(1) includes official validation, such as stamps or certificates, the respective authority shall provide that validation electronically, in accordance with the requirements established by the delegated and implementing acts referred to in Articles 7 and 8.",
+    "claims": [
+      {
+        "subject": "regulatory information required pursuant to a specific Union legal act or national law referred to in Article 2(1) includes official validation",
+        "predicate": "TRIGGERS",
+        "object": "the respective authority shall provide that validation electronically",
+        "condition": "in accordance with the requirements established by the delegated and implementing acts referred to in Articles 7 and 8",
+        "modality": "affirmed",
+        "evidence": "Where regulatory information required pursuant to a specific Union legal act or national law referred to in Article 2(1) includes official validation, such as stamps or certificates, the respective authority shall provide that validation electronically, in accordance with the requirements established by the delegated and implementing acts referred to in Articles 7 and 8."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-008",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_5",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 4; sentence 1",
+    "family": "eFTI",
+    "text": "In order to comply with the requirements set out in paragraphs 1 to 3 of this Article, Member States shall take measures to enable all their competent authorities to access and process regulatory information made available by the economic operators concerned in accordance with Article 4.",
+    "claims": [
+      {
+        "subject": "comply with the requirements set out in paragraphs 1 to 3 of this Article",
+        "predicate": "REQUIRES",
+        "object": "measures to enable all their competent authorities to access and process regulatory information made available by the economic operators concerned in accordance with Article 4",
+        "evidence": "In order to comply with the requirements set out in paragraphs 1 to 3 of this Article, Member States shall take measures to enable all their competent authorities to access and process regulatory information made available by the economic operators concerned in accordance with Article 4.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-009",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_5",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 4; sentence 2",
+    "family": "eFTI",
+    "text": "Those measures shall comply with delegated and implementing acts referred to in Articles 7 and 8.",
+    "claims": [],
+    "reason": "Le misure sono richiamate anaforicamente. La frase precisa una conformità generale."
+  },
+  {
+    "id": "lg-010",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_6",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_6; p.oj-normal 1; sentence 1",
+    "family": "eFTI",
+    "text": "Competent authorities, eFTI service providers and the economic operators concerned shall take measures to ensure the confidentiality of commercial information that is processed and exchanged in accordance with this Regulation and ensure that such information may be accessed and processed only when authorised.",
+    "claims": [
+      {
+        "subject": "accessed and processed",
+        "predicate": "REQUIRES",
+        "object": "authorised",
+        "evidence": "Competent authorities, eFTI service providers and the economic operators concerned shall take measures to ensure the confidentiality of commercial information that is processed and exchanged in accordance with this Regulation and ensure that such information may be accessed and processed only when authorised.",
+        "condition": "commercial information that is processed and exchanged in accordance with this Regulation",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-011",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_4",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 3; sentence 2",
+    "family": "eFTI",
+    "text": "The economic operators concerned shall communicate the unique electronic identifying link referred to in point (e) of Article 9(1) that enables the competent authority to uniquely identify the regulatory information related to the shipment.",
+    "claims": [],
+    "reason": "Il collegamento identificativo consente l'identificazione della spedizione. La frase non stabilisce che sia l'unico mezzo per riconoscerla."
+  },
+  {
+    "id": "lg-012",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_8",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 2; sentence 1",
+    "family": "eFTI",
+    "text": "When adopting the implementing acts referred to in paragraph 1, the Commission shall seek to enhance the efficiency of the administrative procedures and to minimise compliance costs both for the economic operators concerned and competent authorities.",
+    "claims": [],
+    "reason": "Efficienza e costi sono obiettivi da perseguire nella redazione di atti, senza un effetto dimostrato."
+  },
+  {
+    "id": "lg-013",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_8",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 3; sentence 1",
+    "family": "eFTI",
+    "text": "Those implementing acts shall be adopted in accordance with the examination procedure referred to in Article 15(2).",
+    "claims": [],
+    "reason": "L’adozione segue una procedura identificata, ma «Those implementing acts» rinvia ad atti non identificabili nel passaggio."
+  },
+  {
+    "id": "lg-014",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_8",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 3; sentence 2",
+    "family": "eFTI",
+    "text": "The first such implementing act shall cover all the elements referred to in paragraph 1 of this Article and shall be adopted no later than 21 February 2023.",
+    "claims": [],
+    "reason": "Data di adozione e rinvio al contenuto non precisato di un altro paragrafo."
+  },
+  {
+    "id": "lg-015",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_4",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 4; sentence 1",
+    "family": "eFTI",
+    "text": "Information in human-readable format requested by competent authorities shall be made available on the spot, on the screen of an electronic device owned by the economic operator concerned.",
+    "claims": [
+      {
+        "subject": "Information in human-readable format",
+        "predicate": "REQUIRES",
+        "object": "the screen of an electronic device owned by the economic operator concerned",
+        "evidence": "Information in human-readable format requested by competent authorities shall be made available on the spot, on the screen of an electronic device owned by the economic operator concerned.",
+        "condition": "requested by competent authorities",
+        "modality": "affirmed"
+      },
+      {
+        "subject": "Information in human-readable format requested by competent authorities",
+        "predicate": "TRIGGERS",
+        "object": "made available on the spot",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Information in human-readable format requested by competent authorities shall be made available on the spot, on the screen of an electronic device owned by the economic operator concerned."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-016",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_11",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_11; p.oj-normal 2; sentence 1",
+    "family": "eFTI",
+    "text": "For the purposes of accreditation, conformity assessment bodies shall meet the requirements laid down in Annex II.",
+    "claims": [
+      {
+        "subject": "accreditation",
+        "predicate": "REQUIRES",
+        "object": "requirements laid down in Annex II",
+        "evidence": "For the purposes of accreditation, conformity assessment bodies shall meet the requirements laid down in Annex II.",
+        "condition": "conformity assessment bodies",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-017",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_11",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_11; p.oj-normal 2; sentence 2",
+    "family": "eFTI",
+    "text": "National accreditation bodies shall communicate to the national authority designated in accordance with paragraph 3 of this Article the address of the website where they make publicly available the information on the accredited conformity assessment bodies, including an up-to-date list of these bodies.",
+    "claims": [],
+    "reason": "Individua destinatario e oggetto della comunicazione periodica, senza fatto scatenante o prerequisito."
+  },
+  {
+    "id": "lg-018",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_11",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_11; p.oj-normal 3; sentence 1",
+    "family": "eFTI",
+    "text": "Each Member State shall designate an authority that shall maintain an up-to-date list of the accredited conformity assessment bodies, eFTI platforms and eFTI service providers which hold a valid certification on the basis of the information provided pursuant to paragraph (2) of this Article and to Article 12(2) and Article 13(2).",
+    "claims": [],
+    "reason": "È definita la responsabilità di designazione e di manutenzione di un elenco."
+  },
+  {
+    "id": "lg-019",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_11",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_11; p.oj-normal 3; sentence 2",
+    "family": "eFTI",
+    "text": "Those designated national authorities shall make that list publicly available on an official government website.",
+    "claims": [],
+    "reason": "Obbligo di pubblicazione di un elenco richiamato solo anaforicamente."
+  },
+  {
+    "id": "lg-020",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_12",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 1; sentence 1",
+    "family": "eFTI",
+    "text": "Upon application by an eFTI platform developer, a conformity assessment body shall assess the compliance of the eFTI platform with the requirements laid down in Article 9(1).",
+    "claims": [
+      {
+        "subject": "application by an eFTI platform developer",
+        "predicate": "TRIGGERS",
+        "object": "assess the compliance of the eFTI platform with the requirements laid down in Article 9(1)",
+        "evidence": "Upon application by an eFTI platform developer, a conformity assessment body shall assess the compliance of the eFTI platform with the requirements laid down in Article 9(1).",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-021",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_12",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 1; sentence 2",
+    "family": "eFTI",
+    "text": "In the case of a positive assessment, the conformity assessment body shall issue a compliance certificate for that eFTI platform.",
+    "claims": [
+      {
+        "subject": "positive assessment",
+        "predicate": "TRIGGERS",
+        "object": "issue a compliance certificate for that eFTI platform",
+        "evidence": "In the case of a positive assessment, the conformity assessment body shall issue a compliance certificate for that eFTI platform.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-022",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_12",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 1; sentence 3",
+    "family": "eFTI",
+    "text": "In the case of a negative assessment, the conformity assessment body shall provide the reasons for the negative assessment to the applicant.",
+    "claims": [
+      {
+        "subject": "case of a negative assessment",
+        "predicate": "TRIGGERS",
+        "object": "provide the reasons for the negative assessment to the applicant",
+        "evidence": "In the case of a negative assessment, the conformity assessment body shall provide the reasons for the negative assessment to the applicant.",
+        "condition": null,
+        "modality": "affirmed",
+        "alternatives": [
+          {
+            "subject": "negative assessment"
+          }
+        ]
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-023",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_12",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 3; sentence 1",
+    "family": "eFTI",
+    "text": "Information made available to competent authorities by means of a certified eFTI platform shall be accompanied by a certification mark.",
+    "claims": [
+      {
+        "subject": "Information made available to competent authorities",
+        "predicate": "REQUIRES",
+        "object": "a certification mark",
+        "evidence": "Information made available to competent authorities by means of a certified eFTI platform shall be accompanied by a certification mark.",
+        "condition": "by means of a certified eFTI platform",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-024",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_12",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 4; sentence 1",
+    "family": "eFTI",
+    "text": "The eFTI platform developer shall apply for a reassessment of its certification if the technical specifications laid down in the implementing acts referred to in Article 9(2) are revised.",
+    "claims": [
+      {
+        "subject": "the technical specifications laid down in the implementing acts referred to in Article 9(2) are revised",
+        "predicate": "TRIGGERS",
+        "object": "apply for a reassessment of its certification",
+        "evidence": "The eFTI platform developer shall apply for a reassessment of its certification if the technical specifications laid down in the implementing acts referred to in Article 9(2) are revised.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-025",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R1056#art_11",
+    "source_title": "Regulation (EU) 2020/1056 — Electronic freight transport information",
+    "source_version": "OJ L 249, 31.7.2020, pp. 33–48",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_11; p.oj-normal 4; sentence 1",
+    "family": "eFTI",
+    "text": "By 31 March each year, those designated national authorities shall notify to the Commission the list referred to in paragraph 3 together with the address of the website where that list is publicly available.",
+    "claims": [
+      {
+        "subject": "notify to the Commission the list referred to in paragraph 3",
+        "predicate": "REQUIRES",
+        "object": "the address of the website where that list is publicly available",
+        "evidence": "By 31 March each year, those designated national authorities shall notify to the Commission the list referred to in paragraph 3 together with the address of the website where that list is publicly available.",
+        "condition": "By 31 March each year",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-026",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_6",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_6; p.oj-normal 2; sentence 1",
+    "family": "rail-passengers",
+    "text": "Sui treni per i quali la prenotazione è obbligatoria, è possibile effettuare una prenotazione per il trasporto di una bicicletta.",
+    "claims": [],
+    "reason": "La frase permette di prenotare il trasporto della bicicletta e distingue tale prenotazione da quella obbligatoria sul treno."
+  },
+  {
+    "id": "lg-027",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_6",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_6; p.oj-normal 4; sentence 1",
+    "family": "rail-passengers",
+    "text": "Se a bordo del treno sono disponibili posti riservati alle biciclette, i passeggeri ripongono le loro biciclette in detti posti.",
+    "claims": [
+      {
+        "subject": "a bordo del treno sono disponibili posti riservati alle biciclette",
+        "predicate": "TRIGGERS",
+        "object": "i passeggeri ripongono le loro biciclette in detti posti",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Se a bordo del treno sono disponibili posti riservati alle biciclette, i passeggeri ripongono le loro biciclette in detti posti."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-028",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_6",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_6; p.oj-normal 5; sentence 1",
+    "family": "rail-passengers",
+    "text": "Le imprese ferroviarie possono limitare il diritto dei passeggeri di portare biciclette a bordo del treno per ragioni operative o di sicurezza, in particolare in conseguenza dei limiti di capacità applicabili durante le ore di punta o laddove il materiale rotabile non lo consenta.",
+    "claims": [],
+    "reason": "Sono indicati motivi per i quali l'impresa può limitare il trasporto, senza stabilire un blocco necessario o avvenuto."
+  },
+  {
+    "id": "lg-029",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_8",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 1; sentence 1",
+    "family": "rail-passengers",
+    "text": "Le imprese ferroviarie o, se del caso, le autorità competenti responsabili di un contratto di servizio pubblico ferroviario rendono pubbliche, con mezzi adeguati e in formati accessibili conformemente alle disposizioni di cui alla direttiva (UE) 2019/882 e ai regolamenti (UE) n. 454/2011 e (UE) n. 1300/2014, e prima di attuarle, le decisioni di sopprimere determinati servizi su base permanente o temporanea.",
+    "claims": [
+      {
+        "subject": "le decisioni di sopprimere determinati servizi su base permanente o temporanea",
+        "predicate": "REQUIRES",
+        "object": "rendono pubbliche, con mezzi adeguati e in formati accessibili",
+        "evidence": "Le imprese ferroviarie o, se del caso, le autorità competenti responsabili di un contratto di servizio pubblico ferroviario rendono pubbliche, con mezzi adeguati e in formati accessibili conformemente alle disposizioni di cui alla direttiva (UE) 2019/882 e ai regolamenti (UE) n. 454/2011 e (UE) n. 1300/2014, e prima di attuarle, le decisioni di sopprimere determinati servizi su base permanente o temporanea.",
+        "condition": "prima di attuarle",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-030",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_9",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_9; p.oj-normal 3; sentence 1",
+    "family": "rail-passengers",
+    "text": "Le informazioni di cui ai paragrafi 1 e 2 sono fornite nel formato più adatto, se possibile sulla base di informazioni di viaggio in tempo reale, anche utilizzando appropriate tecnologie di comunicazione.",
+    "claims": [],
+    "reason": "Il formato è adattabile e i dati in tempo reale sono preferiti solo se possibili."
+  },
+  {
+    "id": "lg-031",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_11",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_11; p.oj-normal 18; sentence 2",
+    "family": "rail-passengers",
+    "text": "Qualora gli Stati membri applichino tale opzione, ne informano la Commissione.",
+    "claims": [],
+    "reason": "L'obbligo ha un antecedente anaforico non identificato, «tale opzione»."
+  },
+  {
+    "id": "lg-032",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_18",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_18; p.oj-normal 10; sentence 2",
+    "family": "rail-passengers",
+    "text": "L'impresa ferroviaria rimborsa al passeggero i costi necessari, adeguati e ragionevoli sostenuti.",
+    "claims": [],
+    "reason": "Descrive i costi rimborsabili. Manca il fatto che attiva il rimborso."
+  },
+  {
+    "id": "lg-033",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_18",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_18; p.oj-normal 12; sentence 2",
+    "family": "rail-passengers",
+    "text": "I fornitori dei servizi di trasporto nell'itinerario alternativo possono fornire alle persone con disabilità e alle persone a mobilità ridotta servizi alternativi adatti alle loro esigenze e che differiscono da quelli offerti agli altri passeggeri.",
+    "claims": [],
+    "reason": "La norma ammette servizi alternativi. Non individua una dipendenza né un evento certo."
+  },
+  {
+    "id": "lg-034",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_2",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_2; p.oj-normal 2; sentence 1",
+    "family": "rail-passengers",
+    "text": "Gli Stati membri possono accordare una deroga all'applicazione del presente regolamento per i servizi prestati esclusivamente a fini storici o turistici.",
+    "claims": [],
+    "reason": "È una facoltà di deroga per servizi storici o turistici. Non ne attesta la concessione."
+  },
+  {
+    "id": "lg-035",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_18",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_18; p.oj-normal 13; sentence 4",
+    "family": "rail-passengers",
+    "text": "Il rimborso per il prezzo del biglietto non è soggetto a detrazioni per i costi legati alla transazione finanziaria quali tasse, spese telefoniche o valori bollati.",
+    "claims": [],
+    "reason": "Esclude una detrazione. Nessuno dei cinque predicati designa detrazioni o cambiamenti dell'importo."
+  },
+  {
+    "id": "lg-036",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_18",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_18; p.oj-normal 15; sentence 1",
+    "family": "rail-passengers",
+    "text": "I passeggeri hanno il diritto di presentare le loro richieste utilizzando il modulo comune di cui al paragrafo 6.",
+    "claims": [],
+    "reason": "Il modulo comune è una modalità consentita per presentare la richiesta."
+  },
+  {
+    "id": "lg-037",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_19",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_19; p.oj-normal 6; sentence 1",
+    "family": "rail-passengers",
+    "text": "Il paragrafo 1 si applica inoltre ai passeggeri in possesso di un titolo di viaggio o di un abbonamento.",
+    "claims": [],
+    "reason": "Estensione dell'ambito di applicazione per rinvio, senza specificare il contenuto del paragrafo richiamato."
+  },
+  {
+    "id": "lg-038",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_19",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_19; p.oj-normal 6; sentence 4",
+    "family": "rail-passengers",
+    "text": "Qualora si verifichino ripetutamente, nel periodo di validità del titolo di viaggio o dell'abbonamento, ritardi inferiori a 60 minuti, essi possono essere calcolati cumulativamente e i passeggeri possono ricevere un indennizzo conformemente alle modalità di indennizzo dell'impresa ferroviaria.",
+    "claims": [],
+    "reason": "Cumulo e indennizzo sono entrambi possibilità, soggette alle modalità dell'impresa."
+  },
+  {
+    "id": "lg-039",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_19",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_19; p.oj-normal 9; sentence 1",
+    "family": "rail-passengers",
+    "text": "La Commissione adotta un atto di esecuzione che definisce un modulo comune per le richieste di indennizzo ai sensi del presente regolamento entro il 7 giugno 2023.",
+    "claims": [],
+    "reason": "Assegna una scadenza per definire un modulo. Non stabilisce una condizione per la domanda."
+  },
+  {
+    "id": "lg-040",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_19",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_19; p.oj-normal 10; sentence 1",
+    "family": "rail-passengers",
+    "text": "Gli Stati membri possono richiedere che le imprese ferroviarie accettino le domande di indennizzo attraverso determinati mezzi di comunicazione, a condizione che la richiesta non crei effetti discriminatori.",
+    "claims": [
+      {
+        "subject": "richiedere che le imprese ferroviarie accettino le domande di indennizzo attraverso determinati mezzi di comunicazione",
+        "predicate": "REQUIRES",
+        "object": "la richiesta non crei effetti discriminatori",
+        "evidence": "Gli Stati membri possono richiedere che le imprese ferroviarie accettino le domande di indennizzo attraverso determinati mezzi di comunicazione, a condizione che la richiesta non crei effetti discriminatori.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-041",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_21",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_21; p.oj-normal 2; sentence 2",
+    "family": "rail-passengers",
+    "text": "Un'impresa ferroviaria, un venditore di biglietti o un tour operator non possono rifiutare di accettare una prenotazione o di emettere un biglietto per una persona con disabilità o una persona a mobilità ridotta o chiedere che una tale persona sia accompagnata da altri, a meno che ciò non sia strettamente necessario per conformarsi alle norme di accesso di cui al paragrafo 1.",
+    "claims": [
+      {
+        "subject": "rifiutare di accettare una prenotazione o di emettere un biglietto per una persona con disabilità o una persona a mobilità ridotta o chiedere che una tale persona sia accompagnata da altri",
+        "predicate": "REQUIRES",
+        "object": "strettamente necessario per conformarsi alle norme di accesso di cui al paragrafo 1",
+        "evidence": "Un'impresa ferroviaria, un venditore di biglietti o un tour operator non possono rifiutare di accettare una prenotazione o di emettere un biglietto per una persona con disabilità o una persona a mobilità ridotta o chiedere che una tale persona sia accompagnata da altri, a meno che ciò non sia strettamente necessario per conformarsi alle norme di accesso di cui al paragrafo 1.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-042",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_25",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_25; p.oj-normal 8; sentence 1",
+    "family": "rail-passengers",
+    "text": "Quando si applica il paragrafo 1, le imprese ferroviarie e i gestori delle stazioni compiono rapidamente ogni ragionevole sforzo per fornire temporaneamente le attrezzature per la mobilità o i dispositivi di assistenza sostitutivi immediatamente necessari.",
+    "claims": [],
+    "reason": "Il presupposto dell'intervento dipende interamente dal contenuto del paragrafo 1, assente nella frase."
+  },
+  {
+    "id": "lg-043",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_26",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_26; p.oj-normal 2; sentence 1",
+    "family": "rail-passengers",
+    "text": "Esse inoltre forniscono a tutto il personale che lavora nelle stazioni o a bordo dei treni a diretto contatto con il pubblico formazione e corsi di aggiornamento periodici per sensibilizzare in merito alle esigenze delle persone con disabilità e delle persone a mobilità ridotta.",
+    "claims": [],
+    "reason": "Descrive il pubblico e la finalità della formazione senza riportare dipendenza o causa."
+  },
+  {
+    "id": "lg-044",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_28",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_28; p.oj-normal 3; sentence 2",
+    "family": "rail-passengers",
+    "text": "Tali informazioni sono disponibili, su richiesta, almeno nella lingua o nelle lingue ufficiali dello Stato membro in cui l'impresa ferroviaria è operativa.",
+    "claims": [],
+    "reason": "Contenuto dell'informazione e richiedente restano impliciti. La frase indica una disponibilità linguistica."
+  },
+  {
+    "id": "lg-045",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_29",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_29; p.oj-normal 1; sentence 1",
+    "family": "rail-passengers",
+    "text": "Le imprese ferroviarie stabiliscono le norme di qualità del servizio e applicano un sistema di gestione della qualità per mantenere la qualità del servizio.",
+    "claims": [],
+    "reason": "La norma impone alle imprese di applicare il sistema e ne dichiara lo scopo. Non afferma che la qualità possa essere mantenuta soltanto con quel sistema."
+  },
+  {
+    "id": "lg-046",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_29",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_29; p.oj-normal 2; sentence 1",
+    "family": "rail-passengers",
+    "text": "Le imprese ferroviarie controllano le loro prestazioni in base alle norme di qualità del servizio.",
+    "claims": [],
+    "reason": "Indica il criterio utilizzato per un controllo, senza una relazione di necessità esplicita."
+  },
+  {
+    "id": "lg-047",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_32",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_32; p.oj-normal 2; sentence 1",
+    "family": "rail-passengers",
+    "text": "Ai fini del paragrafo 1, le imprese ferroviarie, i gestori delle stazioni, i gestori delle infrastrutture, i venditori di biglietti e i tour operator forniscono agli organismi nazionali di applicazione, su richiesta, i documenti e le informazioni pertinenti senza indebito ritardo e in ogni caso entro un mese dal ricevimento della domanda.",
+    "claims": [
+      {
+        "subject": "richiesta",
+        "predicate": "TRIGGERS",
+        "object": "forniscono agli organismi nazionali di applicazione, su richiesta, i documenti e le informazioni pertinenti",
+        "evidence": "Ai fini del paragrafo 1, le imprese ferroviarie, i gestori delle stazioni, i gestori delle infrastrutture, i venditori di biglietti e i tour operator forniscono agli organismi nazionali di applicazione, su richiesta, i documenti e le informazioni pertinenti senza indebito ritardo e in ogni caso entro un mese dal ricevimento della domanda.",
+        "condition": "senza indebito ritardo e in ogni caso entro un mese dal ricevimento della domanda",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-048",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_32",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_32; p.oj-normal 2; sentence 3",
+    "family": "rail-passengers",
+    "text": "Nello svolgimento delle loro funzioni, gli organismi nazionali di applicazione tengono conto delle informazioni ricevute dall'organismo designato a norma dell'articolo 33 per il trattamento dei reclami, se si tratta di un organismo differente.",
+    "claims": [],
+    "reason": "Descrive informazioni da considerare nello svolgimento delle funzioni. Non identifica una decisione che ne dipenda."
+  },
+  {
+    "id": "lg-049",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_33",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_33; p.oj-normal 3; sentence 1",
+    "family": "rail-passengers",
+    "text": "L'organismo nazionale di applicazione o un eventuale altro organismo designato ai sensi del paragrafo 2 accusa la ricezione del reclamo entro due settimane dalla ricezione.",
+    "claims": [
+      {
+        "subject": "ricezione del reclamo",
+        "predicate": "TRIGGERS",
+        "object": "accusa la ricezione del reclamo",
+        "evidence": "L'organismo nazionale di applicazione o un eventuale altro organismo designato ai sensi del paragrafo 2 accusa la ricezione del reclamo entro due settimane dalla ricezione.",
+        "condition": "entro due settimane dalla ricezione",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-050",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32021R0782#art_33",
+    "source_title": "Regolamento (UE) 2021/782 — Diritti e obblighi dei passeggeri nel trasporto ferroviario",
+    "source_version": "GU L 172, 17.5.2021, pagg. 1–52",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_33; p.oj-normal 3; sentence 6",
+    "family": "rail-passengers",
+    "text": "Qualora tale organismo sia anche un organismo per la risoluzione alternativa delle controversie ai sensi della direttiva 2013/11/UE, prevalgono i limiti di tempo stabiliti in detta direttiva.",
+    "claims": [],
+    "reason": "La prevalenza di una disciplina su un termine è una regola di priorità. Non è descritta un’azione avviata: si ritira TRIGGERS."
+  },
+  {
+    "id": "lg-051",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_139",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_139; p.oj-normal 8; sentence 2",
+    "family": "customs-code",
+    "text": "However, goods brought into the customs territory of the Union which are unloaded and reloaded onto the same means of transport during its voyage in order to enable the unloading or loading of other goods, shall not be presented to customs at that port or airport.",
+    "claims": [
+      {
+        "subject": "presented to customs at that port or airport",
+        "predicate": "BLOCKED_BY",
+        "object": "unloaded and reloaded onto the same means of transport during its voyage in order to enable the unloading or loading of other goods",
+        "evidence": "However, goods brought into the customs territory of the Union which are unloaded and reloaded onto the same means of transport during its voyage in order to enable the unloading or loading of other goods, shall not be presented to customs at that port or airport.",
+        "condition": "goods brought into the customs territory of the Union",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-052",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_139",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_139; p.oj-normal 8; sentence 1",
+    "family": "customs-code",
+    "text": "Goods which are brought into the customs territory of the Union by sea or air and which remain on board the same means of transport for carriage, shall be presented to customs only at the port or airport where they are unloaded or transhipped.",
+    "claims": [
+      {
+        "subject": "presented to customs",
+        "predicate": "REQUIRES",
+        "object": "the port or airport where they are unloaded or transhipped",
+        "evidence": "Goods which are brought into the customs territory of the Union by sea or air and which remain on board the same means of transport for carriage, shall be presented to customs only at the port or airport where they are unloaded or transhipped.",
+        "condition": "Goods which are brought into the customs territory of the Union by sea or air and which remain on board the same means of transport for carriage",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-053",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_140",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_140; p.oj-normal 3; sentence 1",
+    "family": "customs-code",
+    "text": "The customs authorities may at any time require goods to be unloaded and unpacked for the purpose of examining them, taking samples or examining the means of transport carrying them.",
+    "claims": [],
+    "reason": "Le autorità possono richiedere lo scarico per più finalità. Nessuna finalità rende lo scarico sempre necessario."
+  },
+  {
+    "id": "lg-054",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_142",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_142; p.oj-normal 1; sentence 1",
+    "family": "customs-code",
+    "text": "The Commission shall be empowered to adopt delegated acts in accordance with Article 284, in order to determine the conditions for approving the places referred to in Article 139(1).",
+    "claims": [],
+    "reason": "La delega attribuisce il potere di definire condizioni future senza dire quali siano."
+  },
+  {
+    "id": "lg-055",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_139",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_139; p.oj-normal 17; sentence 1",
+    "family": "customs-code",
+    "text": "Goods presented to customs shall not be removed from the place where they have been presented without the permission of the customs authorities.",
+    "claims": [
+      {
+        "subject": "removed from the place where they have been presented",
+        "predicate": "REQUIRES",
+        "object": "the permission of the customs authorities",
+        "evidence": "Goods presented to customs shall not be removed from the place where they have been presented without the permission of the customs authorities.",
+        "condition": "Goods presented to customs",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-056",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_145",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_145; p.oj-normal 18; sentence 1",
+    "family": "customs-code",
+    "text": "The temporary storage declaration shall be kept by, or be accessible to, the customs authorities for the purpose of verifying that the goods to which it relates are subsequently placed under a customs procedure or re-exported in accordance with Article 149.",
+    "claims": [
+      {
+        "subject": "The temporary storage declaration",
+        "predicate": "REQUIRES",
+        "object": "kept by, or be accessible to, the customs authorities",
+        "evidence": "The temporary storage declaration shall be kept by, or be accessible to, the customs authorities for the purpose of verifying that the goods to which it relates are subsequently placed under a customs procedure or re-exported in accordance with Article 149.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-057",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_148",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_148; p.oj-normal 10; sentence 1",
+    "family": "customs-code",
+    "text": "Where a comprehensive guarantee is provided, compliance with the obligations attached to that guarantee shall be monitored by appropriate audit.",
+    "claims": [
+      {
+        "subject": "a comprehensive guarantee is provided",
+        "predicate": "TRIGGERS",
+        "object": "compliance with the obligations attached to that guarantee shall be monitored",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Where a comprehensive guarantee is provided, compliance with the obligations attached to that guarantee shall be monitored by appropriate audit."
+      },
+      {
+        "subject": "compliance with the obligations attached to that guarantee shall be monitored",
+        "predicate": "REQUIRES",
+        "object": "appropriate audit",
+        "condition": "Where a comprehensive guarantee is provided",
+        "modality": "affirmed",
+        "evidence": "Where a comprehensive guarantee is provided, compliance with the obligations attached to that guarantee shall be monitored by appropriate audit."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-058",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_153",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_153; p.oj-normal 1; sentence 1",
+    "family": "customs-code",
+    "text": "All goods in the customs territory of the Union shall be presumed to have the customs status of Union goods, unless it is established that they are not Union goods.",
+    "claims": [],
+    "reason": "È una presunzione di status doganale confutabile. Il testo non registra accertamenti né transizioni di status."
+  },
+  {
+    "id": "lg-059",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_155",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_155; p.oj-normal 2; sentence 1",
+    "family": "customs-code",
+    "text": "In specific cases, Union goods may move, without being subject to a customs procedure, from one point to another within the customs territory of the Union and temporarily out of that territory without alteration of their customs status.",
+    "claims": [],
+    "reason": "«In specific cases» rinvia a casi non descritti. Il tragitto necessario per mantenere lo status non basta a stabilire che un determinato movimento sia esente dalla procedura."
+  },
+  {
+    "id": "lg-060",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_160",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_160; p.oj-normal 1; sentence 1",
+    "family": "customs-code",
+    "text": "The Commission shall be empowered to adopt delegated acts, in accordance with Article 284, in order to determine the cases where a customs declaration may be lodged using means other than electronic data-processing techniques in accordance with Article 158(2).",
+    "claims": [],
+    "reason": "L'atto delegato individuerà i casi in cui si possono usare altri mezzi. Qui tali casi non sono precisati."
+  },
+  {
+    "id": "lg-061",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_167",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_167; p.oj-normal 2; sentence 1",
+    "family": "customs-code",
+    "text": "In the case of a simplified declaration pursuant to Article 166, the necessary supporting documents shall be in the declarant's possession and at the disposal of the customs authorities within a specific time-limit.",
+    "claims": [
+      {
+        "subject": "a simplified declaration pursuant to Article 166",
+        "predicate": "REQUIRES",
+        "object": "the necessary supporting documents shall be in the declarant's possession and at the disposal of the customs authorities",
+        "evidence": "In the case of a simplified declaration pursuant to Article 166, the necessary supporting documents shall be in the declarant's possession and at the disposal of the customs authorities within a specific time-limit.",
+        "condition": "within a specific time-limit",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-062",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_167",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_167; p.oj-normal 3; sentence 1",
+    "family": "customs-code",
+    "text": "The supplementary declaration may be of a general, periodic or recapitulative nature.",
+    "claims": [],
+    "reason": "Elenca le forme ammesse della dichiarazione supplementare."
+  },
+  {
+    "id": "lg-063",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_174",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_174; p.oj-normal 7; sentence 1",
+    "family": "customs-code",
+    "text": "The customs declaration shall not be invalidated after the goods have been released unless where otherwise provided.",
+    "claims": [
+      {
+        "subject": "invalidated",
+        "predicate": "BLOCKED_BY",
+        "object": "the goods have been released",
+        "evidence": "The customs declaration shall not be invalidated after the goods have been released unless where otherwise provided.",
+        "condition": "unless where otherwise provided",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-064",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_140",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_140; p.oj-normal 2; sentence 1",
+    "family": "customs-code",
+    "text": "However, such authorisation shall not be required in the event of an imminent danger necessitating the immediate unloading of all or part of the goods.",
+    "claims": [],
+    "reason": "Il pericolo imminente circoscrive l’eccezione. «Such authorisation» rinvia a un’autorizzazione non identificata nel passaggio."
+  },
+  {
+    "id": "lg-065",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_179",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_179; p.oj-normal 2; sentence 1",
+    "family": "customs-code",
+    "text": "The requirement for the authorisation referred to in the first subparagraph may be waived where the customs declaration is lodged and the goods presented to customs offices under the responsibility of one customs authority.",
+    "claims": [],
+    "reason": "L'autorità può accordare una deroga, ma la coincidenza dell'autorità competente non la produce di per sé."
+  },
+  {
+    "id": "lg-066",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_182",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_182; p.oj-normal 1; sentence 1",
+    "family": "customs-code",
+    "text": "The customs authorities may, upon application, authorise a person to lodge a customs declaration, including a simplified declaration, in the form of an entry in the declarant's records, provided that the particulars of that declaration are at the disposal of the customs authorities in the declarant's electronic system at the time when the customs declaration in the form of an entry in the declarant's records is lodged.",
+    "claims": [
+      {
+        "subject": "authorise a person to lodge a customs declaration, including a simplified declaration, in the form of an entry in the declarant's records",
+        "predicate": "REQUIRES",
+        "object": "the particulars of that declaration are at the disposal of the customs authorities in the declarant's electronic system",
+        "evidence": "The customs authorities may, upon application, authorise a person to lodge a customs declaration, including a simplified declaration, in the form of an entry in the declarant's records, provided that the particulars of that declaration are at the disposal of the customs authorities in the declarant's electronic system at the time when the customs declaration in the form of an entry in the declarant's records is lodged.",
+        "condition": "upon application ∧ at the time when the customs declaration in the form of an entry in the declarant's records is lodged",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-067",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_140",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_140; p.oj-normal 1; sentence 1",
+    "family": "customs-code",
+    "text": "Goods shall be unloaded or trans-shipped from the means of transport carrying them solely with the authorisation of the customs authorities in places designated or approved by those authorities.",
+    "claims": [
+      {
+        "subject": "unloaded or trans-shipped from the means of transport carrying them",
+        "predicate": "REQUIRES",
+        "object": "the authorisation of the customs authorities",
+        "evidence": "Goods shall be unloaded or trans-shipped from the means of transport carrying them solely with the authorisation of the customs authorities in places designated or approved by those authorities.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "unloaded or trans-shipped from the means of transport carrying them",
+        "predicate": "REQUIRES",
+        "object": "places designated or approved by those authorities",
+        "condition": null,
+        "evidence": "Goods shall be unloaded or trans-shipped from the means of transport carrying them solely with the authorisation of the customs authorities in places designated or approved by those authorities.",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-068",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_190",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_190; p.oj-normal 2; sentence 2",
+    "family": "customs-code",
+    "text": "The request shall be granted provided that the goods have not been released or, if they have been released, that the declarant proves that they have not been altered in any way.",
+    "claims": [],
+    "reason": "Il referente di «The request» manca. Le due condizioni alternative non sono attribuibili a un tipo di domanda."
+  },
+  {
+    "id": "lg-069",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_192",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_192; p.oj-normal 3; sentence 1",
+    "family": "customs-code",
+    "text": "Means of identification affixed to the goods, packaging or means of transport shall be removed or destroyed only by the customs authorities or, where they are authorised to do so by the customs authorities, by economic operators, unless, as a result of unforeseeable circumstances or force majeure, their removal or destruction is essential to ensure the protection of the goods or the means of transport.",
+    "claims": [
+      {
+        "subject": "removed or destroyed",
+        "predicate": "REQUIRES",
+        "object": "they are authorised to do so by the customs authorities",
+        "evidence": "Means of identification affixed to the goods, packaging or means of transport shall be removed or destroyed only by the customs authorities or, where they are authorised to do so by the customs authorities, by economic operators, unless, as a result of unforeseeable circumstances or force majeure, their removal or destruction is essential to ensure the protection of the goods or the means of transport.",
+        "condition": "by economic operators, unless, as a result of unforeseeable circumstances or force majeure, their removal or destruction is essential to ensure the protection of the goods or the means of transport",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-070",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_198",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_198; p.oj-normal 20; sentence 2",
+    "family": "customs-code",
+    "text": "They shall be entered in the records of the customs warehousing operator, or, where they are held by the customs authorities, by the latter.",
+    "claims": [],
+    "reason": "La frase non identifica ciò che va iscritto nei registri del deposito."
+  },
+  {
+    "id": "lg-071",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_203",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_203; p.oj-normal 7; sentence 1",
+    "family": "customs-code",
+    "text": "The relief from import duty shall be granted only if goods are returned in the state in which they were exported.",
+    "claims": [
+      {
+        "subject": "relief from import duty",
+        "predicate": "REQUIRES",
+        "object": "goods are returned in the state in which they were exported",
+        "evidence": "The relief from import duty shall be granted only if goods are returned in the state in which they were exported.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-072",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_215",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_215; p.oj-normal 4; sentence 1",
+    "family": "customs-code",
+    "text": "The discharge of the procedure shall take place within a certain time-limit, unless otherwise provided.",
+    "claims": [],
+    "reason": "Rinvio a un termine indeterminato e a possibili eccezioni. Manca una condizione operativa identificabile."
+  },
+  {
+    "id": "lg-073",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_238",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_238; p.oj-normal 2; sentence 1",
+    "family": "customs-code",
+    "text": "In exceptional circumstances, the customs authorities may set a time-limit by which a storage procedure must be discharged in particular where the type and nature of the goods may, in the case of long-term storage, pose a threat to human, animal or plant health or to the environment.",
+    "claims": [],
+    "reason": "La fissazione del termine resta facoltativa e la minaccia è ipotetica."
+  },
+  {
+    "id": "lg-074",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_244",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_244; p.oj-normal 2; sentence 2",
+    "family": "customs-code",
+    "text": "The carrying on of such activities shall be subject to notification, in advance, to the customs authorities.",
+    "claims": [],
+    "reason": "La notifica anticipata è esplicita, ma le attività cui si riferisce sono assenti."
+  },
+  {
+    "id": "lg-075",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32013R0952#art_244",
+    "source_title": "Regulation (EU) 952/2013 — Union Customs Code",
+    "source_version": "OJ L 269, 10.10.2013, pp. 1–101",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_244; p.oj-normal 4; sentence 1",
+    "family": "customs-code",
+    "text": "The customs authorities may prohibit persons who do not provide the necessary assurance of compliance with the customs provisions from carrying on an activity in a free zone.",
+    "claims": [],
+    "reason": "L'autorità ha facoltà di vietare l'attività. La frase non stabilisce un impedimento automatico."
+  },
+  {
+    "id": "lg-076",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_3",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_3; p.oj-normal 5; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Come stabilito all’articolo 4, Uno Stato membro può chiedere alla Commissione di introdurre o modificare elementi di dati nella serie di dati EMSWe conformemente agli obblighi di dichiarazione contenuti nella normativa e nei requisiti nazionali.",
+    "claims": [],
+    "reason": "Descrive una facoltà dello Stato membro di proporre modifiche, senza conseguirne l'approvazione."
+  },
+  {
+    "id": "lg-077",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_3",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_3; p.oj-normal 7; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Un atto delegato che inserisce o modifica un elemento di dati nella serie di dati EMSW contiene un preciso riferimento alla normativa e ai requisiti nazionali di cui al terzo comma.",
+    "claims": [
+      {
+        "subject": "Un atto delegato",
+        "predicate": "REQUIRES",
+        "object": "un preciso riferimento alla normativa e ai requisiti nazionali di cui al terzo comma",
+        "evidence": "Un atto delegato che inserisce o modifica un elemento di dati nella serie di dati EMSW contiene un preciso riferimento alla normativa e ai requisiti nazionali di cui al terzo comma.",
+        "condition": "che inserisce o modifica un elemento di dati nella serie di dati EMSW",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-078",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_4",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 1; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Qualora uno Stato membro intenda modificare, ai sensi della normativa e dei requisiti nazionali, un obbligo di dichiarazione che comporterebbe la comunicazione di informazioni diverse da quelle comprese nella serie di dati EMSWe, tale Stato membro ne dà immediata notifica alla Commissione.",
+    "claims": [
+      {
+        "subject": "uno Stato membro intenda modificare, ai sensi della normativa e dei requisiti nazionali, un obbligo di dichiarazione",
+        "predicate": "TRIGGERS",
+        "object": "immediata notifica alla Commissione",
+        "evidence": "Qualora uno Stato membro intenda modificare, ai sensi della normativa e dei requisiti nazionali, un obbligo di dichiarazione che comporterebbe la comunicazione di informazioni diverse da quelle comprese nella serie di dati EMSWe, tale Stato membro ne dà immediata notifica alla Commissione.",
+        "condition": "che comporterebbe la comunicazione di informazioni diverse da quelle comprese nella serie di dati EMSWe",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-079",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_4",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 3; sentence 1",
+    "family": "maritime-single-window",
+    "text": "La Commissione valuta la necessità di modificare la serie di dati EMSWe in conformità dell’articolo 3, paragrafo 3.",
+    "claims": [],
+    "reason": "È una valutazione della necessità. Non esprime né l'esito né un motivo sufficiente per la modifica."
+  },
+  {
+    "id": "lg-080",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_4",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 4; sentence 1",
+    "family": "maritime-single-window",
+    "text": "In circostanze eccezionali, uno Stato membro può chiedere ai dichiaranti elementi di dati supplementari senza l’approvazione della Commissione, per un periodo di durata inferiore a tre mesi.",
+    "claims": [
+      {
+        "subject": "uno Stato membro può chiedere ai dichiaranti elementi di dati supplementari",
+        "predicate": "REQUIRES",
+        "object": "l’approvazione della Commissione",
+        "evidence": "In circostanze eccezionali, uno Stato membro può chiedere ai dichiaranti elementi di dati supplementari senza l’approvazione della Commissione, per un periodo di durata inferiore a tre mesi.",
+        "condition": "In circostanze eccezionali ∧ per un periodo di durata inferiore a tre mesi",
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-081",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_4",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 5; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Non oltre un mese prima della fine dell’ultimo periodo di tre mesi di cui al primo comma, lo Stato membro può chiedere alla Commissione che gli elementi di dati supplementari siano integrati nella serie di dati EMSWe, a norma dell’articolo 3, paragrafo 3.",
+    "claims": [],
+    "reason": "La richiesta di integrazione è facoltativa. Il riferimento temporale non la innesca."
+  },
+  {
+    "id": "lg-082",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_4",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 5; sentence 2",
+    "family": "maritime-single-window",
+    "text": "Lo Stato membro può continuare a chiedere ai dichiaranti di fornire gli elementi di dati supplementari fino all’adozione di una decisione da parte della Commissione e, in caso di decisione positiva, fino all’attuazione della serie di dati EMSWe modificata.",
+    "claims": [],
+    "reason": "Fissa la durata di una facoltà statale anche dopo una decisione positiva. Nessun esito è attestato."
+  },
+  {
+    "id": "lg-083",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_5",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 16; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Gli Stati membri provvedono affinché che le informazioni richieste arrivino alle autorità responsabili dell’applicazione della normativa in questione e siano limitate a quanto necessario a ciascuna di tali autorità.",
+    "claims": [],
+    "reason": "Stabilisce destinatari e minimizzazione delle informazioni. Non precisa alcun documento necessario."
+  },
+  {
+    "id": "lg-084",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_5",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 18; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Qualora uno Stato membro non richieda tutti gli elementi della serie di dati EMSWe per l’adempimento degli obblighi di dichiarazione, l’interfaccia unica marittima nazionale accetta presentazioni limitate agli elementi di dati richiesti da tale Stato membro.",
+    "claims": [
+      {
+        "subject": "uno Stato membro non richieda tutti gli elementi della serie di dati EMSWe per l’adempimento degli obblighi di dichiarazione",
+        "predicate": "TRIGGERS",
+        "object": "l’interfaccia unica marittima nazionale accetta presentazioni limitate agli elementi di dati richiesti da tale Stato membro",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Qualora uno Stato membro non richieda tutti gli elementi della serie di dati EMSWe per l’adempimento degli obblighi di dichiarazione, l’interfaccia unica marittima nazionale accetta presentazioni limitate agli elementi di dati richiesti da tale Stato membro."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-085",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_5",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 19; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Gli Stati membri archiviano le informazioni presentate alla propria interfaccia unica marittima nazionale soltanto per il periodo di tempo necessario a garantire l’adempimento dei requisiti indicati nel presente regolamento nonché la conformità agli atti giuridici dell’Unione, internazionali e nazionali elencati nell’allegato.",
+    "claims": [],
+    "reason": "Stabilisce un limite di conservazione correlato allo scopo. Non precisa un fatto causale o un requisito dell'adempimento."
+  },
+  {
+    "id": "lg-086",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_3",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_3; p.oj-normal 8; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Qualora decida di non introdurre l’elemento di dati richiesto, la Commissione fornisce solide motivazioni per il suo rifiuto, con riferimento alla sicurezza della navigazione e ai principi della convenzione FAL.",
+    "claims": [
+      {
+        "subject": "decida di non introdurre l’elemento di dati richiesto",
+        "predicate": "TRIGGERS",
+        "object": "la Commissione fornisce solide motivazioni per il suo rifiuto, con riferimento alla sicurezza della navigazione e ai principi della convenzione FAL",
+        "evidence": "Qualora decida di non introdurre l’elemento di dati richiesto, la Commissione fornisce solide motivazioni per il suo rifiuto, con riferimento alla sicurezza della navigazione e ai principi della convenzione FAL.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-087",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_7",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_7; p.oj-normal 1; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Gli Stati membri consentono ai dichiaranti di comunicare, su base volontaria, informazioni all’interfaccia unica marittima nazionale mediante fornitori di servizi di dati che rispettano i requisiti del modulo armonizzato di interfaccia delle dichiarazioni.",
+    "claims": [
+      {
+        "subject": "fornitori di servizi di dati",
+        "predicate": "REQUIRES",
+        "object": "rispettano i requisiti del modulo armonizzato di interfaccia delle dichiarazioni",
+        "evidence": "Gli Stati membri consentono ai dichiaranti di comunicare, su base volontaria, informazioni all’interfaccia unica marittima nazionale mediante fornitori di servizi di dati che rispettano i requisiti del modulo armonizzato di interfaccia delle dichiarazioni.",
+        "condition": "comunicare, su base volontaria, informazioni all’interfaccia unica marittima nazionale",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-088",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_7",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_7; p.oj-normal 2; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Gli Stati membri possono consentire ai dichiaranti di comunicare le informazioni mediante altri canali di dichiarazione, a condizione che tali canali siano volontari per i dichiaranti.",
+    "claims": [
+      {
+        "subject": "consentire ai dichiaranti di comunicare le informazioni mediante altri canali di dichiarazione",
+        "predicate": "REQUIRES",
+        "object": "tali canali siano volontari per i dichiaranti",
+        "evidence": "Gli Stati membri possono consentire ai dichiaranti di comunicare le informazioni mediante altri canali di dichiarazione, a condizione che tali canali siano volontari per i dichiaranti.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-089",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_7",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_7; p.oj-normal 3; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Gli Stati membri possono avvalersi di mezzi alternativi per la comunicazione di informazioni in caso di guasto temporaneo a uno qualsiasi dei sistemi elettronici di cui agli articoli 5 e 6 e agli articoli da 12 a 17.",
+    "claims": [],
+    "reason": "Il guasto apre la possibilità di mezzi alternativi. Non prova il loro impiego né la risoluzione del guasto."
+  },
+  {
+    "id": "lg-090",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_8",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 3; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Gli Stati membri provvedono affinché gli elementi di dati della serie di dati EMSWe comunicati alla partenza da un porto nell’Unione siano messi a disposizione del dichiarante allo scopo di adempiere agli obblighi di dichiarazione all’arrivo nel porto successivo all’interno dell’Unione, a condizione che la nave non abbia fatto scalo in un porto esterno all’Unione nel corso del viaggio.",
+    "claims": [
+      {
+        "subject": "elementi di dati della serie di dati EMSWe comunicati alla partenza da un porto nell’Unione",
+        "predicate": "REQUIRES",
+        "object": "messi a disposizione del dichiarante allo scopo di adempiere agli obblighi di dichiarazione all’arrivo nel porto successivo all’interno dell’Unione",
+        "evidence": "Gli Stati membri provvedono affinché gli elementi di dati della serie di dati EMSWe comunicati alla partenza da un porto nell’Unione siano messi a disposizione del dichiarante allo scopo di adempiere agli obblighi di dichiarazione all’arrivo nel porto successivo all’interno dell’Unione, a condizione che la nave non abbia fatto scalo in un porto esterno all’Unione nel corso del viaggio.",
+        "condition": "a condizione che la nave non abbia fatto scalo in un porto esterno all’Unione nel corso del viaggio",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-091",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_8",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 4; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Eventuali elementi di dati pertinenti della serie di dati EMSWe ricevuti ai sensi del presente regolamento sono messi a disposizione di altre interfacce uniche marittime nazionali attraverso il sistema SafeSeaNet.",
+    "claims": [
+      {
+        "subject": "messi a disposizione di altre interfacce uniche marittime nazionali",
+        "predicate": "REQUIRES",
+        "object": "il sistema SafeSeaNet",
+        "evidence": "Eventuali elementi di dati pertinenti della serie di dati EMSWe ricevuti ai sensi del presente regolamento sono messi a disposizione di altre interfacce uniche marittime nazionali attraverso il sistema SafeSeaNet.",
+        "condition": "Eventuali elementi di dati pertinenti della serie di dati EMSWe ricevuti ai sensi del presente regolamento",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-092",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_9",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_9; p.oj-normal 1; sentence 2",
+    "family": "maritime-single-window",
+    "text": "Il dichiarante rimane responsabile dei dati e dell’aggiornamento di qualsiasi informazione che abbia subito variazioni dopo l’invio all’interfaccia unica marittima nazionale.",
+    "claims": [],
+    "reason": "È attribuita al dichiarante la responsabilità dell’aggiornamento delle informazioni variate dopo l’invio. Il passaggio non specifica né un evento di aggiornamento automatico né un prerequisito identificabile per un’operazione."
+  },
+  {
+    "id": "lg-093",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_10",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_10; p.oj-normal 1; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Il trattamento dei dati di carattere personale da parte delle autorità competenti nel quadro del presente regolamento è conforme al regolamento (UE) 2016/679.",
+    "claims": [],
+    "reason": "Prescrive conformità al GDPR senza specificare un prerequisito operativo particolare."
+  },
+  {
+    "id": "lg-094",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_10",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_10; p.oj-normal 3; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Gli Stati membri e la Commissione adottano le misure necessarie, in conformità del diritto nazionale o dell’Unione applicabile, per garantire la riservatezza delle informazioni commerciali e di altre informazioni sensibili scambiate ai sensi del presente regolamento.",
+    "claims": [],
+    "reason": "La norma prescrive misure di riservatezza ma non le identifica."
+  },
+  {
+    "id": "lg-095",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_11",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_11; p.oj-normal 1; sentence 1",
+    "family": "maritime-single-window",
+    "text": "Il presente regolamento non vieta gli scambi di informazioni tra le autorità doganali degli Stati membri o tra le autorità doganali e gli operatori economici che utilizzano i procedimenti informatici di cui all’articolo 6, paragrafo 1, del regolamento (UE) n. 952/2013.",
+    "claims": [],
+    "reason": "Conserva la facoltà di scambiare informazioni. Non specifica una causa o un impedimento."
+  },
+  {
+    "id": "lg-096",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_12",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 1; sentence 1",
+    "family": "maritime-single-window",
+    "text": "La Commissione istituisce e garantisce la disponibilità di un sistema per la gestione comune del registro e dell’accesso degli utenti destinato ai dichiaranti e ai fornitori di servizi di dati che utilizzano l’interfaccia unica marittima nazionale, nonché alle autorità nazionali che accedono a tale interfaccia, nei casi in cui è necessaria un’autenticazione.",
+    "claims": [],
+    "reason": "Il riferimento all’autenticazione circoscrive gli usi del sistema comune. Non identifica un evento di attivazione del sistema."
+  },
+  {
+    "id": "lg-097",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_13",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_13; p.oj-normal 1; sentence 1",
+    "family": "maritime-single-window",
+    "text": "La Commissione sviluppa, in stretta cooperazione con gli Stati membri, un servizio comune di indirizzamento supplementare e volontario, a condizione che il modulo armonizzato di interfaccia delle dichiarazioni sia stato attuato in piena conformità dell’l’articolo 6.",
+    "claims": [
+      {
+        "subject": "La Commissione sviluppa, in stretta cooperazione con gli Stati membri, un servizio comune di indirizzamento supplementare e volontario",
+        "predicate": "REQUIRES",
+        "object": "il modulo armonizzato di interfaccia delle dichiarazioni sia stato attuato in piena conformità dell’l’articolo 6",
+        "evidence": "La Commissione sviluppa, in stretta cooperazione con gli Stati membri, un servizio comune di indirizzamento supplementare e volontario, a condizione che il modulo armonizzato di interfaccia delle dichiarazioni sia stato attuato in piena conformità dell’l’articolo 6.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-098",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_15",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_15; p.oj-normal 2; sentence 1",
+    "family": "maritime-single-window",
+    "text": "La Commissione garantisce la disponibilità della banca dati dei siti per le interfacce uniche marittime nazionali al fine di agevolare le dichiarazioni delle navi.",
+    "claims": [],
+    "reason": "Agevolare le dichiarazioni è uno scopo del sistema e non ne rende indispensabile l'impiego per ogni dichiarazione."
+  },
+  {
+    "id": "lg-099",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_16",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_16; p.oj-normal 4; sentence 1",
+    "family": "maritime-single-window",
+    "text": "La banca dati è utilizzata sia come riferimento sia come strumento di verifica, a livello nazionale e dell’Unione, nel corso del processo di dichiarazione tramite l’interfaccia unica marittima nazionale.",
+    "claims": [],
+    "reason": "Descrive due usi di una banca dati non identificata nella frase."
+  },
+  {
+    "id": "lg-100",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32019R1239#art_17",
+    "source_title": "Regolamento (UE) 2019/1239 — Sistema di interfaccia unica marittima europea",
+    "source_version": "GU L 198, 25.7.2019, pagg. 64–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_17; p.oj-normal 4; sentence 1",
+    "family": "maritime-single-window",
+    "text": "La Commissione adotta mediante atti di esecuzione le specifiche tecniche, le norme e le procedure relative alla creazione della banca dati di cui al paragrafo 1.",
+    "claims": [],
+    "reason": "Rinvia ad atti che definiranno le specifiche, senza indicarne qui il contenuto."
+  },
+  {
+    "id": "lg-101",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_5",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 2; sentence 1",
+    "family": "rail-freight",
+    "text": "Notwithstanding paragraph 1, Member States shall, upon request from a Member State, participate in the establishment of the freight corridor as referred to in that paragraph or the prolongation of an existing corridor, in order to allow a neighbouring Member State to fulfil its obligation under that paragraph.",
+    "claims": [
+      {
+        "subject": "request from a Member State",
+        "predicate": "TRIGGERS",
+        "object": "participate in the establishment of the freight corridor as referred to in that paragraph or the prolongation of an existing corridor",
+        "evidence": "Notwithstanding paragraph 1, Member States shall, upon request from a Member State, participate in the establishment of the freight corridor as referred to in that paragraph or the prolongation of an existing corridor, in order to allow a neighbouring Member State to fulfil its obligation under that paragraph.",
+        "condition": "in order to allow a neighbouring Member State to fulfil its obligation under that paragraph",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-102",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_6",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_6; p.oj-normal 2; sentence 1",
+    "family": "rail-freight",
+    "text": "The Commission shall, in accordance with the regulatory procedure referred to in Article 21(3), adopt a decision on the proposal taking into account the criteria set out in Article 4.",
+    "claims": [],
+    "reason": "La procedura e i criteri sono indicati, ma il tipo di proposta cui la decisione si applica è richiamato soltanto da «the proposal»."
+  },
+  {
+    "id": "lg-103",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_8",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 7; sentence 1",
+    "family": "rail-freight",
+    "text": "The management board shall set up an advisory group made up of managers and owners of the terminals of the freight corridor including, where necessary, sea and inland waterway ports.",
+    "claims": [
+      {
+        "subject": "an advisory group",
+        "object": "managers and owners of the terminals of the freight corridor",
+        "predicate": "REQUIRES",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "The management board shall set up an advisory group made up of managers and owners of the terminals of the freight corridor including, where necessary, sea and inland waterway ports."
+      },
+      {
+        "subject": "an advisory group",
+        "object": "managers and owners of the terminals of the freight corridor including, where necessary, sea and inland waterway ports",
+        "predicate": "REQUIRES",
+        "condition": "where necessary",
+        "modality": "affirmed",
+        "evidence": "The management board shall set up an advisory group made up of managers and owners of the terminals of the freight corridor including, where necessary, sea and inland waterway ports."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-104",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_8",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 7; sentence 5",
+    "family": "rail-freight",
+    "text": "In the event of disagreement between the management board and the advisory group, the latter may refer the matter to the executive board.",
+    "claims": [],
+    "reason": "Il rinvio al comitato esecutivo è facoltativo quando sorge disaccordo."
+  },
+  {
+    "id": "lg-105",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_8",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 8; sentence 1",
+    "family": "rail-freight",
+    "text": "The management board shall set up a further advisory group made up of railway undertakings interested in the use of the freight corridor.",
+    "claims": [
+      {
+        "subject": "a further advisory group",
+        "predicate": "REQUIRES",
+        "object": "railway undertakings interested in the use of the freight corridor",
+        "evidence": "The management board shall set up a further advisory group made up of railway undertakings interested in the use of the freight corridor.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-106",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_9",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_9; p.oj-normal 1; sentence 1",
+    "family": "rail-freight",
+    "text": "The management board shall draw up an implementation plan at the latest 6 months before making the freight corridor operational and shall submit it for approval to the executive board.",
+    "claims": [
+      {
+        "subject": "making the freight corridor operational",
+        "predicate": "REQUIRES",
+        "object": "an implementation plan",
+        "evidence": "The management board shall draw up an implementation plan at the latest 6 months before making the freight corridor operational and shall submit it for approval to the executive board.",
+        "condition": "at the latest 6 months before making the freight corridor operational",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-107",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_9",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_9; p.oj-normal 13; sentence 2",
+    "family": "rail-freight",
+    "text": "This study shall also review, where necessary, the socio-economic costs and benefits stemming from the establishment of the freight corridor.",
+    "claims": [],
+    "reason": "Lo studio deve esaminare costi e benefici ove necessario, senza identificare un costo o un beneficio concreto."
+  },
+  {
+    "id": "lg-108",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_13",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_13; p.oj-normal 2; sentence 2",
+    "family": "rail-freight",
+    "text": "It shall display infrastructure capacity available at the time of request and its characteristics in accordance with pre-defined parameters, such as speed, length, loading gauge or axle load authorised for trains running on the freight corridor.",
+    "claims": [],
+    "reason": "Il soggetto dello strumento che mostra la capacità è anaforico. I parametri sono esempi."
+  },
+  {
+    "id": "lg-109",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_5",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 5; sentence 2",
+    "family": "rail-freight",
+    "text": "For this purpose they shall send jointly to the Commission a letter of intent including a proposal drawn up after consultation of the infrastructure managers and applicants concerned, taking into account the criteria set out in Article 4.",
+    "claims": [
+      {
+        "subject": "a proposal",
+        "predicate": "REQUIRES",
+        "object": "consultation of the infrastructure managers and applicants concerned",
+        "evidence": "For this purpose they shall send jointly to the Commission a letter of intent including a proposal drawn up after consultation of the infrastructure managers and applicants concerned, taking into account the criteria set out in Article 4.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "a letter of intent",
+        "predicate": "REQUIRES",
+        "object": "a proposal",
+        "evidence": "For this purpose they shall send jointly to the Commission a letter of intent including a proposal drawn up after consultation of the infrastructure managers and applicants concerned, taking into account the criteria set out in Article 4.",
+        "condition": "drawn up after consultation of the infrastructure managers and applicants concerned, taking into account the criteria set out in Article 4",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-110",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_14",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 3; sentence 2",
+    "family": "rail-freight",
+    "text": "They shall facilitate journey times, frequencies, times of departure and destination and routings suitable for freight transport services with a view to increasing the transport of goods by freight trains running on the freight corridor.",
+    "claims": [],
+    "reason": "Descrive un obiettivo di incremento del traffico, senza affermare che l'aumento si sia prodotto."
+  },
+  {
+    "id": "lg-111",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_14",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 3; sentence 3",
+    "family": "rail-freight",
+    "text": "These pre-arranged train paths shall be published not later than 3 months before the final date for receipt of requests for capacity referred to in Annex III to Directive 2001/14/EC.",
+    "claims": [],
+    "reason": "Fissa un termine relativo per pubblicare le tracce. Non dice che la ricezione delle richieste sia subordinata alla pubblicazione."
+  },
+  {
+    "id": "lg-112",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_14",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 3; sentence 4",
+    "family": "rail-freight",
+    "text": "The infrastructure managers of several freight corridors may, if necessary, coordinate international prearranged train paths offering capacity on the freight corridors concerned.",
+    "claims": [],
+    "reason": "Il coordinamento internazionale è facoltativo e la necessità non è definita."
+  },
+  {
+    "id": "lg-113",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_14",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 5; sentence 2",
+    "family": "rail-freight",
+    "text": "This capacity shall be reserved until the time limit before its scheduled time as decided by the management board.",
+    "claims": [],
+    "reason": "La capacità da riservare e il termine dipendono da riferimenti esterni alla frase."
+  },
+  {
+    "id": "lg-114",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_14",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 6; sentence 1",
+    "family": "rail-freight",
+    "text": "The management board shall promote coordination of priority rules relating to capacity allocation on the freight corridor.",
+    "claims": [],
+    "reason": "Promozione del coordinamento. Nessun esito o prerequisito specifico."
+  },
+  {
+    "id": "lg-115",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_14",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 7; sentence 1",
+    "family": "rail-freight",
+    "text": "Infrastructure managers may include in their conditions of use a fee for train paths that are allocated but ultimately not used.",
+    "claims": [],
+    "reason": "Il costo per tracce inutilizzate è facoltativo. La mancata utilizzazione non comporta automaticamente un addebito."
+  },
+  {
+    "id": "lg-116",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_14",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 8; sentence 3",
+    "family": "rail-freight",
+    "text": "This provision shall be without prejudice to any rights the applicant may have under an agreement as referred to in Article 19(1) of Directive 2001/14/EC.",
+    "claims": [],
+    "reason": "La clausola preserva diritti possibili derivanti da un accordo senza identificarli."
+  },
+  {
+    "id": "lg-117",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_17",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_17; p.oj-normal 1; sentence 1",
+    "family": "rail-freight",
+    "text": "The management board shall adopt common targets for punctuality and/or guidelines for traffic management in the event of disturbance to train movements on the freight corridor.",
+    "claims": [],
+    "reason": "Fissa obiettivi e linee guida per le perturbazioni. Non afferma che la loro adozione sia stata causata da un episodio."
+  },
+  {
+    "id": "lg-118",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_17",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_17; p.oj-normal 2; sentence 1",
+    "family": "rail-freight",
+    "text": "Each infrastructure manager concerned shall draw up priority rules for the management between the different types of traffic in the part of the freight corridors within the responsibility of that infrastructure manager in accordance with the common targets and/or guidelines referred to in paragraph 1 of this Article.",
+    "claims": [
+      {
+        "subject": "priority rules for the management between the different types of traffic",
+        "predicate": "REQUIRES",
+        "object": "in accordance with the common targets and/or guidelines referred to in paragraph 1 of this Article",
+        "evidence": "Each infrastructure manager concerned shall draw up priority rules for the management between the different types of traffic in the part of the freight corridors within the responsibility of that infrastructure manager in accordance with the common targets and/or guidelines referred to in paragraph 1 of this Article.",
+        "condition": "in the part of the freight corridors within the responsibility of that infrastructure manager",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-119",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_17",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_17; p.oj-normal 2; sentence 2",
+    "family": "rail-freight",
+    "text": "Those priority rules shall be published in the network statement referred to in Article 3 of Directive 2001/14/EC.",
+    "claims": [],
+    "reason": "L’obbligo di pubblicazione è esplicito, ma il soggetto «Those priority rules» richiede un antecedente esterno. Astensione per estremità irrisolta."
+  },
+  {
+    "id": "lg-120",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_19",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_19; p.oj-normal 1; sentence 1",
+    "family": "rail-freight",
+    "text": "The management board of the freight corridor shall promote compatibility between the performance schemes along the freight corridor, as referred to in Article 11 of Directive 2001/14/EC.",
+    "claims": [],
+    "reason": "L'obiettivo di compatibilità tra sistemi non stabilisce un legame fattuale fra due sistemi particolari."
+  },
+  {
+    "id": "lg-121",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_5",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 1; sentence 1",
+    "family": "rail-freight",
+    "text": "Each Member State with a rail border with another Member State shall participate in the establishment of at least one freight corridor, unless this obligation has already been met under Article 3.",
+    "claims": [],
+    "reason": "La frase definisce quali Stati membri sono soggetti all’obbligo e l’eccezione per chi lo ha già adempiuto. Non descrive un evento che avvia la partecipazione né un requisito per istituire il corridoio."
+  },
+  {
+    "id": "lg-122",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_20",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_20; p.oj-normal 2; sentence 1",
+    "family": "rail-freight",
+    "text": "Member States, in order to foster free and fair competition on the freight corridors, shall endeavour to establish a comparable regulatory level.",
+    "claims": [],
+    "reason": "La concorrenza è la finalità dichiarata di un impegno. Nessun effetto è affermato."
+  },
+  {
+    "id": "lg-123",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_20",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_20; p.oj-normal 4; sentence 1",
+    "family": "rail-freight",
+    "text": "The regulatory bodies consulted under paragraph 3 shall provide all the information that they themselves have the right to request under their national legislation to the regulatory body concerned.",
+    "claims": [
+      {
+        "subject": "consulted under paragraph 3",
+        "predicate": "TRIGGERS",
+        "object": "provide all the information",
+        "condition": "that they themselves have the right to request under their national legislation",
+        "modality": "affirmed",
+        "evidence": "The regulatory bodies consulted under paragraph 3 shall provide all the information that they themselves have the right to request under their national legislation to the regulatory body concerned."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-124",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_20",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_20; p.oj-normal 4; sentence 2",
+    "family": "rail-freight",
+    "text": "This information may only be used for the purpose of the handling of the complaint or the investigation referred to in paragraph 3.",
+    "claims": [],
+    "reason": "La restrizione di scopo è esplicita, ma le informazioni interessate sono richiamate soltanto da «This information»."
+  },
+  {
+    "id": "lg-125",
+    "lang": "en",
+    "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32010R0913#art_20",
+    "source_title": "Regulation (EU) 913/2010 — European rail network for competitive freight",
+    "source_version": "OJ L 276, 20.10.2010, pp. 22–32",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_20; p.oj-normal 6; sentence 1",
+    "family": "rail-freight",
+    "text": "Any associated representatives of infrastructure managers as referred to in Article 15(1) of Directive 2001/14/EC shall ensure provision, without delay, of all the information necessary for the purpose of the handling of the complaint or the investigation referred to in paragraph 3 of this Article and requested by the regulatory body of the Member State in which the associated representative is located.",
+    "claims": [
+      {
+        "subject": "requested by the regulatory body of the Member State in which the associated representative is located",
+        "predicate": "TRIGGERS",
+        "object": "ensure provision, without delay, of all the information necessary for the purpose of the handling of the complaint or the investigation referred to in paragraph 3 of this Article",
+        "condition": "Any associated representatives of infrastructure managers as referred to in Article 15(1) of Directive 2001/14/EC",
+        "modality": "affirmed",
+        "evidence": "Any associated representatives of infrastructure managers as referred to in Article 15(1) of Directive 2001/14/EC shall ensure provision, without delay, of all the information necessary for the purpose of the handling of the complaint or the investigation referred to in paragraph 3 of this Article and requested by the regulatory body of the Member State in which the associated representative is located."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-126",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_1",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_1; p.oj-normal 2; sentences 1–2",
+    "family": "road-haulage",
+    "text": "Nel caso di un trasporto da uno Stato membro verso un paese terzo e viceversa, il presente regolamento si applica alla parte di percorso effettuato sul territorio di qualsiasi Stato membro attraversato in transito. Esso non si applica alla parte di percorso effettuato sul territorio dello Stato membro di carico o di scarico fintanto che non sia stato concluso il necessario accordo tra la Comunità e il paese terzo interessato.",
+    "claims": [
+      {
+        "subject": "applica alla parte di percorso effettuato sul territorio dello Stato membro di carico o di scarico",
+        "predicate": "REQUIRES",
+        "object": "accordo tra la Comunità e il paese terzo interessato",
+        "evidence": "Nel caso di un trasporto da uno Stato membro verso un paese terzo e viceversa, il presente regolamento si applica alla parte di percorso effettuato sul territorio di qualsiasi Stato membro attraversato in transito. Esso non si applica alla parte di percorso effettuato sul territorio dello Stato membro di carico o di scarico fintanto che non sia stato concluso il necessario accordo tra la Comunità e il paese terzo interessato.",
+        "condition": "Nel caso di un trasporto da uno Stato membro verso un paese terzo e viceversa",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-127",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_4",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 7; sentence 1",
+    "family": "road-haulage",
+    "text": "Le licenze comunitarie e le copie certificate conformi rilasciate prima della data di applicazione del presente regolamento rimangono valide fino alla loro data di scadenza.",
+    "claims": [],
+    "reason": "Indica la validità transitoria fino alla scadenza, senza documentare rinnovo, blocco o revoca."
+  },
+  {
+    "id": "lg-128",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_4",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 8; sentence 1",
+    "family": "road-haulage",
+    "text": "La Commissione adegua al progresso tecnico il periodo di validità della licenza comunitaria, segnatamente per quanto riguarda i registri elettronici nazionali delle imprese di trasporto su strada previsti all’articolo 16 del regolamento (CE) n. 1071/2009.",
+    "claims": [],
+    "reason": "Individua l'autorità che aggiorna la durata, senza affermare una causa specifica dell'aggiornamento."
+  },
+  {
+    "id": "lg-129",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_4",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 9; sentence 1",
+    "family": "road-haulage",
+    "text": "Lo Stato membro di stabilimento rilascia al titolare l’originale della licenza comunitaria, che è conservato dal trasportatore, nonché un numero di copie certificate conformi corrispondente al numero dei veicoli di cui il titolare della licenza comunitaria dispone a titolo di piena proprietà o ad altro titolo, in particolare in virtù di un contratto di vendita a rate, di un contratto di noleggio o di un contratto di leasing.",
+    "claims": [],
+    "reason": "La quantità di copie corrisponde al numero di veicoli disponibili a più titoli. È una relazione quantitativa."
+  },
+  {
+    "id": "lg-130",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_4",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 12; sentence 2",
+    "family": "road-haulage",
+    "text": "Il numero di serie della licenza comunitaria e delle copie certificate conformi è inserito nel registro elettronico nazionale delle imprese di trasporto su strada nella sezione riservata ai dati relativi al trasportatore.",
+    "claims": [],
+    "reason": "Descrive dove registrare il numero di serie, senza individuare un incarico che richieda tale dato come prerequisito."
+  },
+  {
+    "id": "lg-131",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_4",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_4; p.oj-normal 13; sentence 2",
+    "family": "road-haulage",
+    "text": "Una copia certificata conforme della licenza comunitaria deve trovarsi a bordo di ciascun veicolo del trasportatore ed essere esibita a richiesta degli agenti preposti al controllo.",
+    "claims": [
+      {
+        "subject": "ciascun veicolo del trasportatore",
+        "predicate": "REQUIRES",
+        "object": "Una copia certificata conforme della licenza comunitaria",
+        "evidence": "Una copia certificata conforme della licenza comunitaria deve trovarsi a bordo di ciascun veicolo del trasportatore ed essere esibita a richiesta degli agenti preposti al controllo.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "richiesta degli agenti preposti al controllo",
+        "predicate": "TRIGGERS",
+        "object": "essere esibita",
+        "evidence": "Una copia certificata conforme della licenza comunitaria deve trovarsi a bordo di ciascun veicolo del trasportatore ed essere esibita a richiesta degli agenti preposti al controllo.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-132",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_5",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 11; sentence 1",
+    "family": "road-haulage",
+    "text": "L’attestato di conducente deve corrispondere al modello di cui all’allegato III.",
+    "claims": [
+      {
+        "subject": "L’attestato di conducente",
+        "predicate": "REQUIRES",
+        "object": "modello di cui all’allegato III",
+        "evidence": "L’attestato di conducente deve corrispondere al modello di cui all’allegato III.",
+        "condition": null,
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-133",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_5",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 11; sentence 2",
+    "family": "road-haulage",
+    "text": "Esso contiene almeno due degli elementi di sicurezza elencati nell’allegato I.",
+    "claims": [],
+    "reason": "I due elementi di sicurezza sono obbligatori ma il documento indicato da «Esso» non è identificato."
+  },
+  {
+    "id": "lg-134",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_5",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 13; sentence 1",
+    "family": "road-haulage",
+    "text": "L’attestato di conducente reca il sigillo dell’autorità di rilascio nonché una firma e un numero di serie.",
+    "claims": [
+      {
+        "subject": "L’attestato di conducente",
+        "predicate": "REQUIRES",
+        "object": "il sigillo dell’autorità di rilascio",
+        "evidence": "L’attestato di conducente reca il sigillo dell’autorità di rilascio nonché una firma e un numero di serie.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "L’attestato di conducente",
+        "predicate": "REQUIRES",
+        "object": "una firma",
+        "condition": null,
+        "evidence": "L’attestato di conducente reca il sigillo dell’autorità di rilascio nonché una firma e un numero di serie.",
+        "modality": "affirmed"
+      },
+      {
+        "subject": "L’attestato di conducente",
+        "predicate": "REQUIRES",
+        "object": "un numero di serie",
+        "condition": null,
+        "evidence": "L’attestato di conducente reca il sigillo dell’autorità di rilascio nonché una firma e un numero di serie.",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-135",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_5",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 13; sentence 2",
+    "family": "road-haulage",
+    "text": "Il numero di serie dell’attestato di conducente può essere inserito nel registro elettronico nazionale delle imprese di trasporto su strada nella sezione riservata ai dati relativi al trasportatore che, a sua volta, lo mette a disposizione del conducente nominativamente identificato nell’attestato.",
+    "claims": [],
+    "reason": "L'inserimento del numero nel registro è facoltativo, non necessario per l'attestato."
+  },
+  {
+    "id": "lg-136",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_5",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_5; p.oj-normal 14; sentence 2",
+    "family": "road-haulage",
+    "text": "Una copia certificata conforme dell’attestato di conducente rilasciata dalle autorità competenti dello Stato membro di stabilimento del trasportatore è conservata nei locali del trasportatore.",
+    "claims": [],
+    "reason": "Specifica dove si conserva una copia del titolo. Non pone la copia come condizione di una particolare attività."
+  },
+  {
+    "id": "lg-137",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_3",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_3; p.oj-normal 1; sentence 1",
+    "family": "road-haulage",
+    "text": "Per effettuare i trasporti internazionali è necessario il possesso di una licenza comunitaria e, qualora il conducente sia cittadino di un paese terzo, anche di un attestato di conducente.",
+    "claims": [
+      {
+        "subject": "effettuare i trasporti internazionali",
+        "predicate": "REQUIRES",
+        "object": "il possesso di una licenza comunitaria",
+        "evidence": "Per effettuare i trasporti internazionali è necessario il possesso di una licenza comunitaria e, qualora il conducente sia cittadino di un paese terzo, anche di un attestato di conducente.",
+        "condition": null,
+        "modality": "affirmed"
+      },
+      {
+        "subject": "effettuare i trasporti internazionali",
+        "predicate": "REQUIRES",
+        "object": "un attestato di conducente",
+        "evidence": "Per effettuare i trasporti internazionali è necessario il possesso di una licenza comunitaria e, qualora il conducente sia cittadino di un paese terzo, anche di un attestato di conducente.",
+        "condition": "qualora il conducente sia cittadino di un paese terzo",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-138",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_7",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_7; p.oj-normal 1; sentence 1",
+    "family": "road-haulage",
+    "text": "Qualora le condizioni di cui all’articolo 4, paragrafo 1, o all’articolo 5, paragrafo 1, non siano soddisfatte, le autorità competenti dello Stato membro di stabilimento rifiutano, con decisione motivata, il rilascio o il rinnovo della licenza comunitaria o il rilascio dell’attestato di conducente.",
+    "claims": [
+      {
+        "subject": "le condizioni di cui all’articolo 4, paragrafo 1, o all’articolo 5, paragrafo 1, non siano soddisfatte",
+        "predicate": "TRIGGERS",
+        "object": "le autorità competenti dello Stato membro di stabilimento rifiutano, con decisione motivata, il rilascio o il rinnovo della licenza comunitaria o il rilascio dell’attestato di conducente",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Qualora le condizioni di cui all’articolo 4, paragrafo 1, o all’articolo 5, paragrafo 1, non siano soddisfatte, le autorità competenti dello Stato membro di stabilimento rifiutano, con decisione motivata, il rilascio o il rinnovo della licenza comunitaria o il rilascio dell’attestato di conducente."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-139",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_8",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 1; sentence 1",
+    "family": "road-haulage",
+    "text": "Qualsiasi trasportatore di merci su strada per conto terzi che sia titolare di una licenza comunitaria e il cui conducente, se cittadino di un paese terzo, è munito di un attestato di conducente è ammesso, alle condizioni fissate dal presente capo, ad effettuare trasporti di cabotaggio.",
+    "claims": [
+      {
+        "subject": "effettuare trasporti di cabotaggio",
+        "predicate": "REQUIRES",
+        "object": "una licenza comunitaria",
+        "condition": "trasportatore di merci su strada per conto terzi ∧ alle condizioni fissate dal presente capo",
+        "modality": "affirmed",
+        "evidence": "Qualsiasi trasportatore di merci su strada per conto terzi che sia titolare di una licenza comunitaria e il cui conducente, se cittadino di un paese terzo, è munito di un attestato di conducente è ammesso, alle condizioni fissate dal presente capo, ad effettuare trasporti di cabotaggio."
+      },
+      {
+        "subject": "effettuare trasporti di cabotaggio",
+        "predicate": "REQUIRES",
+        "object": "un attestato di conducente",
+        "condition": "trasportatore di merci su strada per conto terzi ∧ il cui conducente, se cittadino di un paese terzo ∧ alle condizioni fissate dal presente capo",
+        "modality": "affirmed",
+        "evidence": "Qualsiasi trasportatore di merci su strada per conto terzi che sia titolare di una licenza comunitaria e il cui conducente, se cittadino di un paese terzo, è munito di un attestato di conducente è ammesso, alle condizioni fissate dal presente capo, ad effettuare trasporti di cabotaggio."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-140",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_8",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 2; sentence 2",
+    "family": "road-haulage",
+    "text": "L’ultimo scarico nel corso di un trasporto di cabotaggio prima di lasciare lo Stato membro ospitante deve avere luogo entro sette giorni dall’ultimo scarico nello Stato membro ospitante nel corso del trasporto internazionale in entrata.",
+    "claims": [],
+    "reason": "La norma fissa il termine di sette giorni per l’ultimo scarico. Un intervallo di tempo non è qui un documento o un’attività richiesti per poter scaricare."
+  },
+  {
+    "id": "lg-141",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_8",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_8; p.oj-normal 20; sentence 1",
+    "family": "road-haulage",
+    "text": "Non sono richiesti documenti supplementari al fine di dimostrare l’avvenuto rispetto delle condizioni sancite dal presente articolo.",
+    "claims": [
+      {
+        "subject": "dimostrare l’avvenuto rispetto delle condizioni sancite dal presente articolo",
+        "predicate": "REQUIRES",
+        "object": "documenti supplementari",
+        "evidence": "Non sono richiesti documenti supplementari al fine di dimostrare l’avvenuto rispetto delle condizioni sancite dal presente articolo.",
+        "condition": null,
+        "modality": "negated"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-142",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_10",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_10; p.oj-normal 10; sentence 2",
+    "family": "road-haulage",
+    "text": "Il Consiglio, deliberando a maggioranza qualificata, nei trenta giorni successivi alla richiesta dello Stato membro o, qualora si tratti di più Stati membri, entro trenta giorni a decorrere dalla prima richiesta, può prendere una decisione diversa.",
+    "claims": [],
+    "reason": "Il Consiglio può decidere diversamente. La domanda non produce necessariamente una nuova decisione."
+  },
+  {
+    "id": "lg-143",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_10",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_10; p.oj-normal 11; sentence 1",
+    "family": "road-haulage",
+    "text": "Alla decisione del Consiglio sono applicabili i limiti di validità previsti dal paragrafo 3, terzo comma.",
+    "claims": [],
+    "reason": "I limiti di validità sono rinviati al paragrafo esterno e non individuati."
+  },
+  {
+    "id": "lg-144",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_12",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 18; sentence 1",
+    "family": "road-haulage",
+    "text": "Queste sanzioni possono essere stabilite dopo la decisione definitiva al riguardo e tengono conto della gravità dell’infrazione commessa dal titolare della licenza comunitaria.",
+    "claims": [],
+    "reason": "La decisione definitiva precede l'eventuale irrogazione di sanzioni cui il testo si riferisce solo con «Queste sanzioni»."
+  },
+  {
+    "id": "lg-145",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_12",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 19; sentence 1",
+    "family": "road-haulage",
+    "text": "Le autorità competenti dello Stato membro di stabilimento del trasportatore comunicano alle autorità competenti dello Stato membro nel cui territorio è stata accertata l’infrazione, quanto prima possibile e comunque entro sei settimane dalla decisione definitiva al riguardo, quale delle sanzioni di cui ai paragrafi 1 e 2 sia stata eventualmente applicata.",
+    "claims": [
+      {
+        "subject": "decisione definitiva al riguardo",
+        "predicate": "TRIGGERS",
+        "object": "comunicano alle autorità competenti dello Stato membro nel cui territorio è stata accertata l’infrazione",
+        "evidence": "Le autorità competenti dello Stato membro di stabilimento del trasportatore comunicano alle autorità competenti dello Stato membro nel cui territorio è stata accertata l’infrazione, quanto prima possibile e comunque entro sei settimane dalla decisione definitiva al riguardo, quale delle sanzioni di cui ai paragrafi 1 e 2 sia stata eventualmente applicata.",
+        "condition": "quanto prima possibile e comunque entro sei settimane dalla decisione definitiva al riguardo",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "lg-146",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_12",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 20; sentence 1",
+    "family": "road-haulage",
+    "text": "Qualora tali sanzioni non siano imposte, le autorità competenti dello Stato membro di stabilimento motivano tale decisione.",
+    "claims": [],
+    "reason": "L’obbligo di motivazione dipende dalla mancata imposizione di «tali sanzioni». Il passaggio non identifica le sanzioni a cui si riferisce."
+  },
+  {
+    "id": "lg-147",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_12",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 21; sentence 1",
+    "family": "road-haulage",
+    "text": "Le autorità competenti provvedono affinché le sanzioni imposte al trasportatore siano complessivamente proporzionate all’infrazione o alle infrazioni che hanno dato luogo alle sanzioni, tenendo conto della sanzione eventualmente applicata per la stessa infrazione nello Stato membro in cui l’infrazione è stata accertata.",
+    "claims": [],
+    "reason": "L’espressione «infrazioni che hanno dato luogo alle sanzioni» delimita la base per valutarne la proporzionalità. La norma non identifica una coppia di infrazione e sanzione legate da un fatto causale."
+  },
+  {
+    "id": "lg-148",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_12",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_12; p.oj-normal 22; sentence 2",
+    "family": "road-haulage",
+    "text": "Esse informano le autorità competenti dello Stato membro ospitante delle decisioni adottate a tal fine.",
+    "claims": [],
+    "reason": "Pronome per il soggetto e rinvio al fine non consentono di identificare il fatto che attiva la comunicazione."
+  },
+  {
+    "id": "lg-149",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_13",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_13; p.oj-normal 9; sentence 3",
+    "family": "road-haulage",
+    "text": "Tali sanzioni possono consistere, fra l’altro, in una diffida o, in caso di un’infrazione grave, in un divieto temporaneo di effettuare trasporti di cabotaggio sul territorio dello Stato membro ospitante in cui è stata commessa l’infrazione.",
+    "claims": [],
+    "reason": "Diffida e divieto sono sanzioni possibili. Non sono descritti né un caso effettivo né un automatismo."
+  },
+  {
+    "id": "lg-150",
+    "lang": "it",
+    "source_url": "https://eur-lex.europa.eu/legal-content/IT/TXT/HTML/?uri=CELEX:32009R1072#art_14",
+    "source_title": "Regolamento (CE) 1072/2009 — Accesso al mercato internazionale del trasporto di merci su strada",
+    "source_version": "GU L 300, 14.11.2009, pagg. 72–87",
+    "source_license": "European Union. Original Official Journal legal document. Re-use permitted, Decision 2011/833/EU. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html",
+    "locator": "art_14; p.oj-normal 1; sentence 2",
+    "family": "road-haulage",
+    "text": "Le annotazioni del registro che riguardano il ritiro temporaneo o permanente di una licenza comunitaria sono conservate nella banca dati per due anni a decorrere dalla scadenza del periodo di ritiro in caso di ritiro temporaneo e dalla data del ritiro in caso di ritiro permanente.",
+    "claims": [
+      {
+        "subject": "annotazioni del registro che riguardano il ritiro temporaneo o permanente di una licenza comunitaria",
+        "predicate": "REQUIRES",
+        "object": "conservate nella banca dati per due anni",
+        "evidence": "Le annotazioni del registro che riguardano il ritiro temporaneo o permanente di una licenza comunitaria sono conservate nella banca dati per due anni a decorrere dalla scadenza del periodo di ritiro in caso di ritiro temporaneo e dalla data del ritiro in caso di ritiro permanente.",
+        "condition": "a decorrere dalla scadenza del periodo di ritiro in caso di ritiro temporaneo",
+        "modality": "affirmed"
+      },
+      {
+        "subject": "annotazioni del registro che riguardano il ritiro temporaneo o permanente di una licenza comunitaria",
+        "predicate": "REQUIRES",
+        "object": "conservate nella banca dati per due anni",
+        "condition": "dalla data del ritiro in caso di ritiro permanente",
+        "evidence": "Le annotazioni del registro che riguardano il ritiro temporaneo o permanente di una licenza comunitaria sono conservate nella banca dati per due anni a decorrere dalla scadenza del periodo di ritiro in caso di ritiro temporaneo e dalla data del ritiro in caso di ritiro permanente.",
+        "modality": "affirmed"
+      }
+    ],
+    "reason": ""
+  }
+]

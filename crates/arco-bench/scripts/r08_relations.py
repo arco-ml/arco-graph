@@ -12,6 +12,7 @@ import time
 import unicodedata
 
 from r03_evaluate import distribution, import_cli, metrics
+from r08_bank_v2 import validate_qualifier
 from review_service import Server, configuration
 
 BANK = Path(__file__).resolve().parents[1] / "fixtures" / "r08-rel-01"
@@ -108,8 +109,11 @@ def load_bank(bank):
                 for v in variants(c):
                     for field in ("subject", "object"):
                         require(v[field].strip() and v[field] in text, f"{key}: {field} not in passage")
-                    require(v["condition"] is None or v["condition"].strip() and v["condition"] in text,
-                            f"{key}: missing condition span")
+                    if protocol["version"] == "r08-rel-01/2":
+                        validate_qualifier(key, v)
+                    else:
+                        require(v["condition"] is None or v["condition"].strip() and v["condition"] in text,
+                                f"{key}: missing condition span")
                     assertion = identity(v, protocol)
                     require(assertion not in seen, f"{key}: duplicate assertion or overlapping alternatives")
                     seen.add(assertion)

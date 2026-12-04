@@ -1,0 +1,2766 @@
+[
+  {
+    "id": "sw-001",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/language/control-structures/include.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), language/control-structures/include.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 16, sentence 3",
+    "family": "php-manual/language/control-structures/include",
+    "text": "It is possible to execute a return statement inside an included file in order to terminate processing in that file and return to the script which called it.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes a permitted use of a return statement."
+  },
+  {
+    "id": "sw-002",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/yar/yar-concurrent-client.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/yar/yar-concurrent-client.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 2",
+    "family": "php-manual/reference/yar/yar-concurrent-client",
+    "text": "Only independent calls — ones that do not need each other's results — can be batched this way; when one call depends on the result of another, the two have to run sequentially.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Il primo periodo rinvia al metodo di raggruppamento con «this way». Nel secondo «the two» indica una coppia di chiamate generiche: il passaggio non offre un nome o una menzione nominale autoportante di quella coppia da usare come estremo."
+  },
+  {
+    "id": "sw-003",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/array/functions/array-multisort.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/array/functions/array-multisort.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 27, sentence 1",
+    "family": "php-manual/reference/array/functions/array-multisort",
+    "text": "Abbiamo un array di righe, mentre array_multisort richiede un array di colonne, quindi usiamo il codice qui sotto per ottenerlo, e quindi eseguiremo l'ordinamento.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "array_multisort",
+        "predicate": "REQUIRES",
+        "object": "array di colonne",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Abbiamo un array di righe, mentre array_multisort richiede un array di colonne, quindi usiamo il codice qui sotto per ottenerlo, e quindi eseguiremo l'ordinamento."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-004",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/intl/intlchar/isblank.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/intl/intlchar/isblank.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/intl/intlchar/isblank",
+    "text": "Determines whether the specified code point is a \"blank\" or \"horizontal space\", a character that visibly separates words on a line.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-005",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/mongodb/bson/objectid.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/mongodb/bson/objectid.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 5, sentence 1",
+    "family": "php-manual/reference/mongodb/bson/objectid",
+    "text": "In MongoDB, each document stored in a collection requires a unique _id field that acts as a primary key.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "document stored in a collection",
+        "predicate": "REQUIRES",
+        "object": "unique _id field",
+        "condition": "In MongoDB",
+        "modality": "affirmed",
+        "evidence": "In MongoDB, each document stored in a collection requires a unique _id field that acts as a primary key."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-006",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/strings/functions/ltrim.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/strings/functions/ltrim.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/reference/strings/functions/ltrim",
+    "text": "Questa funzione restituisce una stringa con gli spazi eliminati dall'inizio di string.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-007",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/math/functions/octdec.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/math/functions/octdec.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/math/functions/octdec",
+    "text": "Returns the decimal equivalent of the octal number represented by the octal_string argument.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-008",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L62-L65",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 62–65",
+    "family": "php-src/NEWS",
+    "text": "13 Mar 2025, PHP 8.3.19\n\n- BCMath:\n  . Fixed bug GH-17398 (bcmul memory leak). (SakiTakamachi)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "source_license_notice": "--------------------------------------------------------------------\n                  The PHP License, version 3.01\nCopyright (c) 1999 - 2024 The PHP Group. All rights reserved.\n--------------------------------------------------------------------\n\nRedistribution and use in source and binary forms, with or without\nmodification, is permitted provided that the following conditions\nare met:\n\n  1. Redistributions of source code must retain the above copyright\n     notice, this list of conditions and the following disclaimer.\n\n  2. Redistributions in binary form must reproduce the above copyright\n     notice, this list of conditions and the following disclaimer in\n     the documentation and/or other materials provided with the\n     distribution.\n\n  3. The name \"PHP\" must not be used to endorse or promote products\n     derived from this software without prior written permission. For\n     written permission, please contact group@php.net.\n\n  4. Products derived from this software may not be called \"PHP\", nor\n     may \"PHP\" appear in their name, without prior written permission\n     from group@php.net.  You may indicate that your software works in\n     conjunction with PHP by saying \"Foo for PHP\" instead of calling\n     it \"PHP Foo\" or \"phpfoo\"\n\n  5. The PHP Group may publish revised and/or new versions of the\n     license from time to time. Each version will be given a\n     distinguishing version number.\n     Once covered code has been published under a particular version\n     of the license, you may always continue to use it under the terms\n     of that version. You may also choose to use such covered code\n     under the terms of any subsequent version of the license\n     published by the PHP Group. No one other than the PHP Group has\n     the right to modify the terms applicable to covered code created\n     under this License.\n\n  6. Redistributions of any form whatsoever must retain the following\n     acknowledgment:\n     \"This product includes PHP software, freely available from\n     <http://www.php.net/software/>\".\n\nTHIS SOFTWARE IS PROVIDED BY THE PHP DEVELOPMENT TEAM ``AS IS'' AND\nANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,\nTHE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A\nPARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE PHP\nDEVELOPMENT TEAM OR ITS CONTRIBUTORS BE LIABLE FOR ANY DIRECT,\nINDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)\nHOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,\nSTRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)\nARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED\nOF THE POSSIBILITY OF SUCH DAMAGE.\n\n--------------------------------------------------------------------\n\nThis software consists of voluntary contributions made by many\nindividuals on behalf of the PHP Group.\n\nThe PHP Group can be contacted via Email at group@php.net.\n\nFor more information on the PHP Group and the PHP project,\nplease see <http://www.php.net>.\n\nPHP includes the Zend Engine, freely available at\n<http://www.zend.com>.\n",
+    "claims": [
+      {
+        "subject": "GH-17398",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.19",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "13 Mar 2025, PHP 8.3.19\n\n- BCMath:\n  . Fixed bug GH-17398 (bcmul memory leak). (SakiTakamachi)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-009",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/array/functions/each.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/array/functions/each.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/array/functions/each",
+    "text": "Restituisce la coppia chiave/valore corrente di un array e fa avanzare il cursore dell'array.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-010",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/bc/functions/bccomp.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/bc/functions/bccomp.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/bc/functions/bccomp",
+    "text": "Restituisce 0 se i due operandi sono uguali, 1 se num1 è maggiore di num2, -1 altrimenti.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-011",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/features/dtrace.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), features/dtrace.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 32, sentence 1",
+    "family": "php-manual/features/dtrace",
+    "text": "Sulle distribuzioni Linux con un kernel che supporta eBPF, l'utility bpftrace può collegarsi direttamente alle sonde USDT DTrace di PHP, senza richiedere SystemTap.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "bpftrace",
+        "predicate": "REQUIRES",
+        "object": "SystemTap",
+        "condition": "Sulle distribuzioni Linux con un kernel che supporta eBPF ∧ collegarsi direttamente alle sonde USDT DTrace di PHP",
+        "modality": "negated",
+        "evidence": "Sulle distribuzioni Linux con un kernel che supporta eBPF, l'utility bpftrace può collegarsi direttamente alle sonde USDT DTrace di PHP, senza richiedere SystemTap."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-012",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/parallel/setup.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/parallel/setup.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/parallel/setup",
+    "text": "parallel requires a build of PHP with ZTS (Zend Thread Safety) enabled (--enable-zts, or on non-Windows systems prior to PHP 8.0.0, --enable-maintainer-zts)",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "parallel",
+        "predicate": "REQUIRES",
+        "object": "a build of PHP with ZTS (Zend Thread Safety) enabled",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "parallel requires a build of PHP with ZTS (Zend Thread Safety) enabled (--enable-zts, or on non-Windows systems prior to PHP 8.0.0, --enable-maintainer-zts)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-013",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L1190-L1194",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 1190–1194",
+    "family": "php-src/NEWS",
+    "text": "11 Apr 2024, PHP 8.3.6\n\n- Core:\n  . Fixed GH-13569 (GC buffer unnecessarily grows up to GC_MAX_BUF_SIZE when\n    scanning WeakMaps). (Arnaud)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "claims": [
+      {
+        "subject": "GH-13569",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.6",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "11 Apr 2024, PHP 8.3.6\n\n- Core:\n  . Fixed GH-13569 (GC buffer unnecessarily grows up to GC_MAX_BUF_SIZE when\n    scanning WeakMaps). (Arnaud)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-014",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/filesystem/functions/realpath-cache-size.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/filesystem/functions/realpath-cache-size.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/filesystem/functions/realpath-cache-size",
+    "text": "Restituisce la quantità di memoria utilizzata dalla cache realpath.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-015",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration86/incompatible.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration86/incompatible.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 55, sentence 1",
+    "family": "php-manual/appendices/migration86/incompatible",
+    "text": "socket_set_option con SO_ATTACH_REUSEPORT_CBPF ora richiede un value di tipo int e un level pari a SOL_SOCKET.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "socket_set_option",
+        "predicate": "REQUIRES",
+        "object": "value di tipo int",
+        "condition": "con SO_ATTACH_REUSEPORT_CBPF",
+        "modality": "affirmed",
+        "evidence": "socket_set_option con SO_ATTACH_REUSEPORT_CBPF ora richiede un value di tipo int e un level pari a SOL_SOCKET."
+      },
+      {
+        "subject": "socket_set_option",
+        "predicate": "REQUIRES",
+        "object": "level pari a SOL_SOCKET",
+        "condition": "con SO_ATTACH_REUSEPORT_CBPF",
+        "modality": "affirmed",
+        "evidence": "socket_set_option con SO_ATTACH_REUSEPORT_CBPF ora richiede un value di tipo int e un level pari a SOL_SOCKET."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-016",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/filter/functions/filter-list.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/filter/functions/filter-list.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/filter/functions/filter-list",
+    "text": "Returns an array of names of all supported filters, empty array if there are no such filters.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-017",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/solr/solrclient/ping.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/solr/solrclient/ping.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/solr/solrclient/ping",
+    "text": "Returns a SolrPingResponse object on success and throws an exception on failure.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes an error result or its retrieval without attributing a failure to a cause."
+  },
+  {
+    "id": "sw-018",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pgsql/functions/pg-pconnect.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pgsql/functions/pg-pconnect.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 2",
+    "family": "php-manual/reference/pgsql/functions/pg-pconnect",
+    "text": "Restituisce un'istanza di PgSql\\Connection che è necessaria alle altre funzioni di PostgreSQL.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Manca la funzione di riferimento per identificare quali siano le «altre funzioni di PostgreSQL»."
+  },
+  {
+    "id": "sw-019",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/appendices/migration84/windows-support.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), appendices/migration84/windows-support.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/appendices/migration84/windows-support",
+    "text": "Building with Visual Studio now requires at least Visual Studio 2019.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Building with Visual Studio",
+        "predicate": "REQUIRES",
+        "object": "Visual Studio",
+        "condition": ">= 2019",
+        "modality": "affirmed",
+        "evidence": "Building with Visual Studio now requires at least Visual Studio 2019.",
+        "minimum_version": {
+          "value": "2019",
+          "evidence": "at least Visual Studio 2019"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-020",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L804-L808",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 804–808",
+    "family": "php-src/NEWS",
+    "text": "29 Aug 2024, PHP 8.3.11\n\n- Core:\n  . Fixed bug GH-15020 (Memory leak in Zend/Optimizer/escape_analysis.c).\n    (nielsdos)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "claims": [
+      {
+        "subject": "GH-15020",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.11",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "29 Aug 2024, PHP 8.3.11\n\n- Core:\n  . Fixed bug GH-15020 (Memory leak in Zend/Optimizer/escape_analysis.c).\n    (nielsdos)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-021",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/array/functions/array-replace-recursive.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/array/functions/array-replace-recursive.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 2",
+    "family": "php-manual/reference/array/functions/array-replace-recursive",
+    "text": "Se una chiave del primo array esiste nel secondo array, il suo valore verrà sostituito dal valore del secondo array.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "È la sovrascrittura di un valore durante un'operazione su array."
+  },
+  {
+    "id": "sw-022",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/uodbc/functions/odbc-specialcolumns.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/uodbc/functions/odbc-specialcolumns.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 1",
+    "family": "php-manual/reference/uodbc/functions/odbc-specialcolumns",
+    "text": "When the type argument is SQL_BEST_ROWID, odbc_specialcolumns returns the column or columns that uniquely identify each row in the table.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-023",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pdo/pdostatement/columncount.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pdo/pdostatement/columncount.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/reference/pdo/pdostatement/columncount",
+    "text": "Restituisce il numero di colonne del set di risultati rappresentato dall'oggetto PDOStatement, anche se il set di risultati è vuoto.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-024",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pdo/pdo/lastinsertid.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pdo/pdo/lastinsertid.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/pdo/pdo/lastinsertid",
+    "text": "Restituisce l'ID dell'ultima riga inserita, oppure l'ultimo valore di un oggetto sequenza, a seconda del driver sottostante.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-025",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/spl/arrayobject/getarraycopy.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/spl/arrayobject/getarraycopy.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 2",
+    "family": "php-manual/reference/spl/arrayobject/getarraycopy",
+    "text": "When the ArrayObject refers to an object, an array of the properties of that object will be returned.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-026",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/oci8/functions/oci-fetch-object.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/oci8/functions/oci-fetch-object.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/oci8/functions/oci-fetch-object",
+    "text": "Returns an object containing the next result-set row of a query.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-027",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/session/functions/session-id.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/session/functions/session-id.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/session/functions/session-id",
+    "text": "È possibile usare anche la costante SID per ottenere il nome e l'ID di sessione correnti come stringa adatta a essere aggiunta agli URL.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "SID offre una possibilità per costruire un URL."
+  },
+  {
+    "id": "sw-028",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/ibm_db2/functions/db2-field-scale.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/ibm_db2/functions/db2-field-scale.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/reference/ibm_db2/functions/db2-field-scale",
+    "text": "Returns an integer containing the scale of the specified column.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-029",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration72/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration72/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/appendices/migration72/other-changes",
+    "text": "Unix: è ora richiesto Autoconf 2.64 o superiore per compilare PHP.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "compilare PHP",
+        "predicate": "REQUIRES",
+        "object": "Autoconf",
+        "condition": "Unix ∧ >= 2.64",
+        "modality": "affirmed",
+        "evidence": "Unix: è ora richiesto Autoconf 2.64 o superiore per compilare PHP.",
+        "minimum_version": {
+          "value": "2.64",
+          "evidence": "2.64 o superiore"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-030",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/basic-syntax.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/basic-syntax.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 17, sentence 1",
+    "family": "php-manual/language/basic-syntax",
+    "text": "Come in C o in Perl, PHP richiede che le istruzioni siano chiuse da un punto e virgola al termine di ogni istruzione.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "PHP",
+        "predicate": "REQUIRES",
+        "object": "punto e virgola al termine di ogni istruzione",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Come in C o in Perl, PHP richiede che le istruzioni siano chiuse da un punto e virgola al termine di ogni istruzione."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-031",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/language/oop5/interfaces.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), language/oop5/interfaces.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 6, sentence 1",
+    "family": "php-manual/language/oop5/interfaces",
+    "text": "Although they are supported, including constructors in interfaces is strongly discouraged.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "A discouraged practice is still explicitly supported."
+  },
+  {
+    "id": "sw-032",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/gearman/gearmanclient/data.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/gearman/gearmanclient/data.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/gearman/gearmanclient/data",
+    "text": "This method was replaced by GearmanClient::setContext in the 0.6.0 release of the Gearman extension.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "The superseded method has no name in this passage."
+  },
+  {
+    "id": "sw-033",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/gmp/functions/gmp-setbit.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/gmp/functions/gmp-setbit.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 10, sentence 1",
+    "family": "php-manual/reference/gmp/functions/gmp-setbit",
+    "text": "A differenza della maggior parte delle altre funzioni GMP, gmp_setbit deve essere chiamata con un oggetto GMP già esistente (ad esempio creato con gmp_init).",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "gmp_setbit",
+        "predicate": "REQUIRES",
+        "object": "oggetto GMP già esistente",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "A differenza della maggior parte delle altre funzioni GMP, gmp_setbit deve essere chiamata con un oggetto GMP già esistente (ad esempio creato con gmp_init)."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-034",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration80/incompatible.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration80/incompatible.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 26, sentence 1",
+    "family": "php-manual/appendices/migration80/incompatible",
+    "text": "Gli errori di ereditarietà dovuti a firme di metodi incompatibili (violazioni LSP) genereranno ora sempre un errore fatale.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "errori di ereditarietà",
+        "predicate": "FAILED_DUE_TO",
+        "object": "firme di metodi incompatibili",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Gli errori di ereditarietà dovuti a firme di metodi incompatibili (violazioni LSP) genereranno ora sempre un errore fatale."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-035",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/imagick/imagick/setimagetype.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/imagick/imagick/setimagetype.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/imagick/imagick/setimagetype",
+    "text": "Converts the image to the given type, which combines a color model with the presence or absence of an alpha channel.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-036",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/security/database.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), security/database.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 5, sentence 2",
+    "family": "php-manual/security/database",
+    "text": "Quando un database viene creato, viene assegnato a un proprietario, ovvero chi ha eseguito l'istruzione di creazione.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive l'assegnazione del proprietario alla creazione del database."
+  },
+  {
+    "id": "sw-037",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/random/random.engine.secure.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/random/random.engine.secure.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 1",
+    "family": "php-manual/reference/random/random.engine.secure",
+    "text": "The Random\\Engine\\Secure engine is the recommended safe default choice, unless the application requires either reproducible sequences or very high performance.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "This recommendation discusses possible application needs. No application is asserted to have either need."
+  },
+  {
+    "id": "sw-038",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/predefined/error/getline.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/predefined/error/getline.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/language/predefined/error/getline",
+    "text": "Restituisce il numero della riga in cui si è verificato l'errore.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Indica cosa viene restituito in presenza di un errore, senza identificarne la causa."
+  },
+  {
+    "id": "sw-039",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pdo/pdostatement/fetch.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pdo/pdostatement/fetch.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 15, sentence 3",
+    "family": "php-manual/reference/pdo/pdostatement/fetch",
+    "text": "Per richiedere un cursore scorrevole per l'oggetto PDOStatement, l'attributo PDO::ATTR_CURSOR deve essere impostato a PDO::CURSOR_SCROLL quando l'istruzione SQL viene preparata con PDO::prepare.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "cursore scorrevole per l'oggetto PDOStatement",
+        "predicate": "REQUIRES",
+        "object": "PDO::ATTR_CURSOR deve essere impostato a PDO::CURSOR_SCROLL",
+        "condition": "quando l'istruzione SQL viene preparata con PDO::prepare",
+        "modality": "affirmed",
+        "evidence": "Per richiedere un cursore scorrevole per l'oggetto PDOStatement, l'attributo PDO::ATTR_CURSOR deve essere impostato a PDO::CURSOR_SCROLL quando l'istruzione SQL viene preparata con PDO::prepare."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-040",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L348-L351",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 348–351",
+    "family": "php-src/NEWS",
+    "text": "19 Dec 2024, PHP 8.3.15\n\n- Calendar:\n  . Fixed jdtogregorian overflow. (David Carlier)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "claims": [
+      {
+        "subject": "jdtogregorian overflow",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.15",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "19 Dec 2024, PHP 8.3.15\n\n- Calendar:\n  . Fixed jdtogregorian overflow. (David Carlier)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-041",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/swoole/setup.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/swoole/setup.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 6, sentence 1",
+    "family": "php-manual/reference/swoole/setup",
+    "text": "Enabling the --enable-zstd option requires the libzstd library (version >= 1.4.0).",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "--enable-zstd",
+        "predicate": "REQUIRES",
+        "object": "libzstd",
+        "condition": ">= 1.4.0",
+        "modality": "affirmed",
+        "evidence": "Enabling the --enable-zstd option requires the libzstd library (version >= 1.4.0).",
+        "alternatives": [
+          {
+            "object": "libzstd library"
+          }
+        ],
+        "minimum_version": {
+          "value": "1.4.0",
+          "evidence": ">= 1.4.0"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-042",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/filesystem/functions/umask.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/filesystem/functions/umask.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 2",
+    "family": "php-manual/reference/filesystem/functions/umask",
+    "text": "Quando PHP è usato come modulo del server, l'umask viene ripristinato al termine di ogni richiesta.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il ripristino automatico della maschera al termine della richiesta."
+  },
+  {
+    "id": "sw-043",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/array/functions/array-key-first.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/array/functions/array-key-first.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/array/functions/array-key-first",
+    "text": "Restituisce la prima chiave dell'array specificato senza influire sul puntatore interno dell'array.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-044",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/snmp/setup.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/snmp/setup.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/snmp/setup",
+    "text": "Net-SNMP version 5.3+ is required for Unix installations and Net-SNMP version 5.4+ for Windows.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Unix installations",
+        "predicate": "REQUIRES",
+        "object": "Net-SNMP",
+        "condition": ">= 5.3",
+        "modality": "affirmed",
+        "evidence": "Net-SNMP version 5.3+ is required for Unix installations and Net-SNMP version 5.4+ for Windows.",
+        "minimum_version": {
+          "value": "5.3",
+          "evidence": "5.3+"
+        }
+      },
+      {
+        "subject": "Windows",
+        "predicate": "REQUIRES",
+        "object": "Net-SNMP",
+        "condition": ">= 5.4",
+        "modality": "affirmed",
+        "evidence": "Net-SNMP version 5.3+ is required for Unix installations and Net-SNMP version 5.4+ for Windows.",
+        "minimum_version": {
+          "value": "5.4",
+          "evidence": "5.4+"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-045",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L238-L241",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 238–241",
+    "family": "php-src/NEWS",
+    "text": "16 Jan 2025, PHP 8.3.16\n\n- Core:\n  . Fixed bug GH-17106 (ZEND_MATCH_ERROR misoptimization). (ilutov)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "claims": [
+      {
+        "subject": "GH-17106",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.16",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "16 Jan 2025, PHP 8.3.16\n\n- Core:\n  . Fixed bug GH-17106 (ZEND_MATCH_ERROR misoptimization). (ilutov)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-046",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/strings/functions/strcspn.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/strings/functions/strcspn.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 13, sentence 1",
+    "family": "php-manual/reference/strings/functions/strcspn",
+    "text": "Quando il parametro offset è impostato, la lunghezza restituita viene contata a partire da questa posizione, non dall'inizio di string.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-047",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/types/declarations.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/types/declarations.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 12, sentence 1",
+    "family": "php-manual/language/types/declarations",
+    "text": "Non è possibile combinare i due tipi singleton false e true insieme in un tipo union.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "false",
+        "predicate": "CONFLICTS_WITH",
+        "object": "true",
+        "condition": "in un tipo union",
+        "modality": "affirmed",
+        "evidence": "Non è possibile combinare i due tipi singleton false e true insieme in un tipo union."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-048",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/intl/intlchar/isprint.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/intl/intlchar/isprint.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/intl/intlchar/isprint",
+    "text": "Determines whether the specified code point is a printable character.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-049",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/session/functions/session-regenerate-id.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/session/functions/session-regenerate-id.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/session/functions/session-regenerate-id",
+    "text": "When session.use_trans_sid is enabled, output must be started after session_regenerate_id call.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "output",
+        "predicate": "REQUIRES",
+        "object": "session_regenerate_id call",
+        "condition": "When session.use_trans_sid is enabled",
+        "modality": "affirmed",
+        "evidence": "When session.use_trans_sid is enabled, output must be started after session_regenerate_id call."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-050",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration80/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration80/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 9, sentence 1",
+    "family": "php-manual/appendices/migration80/other-changes",
+    "text": "L'estensione CURL ora richiede almeno libcurl 7.29.0.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "estensione CURL",
+        "predicate": "REQUIRES",
+        "object": "libcurl",
+        "condition": ">= 7.29.0",
+        "modality": "affirmed",
+        "evidence": "L'estensione CURL ora richiede almeno libcurl 7.29.0.",
+        "minimum_version": {
+          "value": "7.29.0",
+          "evidence": "almeno libcurl 7.29.0"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-051",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/features/commandline.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), features/commandline.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 22, sentence 1",
+    "family": "php-manual/features/commandline",
+    "text": "Si raccomanda di impostare ignore_user_abort per gli script da linea di comando.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "L'impostazione è raccomandata e resta facoltativa."
+  },
+  {
+    "id": "sw-052",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/svn/functions/svn-fs-check-path.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/svn/functions/svn-fs-check-path.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/svn/functions/svn-fs-check-path",
+    "text": "Determines what kind of item lives at path in a given repository fsroot",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-053",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/zip/functions/zip-entry-compressionmethod.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/zip/functions/zip-entry-compressionmethod.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/zip/functions/zip-entry-compressionmethod",
+    "text": "Restituisce il metodo di compressione della voce directory specificata da zip_entry.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-054",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/bc/functions/bcdivmod.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/bc/functions/bcdivmod.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/bc/functions/bcdivmod",
+    "text": "Returns an indexed array where the first element is the quotient as a string and the second element is the remainder as a string.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-055",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration72/new-features.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration72/new-features.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/appendices/migration72/new-features",
+    "text": "Le estensioni condivise non richiedono più che venga specificata la loro estensione del file (.so per Unix o .dll per Windows).",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "estensioni condivise",
+        "predicate": "REQUIRES",
+        "object": "che venga specificata la loro estensione del file",
+        "condition": null,
+        "modality": "negated",
+        "evidence": "Le estensioni condivise non richiedono più che venga specificata la loro estensione del file (.so per Unix o .dll per Windows)."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-056",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/errorfunc/functions/error-reporting.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/errorfunc/functions/error-reporting.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 5, sentence 1",
+    "family": "php-manual/reference/errorfunc/functions/error-reporting",
+    "text": "Restituisce il livello di error_reporting prima che venga modificato in error_level.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-057",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/strings/functions/sha1-file.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/strings/functions/sha1-file.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/strings/functions/sha1-file",
+    "text": "Calcola l'hash sha1 del file specificato da filename utilizzando lo US Secure Hash Algorithm 1 e restituisce tale hash.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-058",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pcre/functions/preg-replace.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pcre/functions/preg-replace.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 24, sentence 3",
+    "family": "php-manual/reference/pcre/functions/preg-replace",
+    "text": "Se si usano gli indici per identificare quale pattern debba essere sostituito da quale replacement, occorre eseguire ksort su ciascun array prima di chiamare preg_replace.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "preg_replace",
+        "predicate": "REQUIRES",
+        "object": "eseguire ksort su ciascun array",
+        "condition": "Se si usano gli indici per identificare quale pattern debba essere sostituito da quale replacement",
+        "modality": "affirmed",
+        "evidence": "Se si usano gli indici per identificare quale pattern debba essere sostituito da quale replacement, occorre eseguire ksort su ciascun array prima di chiamare preg_replace."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-059",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/pcre/pattern.modifiers.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/pcre/pattern.modifiers.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 15, sentence 1",
+    "family": "php-manual/reference/pcre/pattern.modifiers",
+    "text": "This modifier turns on additional functionality of PCRE that is incompatible with Perl.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Neither the modifier nor the specific subset of incompatible PCRE functionality is identified."
+  },
+  {
+    "id": "sw-060",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration84/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration84/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 52, sentence 1",
+    "family": "php-manual/appendices/migration84/other-changes",
+    "text": "Corretto un bug causato dal \"pre-arrotondamento\" della funzione round.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "bug",
+        "predicate": "FAILED_DUE_TO",
+        "object": "\"pre-arrotondamento\" della funzione round",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Corretto un bug causato dal \"pre-arrotondamento\" della funzione round."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-061",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/classobj/functions/get-parent-class.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/classobj/functions/get-parent-class.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/reference/classobj/functions/get-parent-class",
+    "text": "Restituisce il nome della classe genitrice della classe di cui object_or_class è un'istanza o il nome.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-062",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/oop5/lazy-objects.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/oop5/lazy-objects.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 18, sentence 1",
+    "family": "php-manual/language/oop5/lazy-objects",
+    "text": "L'oggetto proxy stesso non viene sostituito dall'istanza reale.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Parla dell'identità di due istanze in memoria. SUPERSEDES riguarda la successione di artefatti."
+  },
+  {
+    "id": "sw-063",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration80/incompatible.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration80/incompatible.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 121, sentence 1",
+    "family": "php-manual/appendices/migration80/incompatible",
+    "text": "Gli alias di codifica dei caratteri ISO_8859-* sono stati sostituiti dagli alias ISO8859-* per una migliore interoperabilità con l'estensione iconv.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "alias ISO8859-*",
+        "predicate": "SUPERSEDES",
+        "object": "alias di codifica dei caratteri ISO_8859-*",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Gli alias di codifica dei caratteri ISO_8859-* sono stati sostituiti dagli alias ISO8859-* per una migliore interoperabilità con l'estensione iconv."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-064",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration80/new-features.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration80/new-features.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 50, sentence 1",
+    "family": "php-manual/appendices/migration80/new-features",
+    "text": "A differenza delle pipe, i socket non soffrono di problemi di I/O bloccante su Windows.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Confronta il comportamento di I/O. Non identifica un'operazione fallita e la sua causa."
+  },
+  {
+    "id": "sw-065",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration81/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration81/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 13, sentence 1",
+    "family": "php-manual/appendices/migration81/other-changes",
+    "text": "L'estensione OpenSSL ora richiede almeno la versione 1.0.2 di OpenSSL.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "estensione OpenSSL",
+        "predicate": "REQUIRES",
+        "object": "OpenSSL",
+        "condition": ">= 1.0.2",
+        "modality": "affirmed",
+        "evidence": "L'estensione OpenSSL ora richiede almeno la versione 1.0.2 di OpenSSL.",
+        "minimum_version": {
+          "value": "1.0.2",
+          "evidence": "almeno la versione 1.0.2"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-066",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/xmlreader/xmlreader/readouterxml.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/xmlreader/xmlreader/readouterxml.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/xmlreader/xmlreader/readouterxml",
+    "text": "Returns the contents of current node, including itself, as a string.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-067",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/uri/uri/rfc3986/uri/getusername.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/uri/uri/rfc3986/uri/getusername.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/uri/uri/rfc3986/uri/getusername",
+    "text": "Retrieves the normalized username part (the text before the first : character) from the userinfo component.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-068",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/language/oop5/property-hooks.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), language/oop5/property-hooks.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 35, sentence 2",
+    "family": "php-manual/language/oop5/property-hooks",
+    "text": "Only working with elements of the array requires special care.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Special care is not a resolvable technical prerequisite."
+  },
+  {
+    "id": "sw-069",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/oci8/functions/oci-bind-by-name.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/oci8/functions/oci-bind-by-name.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 29, sentence 1",
+    "family": "php-manual/reference/oci8/functions/oci-bind-by-name",
+    "text": "SQLT_BOL o OCI_B_BOL - per i BOOLEAN di PL/SQL (Richiede Oracle Database 12c)",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "SQLT_BOL",
+        "predicate": "REQUIRES",
+        "object": "Oracle Database",
+        "condition": "per i BOOLEAN di PL/SQL ∧ 12c",
+        "modality": "affirmed",
+        "evidence": "SQLT_BOL o OCI_B_BOL - per i BOOLEAN di PL/SQL (Richiede Oracle Database 12c)"
+      },
+      {
+        "subject": "OCI_B_BOL",
+        "predicate": "REQUIRES",
+        "object": "Oracle Database",
+        "condition": "per i BOOLEAN di PL/SQL ∧ 12c",
+        "modality": "affirmed",
+        "evidence": "SQLT_BOL o OCI_B_BOL - per i BOOLEAN di PL/SQL (Richiede Oracle Database 12c)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-070",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/oci8/taf.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/oci8/taf.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 5",
+    "family": "php-manual/reference/oci8/taf",
+    "text": "If the failover aborts, any following database operations in the application will fail due to no connection being available.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "following database operations in the application",
+        "predicate": "FAILED_DUE_TO",
+        "object": "no connection being available",
+        "condition": "If the failover aborts",
+        "modality": "affirmed",
+        "evidence": "If the failover aborts, any following database operations in the application will fail due to no connection being available.",
+        "alternatives": [
+          {
+            "subject": "any following database operations in the application"
+          }
+        ]
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-071",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/array/functions/extract.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/array/functions/extract.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 15",
+    "family": "php-manual/reference/array/functions/extract",
+    "text": "You can use this flag on its own or combine it with any other flag by OR'ing the flags.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Allows combining flags without identifying specific technical dependencies or conflicts."
+  },
+  {
+    "id": "sw-072",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/predefined/variables/globals.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/predefined/variables/globals.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/language/predefined/variables/globals",
+    "text": "A differenza di tutte le altre variabili superglobali, $GLOBALS è sempre stata sostanzialmente disponibile in PHP.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Afferma la disponibilità di una variabile e confronta altre variabili."
+  },
+  {
+    "id": "sw-073",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/math/functions/tanh.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/math/functions/tanh.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/math/functions/tanh",
+    "text": "Restituisce la tangente iperbolica di num, definita come sinh($num)/cosh($num).",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-074",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/uodbc/functions/odbc-error.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/uodbc/functions/odbc-error.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/uodbc/functions/odbc-error",
+    "text": "Returns a six-digit ODBC state, or an empty string if there has been no errors.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes an error result or its retrieval without attributing a failure to a cause."
+  },
+  {
+    "id": "sw-075",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L958-L961",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 958–961",
+    "family": "php-src/NEWS",
+    "text": "04 Jul 2024, PHP 8.3.9\n\n- Core:\n  . Fixed bug GH-14315 (Incompatible pointer type warnings). (Peter Kokot)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "claims": [
+      {
+        "subject": "GH-14315",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.9",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "04 Jul 2024, PHP 8.3.9\n\n- Core:\n  . Fixed bug GH-14315 (Incompatible pointer type warnings). (Peter Kokot)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-076",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration80/incompatible.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration80/incompatible.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 174, sentence 5",
+    "family": "php-manual/appendices/migration80/incompatible",
+    "text": "Una chiamata esplicita a setlocale è ora sempre necessaria se un componente della localizzazione deve essere modificato rispetto a quello predefinito.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "componente della localizzazione",
+        "predicate": "REQUIRES",
+        "object": "chiamata esplicita a setlocale",
+        "condition": "deve essere modificato rispetto a quello predefinito",
+        "modality": "affirmed",
+        "evidence": "Una chiamata esplicita a setlocale è ora sempre necessaria se un componente della localizzazione deve essere modificato rispetto a quello predefinito."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-077",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/memcached/memcached/setoption.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/memcached/memcached/setoption.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 4",
+    "family": "php-manual/reference/memcached/memcached/setoption",
+    "text": "Memcached::OPT_HASH requires Memcached::HASH_* values.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Memcached::OPT_HASH",
+        "predicate": "REQUIRES",
+        "object": "Memcached::HASH_* values",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Memcached::OPT_HASH requires Memcached::HASH_* values."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-078",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/classobj/functions/get-class-vars.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/classobj/functions/get-class-vars.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/reference/classobj/functions/get-class-vars",
+    "text": "Returns an associative array of declared properties visible from the current scope, with their default value.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-079",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pdo/pdo/lastinsertid.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pdo/pdo/lastinsertid.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 2",
+    "family": "php-manual/reference/pdo/pdo/lastinsertid",
+    "text": "Ad esempio, PDO_PGSQL permette di specificare il nome di qualsiasi oggetto sequenza nel parametro name.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive una facoltà del driver."
+  },
+  {
+    "id": "sw-080",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/language/oop5/property-hooks.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), language/oop5/property-hooks.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 6, sentence 1",
+    "family": "php-manual/language/oop5/property-hooks",
+    "text": "Property hooks are incompatible with readonly properties.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Property hooks",
+        "predicate": "CONFLICTS_WITH",
+        "object": "readonly properties",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Property hooks are incompatible with readonly properties."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-081",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/gmp/functions/gmp-sign.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/gmp/functions/gmp-sign.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/reference/gmp/functions/gmp-sign",
+    "text": "Returns 1 if num is positive, -1 if num is negative, and 0 if num is zero.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-082",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/strings/functions/utf8-decode.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/strings/functions/utf8-decode.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/strings/functions/utf8-decode",
+    "text": "Questa funzione converte la stringa string dalla codifica UTF-8 alla codifica ISO-8859-1.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "È una conversione di codifica."
+  },
+  {
+    "id": "sw-083",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/math/functions/intdiv.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/math/functions/intdiv.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/math/functions/intdiv",
+    "text": "Restituisce il quoziente intero della divisione di num1 per num2.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-084",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pgsql/functions/pg-lo-import.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pgsql/functions/pg-lo-import.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/pgsql/functions/pg-lo-import",
+    "text": "Per utilizzare l'interfaccia large object, è necessario racchiuderla in un blocco di transazione.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "interfaccia large object",
+        "predicate": "REQUIRES",
+        "object": "blocco di transazione",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Per utilizzare l'interfaccia large object, è necessario racchiuderla in un blocco di transazione."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-085",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/yac/setup.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/yac/setup.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 10, sentence 4",
+    "family": "php-manual/reference/yac/setup",
+    "text": "To link against the system LZ4 library instead, use the --with-system-lz4 switch, which requires the lz4.h header and liblz4 to be installed.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "--with-system-lz4",
+        "predicate": "REQUIRES",
+        "object": "lz4.h header",
+        "condition": "To link against the system LZ4 library",
+        "modality": "affirmed",
+        "evidence": "To link against the system LZ4 library instead, use the --with-system-lz4 switch, which requires the lz4.h header and liblz4 to be installed."
+      },
+      {
+        "subject": "--with-system-lz4",
+        "predicate": "REQUIRES",
+        "object": "liblz4",
+        "condition": "To link against the system LZ4 library",
+        "modality": "affirmed",
+        "evidence": "To link against the system LZ4 library instead, use the --with-system-lz4 switch, which requires the lz4.h header and liblz4 to be installed."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-086",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/posix/functions/posix-get-last-error.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/posix/functions/posix-get-last-error.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/posix/functions/posix-get-last-error",
+    "text": "Restituisce l'errno (numero di errore) impostato dall'ultima funzione posix non riuscita.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Indica cosa viene restituito in presenza di un errore, senza identificarne la causa."
+  },
+  {
+    "id": "sw-087",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/variables.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/variables.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 56, sentence 1",
+    "family": "php-manual/language/variables",
+    "text": "Si noti che le variabili variabili non possono essere usate con gli array Superglobali di PHP all'interno di funzioni o metodi di classe.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "variabili variabili",
+        "predicate": "CONFLICTS_WITH",
+        "object": "array Superglobali di PHP",
+        "condition": "all'interno di funzioni o metodi di classe",
+        "modality": "affirmed",
+        "evidence": "Si noti che le variabili variabili non possono essere usate con gli array Superglobali di PHP all'interno di funzioni o metodi di classe."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-088",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/spl/splobjectstorage/gethash.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/spl/splobjectstorage/gethash.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/spl/splobjectstorage/gethash",
+    "text": "This method calculates an identifier for the objects added to an SplObjectStorage object.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-089",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/ftp/functions/ftp-mdtm.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/ftp/functions/ftp-mdtm.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 6, sentence 1",
+    "family": "php-manual/reference/ftp/functions/ftp-mdtm",
+    "text": "Restituisce l'orario dell'ultima modifica come timestamp Unix locale in caso di successo, o -1 in caso di errore.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Indica cosa viene restituito in presenza di un errore, senza identificarne la causa."
+  },
+  {
+    "id": "sw-090",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/language/functions.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), language/functions.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 98, sentence 2",
+    "family": "php-manual/language/functions",
+    "text": "It supersedes existing callable syntax using strings and arrays.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "The antecedent of the superseding subject is missing."
+  },
+  {
+    "id": "sw-091",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/pcre/pattern.syntax.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/pcre/pattern.syntax.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 157, sentence 1",
+    "family": "php-manual/reference/pcre/pattern.syntax",
+    "text": "When a capturing subpattern is repeated, the value captured is the substring that matched the final iteration.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-092",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration80/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration80/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 23, sentence 1",
+    "family": "php-manual/appendices/migration80/other-changes",
+    "text": "Le estensioni PGSQL e PDO PGSQL ora richiedono almeno libpq 9.1.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "PGSQL",
+        "predicate": "REQUIRES",
+        "object": "libpq",
+        "condition": ">= 9.1",
+        "modality": "affirmed",
+        "evidence": "Le estensioni PGSQL e PDO PGSQL ora richiedono almeno libpq 9.1.",
+        "minimum_version": {
+          "value": "9.1",
+          "evidence": "almeno libpq 9.1"
+        }
+      },
+      {
+        "subject": "PDO PGSQL",
+        "predicate": "REQUIRES",
+        "object": "libpq",
+        "condition": ">= 9.1",
+        "modality": "affirmed",
+        "evidence": "Le estensioni PGSQL e PDO PGSQL ora richiedono almeno libpq 9.1.",
+        "minimum_version": {
+          "value": "9.1",
+          "evidence": "almeno libpq 9.1"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-093",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/stats/functions/stats-dens-beta.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/stats/functions/stats-dens-beta.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/stats/functions/stats-dens-beta",
+    "text": "Returns the probability density at x, where the random variable follows the beta distribution of which the shape parameters are a and b.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-094",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/predefined/exception/getcode.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/predefined/exception/getcode.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/language/predefined/exception/getcode",
+    "text": "Restituisce il codice dell'eccezione come int in Exception, ma eventualmente di un altro tipo nei discendenti di Exception (ad esempio come string in PDOException).",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Indica cosa viene restituito in presenza di un errore, senza identificarne la causa."
+  },
+  {
+    "id": "sw-095",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/imagick/imagickdraw/gettextundercolor.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/imagick/imagickdraw/gettextundercolor.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/imagick/imagickdraw/gettextundercolor",
+    "text": "Returns the color of a background rectangle to place under text annotations.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-096",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/oci8/taf.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/oci8/taf.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 2",
+    "family": "php-manual/reference/oci8/taf",
+    "text": "It enables PHP OCI8 applications to automatically reconnect to a preconfigured database when database connectivity fails due to instance or network failure.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "La capacità di riconnettersi è descritta in uno scenario. Non è attestato un fallimento specifico. L’asserzione proposta replicava in condition l’intera causalità da dimostrare; si ritira."
+  },
+  {
+    "id": "sw-097",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration84/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration84/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 51, sentence 2",
+    "family": "php-manual/appendices/migration84/other-changes",
+    "text": "Grazie alla riscrittura sono stati corretti alcuni bug di arrotondamento.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Mancano sia la versione che identifica la correzione sia un identificatore più preciso dei bug."
+  },
+  {
+    "id": "sw-098",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/curl/functions/curl-multi-get-handles.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/curl/functions/curl-multi-get-handles.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/curl/functions/curl-multi-get-handles",
+    "text": "Restituisce tutti gli oggetti CurlHandle attualmente associati al CurlMultiHandle indicato.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-099",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/pdo/pdostatement/getcolumnmeta.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/pdo/pdostatement/getcolumnmeta.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/pdo/pdostatement/getcolumnmeta",
+    "text": "Retrieves the metadata for a 0-indexed column in a result set as an associative array.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-100",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/iconv/functions/iconv-get-encoding.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/iconv/functions/iconv-get-encoding.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/iconv/functions/iconv-get-encoding",
+    "text": "Recupera variabili di configurazione interna dell'estensione iconv.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-101",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/json/functions/json-encode.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/json/functions/json-encode.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 1",
+    "family": "php-manual/reference/json/functions/json-encode",
+    "text": "The encoding is affected by the supplied flags and additionally the encoding of float values depends on the value of serialize_precision.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes how a setting changes an output. It does not impose a prerequisite."
+  },
+  {
+    "id": "sw-102",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pdo/pdostatement/fetchobject.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pdo/pdostatement/fetchobject.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/pdo/pdostatement/fetchobject",
+    "text": "Quando un oggetto viene recuperato, le sue proprietà sono assegnate in base ai rispettivi valori delle colonne e solo successivamente viene invocato il suo costruttore.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive l'ordine d'inizializzazione delle proprietà e del costruttore."
+  },
+  {
+    "id": "sw-103",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/strings/functions/strspn.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/strings/functions/strspn.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 13, sentence 1",
+    "family": "php-manual/reference/strings/functions/strspn",
+    "text": "Restituisce la lunghezza del segmento iniziale di string composto interamente da caratteri presenti in characters.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-104",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/ibm_db2/functions/db2-table-privileges.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/ibm_db2/functions/db2-table-privileges.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/ibm_db2/functions/db2-table-privileges",
+    "text": "Returns a result set listing the tables and associated privileges in a database.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-105",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/mailparse/book.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/mailparse/book.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 1",
+    "family": "php-manual/reference/mailparse/book",
+    "text": "Mailparse requires the mbstring extension, and mbstring must be loaded before mailparse.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Mailparse",
+        "predicate": "REQUIRES",
+        "object": "mbstring extension",
+        "condition": "mbstring must be loaded before mailparse",
+        "modality": "affirmed",
+        "evidence": "Mailparse requires the mbstring extension, and mbstring must be loaded before mailparse."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-106",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pcre/pattern.modifiers.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pcre/pattern.modifiers.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 13, sentence 1",
+    "family": "php-manual/reference/pcre/pattern.modifiers",
+    "text": "Questo modificatore attiva funzionalità aggiuntive di PCRE che sono incompatibili con Perl.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Il modificatore e lo specifico sottoinsieme di funzionalità incompatibili restano senza nome."
+  },
+  {
+    "id": "sw-107",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/functions.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/functions.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 110, sentence 1",
+    "family": "php-manual/language/functions",
+    "text": "È possibile usare gli argomenti nominali per fornire un argomento, e anche un segnaposto può avere un nome, usando name: ?.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Gli argomenti nominali sono presentati come possibilità."
+  },
+  {
+    "id": "sw-108",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/mail/ini.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/mail/ini.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 13, sentence 1",
+    "family": "php-manual/reference/mail/ini",
+    "text": "qmail-inject non necessita di nessuna opzione al fine di processare correttamente la mail.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "qmail-inject",
+        "predicate": "REQUIRES",
+        "object": "opzione",
+        "condition": "al fine di processare correttamente la mail",
+        "modality": "negated",
+        "evidence": "qmail-inject non necessita di nessuna opzione al fine di processare correttamente la mail."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-109",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/hash/functions/hash-hmac-algos.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/hash/functions/hash-hmac-algos.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/hash/functions/hash-hmac-algos",
+    "text": "Returns a numerically indexed array containing the list of supported hashing algorithms suitable for hash_hmac.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-110",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/intl/locale/parse-locale.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/intl/locale/parse-locale.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 6, sentence 1",
+    "family": "php-manual/reference/intl/locale/parse-locale",
+    "text": "Returns an array containing a list of key-value pairs, where the keys identify the particular locale ID subtags, and the values are the associated subtag values.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-111",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/pcre/pattern.syntax.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/pcre/pattern.syntax.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 128, sentence 2",
+    "family": "php-manual/reference/pcre/pattern.syntax",
+    "text": "Ad esempio il pattern cat(aract|erpillar|) riconosce una tra le parole \"cat\", \"cataract\" oppure \"caterpillar\".",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Sono esempi di corrispondenza di un pattern."
+  },
+  {
+    "id": "sw-112",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/mongodb/mongodb/driver/readpreference/construct.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/mongodb/mongodb/driver/readpreference/construct.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 16, sentence 2",
+    "family": "php-manual/reference/mongodb/mongodb/driver/readpreference/construct",
+    "text": "Specifying a max staleness also requires all MongoDB instances in the deployment to be using MongoDB 3.4+.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Specifying a max staleness",
+        "predicate": "REQUIRES",
+        "object": "MongoDB",
+        "condition": "all MongoDB instances in the deployment ∧ >= 3.4",
+        "modality": "affirmed",
+        "evidence": "Specifying a max staleness also requires all MongoDB instances in the deployment to be using MongoDB 3.4+.",
+        "minimum_version": {
+          "value": "3.4",
+          "evidence": "3.4+"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-113",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L1256-L1259",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 1256–1259",
+    "family": "php-src/NEWS",
+    "text": "14 Mar 2024, PHP 8.3.4\n\n- Core:\n  . Fix ZTS persistent resource crashes on shutdown. (nielsdos)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "claims": [
+      {
+        "subject": "ZTS persistent resource crashes on shutdown",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.4",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "14 Mar 2024, PHP 8.3.4\n\n- Core:\n  . Fix ZTS persistent resource crashes on shutdown. (nielsdos)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-114",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/mongodb/mongodb/driver/manager/construct.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/mongodb/mongodb/driver/manager/construct.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 66, sentence 2",
+    "family": "php-manual/reference/mongodb/mongodb/driver/manager/construct",
+    "text": "When this Manager object is freed, its client will be destroyed and any connections will be closed.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes object destruction and connection cleanup."
+  },
+  {
+    "id": "sw-115",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/intl/uconverter/transcode.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/intl/uconverter/transcode.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 8, sentence 2",
+    "family": "php-manual/reference/intl/uconverter/transcode",
+    "text": "The default character to use depends on the encoding, and can be controlled using the 'to_subst' option.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes how a setting changes an output. It does not impose a prerequisite."
+  },
+  {
+    "id": "sw-116",
+    "lang": "en",
+    "source_url": "https://github.com/php/php-src/blob/php-8.3.20/NEWS#L619-L622",
+    "source_title": "The PHP Group — PHP NEWS",
+    "source_version": "php-8.3.20",
+    "source_license": "PHP-3.01",
+    "locator": "lines 619–622",
+    "family": "php-src/NEWS",
+    "text": "24 Oct 2024, PHP 8.3.13\n\n- Calendar:\n  . Fixed GH-16240: jdtounix overflow on argument value. (David Carlier)",
+    "source_license_url": "https://github.com/php/php-src/blob/php-8.3.20/LICENSE",
+    "claims": [
+      {
+        "subject": "GH-16240",
+        "predicate": "FIXED_IN",
+        "object": "PHP 8.3.13",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "24 Oct 2024, PHP 8.3.13\n\n- Calendar:\n  . Fixed GH-16240: jdtounix overflow on argument value. (David Carlier)"
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-117",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/swoole/swoole/timer/tick.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/swoole/swoole/timer/tick.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 5, sentence 1",
+    "family": "php-manual/reference/swoole/swoole/timer/tick",
+    "text": "Returns the timer ID, which can be passed to Swoole\\Timer::clear.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-118",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/mysql/configure.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/mysql/configure.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/mysql/configure",
+    "text": "Although this MySQL extension is compatible with MySQL 4.1.0 and greater, it doesn't support the extra functionality that these versions provide.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "The extension is unnamed and the missing features are unspecified."
+  },
+  {
+    "id": "sw-119",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/zookeeper/zookeeper/getclientid.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/zookeeper/zookeeper/getclientid.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/zookeeper/zookeeper/getclientid",
+    "text": "Returns the client session id on success, and false on failure.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes an error result or its retrieval without attributing a failure to a cause."
+  },
+  {
+    "id": "sw-120",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/uodbc/functions/odbc-data-source.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/uodbc/functions/odbc-data-source.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/uodbc/functions/odbc-data-source",
+    "text": "Questa funzione restituisce l'elenco dei DSN disponibili (dopo essere stata richiamata più volte).",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-121",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration74/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration74/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 68, sentence 1",
+    "family": "php-manual/appendices/migration74/other-changes",
+    "text": "Tutte le estensioni basate su libxml ora richiedono libxml 2.7.6 o successiva.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "estensioni basate su libxml",
+        "predicate": "REQUIRES",
+        "object": "libxml",
+        "condition": ">= 2.7.6",
+        "modality": "affirmed",
+        "evidence": "Tutte le estensioni basate su libxml ora richiedono libxml 2.7.6 o successiva.",
+        "minimum_version": {
+          "value": "2.7.6",
+          "evidence": "2.7.6 o successiva"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-122",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration83/other-changes.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration83/other-changes.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 1",
+    "family": "php-manual/appendices/migration83/other-changes",
+    "text": "Nelle SAPI CLI e phpdbg, il precaricamento non richiede più che la direttiva opcache.preload_user sia impostata quando si esegue come root.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "precaricamento",
+        "predicate": "REQUIRES",
+        "object": "direttiva opcache.preload_user sia impostata",
+        "condition": "Nelle SAPI CLI e phpdbg ∧ quando si esegue come root",
+        "modality": "negated",
+        "evidence": "Nelle SAPI CLI e phpdbg, il precaricamento non richiede più che la direttiva opcache.preload_user sia impostata quando si esegue come root."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-123",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/image/functions/imagecolorexact.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/image/functions/imagecolorexact.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 7, sentence 1",
+    "family": "php-manual/reference/image/functions/imagecolorexact",
+    "text": "Returns the index of the specified color in the palette, or -1 if the color does not exist.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-124",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/appendices/migration86/deprecated.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), appendices/migration86/deprecated.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 11, sentence 2",
+    "family": "php-manual/appendices/migration86/deprecated",
+    "text": "It implements the original 1990 Metaphone algorithm, which is limited to English pronunciation rules and has long been superseded by Double Metaphone and Metaphone 3.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Double Metaphone",
+        "predicate": "SUPERSEDES",
+        "object": "original 1990 Metaphone algorithm",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "It implements the original 1990 Metaphone algorithm, which is limited to English pronunciation rules and has long been superseded by Double Metaphone and Metaphone 3."
+      },
+      {
+        "subject": "Metaphone 3",
+        "predicate": "SUPERSEDES",
+        "object": "original 1990 Metaphone algorithm",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "It implements the original 1990 Metaphone algorithm, which is limited to English pronunciation rules and has long been superseded by Double Metaphone and Metaphone 3."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-125",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/oci8/functions/oci-commit.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/oci8/functions/oci-commit.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 1",
+    "family": "php-manual/reference/oci8/functions/oci-commit",
+    "text": "When inserting or updating data, using transactions is recommended for relational data consistency and for performance reasons.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "A transaction is presented as a recommendation."
+  },
+  {
+    "id": "sw-126",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/pgsql/functions/pg-set-error-verbosity.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/pgsql/functions/pg-set-error-verbosity.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/pgsql/functions/pg-set-error-verbosity",
+    "text": "Determines the verbosity of messages returned by pg_last_error and pg_result_error.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-127",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/language/variables.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), language/variables.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 57, sentence 1",
+    "family": "php-manual/language/variables",
+    "text": "When a form is submitted to a PHP script, the information from that form is automatically made available to the script.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the automatic transfer of form values."
+  },
+  {
+    "id": "sw-128",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/event/eventbufferevent/connecthost.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/event/eventbufferevent/connecthost.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 4, sentence 1",
+    "family": "php-manual/reference/event/eventbufferevent/connecthost",
+    "text": "EventBufferEvent::connectHost requires libevent-2.0.3-alpha or greater.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "EventBufferEvent::connectHost",
+        "predicate": "REQUIRES",
+        "object": "libevent",
+        "condition": ">= 2.0.3-alpha",
+        "modality": "affirmed",
+        "evidence": "EventBufferEvent::connectHost requires libevent-2.0.3-alpha or greater.",
+        "minimum_version": {
+          "value": "2.0.3-alpha",
+          "evidence": "2.0.3-alpha or greater"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-129",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration84/windows-support.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration84/windows-support.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/appendices/migration84/windows-support",
+    "text": "La compilazione con Visual Studio ora richiede almeno Visual Studio 2019.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "compilazione con Visual Studio",
+        "predicate": "REQUIRES",
+        "object": "Visual Studio",
+        "condition": ">= 2019",
+        "modality": "affirmed",
+        "evidence": "La compilazione con Visual Studio ora richiede almeno Visual Studio 2019.",
+        "minimum_version": {
+          "value": "2019",
+          "evidence": "almeno Visual Studio 2019"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-130",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/oop5/property-hooks.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/oop5/property-hooks.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 6, sentence 1",
+    "family": "php-manual/language/oop5/property-hooks",
+    "text": "I property hooks sono incompatibili con le proprietà readonly.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "property hooks",
+        "predicate": "CONFLICTS_WITH",
+        "object": "proprietà readonly",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "I property hooks sono incompatibili con le proprietà readonly."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-131",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/zlib/functions/gzgetss.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/zlib/functions/gzgetss.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 5, sentence 1",
+    "family": "php-manual/reference/zlib/functions/gzgetss",
+    "text": "You can use this optional parameter to specify tags which should not be stripped.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "An optional parameter controls tag selection."
+  },
+  {
+    "id": "sw-132",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration80/incompatible.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration80/incompatible.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 128, sentence 1",
+    "family": "php-manual/appendices/migration80/incompatible",
+    "text": "openssl_seal e openssl_open richiedono ora che venga passato method, poiché il precedente valore predefinito \"RC4\" è considerato insicuro.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "openssl_seal",
+        "predicate": "REQUIRES",
+        "object": "method",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "openssl_seal e openssl_open richiedono ora che venga passato method, poiché il precedente valore predefinito \"RC4\" è considerato insicuro."
+      },
+      {
+        "subject": "openssl_open",
+        "predicate": "REQUIRES",
+        "object": "method",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "openssl_seal e openssl_open richiedono ora che venga passato method, poiché il precedente valore predefinito \"RC4\" è considerato insicuro."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-133",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/strings/functions/nl-langinfo.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/strings/functions/nl-langinfo.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 2",
+    "family": "php-manual/reference/strings/functions/nl-langinfo",
+    "text": "A differenza di localeconv, che restituisce tutti gli elementi, nl_langinfo permette di selezionare un qualsiasi elemento specifico.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "È un confronto fra le operazioni disponibili sulle informazioni di localizzazione."
+  },
+  {
+    "id": "sw-134",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/pdo_sqlite/pdo/sqlite/setauthorizer.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/pdo_sqlite/pdo/sqlite/setauthorizer.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 12, sentence 2",
+    "family": "php-manual/reference/pdo_sqlite/pdo/sqlite/setauthorizer",
+    "text": "The action codes are exposed as SQLite3 class constants, which requires the SQLite3 extension to be available; their integer values may be used directly otherwise.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "action codes",
+        "predicate": "REQUIRES",
+        "object": "SQLite3 extension",
+        "condition": "as SQLite3 class constants",
+        "modality": "affirmed",
+        "evidence": "The action codes are exposed as SQLite3 class constants, which requires the SQLite3 extension to be available; their integer values may be used directly otherwise."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-135",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration74/deprecated.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration74/deprecated.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 12, sentence 2",
+    "family": "php-manual/appendices/migration74/deprecated",
+    "text": "Può essere sostituita con nl2br(hebrev($str)) o, preferibilmente, con l'uso del supporto Unicode RTL.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Propone possibili alternative. Il referente da sostituire manca nel passaggio."
+  },
+  {
+    "id": "sw-136",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration70/incompatible/other.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration70/incompatible/other.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 24, sentence 1",
+    "family": "php-manual/appendices/migration70/incompatible/other",
+    "text": "L'estensione JSON è stata sostituita con JSOND, causando tre piccole incompatibilità.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "JSOND",
+        "predicate": "SUPERSEDES",
+        "object": "estensione JSON",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "L'estensione JSON è stata sostituita con JSOND, causando tre piccole incompatibilità."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-137",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/math/functions/atan2.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/math/functions/atan2.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/math/functions/atan2",
+    "text": "Questa funzione calcola l'arcotangente delle due variabili x e y.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Descrive il risultato o l'effetto di una funzione."
+  },
+  {
+    "id": "sw-138",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/types/type-juggling.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/types/type-juggling.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/language/types/type-juggling",
+    "text": "PHP non richiede una definizione esplicita del tipo nella dichiarazione di una variabile.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "PHP",
+        "predicate": "REQUIRES",
+        "object": "definizione esplicita del tipo",
+        "condition": "nella dichiarazione di una variabile",
+        "modality": "negated",
+        "evidence": "PHP non richiede una definizione esplicita del tipo nella dichiarazione di una variabile."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-139",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/oop5/traits.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/oop5/traits.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 7, sentence 1",
+    "family": "php-manual/language/oop5/traits",
+    "text": "Se due Trait inseriscono un metodo con lo stesso nome, viene prodotto un errore fatale se il conflitto non viene risolto esplicitamente.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "errore fatale",
+        "predicate": "FAILED_DUE_TO",
+        "object": "due Trait inseriscono un metodo con lo stesso nome",
+        "condition": "se il conflitto non viene risolto esplicitamente",
+        "modality": "affirmed",
+        "evidence": "Se due Trait inseriscono un metodo con lo stesso nome, viene prodotto un errore fatale se il conflitto non viene risolto esplicitamente."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-140",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/language/operators/precedence.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), language/operators/precedence.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 9, sentence 1",
+    "family": "php-manual/language/operators/precedence",
+    "text": "L'operatore ternario richiede specificamente l'uso delle parentesi per rendere non ambigua la precedenza.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "operatore ternario",
+        "predicate": "REQUIRES",
+        "object": "uso delle parentesi",
+        "condition": "per rendere non ambigua la precedenza",
+        "modality": "affirmed",
+        "evidence": "L'operatore ternario richiede specificamente l'uso delle parentesi per rendere non ambigua la precedenza."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-141",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/curl/functions/curl-multi-add-handle.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/curl/functions/curl-multi-add-handle.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 3, sentence 1",
+    "family": "php-manual/reference/curl/functions/curl-multi-add-handle",
+    "text": "Restituisce 0 in caso di successo, o uno dei codici di errore CURLM_*.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Indica cosa viene restituito in presenza di un errore, senza identificarne la causa."
+  },
+  {
+    "id": "sw-142",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/mongodb/mongodb/driver/manager/construct.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/mongodb/mongodb/driver/manager/construct.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 34, sentence 1",
+    "family": "php-manual/reference/mongodb/mongodb/driver/manager/construct",
+    "text": "Specifies whether or not the driver should automatically retry certain read operations that fail due to transient network errors or replica set elections.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Specifies a retry policy for possible failures. No individual failed read or observed cause is identified."
+  },
+  {
+    "id": "sw-143",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/imagick/imagick/getimagedistortion.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/imagick/imagick/getimagedistortion.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 5, sentence 1",
+    "family": "php-manual/reference/imagick/imagick/getimagedistortion",
+    "text": "Returns the distortion metric used on the image (or the best guess thereof).",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes the result or effect of an operation."
+  },
+  {
+    "id": "sw-144",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/yaz/functions/yaz-hits.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/yaz/functions/yaz-hits.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 7, sentence 1",
+    "family": "php-manual/reference/yaz/functions/yaz-hits",
+    "text": "The SearchResult facility requires PECL YAZ 1.0.5 or later and YAZ 2.1.9 or later.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "SearchResult facility",
+        "predicate": "REQUIRES",
+        "object": "PECL YAZ",
+        "condition": ">= 1.0.5",
+        "modality": "affirmed",
+        "evidence": "The SearchResult facility requires PECL YAZ 1.0.5 or later and YAZ 2.1.9 or later.",
+        "minimum_version": {
+          "value": "1.0.5",
+          "evidence": "1.0.5 or later"
+        }
+      },
+      {
+        "subject": "SearchResult facility",
+        "predicate": "REQUIRES",
+        "object": "YAZ",
+        "condition": ">= 2.1.9",
+        "modality": "affirmed",
+        "evidence": "The SearchResult facility requires PECL YAZ 1.0.5 or later and YAZ 2.1.9 or later.",
+        "minimum_version": {
+          "value": "2.1.9",
+          "evidence": "2.1.9 or later"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-145",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/strings/functions/quoted-printable-decode.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/strings/functions/quoted-printable-decode.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/strings/functions/quoted-printable-decode",
+    "text": "Questa funzione è simile a imap_qprint, tranne per il fatto che non richiede il modulo IMAP per funzionare.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Il nome della funzione che potrebbe fare a meno del modulo non compare nel passaggio."
+  },
+  {
+    "id": "sw-146",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/oauth/oauth/setrequestengine.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/oauth/oauth/setrequestengine.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 1",
+    "family": "php-manual/reference/oauth/oauth/setrequestengine",
+    "text": "Sets the Request Engine, that will be sending the HTTP requests.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes a configuration setter."
+  },
+  {
+    "id": "sw-147",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/swoole/swoole.timer.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/swoole/swoole.timer.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 9, sentence 1",
+    "family": "php-manual/reference/swoole/swoole.timer",
+    "text": "Timer is purely asynchronous and incompatible with synchronous I/O functions.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Timer",
+        "predicate": "CONFLICTS_WITH",
+        "object": "synchronous I/O functions",
+        "condition": null,
+        "modality": "affirmed",
+        "evidence": "Timer is purely asynchronous and incompatible with synchronous I/O functions."
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-148",
+    "lang": "en",
+    "source_url": "https://github.com/php/doc-en/blob/5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae/reference/stream/streamexception/geterrors.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (en), reference/stream/streamexception/geterrors.xml",
+    "source_version": "5dd0669009cdb3aa0c063a2bc9c52583ec5cb2ae",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 2, sentence 1",
+    "family": "php-manual/reference/stream/streamexception/geterrors",
+    "text": "Returns a list of StreamError objects in the order in which the errors were reported.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [],
+    "reason": "Describes an error result or its retrieval without attributing a failure to a cause."
+  },
+  {
+    "id": "sw-149",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/appendices/migration73/new-features.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), appendices/migration73/new-features.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 6, sentence 3",
+    "family": "php-manual/appendices/migration73/new-features",
+    "text": "Il supporto sia per Argon2i sia per Argon2id nelle funzioni password_* ora richiede che PHP sia collegato alla libreria di riferimento libargon2 ≥ 20161029.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "Argon2i",
+        "predicate": "REQUIRES",
+        "object": "libargon2",
+        "condition": "nelle funzioni password_* ∧ PHP sia collegato alla libreria di riferimento ∧ >= 20161029",
+        "modality": "affirmed",
+        "evidence": "Il supporto sia per Argon2i sia per Argon2id nelle funzioni password_* ora richiede che PHP sia collegato alla libreria di riferimento libargon2 ≥ 20161029.",
+        "minimum_version": {
+          "value": "20161029",
+          "evidence": "≥ 20161029"
+        }
+      },
+      {
+        "subject": "Argon2id",
+        "predicate": "REQUIRES",
+        "object": "libargon2",
+        "condition": "nelle funzioni password_* ∧ PHP sia collegato alla libreria di riferimento ∧ >= 20161029",
+        "modality": "affirmed",
+        "evidence": "Il supporto sia per Argon2i sia per Argon2id nelle funzioni password_* ora richiede che PHP sia collegato alla libreria di riferimento libargon2 ≥ 20161029.",
+        "minimum_version": {
+          "value": "20161029",
+          "evidence": "≥ 20161029"
+        }
+      }
+    ],
+    "reason": ""
+  },
+  {
+    "id": "sw-150",
+    "lang": "it",
+    "source_url": "https://github.com/php/doc-it/blob/4381e4cfcec1295510e7b9e52f19ddf5ebb71d72/reference/exif/setup.xml",
+    "source_title": "PHP Documentation Group — PHP Manual (it), reference/exif/setup.xml",
+    "source_version": "4381e4cfcec1295510e7b9e52f19ddf5ebb71d72",
+    "source_license": "CC-BY-3.0",
+    "locator": "DocBook para/simpara 1, sentence 3",
+    "family": "php-manual/reference/exif/setup",
+    "text": "PHP non richiede alcuna libreria aggiuntiva per il modulo exif.",
+    "source_license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "claims": [
+      {
+        "subject": "modulo exif",
+        "predicate": "REQUIRES",
+        "object": "libreria aggiuntiva",
+        "condition": null,
+        "modality": "negated",
+        "evidence": "PHP non richiede alcuna libreria aggiuntiva per il modulo exif."
+      }
+    ],
+    "reason": ""
+  }
+]
