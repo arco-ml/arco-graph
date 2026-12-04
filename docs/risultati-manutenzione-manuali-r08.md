@@ -4,6 +4,8 @@
 
 ## Domanda e protocollo
 
+Queste misure descrivono il checkpoint precedente al riuso degli embedding per singolo passaggio. Il nuovo collaudo ripete inserimento, modifica e riapertura sugli stessi 30 manuali. [Confronto prima e dopo](risultati-riuso-embedding-r08.md)
+
 Quanto costa aggiungere 20 documenti con rinvii a un vault che ne contiene già 10? La prova usa il binario release di `arco-graphd` misurato nel pilota precedente, alla revisione di `dev` `d3b5013`, su Apple M2 Pro con 16 GiB di RAM e macOS arm64. Ogni esecuzione parte da un vault Fjall temporaneo con durabilità `Buffer`. Il download dei manuali avviene prima del cronometro.
 
 | Passo | Cosa verificare |

@@ -147,6 +147,8 @@ Su `dev`, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5
 
 In Windows indica l’interprete del venv, ad esempio `venv/Scripts/python.exe`. Il servizio esegue il modello installato su CPU, offline. Per riusare i pesi e la matrice tra domande, usa lo stesso processo HTTP o MCP. Ogni invocazione separata della CLI avvia un nuovo processo. Il worker elabora una domanda per volta per vault. Se lo scambio supera 120 secondi dopo l’acquisizione del worker, il servizio chiude il processo e restituisce un errore. La chiamata successiva può riavviarlo.
 
+Il worker conserva in RAM un embedding per testo distinto nell’ultima vista interrogata. Alla domanda successiva riusa i testi identici ancora visibili e codifica quelli nuovi. Se due documenti hanno la stessa frase, ciascuno conserva la sua posizione in classifica, i suoi permessi e le sue citazioni. Una lettura su una vista vuota svuota la matrice. La prima ricerca dopo il riavvio deve ricodificare i testi visibili. [Misure sul riuso](risultati-riuso-embedding-r08.md)
+
 ```sh
 arco-graphd cli config.json lettore call corpus_knowledge_path \
   '{"vault":"prova","query":"Quale rimedio fu adottato dopo l’allagamento?","limit":3}'

@@ -46,7 +46,7 @@ Il runtime semantico è opzionale per vault. Il core Rust conserva identità, st
 
 ## Replica
 
-Il collaudo successivo misura quanto lavoro si ripete quando, dopo una ricerca, si aggiungono 20 manuali, si ripetono gli stessi import o si modifica una sola riga. [Scritture del grafo e ricostruzione degli embedding](risultati-manutenzione-manuali-r08.md)
+Il collaudo successivo misura quanto lavoro si ripete quando, dopo una ricerca, si aggiungono 20 manuali, si ripetono gli stessi import o si modifica una sola riga. La versione successiva del worker riusa i vettori dei passaggi invariati. [Costo sul checkpoint originario](risultati-manutenzione-manuali-r08.md) · [Confronto con il riuso per passaggio](risultati-riuso-embedding-r08.md)
 
 I manifest Cargo e il lockfile sono quelli del checkpoint precedente. La dipendenza operativa aggiunta è l’ambiente Python opzionale con i pesi E5. Il worker conserva in RAM l’ultima matrice usata e la sostituisce alla prima ricerca su una diversa sequenza di passaggi non vuota. Lo smontaggio del vault chiude il worker. Il ritiro verificato riguarda ciò che è consultabile nelle singole viste.
 

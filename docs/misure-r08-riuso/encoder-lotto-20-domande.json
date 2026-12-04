@@ -1,0 +1,192 @@
+{
+  "binary_sha256": "65600dd5b0ea4f80b85c19b841a5ee6a9e288633868202071836553f8270b698",
+  "fixture_sha256": "5272297e0d31beb27fd6d1ca5d6cc0dd15f9b9f536b8c98881c84929b3e31455",
+  "model": {
+    "model": "intfloat/multilingual-e5-base",
+    "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "files_sha256": {
+      "config.json": "9dab198f24c8c0879e481cf7822005d5ecbceedbacb390ffafa594e28d31bac4",
+      "model.safetensors": "a18a44fad1d0b46ded15928144138cff1135d5cc8233bdd90be5f18822de09a7",
+      "special_tokens_map.json": "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f",
+      "tokenizer.json": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+      "tokenizer_config.json": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15"
+    }
+  },
+  "platform": "macOS-26.3-arm64-arm-64bit",
+  "query": "Come posso visualizzare le informazioni di un file?",
+  "top_k": 3,
+  "protocol": "Single persistent MCP session on a disposable Buffer vault for each schedule. The worker executes its embedded code offline using E5-base on CPU. A POSIX test shim wraps the real SentenceTransformer constructor and encode methods, records durations and hashes each input after inference. Query wall times include this instrumentation. Input bytes are UTF-8 before tokenization and model truncation. Peak RSS (MiB) is the worker process lifetime high-water mark from POSIX getrusage sampled after calls. Unchanged counts compare multisets of identical UTF-8 input texts across successive banks. The benchmark measures maintenance and latency, not answer quality.",
+  "acceptance": "At every write and warm read: no passage inference. At first query: encode exactly one occurrence of every new distinct passage text. On restart encode all distinct texts.",
+  "batch_20_queries": {
+    "base": {
+      "inputs": 10,
+      "written": 10,
+      "import_rpc_ms": 821.3576,
+      "documents": 10,
+      "visible_passages": 325,
+      "unchanged_occurrences": 0,
+      "distinct_passage_texts": 283,
+      "distinct_texts_absent_from_previous_bank": 283,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 10066.9058,
+      "at_first_query": {
+        "worker_source_sha256": [
+          "e1f9b253b3b9f9b84550ea991fdfdc3e068398247074fb56cef4bfb7d5d028e5"
+        ],
+        "model_load_ms": [
+          576.5229
+        ],
+        "model_max_tokens": [
+          512
+        ],
+        "model_versions": [
+          {
+            "sentence-transformers": "5.1.2",
+            "torch": "2.9.1",
+            "transformers": "4.57.3",
+            "numpy": "2.2.6"
+          }
+        ],
+        "worker_process_peak_rss_mib": 1165.97,
+        "probe_hash_inputs_ms": 0.2374,
+        "passage_encode_calls": 1,
+        "passages_encoded": 283,
+        "encoded_passage_utf8_bytes": 18133,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 6433.19,
+        "questions_encoded": 1,
+        "query_encode_ms": 22.2517
+      },
+      "all_queries_wall_ms": 10245.2013,
+      "warm_samples_ms": [
+        22.1925,
+        22.4593,
+        22.3256,
+        22.0366,
+        22.3971,
+        22.1182,
+        22.1694,
+        22.5968
+      ],
+      "warm_query": {
+        "n": 8,
+        "p50_ms": 22.1925,
+        "p95_ms": 22.5968,
+        "p99_ms": 22.5968
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1166.0,
+        "probe_hash_inputs_ms": 0.1421,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 8,
+        "query_encode_ms": 171.879
+      }
+    },
+    "add_20": {
+      "inputs": 20,
+      "written": 20,
+      "import_rpc_ms": 7.5269,
+      "documents": 30,
+      "visible_passages": 664,
+      "unchanged_occurrences": 325,
+      "distinct_passage_texts": 606,
+      "distinct_texts_absent_from_previous_bank": 323,
+      "at_write": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": null,
+        "probe_hash_inputs_ms": 0,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 0,
+        "query_encode_ms": 0
+      },
+      "first_query_ms": 7133.2179,
+      "at_first_query": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1181.02,
+        "probe_hash_inputs_ms": 0.1746,
+        "passage_encode_calls": 1,
+        "passages_encoded": 323,
+        "encoded_passage_utf8_bytes": 19593,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 7109.1653,
+        "questions_encoded": 1,
+        "query_encode_ms": 21.6191
+      },
+      "all_queries_wall_ms": 7561.5996,
+      "warm_samples_ms": [
+        22.5864,
+        22.8747,
+        22.5725,
+        22.5166,
+        22.5251,
+        22.5473,
+        22.6496,
+        22.039,
+        22.8912,
+        22.7966,
+        22.8066,
+        22.4107,
+        22.6487,
+        22.1581,
+        22.4464,
+        22.4822,
+        22.2781,
+        22.4423,
+        22.7096
+      ],
+      "warm_query": {
+        "n": 19,
+        "p50_ms": 22.5473,
+        "p95_ms": 22.8912,
+        "p99_ms": 22.8912
+      },
+      "at_warm_queries": {
+        "worker_source_sha256": [],
+        "model_load_ms": [],
+        "model_max_tokens": [],
+        "model_versions": [],
+        "worker_process_peak_rss_mib": 1181.03,
+        "probe_hash_inputs_ms": 0.3179,
+        "passage_encode_calls": 0,
+        "passages_encoded": 0,
+        "encoded_passage_utf8_bytes": 0,
+        "encoded_matching_unchanged_occurrences": 0,
+        "passage_encode_ms": 0,
+        "questions_encoded": 19,
+        "query_encode_ms": 407.8505
+      }
+    }
+  }
+}

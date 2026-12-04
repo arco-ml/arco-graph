@@ -135,6 +135,7 @@
         <a class="spec" href="./risultati-r08-recupero-eurlex.md">R08-A2 · Recupero su AI Act e GDPR</a>
         <a class="spec" href="./risultati-percorso-conoscenza-r08.md">R08-PATH · Dalla domanda alla decisione citata</a>
         <a class="spec" href="./risultati-manutenzione-manuali-r08.md">R08-MAN · Inserimenti e modifiche ai manuali</a>
+        <a class="spec" href="./risultati-riuso-embedding-r08.md">R08-INC · Riuso degli embedding per passaggio</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
     </header>
@@ -672,6 +673,17 @@
         acceptance: "La misura indica quanti documenti avanzano di revisione, quanti collegamenti sopravvivono e quanti passaggi immutati il modello elabora di nuovo."
       },
       {
+        id: "R08-INC", phase: "5", feature: "Ricerca semantica", title: "Codificare solo i testi nuovi nella vista interrogata",
+        story: "Come lettore, voglio consultare la conoscenza aggiornata senza attendere la codifica dei passaggi già disponibili.",
+        depends: ["R08-MAN"],
+        tasks: [
+          "Riusare il vettore dei testi identici presenti nella vista precedente, mantenendo ciascuna citazione distinta.",
+          "Confrontare ordine, punteggi e fonti con il ricalcolo completo su lettori, fork, ritiro e riapertura.",
+          "Misurare le codifiche effettive e la latenza su una riga modificata e su venti inserimenti intervallati da domande."
+        ],
+        acceptance: "Su 664 passaggi di cui uno modificato, la prima domanda successiva richiede al massimo una codifica documentale. I risultati restano riproducibili alla revisione richiesta."
+      },
+      {
         id: "R08", phase: "5", feature: "Ricerca semantica", title: "Aggiungere ricerca semantica con embedding locali sotto VisibleMask",
         story: "Come lettore, voglio trovare concetti e ragionamenti simili anche se usano sinonimi o lingue diverse.",
         depends: ["R02"],
@@ -732,6 +744,8 @@
     verifiedItems["R08-N9"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-PATH"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-MAN"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["R08-INC"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems.R08 = { stage: "doing", checked: [4] };
     const state = readState();
     let activeId = null;
 
@@ -763,12 +777,15 @@
             items["R08-REL-01"] = { stage: previous.stage === "done" ? "done" : "review", checked: [...new Set([0, 1, ...checked])] };
             items["R08-A2"] = verifiedItems["R08-A2"];
           }
-          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: Math.max(version, 6) };
+          if (version < 7 && Array.isArray(items.R08?.checked)) {
+            items.R08 = { ...items.R08, checked: [...new Set([...items.R08.checked, 4])] };
+          }
+          return { phase: Object.hasOwn(phases, saved.phase) || saved.phase === "all" ? saved.phase : "0B", items, evidenceVersion: Math.max(version, 7) };
         }
       } catch {
         document.getElementById("save-note").textContent = "Salvataggio locale non disponibile. Le modifiche valgono per la sessione.";
       }
-      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 6 };
+      return { phase: "0B", items: { ...verifiedItems }, evidenceVersion: 7 };
     }
 
     function saveState() {
