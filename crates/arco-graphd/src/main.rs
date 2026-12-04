@@ -17,7 +17,7 @@ use std::{
 use arco_core::CorpusInput;
 use arco_doc::{
     Format, ScopeMapping, SyncBinding, export_pack, extract_with_profile, import_pack,
-    sync_markdown_with_profile,
+    markdown_document_links, sync_markdown_with_profiles,
 };
 use arco_proto::{AccessRing, BranchId, ScopeId, Uid};
 use serde_json::{Value, json};
@@ -100,7 +100,7 @@ fn import_file(service: &Service, session: &Session, args: &[String]) -> Result<
     print(service.execute(
         session,
         "corpus_import",
-        json!({"vault":vault,"branch":branch.parse::<BranchId>()?,"document":document}),
+        json!({"vault":vault,"branch":branch.parse::<BranchId>()?,"document":document,"document_format":format}),
     )?);
     Ok(())
 }
@@ -126,13 +126,19 @@ fn derive(service: &Service, session: &Session, args: &[String]) -> Result<()> {
         .file_stem()
         .and_then(|name| name.to_str())
         .ok_or("missing UTF-8 title")?;
-    let (segments, claims) = extract_with_profile(
-        Format::for_path(filename).ok_or("unsupported document format")?,
-        title,
-        &original,
-        service.extraction_profile(name)?,
-    )?;
-    let (document, written) = mounted.vault.import_document(
+    let format = Format::for_path(filename).ok_or("unsupported document format")?;
+    let (segments, claims) =
+        extract_with_profile(format, title, &original, service.extraction_profile(name)?)?;
+    let links = if format == Format::Markdown {
+        markdown_document_links(
+            key,
+            std::str::from_utf8(&original)?,
+            service.document_reference_profile(name)?,
+        )
+    } else {
+        Default::default()
+    };
+    let (document, written) = mounted.vault.import_document_with_links(
         branch,
         CorpusInput {
             key: key.clone(),
@@ -143,6 +149,8 @@ fn derive(service: &Service, session: &Session, args: &[String]) -> Result<()> {
             segments,
             claims,
         },
+        &[],
+        links,
     )?;
     print(
         json!({"document":document.uid,"revision":document.revision,"written":written,"claims":document.claims.len(),"segments":document.segments.len()}),
@@ -227,8 +235,9 @@ fn sync(service: &Service, session: &Session, args: &[String]) -> Result<()> {
     }
     let mounted = service.vault(session, name)?;
     let profile = service.extraction_profile(name)?;
+    let references = service.document_reference_profile(name)?;
     loop {
-        let outcome = sync_markdown_with_profile(
+        let outcome = sync_markdown_with_profiles(
             &mounted.vault,
             &permission.context,
             SyncBinding {
@@ -240,6 +249,7 @@ fn sync(service: &Service, session: &Session, args: &[String]) -> Result<()> {
                 scope,
             },
             profile,
+            references,
         )?;
         print(serde_json::to_value(&outcome)?);
         if outcome == arco_doc::SyncOutcome::Conflict {
@@ -271,9 +281,19 @@ fn cli(service: &Service, session: &Session, args: Vec<String>) -> Result<()> {
             Ok(())
         }
         ("import", args) => import_file(service, session, args),
+        ("document-links", [vault, branch, revision @ ..]) => {
+            let revision = match revision {
+                [] => None,
+                [value] => Some(value.parse::<arco_proto::RevSeq>()?),
+                _ => return Err("document-links expects VAULT BRANCH [REVISION]".into()),
+            };
+            print(service.execute(session, "corpus_document_links",
+                json!({"vault":vault,"branch":branch.parse::<BranchId>()?,"revision":revision,"limit":1000}))?);
+            Ok(())
+        }
         ("derive", args) => derive(service, session, args),
         ("export" | "restore", args) => local_pack(service, session, mode, args),
         ("sync", args) => sync(service, session, args),
-        _ => Err("expected call, import, derive, export, restore, sync or reindex-search".into()),
+        _ => Err("expected call, import, document-links, derive, export, restore, sync or reindex-search".into()),
     }
 }

@@ -7,7 +7,9 @@ use rkyv::{Archive, Deserialize, Serialize};
 use crate::history::branch_record;
 use crate::search::DocumentIndex;
 use crate::storage::{CORPUS, latest, revised};
-use crate::{ArchiveError, Error, GraphSnapshot, GraphWrite, Result, Vault, aligned};
+use crate::{
+    ArchiveError, DocumentLinkInput, Error, GraphSnapshot, GraphWrite, Result, Vault, aligned,
+};
 
 #[derive(
     Archive,
@@ -213,7 +215,7 @@ impl Vault {
         branch: BranchId,
         input: CorpusInput,
     ) -> Result<(CorpusDocument, bool)> {
-        self.store_document(branch, input, None, &[])
+        self.store_document(branch, input, None, &[], None)
     }
 
     /// Binds mentions in this document to known endpoints without reclassifying the
@@ -224,7 +226,7 @@ impl Vault {
         input: CorpusInput,
         refs: &[EntityRef],
     ) -> Result<(CorpusDocument, bool)> {
-        self.store_document(branch, input, None, refs)
+        self.store_document(branch, input, None, refs, None)
     }
 
     /// Replaces the document only if its current UID still matches the expected version.
@@ -234,7 +236,29 @@ impl Vault {
         input: CorpusInput,
         expected: Option<Uid>,
     ) -> Result<(CorpusDocument, bool)> {
-        self.store_document(branch, input, Some(expected), &[])
+        self.store_document(branch, input, Some(expected), &[], None)
+    }
+
+    /// Atomically replaces a document and its explicit reference declarations.
+    pub fn import_document_with_links(
+        &self,
+        branch: BranchId,
+        input: CorpusInput,
+        refs: &[EntityRef],
+        links: DocumentLinkInput,
+    ) -> Result<(CorpusDocument, bool)> {
+        self.store_document(branch, input, None, refs, Some(links))
+    }
+
+    /// Optimistic import for filesystem synchronization.
+    pub fn import_document_if_with_links(
+        &self,
+        branch: BranchId,
+        input: CorpusInput,
+        expected: Option<Uid>,
+        links: DocumentLinkInput,
+    ) -> Result<(CorpusDocument, bool)> {
+        self.store_document(branch, input, Some(expected), &[], Some(links))
     }
 
     fn store_document(
@@ -243,6 +267,7 @@ impl Vault {
         input: CorpusInput,
         expected: Option<Option<Uid>>,
         refs: &[EntityRef],
+        mut links: Option<DocumentLinkInput>,
     ) -> Result<(CorpusDocument, bool)> {
         if input.key.trim().is_empty() || input.title.trim().is_empty() {
             return Err(Error::Invalid("document key and title are required"));
@@ -266,6 +291,9 @@ impl Vault {
             {
                 return Err(Error::Invalid("invalid corpus claim"));
             }
+        }
+        if let Some(submitted) = &mut links {
+            submitted.prepare(&input)?;
         }
         let digest = *blake3::hash(&rkyv::to_bytes::<ArchiveError>(&input)?).as_bytes();
         let key_id = blake3::hash(input.key.as_bytes());
@@ -299,6 +327,15 @@ impl Vault {
         let current = previous.as_ref().filter(|_| live_uid.is_some());
         let same_input = current
             .is_some_and(|doc| doc.digest == digest && same_predicates(&doc.claims, &input.claims));
+        let previous_links = match current {
+            Some(doc) => {
+                base.link_record(doc.uid)?
+                    .ok_or(Error::Corrupt("missing active document link metadata"))?
+                    .links
+            }
+            None => DocumentLinkInput::default(),
+        };
+        let same_input = same_input && links.as_ref().is_none_or(|next| next == &previous_links);
         if same_input && refs.is_empty() {
             return Ok((previous.expect("matching live document"), false));
         }
@@ -327,6 +364,19 @@ impl Vault {
             confirmed.extend(specified);
         }
 
+        let links = match links {
+            Some(submitted) => submitted,
+            None if current.is_some_and(|doc| doc.title == input.title) => {
+                let node = base.node(live_uid.expect("live document"))?;
+                if node.is_some_and(|n| n.raw_blob_id == *blake3::hash(&input.original).as_bytes())
+                {
+                    previous_links
+                } else {
+                    DocumentLinkInput::default()
+                }
+            }
+            None => DocumentLinkInput::default(),
+        };
         let CorpusInput {
             key,
             title,
@@ -455,6 +505,7 @@ impl Vault {
                     &crate::number(&version_key)?,
                     &result,
                 )?;
+                crate::document_links::stage(batch, &self.keys, &result, links)?;
                 written = Some(result);
                 Ok(())
             },
@@ -601,6 +652,17 @@ impl GraphSnapshot<'_> {
         }
         documents.sort_by(|a, b| a.key.cmp(&b.key));
         Ok(documents)
+    }
+
+    /// Resolve one logical document key to its visible active version and classification.
+    pub fn corpus_document_node(
+        &self,
+        key: &str,
+    ) -> Result<Option<(Uid, arco_proto::NodeEnvelope)>> {
+        let Some(uid) = self.active_document(blake3::hash(key.as_bytes()).as_bytes())? else {
+            return Ok(None);
+        };
+        Ok(self.node(uid)?.map(|node| (uid, node)))
     }
 }
 

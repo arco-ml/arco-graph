@@ -7,6 +7,7 @@ use fjall::{Database, OwnedWriteBatch, Readable};
 use rkyv::{Archive, Deserialize, Serialize};
 use roaring::RoaringTreemap;
 
+use crate::DOCUMENT_LINK_PREDICATE;
 use crate::corpus::{CorpusDocument, DOCUMENT, Entity, SourceLocation};
 use crate::storage::{CORPUS, Keyspaces, META};
 use crate::{ArchiveError, Error, GraphSnapshot, PersistMode, Result, aligned, number};
@@ -23,7 +24,11 @@ pub(crate) const INDEX_HEAD: &str = "corpus_projection_v2_head";
 pub(crate) fn publish_head(batch: &mut OwnedWriteBatch, keys: &Keyspaces, revision: RevSeq) {
     // Both formats use the same posting layout. A read-only reopen by v1 must
     // not replay its old, non-NFC keys after a v2 repair.
-    for head in [LEGACY_INDEX_HEAD, INDEX_HEAD] {
+    for head in [
+        LEGACY_INDEX_HEAD,
+        INDEX_HEAD,
+        crate::document_links::INDEX_HEAD,
+    ] {
         batch.insert(&keys[META], head, revision.to_be_bytes());
     }
 }
@@ -150,7 +155,10 @@ pub(crate) fn stage_document(
 
 pub(crate) fn prepare(db: &Database, keys: &Keyspaces, durability: PersistMode) -> Result<()> {
     let snapshot = db.snapshot();
-    if crate::predicate_index::aligned_head(&snapshot, keys, INDEX_HEAD)? {
+    let projections_current = crate::predicate_index::aligned_head(&snapshot, keys, INDEX_HEAD)?;
+    let document_ids_current =
+        crate::predicate_index::aligned_head(&snapshot, keys, crate::document_links::INDEX_HEAD)?;
+    if projections_current && document_ids_current {
         return Ok(());
     }
     let old_index_current =
@@ -163,6 +171,13 @@ pub(crate) fn prepare(db: &Database, keys: &Keyspaces, durability: PersistMode) 
         let version = number(&key)?;
         let mut document = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?;
         let mut batch = db.batch().durability(Some(durability));
+        let add_document_id = !document_ids_current
+            && !crate::document_links::has_record(&snapshot, keys, document.uid)?;
+        if add_document_id {
+            // Previous formats already retain path identity. Declarations can be
+            // reconstructed only by explicitly importing with the desired parser.
+            crate::document_links::stage(&mut batch, keys, &document, Default::default())?;
+        }
         let mut changed = false;
         for claim in &mut document.claims {
             if !unicode_normalization::is_nfc(&claim.predicate) {
@@ -180,6 +195,9 @@ pub(crate) fn prepare(db: &Database, keys: &Keyspaces, durability: PersistMode) 
             }
         }
         if old_index_current && !changed {
+            if add_document_id {
+                batch.commit()?;
+            }
             continue;
         }
         stage_document(&mut batch, keys, &version, &document)?;
@@ -197,6 +215,9 @@ pub(crate) fn prepare(db: &Database, keys: &Keyspaces, durability: PersistMode) 
 
 impl GraphSnapshot<'_> {
     pub(crate) fn has_projected_predicate(&self, predicate: &str) -> Result<bool> {
+        if predicate == DOCUMENT_LINK_PREDICATE && self.has_document_link_sources()? {
+            return Ok(true);
+        }
         self.inner
             .prefix(&self.keys[CORPUS], predicate_prefix(predicate))
             .next()
@@ -207,13 +228,14 @@ impl GraphSnapshot<'_> {
     }
 
     pub(crate) fn has_projected_supports(&self) -> Result<bool> {
-        Ok(self
-            .inner
-            .prefix(&self.keys[CORPUS], [OUT])
-            .next()
-            .map(|entry| entry.key())
-            .transpose()?
-            .is_some())
+        Ok(self.has_document_link_sources()?
+            || self
+                .inner
+                .prefix(&self.keys[CORPUS], [OUT])
+                .next()
+                .map(|entry| entry.key())
+                .transpose()?
+                .is_some())
     }
 
     /// During a merge a deletion must conflict with a concurrent new source for
@@ -241,10 +263,19 @@ impl GraphSnapshot<'_> {
                 }
             }
         }
+        if self.has_document_link_sources()? {
+            for (source, target) in [(Some(uid), None), (None, Some(uid))] {
+                let current = self.links_by_uid(source, target, usize::MAX)?;
+                let prior = base.links_by_uid(source, target, usize::MAX)?;
+                if current.iter().any(|r| !prior.contains(r)) {
+                    return Ok(true);
+                }
+            }
+        }
         Ok(false)
     }
 
-    fn active_document(&self, id: &[u8; 32]) -> Result<Option<Uid>> {
+    pub(crate) fn active_document(&self, id: &[u8; 32]) -> Result<Option<Uid>> {
         self.corpus_version(ACTIVE_DOCUMENT, id)?
             .map(|raw| number(&raw).map(Uid::from_be_bytes))
             .transpose()
@@ -351,7 +382,17 @@ impl GraphSnapshot<'_> {
     ) -> Result<Vec<CorpusRelation>> {
         let mask = self.read_visibility()?;
         let prefix = subject.map_or_else(|| vec![OUT], |uid| incident_prefix(OUT, uid, None));
-        self.relations_in(&prefix, &mask.bitmap, limit)
+        let mut rows = self.relations_in(&prefix, &mask.bitmap, limit)?;
+        rows.extend(self.links_by_uid(subject, None, limit)?);
+        rows.sort_unstable_by(|a, b| {
+            (a.subject_uid, &a.predicate, a.object_uid).cmp(&(
+                b.subject_uid,
+                &b.predicate,
+                b.object_uid,
+            ))
+        });
+        rows.truncate(limit);
+        Ok(rows)
     }
 
     /// Returns the active, authorized documentary evidence for one exact edge in this view.
@@ -362,8 +403,13 @@ impl GraphSnapshot<'_> {
         target: Uid,
     ) -> Result<Vec<CorpusCitation>> {
         let visible = self.read_visibility()?;
-        let mut prefix =
-            incident_prefix(OUT, source, Some(&crate::text::canonical_label(predicate)));
+        let predicate = crate::text::canonical_label(predicate);
+        if predicate == DOCUMENT_LINK_PREDICATE
+            && let Some(link) = self.links_by_uid(Some(source), Some(target), 1)?.pop()
+        {
+            return Ok(link.sources);
+        }
+        let mut prefix = incident_prefix(OUT, source, Some(&predicate));
         prefix.extend_from_slice(&target.to_be_bytes());
         Ok(self
             .relations_in(&prefix, &visible.bitmap, 1)?
@@ -380,6 +426,20 @@ impl GraphSnapshot<'_> {
     ) -> Result<RoaringTreemap> {
         let mut neighbors = RoaringTreemap::new();
         for tag in directions(direction) {
+            if predicate == DOCUMENT_LINK_PREDICATE {
+                let rows = if *tag == OUT {
+                    self.links_by_uid(Some(uid), None, usize::MAX)?
+                } else {
+                    self.links_by_uid(None, Some(uid), usize::MAX)?
+                };
+                neighbors.extend(rows.into_iter().map(|r| {
+                    if *tag == OUT {
+                        r.object_uid
+                    } else {
+                        r.subject_uid
+                    }
+                }));
+            }
             neighbors |=
                 self.projected_uids(&incident_prefix(*tag, uid, Some(predicate)), visible)?;
         }
@@ -391,7 +451,15 @@ impl GraphSnapshot<'_> {
         predicate: &str,
         visible: &RoaringTreemap,
     ) -> Result<RoaringTreemap> {
-        self.projected_uids(&predicate_prefix(predicate), visible)
+        let mut result = self.projected_uids(&predicate_prefix(predicate), visible)?;
+        if predicate == DOCUMENT_LINK_PREDICATE {
+            result.extend(
+                self.document_links(None, None, usize::MAX)?
+                    .into_iter()
+                    .map(|r| r.subject_uid),
+            );
+        }
+        Ok(result)
     }
 
     fn visit_incident(
@@ -406,6 +474,23 @@ impl GraphSnapshot<'_> {
             return Ok(());
         }
         for &tag in directions(direction) {
+            if predicate.is_none_or(|p| p == DOCUMENT_LINK_PREDICATE) {
+                let rows = if tag == OUT {
+                    self.links_by_uid(Some(uid), None, usize::MAX)?
+                } else {
+                    self.links_by_uid(None, Some(uid), usize::MAX)?
+                };
+                for rel in rows {
+                    visit(
+                        if tag == OUT {
+                            rel.object_uid
+                        } else {
+                            rel.subject_uid
+                        },
+                        rel,
+                    );
+                }
+            }
             for rel in
                 self.relations_in(&incident_prefix(tag, uid, predicate), visible, usize::MAX)?
             {

@@ -61,6 +61,112 @@ fn call_error(path: &Path, user: &str, method: &str, params: Value) -> String {
 }
 
 #[test]
+fn markdown_links_share_a_cited_snapshot_across_cli_sync_derive_and_rpc() {
+    let temp = tempfile::tempdir().unwrap();
+    let config = temp.path().join("config.json");
+    fixture(&config);
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&config)
+            .arg("staff")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+    let query = |params: Value| call(&config, "visitor", "corpus_document_links", params);
+    let file = temp.path().join("instructions.md");
+    let state = temp.path().join("sync.json");
+    let source = "manual/procedures/instructions.md";
+    let target = "manual/parts/Gasket.md";
+    let text = "# Service\r\n\r\nOrder the [replacement](../parts/Gasket.md).\r\nSee [[Gasket|the part]].\r\n";
+    std::fs::write(&file, text).unwrap();
+    let sync = [
+        "sync",
+        "alpha",
+        "0",
+        source,
+        file.to_str().unwrap(),
+        state.to_str().unwrap(),
+        "public",
+        "0",
+    ];
+    assert_eq!(run(&sync), "imported");
+    assert_eq!(
+        query(json!({"vault":"alpha","source_key":source}))["links"],
+        json!([])
+    );
+    let input = |key: &str, ring: &str| {
+        json!({"vault":"alpha","document_format":"markdown",
+        "document":{"key":key,"title":"Gasket","original":b"# Gasket".to_vec(),"ring":ring,"scope":0,"segments":[],"claims":[]}})
+    };
+    let dst = call(&config, "staff", "corpus_import", input(target, "Public"));
+    let before = query(json!({"vault":"alpha","target_key":target}));
+    let lines = before["links"].as_array().unwrap();
+    assert_eq!(lines.len(), 2);
+    assert_eq!(lines[0]["line"], 3);
+    assert_eq!(lines[1]["line"], 4);
+    assert_eq!(lines[0]["target_uid"], dst["document"]);
+    assert_eq!(lines[0]["source_key"], source);
+    assert_eq!(
+        run(&["document-links", "alpha", "0"])["links"],
+        before["links"]
+    );
+    // A private homonym is ambiguous only for a reader who can see it.
+    let fork = call(
+        &config,
+        "staff",
+        "branch_control",
+        json!({"vault":"alpha","action":"fork","branch":0,
+        "name":"private","premise":"Restricted manuals","policy":{"ring":"Secret","scopes":[]}}),
+    );
+    let branch = &fork["branch_id"];
+    let mut private = input("manual/private/Gasket.md", "Secret");
+    private["branch"] = branch.clone();
+    call(&config, "staff", "corpus_import", private);
+    assert_eq!(
+        query(json!({"vault":"alpha","source_key":source}))["links"],
+        before["links"]
+    );
+    assert_eq!(
+        call(
+            &config,
+            "staff",
+            "corpus_document_links",
+            json!({"vault":"alpha","branch":branch,"source_key":source})
+        )["links"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    let copy = "manual/procedures/alternate.md";
+    let uid = lines[0]["source_uid"].as_u64().unwrap().to_string();
+    run(&["derive", "alpha", "0", &uid, copy, "alternate.md"]);
+    assert_eq!(
+        query(json!({"vault":"alpha","source_key":copy}))["links"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    std::fs::write(&file, "# Service\n").unwrap();
+    assert_eq!(run(&sync), "imported");
+    assert_eq!(
+        query(json!({"vault":"alpha","source_key":source}))["links"],
+        json!([])
+    );
+    let historical = query(json!({"vault":"alpha","revision":dst["revision"],"source_key":source}));
+    assert_eq!(historical, before);
+}
+
+#[test]
 fn import_selects_the_configured_profile_for_each_vault() {
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path().join("server.json");
@@ -266,6 +372,7 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
             matches!(
                 name,
                 "corpus_relations"
+                    | "corpus_document_links"
                     | "corpus_search"
                     | "corpus_similar"
                     | "corpus_knowledge_path"

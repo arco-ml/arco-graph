@@ -16,6 +16,8 @@ arco-proto.workspace = true
 blake3.workspace = true
 calamine = "0.31"
 pdf-extract = "0.10"
+percent-encoding = "2"
+pulldown-cmark = { version = "0.13", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 unicode-normalization.workspace = true

@@ -5,8 +5,12 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use arco_core::{CorpusInput, EntityRef, PersistMode, Vault, VaultOptions, Windowed};
-use arco_doc::{ExtractionProfile, SearchIndex};
+use arco_core::{
+    CorpusInput, EntityRef, PersistMode, SourceLocation, Vault, VaultOptions, Windowed,
+};
+use arco_doc::{
+    DocumentLinkProfile, ExtractionProfile, Format, SearchIndex, markdown_document_links,
+};
 use arco_proto::{
     BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq, Uid,
 };
@@ -44,6 +48,8 @@ struct VaultConfig {
     forward_cache_bytes: Option<usize>,
     #[serde(default)]
     extraction_profile: ExtractionProfile,
+    #[serde(default)]
+    document_reference_profile: DocumentLinkProfile,
     semantic: Option<SemanticConfig>,
     #[serde(default)]
     create: bool,
@@ -230,6 +236,15 @@ impl Service {
             .get(vault)
             .ok_or("unknown vault")?
             .extraction_profile)
+    }
+
+    pub fn document_reference_profile(&self, vault: &str) -> Result<DocumentLinkProfile> {
+        Ok(self
+            .config
+            .vaults
+            .get(vault)
+            .ok_or("unknown vault")?
+            .document_reference_profile)
     }
 
     pub fn authenticate(&self, token: &str) -> Option<&Session> {
@@ -468,11 +483,51 @@ impl Service {
                 if p.view.revision.is_some() {
                     return Err("mutations target the current branch".into());
                 }
-                let (doc, written) =
-                    vault.import_document_with_refs(p.view.branch, p.document, &p.entity_refs)?;
+                if p.document.ring > context.max_ring
+                    || (p.document.scope != 0
+                        && !context.allowed_scopes.contains(&p.document.scope))
+                {
+                    return Err("document classification is outside this context".into());
+                }
+                let (doc, written) = if p.document_format == Some(Format::Markdown) {
+                    let links = markdown_document_links(
+                        &p.document.key,
+                        std::str::from_utf8(&p.document.original)?,
+                        self.document_reference_profile(&name)?,
+                    );
+                    vault.import_document_with_links(
+                        p.view.branch,
+                        p.document,
+                        &p.entity_refs,
+                        links,
+                    )?
+                } else {
+                    vault.import_document_with_refs(p.view.branch, p.document, &p.entity_refs)?
+                };
                 Ok(
                     json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
                 )
+            }
+            "corpus_document_links" => {
+                let p: DocumentLinks = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let relations = view.document_links(
+                    p.source_key.as_deref(),
+                    p.target_key.as_deref(),
+                    p.limit.min(1_000),
+                )?;
+                let mut links = Vec::new();
+                for relation in relations {
+                    for citation in &relation.sources {
+                        let SourceLocation::Lines { first, .. } = citation.location else {
+                            return Err("document reference has no physical line".into());
+                        };
+                        links.push(json!({"source_key":relation.subject.name,"target_key":relation.object.name,
+                            "line":first,"source_branch":citation.branch,"source_revision":citation.revision,
+                            "source_uid":citation.document,"target_uid":relation.object_uid}));
+                    }
+                }
+                Ok(json!({"revision":view.revision(),"links":links}))
             }
             "corpus_relations" => {
                 let p: Relations = serde_json::from_value(parameters)?;
@@ -661,6 +716,7 @@ struct Document {
     #[serde(flatten)]
     view: View,
     document: CorpusInput,
+    document_format: Option<Format>,
     #[serde(default)]
     entity_refs: Vec<EntityRef>,
 }
@@ -697,6 +753,17 @@ struct Relations {
     #[serde(flatten)]
     view: View,
     subject: Option<Uid>,
+    #[serde(default = "default_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DocumentLinks {
+    #[serde(flatten)]
+    view: View,
+    source_key: Option<String>,
+    target_key: Option<String>,
     #[serde(default = "default_limit")]
     limit: usize,
 }

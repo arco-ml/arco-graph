@@ -5,7 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use arco_proto::{EdgeCitation, EpistemicStatus, Uid};
 use serde::Serialize;
 
-use crate::{CorpusCitation, CorpusDocument, CorpusRelation, Entity, GraphSnapshot, Result};
+use crate::{
+    CorpusCitation, CorpusDocument, CorpusRelation, DOCUMENT_LINK_PREDICATE, Entity, GraphSnapshot,
+    Result, SourceLocation,
+};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct EvidenceSource {
@@ -126,6 +129,26 @@ impl<'view, 'vault> EvidenceView<'view, 'vault> {
             }
         }
 
+        if anchors.len() < limit
+            && matches!(doc.segments[segment].location, SourceLocation::Lines { .. })
+        {
+            for link in self
+                .snapshot
+                .links_by_uid(Some(doc.uid), None, usize::MAX)?
+            {
+                if link
+                    .sources
+                    .iter()
+                    .any(|source| contains_line(&doc.segments[segment].location, &source.location))
+                {
+                    anchors.push(self.edge(link)?);
+                    if anchors.len() == limit {
+                        break;
+                    }
+                }
+            }
+        }
+
         let mut extra_slots = limit - anchors.len();
         let mut primary = Vec::new();
         let mut extra = Vec::new();
@@ -173,7 +196,53 @@ impl<'view, 'vault> EvidenceView<'view, 'vault> {
         Ok(primary)
     }
 
-    fn edge(&self, relation: CorpusRelation) -> Result<EvidenceEdge> {
+    fn link_evidence(&self, relation: &CorpusRelation) -> Result<Vec<EvidenceSource>> {
+        let Some(&index) = self.by_uid.get(&relation.subject_uid) else {
+            return Ok(vec![]);
+        };
+        let doc = &self.documents[index];
+        let cited: BTreeMap<_, _> = relation
+            .sources
+            .iter()
+            .filter(|c| {
+                (c.document, c.key.as_str(), c.branch, c.revision)
+                    == (doc.uid, doc.key.as_str(), doc.branch, doc.revision)
+            })
+            .filter_map(|c| Some((line_number(&c.location)?, c)))
+            .collect();
+        let Some(bytes) = self.snapshot.original(doc.uid)? else {
+            return Ok(vec![]);
+        };
+        // Excerpts come from the physical original even when an RPC importer
+        // supplied different presentation text or a segment spanning many lines.
+        let original = String::from_utf8_lossy(&bytes);
+        let mut excerpts = BTreeMap::new();
+        for (index, line) in original.lines().enumerate() {
+            if let Ok(number) = u32::try_from(index + 1)
+                && let Some(&citation) = cited.get(&number)
+            {
+                excerpts.insert(number, (citation, line));
+            }
+        }
+        let mut sources = Vec::new();
+        for (index, chunk) in doc.segments.iter().enumerate() {
+            if let SourceLocation::Lines { first, last } = chunk.location
+                && first > 0
+                && first <= last
+            {
+                for (_, &(citation, excerpt)) in excerpts.range(first..=last) {
+                    sources.push(EvidenceSource {
+                        citation: citation.clone(),
+                        segment: index,
+                        excerpt: excerpt.into(),
+                    });
+                }
+            }
+        }
+        Ok(sources)
+    }
+
+    fn claim_evidence(&self, relation: &CorpusRelation) -> Vec<EvidenceSource> {
         let mut sources = Vec::new();
         let mut seen = BTreeSet::new();
         for citation in &relation.sources {
@@ -208,6 +277,20 @@ impl<'view, 'vault> EvidenceView<'view, 'vault> {
                 }
             }
         }
+        sources
+    }
+
+    fn edge(&self, relation: CorpusRelation) -> Result<EvidenceEdge> {
+        let sources = if relation.predicate == DOCUMENT_LINK_PREDICATE
+            && relation
+                .sources
+                .first()
+                .is_some_and(|c| c.document == relation.subject_uid)
+        {
+            self.link_evidence(&relation)?
+        } else {
+            self.claim_evidence(&relation)
+        };
         let triple = (
             relation.subject_uid,
             relation.predicate.as_str(),
@@ -237,4 +320,15 @@ impl<'view, 'vault> EvidenceView<'view, 'vault> {
             native,
         })
     }
+}
+
+fn line_number(location: &SourceLocation) -> Option<u32> {
+    match location {
+        SourceLocation::Lines { first, last } if first == last => Some(*first),
+        _ => None,
+    }
+}
+
+fn contains_line(segment: &SourceLocation, citation: &SourceLocation) -> bool {
+    matches!((segment, line_number(citation)), (SourceLocation::Lines {first,last}, Some(line)) if (*first..=*last).contains(&line))
 }

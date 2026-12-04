@@ -162,10 +162,16 @@ const TOOLS: &[Tool] = &[
         &["branch", "revision", "subject", "limit"],
     ),
     tool(
+        "corpus_document_links",
+        "Read visible document references with their original line, optionally filtered by source or target key",
+        &[],
+        &["branch", "revision", "source_key", "target_key", "limit"],
+    ),
+    tool(
         "corpus_import",
         "Replace one document projection",
         &["document"],
-        &["branch", "entity_refs"],
+        &["branch", "entity_refs", "document_format"],
     ),
 ];
 
@@ -182,6 +188,9 @@ fn field_schema(field: &str) -> Value {
             "edges":{"type":"array","description":"Each edge takes source, predicate, target, optional status, weight_cost, confidence (0–100) and attrs_json (JSON bytes). Endpoints use {New:index} or {Existing:uid}."}
         }}),
         "pattern" | "document" => json!({"type":"object"}),
+        "document_format" => {
+            json!({"type":"string","enum":["markdown","text","pdf","spreadsheet"]})
+        }
         "vertices" => json!({"type":"array","items":{"type":"integer","minimum":0}}),
         "predicates" => json!({"type":"array","items":{"type":"string"}}),
         "direction" => json!({"type":"string","enum":["Forward","Reverse","Both"]}),

@@ -42,6 +42,111 @@ fn doc(key: &str, texts: &[&str], claims: Vec<Claim>) -> CorpusInput {
 }
 
 #[test]
+fn cited_document_links_lead_from_a_passage_to_an_authorized_second_manual() {
+    use arco_core::{
+        DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,
+    };
+    use arco_proto::{Direction, Pattern};
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let put = |branch, key, target: Option<&str>, ring| {
+        let line = target.map_or_else(|| "Complete".to_string(), |t| format!("Read [{t}]({t})"));
+        let mut input = doc(key, &["Introduction", &line], vec![]);
+        input.ring = ring;
+        input.segments = vec![Segment {
+            location: SourceLocation::Lines { first: 1, last: 2 },
+            text: "Normalized searchable excerpt".into(),
+        }];
+        let references = target
+            .into_iter()
+            .map(|name| DocumentReference {
+                target: DocumentTarget::Key(name.into()),
+                line: 2,
+            })
+            .collect();
+        vault
+            .import_document_with_links(
+                branch,
+                input,
+                &[],
+                DocumentLinkInput {
+                    aliases: vec![],
+                    references,
+                },
+            )
+            .unwrap()
+            .0
+    };
+    let a = put(0, "procedure.md", Some("inspection.md"), AccessRing::Public);
+    let b = put(0, "inspection.md", Some("repair.md"), AccessRing::Public);
+    let restricted = vault
+        .fork_with_policy(
+            0,
+            "workshop",
+            "Restricted repair instructions",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let c = put(restricted, "repair.md", None, AccessRing::Secret);
+    let public = vault
+        .snapshot_for(0, None, &ReadContext::default())
+        .unwrap();
+    let e = EvidenceView::load(&public).unwrap();
+    let paths = e.paths(a.uid, 0, 2).unwrap();
+    assert_eq!(paths.len(), 1);
+    assert_eq!(
+        paths[0].anchor.sources[0].excerpt,
+        "Read [inspection.md](inspection.md)"
+    );
+    assert!(paths[0].next.is_none());
+    let reader = ReadContext {
+        max_ring: AccessRing::Secret,
+        allowed_scopes: vec![],
+    };
+    assert!(
+        vault
+            .snapshot_for(restricted, None, &ReadContext::default())
+            .is_err()
+    );
+    let privileged = vault.snapshot_for(restricted, None, &reader).unwrap();
+    let e = EvidenceView::load(&privileged).unwrap();
+    let paths = e.paths(a.uid, 0, 2).unwrap();
+    let next = paths[0].next.as_ref().unwrap();
+    assert_eq!(next.object_uid, c.uid);
+    assert_eq!(next.sources[0].citation.document, b.uid);
+    assert_eq!(next.sources[0].excerpt, "Read [repair.md](repair.md)");
+    assert_eq!(
+        privileged
+            .traverse(a.uid, DOCUMENT_LINK_PREDICATE, 2, Direction::Forward)
+            .unwrap()
+            .iter()
+            .collect::<Vec<_>>(),
+        [b.uid, c.uid]
+    );
+    let predicate = Pattern::Predicate(DOCUMENT_LINK_PREDICATE.into());
+    assert_eq!(
+        public
+            .pattern_intersect(&predicate)
+            .unwrap()
+            .iter()
+            .collect::<Vec<_>>(),
+        [a.uid]
+    );
+    assert_eq!(
+        privileged
+            .pattern_intersect(&predicate)
+            .unwrap()
+            .iter()
+            .collect::<Vec<_>>(),
+        [a.uid, b.uid]
+    );
+}
+
+#[test]
 fn joins_by_uid_and_exact_seed_segment_and_reserves_room_for_each_anchor() {
     let dir = tempfile::tempdir().unwrap();
     let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();

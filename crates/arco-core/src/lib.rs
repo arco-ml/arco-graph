@@ -4,6 +4,7 @@ mod acl;
 mod change_log;
 mod compact_fanout;
 mod corpus;
+mod document_links;
 mod evidence;
 mod evidence_path;
 mod forward_read;
@@ -22,6 +23,9 @@ mod writer;
 
 pub use corpus::{
     Claim, CorpusDocument, CorpusInput, Entity, EntityRef, ResolvedClaim, Segment, SourceLocation,
+};
+pub use document_links::{
+    DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,
 };
 pub use evidence_path::{EvidenceEdge, EvidenceNative, EvidencePath, EvidenceSource, EvidenceView};
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};

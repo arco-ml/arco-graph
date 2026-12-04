@@ -4,7 +4,10 @@ use arco_core::{CorpusInput, Vault};
 use arco_proto::{AccessRing, BranchId, ReadContext, ScopeId};
 use serde::{Deserialize, Serialize};
 
-use crate::{ExtractionProfile, Format, Result, extract_with_profile};
+use crate::{
+    DocumentLinkProfile, ExtractionProfile, Format, Result, extract_with_profile,
+    markdown_document_links,
+};
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -71,6 +74,22 @@ pub fn sync_markdown_with_profile(
     binding: SyncBinding<'_>,
     profile: ExtractionProfile,
 ) -> Result<SyncOutcome> {
+    sync_markdown_with_profiles(
+        vault,
+        context,
+        binding,
+        profile,
+        DocumentLinkProfile::default(),
+    )
+}
+
+pub fn sync_markdown_with_profiles(
+    vault: &Vault,
+    context: &ReadContext,
+    binding: SyncBinding<'_>,
+    profile: ExtractionProfile,
+    references: DocumentLinkProfile,
+) -> Result<SyncOutcome> {
     profile.validate()?;
     let SyncBinding {
         branch,
@@ -104,22 +123,19 @@ pub fn sync_markdown_with_profile(
         return Err("sync state belongs to another binding".into());
     }
     let view = vault.snapshot_for(branch, None, context)?;
-    let remote = view
-        .corpus_documents()?
-        .into_iter()
-        .find(|document| document.key == key);
+    let remote = view.corpus_document_node(key)?;
     if remote
         .as_ref()
-        .is_some_and(|d| d.ring != ring || d.scope != scope)
+        .is_some_and(|(_, node)| node.access_ring != ring || node.scope_id != scope)
     {
         return Err("sync classification differs from the document".into());
     }
     if ring > context.max_ring || (scope != 0 && !context.allowed_scopes.contains(&scope)) {
         return Err("sync classification is outside this context".into());
     }
-    let expected_uid = remote.as_ref().map(|doc| doc.uid);
-    let remote = remote
-        .map(|document| view.original(document.uid))
+    let expected_uid = remote.map(|(uid, _)| uid);
+    let remote = expected_uid
+        .map(|uid| view.original(uid))
         .transpose()?
         .flatten();
     let local = optional(&path)?;
@@ -135,7 +151,8 @@ pub fn sync_markdown_with_profile(
             .and_then(|v| v.to_str())
             .ok_or("non-UTF-8 filename")?;
         let (segments, claims) = extract_with_profile(Format::Markdown, title, &original, profile)?;
-        let imported = vault.import_document_if(
+        let links = markdown_document_links(key, std::str::from_utf8(&original)?, references);
+        let imported = vault.import_document_if_with_links(
             branch,
             CorpusInput {
                 key: key.into(),
@@ -147,6 +164,7 @@ pub fn sync_markdown_with_profile(
                 claims,
             },
             expected_uid,
+            links,
         );
         if matches!(&imported, Err(arco_core::Error::MergeConflict(_))) {
             return Ok(SyncOutcome::Conflict);

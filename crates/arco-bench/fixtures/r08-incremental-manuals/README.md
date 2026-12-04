@@ -32,3 +32,13 @@ python3 crates/arco-bench/fixtures/r08-incremental-manuals/prepare.py /tmp/arco-
 L'adattatore del banco associa ogni riga originale ai rimandi espliciti che citano un'altra pagina della stessa pubblicazione presente nel manifest. Per tldr legge i nomi di comando tra backtick nelle righe descrittive iniziate da `> `. Per Data Carpentry legge i link Markdown ai capitoli adiacenti nella stessa cartella. Per Obsidian legge il titolo di destinazione dei link tra doppie parentesi quadre. I riferimenti a pagine fuori dalla raccolta vengono omessi. L'identità dei possibili destinatari è fissata per l'intero banco prima dell'import. Una pagina della base può quindi nominare una guida il cui originale verrà caricato solo nel lotto successivo.
 
 L'adattatore produce **25 coppie direzionali distinte da 28 citazioni di riga**. Due coppie collegano pagine della base, quattro partono dalla base verso pagine successive, undici vanno dai nuovi documenti alla base e otto collegano pagine successive tra loro. La relazione attesta il rimando testuale e la sua fonte. Il banco non assegna etichette semantiche a nuove relazioni per somiglianza. [Regole di lettura](prepare.py)
+
+## Import nativo R09
+
+```sh
+python3 crates/arco-bench/scripts/r09_manual_links.py /percorso/arco-graphd /tmp/arco-manuals --repeats 3
+```
+
+Il banco presenta al comando `import` un solo file alla volta, con nome originale e chiave logica `proprietario--repository/percorso`, per esempio `tldr-pages--tldr/pages/common/vlc.md`. Ogni pubblicazione ha una prima componente distinta. Usa un vault Fjall temporaneo in modalità Buffer e abilita il profilo editoriale `tldr`. La lista delle relazioni attese entra soltanto nel verificatore. Ogni processo termina dopo una chiamata e la copia del file usata per l'import viene rimossa prima di presentare il successivo.
+
+Il controllo confronta ciascuna citazione con chiave di partenza, destinazione e numero di riga attesi. Verifica gli UID e le revisioni mediante le ricevute di import. Le quattro citazioni attivate dalla seconda consegna appartengono a `magick`, `magick-convert` e `vlc`. Confronta inoltre la ripetizione del lotto, il ritiro di `convert` → `magick` alla riga 4, le letture storiche e la ricerca mirata dei rinvii a `mpv`. L'opzione `--baseline-binary /percorso/arco-graphd-precedente` misura gli stessi import con un secondo binario, alternando l'ordine delle repliche.
