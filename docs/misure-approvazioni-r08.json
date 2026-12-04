@@ -1,0 +1,332 @@
+{
+  "baseline_commit": "862583e92357d026400f48cb837769b0407acbc7",
+  "engine_commit": "553eb606ebcbe7faf8846d64968fa5154def75a7",
+  "order": [
+    "baseline",
+    "candidate",
+    "candidate",
+    "baseline",
+    "candidate",
+    "baseline",
+    "baseline",
+    "candidate"
+  ],
+  "interop": {
+    "baseline_binary_sha256": "b26818324e4defa2ae331c7c735087b609a9d9c7956bc9fdae33fe2ee4131edc",
+    "candidate_binary_sha256": "a57c99c79bf63e813e0fa442782cb40a8dce6fcd07a66ab4d04e7f6837b49885",
+    "fixture_sha256": "88f0b2bab6d92f10d5592a493e0f452a64252e287326ae7573d33b7d2b07265e",
+    "candidate_v2_sha256": "88f0b2bab6d92f10d5592a493e0f452a64252e287326ae7573d33b7d2b07265e",
+    "old_reader_v2_sha256": "88f0b2bab6d92f10d5592a493e0f452a64252e287326ae7573d33b7d2b07265e",
+    "legacy_schema": "arco.snapshot.v2",
+    "old_vault_after_upgrade_replay": [
+      "Approved",
+      92
+    ],
+    "approved_schema": "arco.snapshot.v3",
+    "approved_pack_sha256": "70247c8d99d40542d74aa2d62e15f1069cd0984a9f144fdb9f2584958e08ccba",
+    "old_reader_v3": {
+      "exit_code": 1,
+      "error": "Error: Error(\"unknown field `properties`, expected one of `source`, `predicate`, `target`, `citation`\", line: 1, column: 704)",
+      "branches_before": 2,
+      "branches_after": 2
+    },
+    "restored_status": "Approved",
+    "restored_confidence": 92,
+    "restored_document_source_target": [
+      2,
+      3,
+      4
+    ],
+    "restored_lines": {
+      "first": 1,
+      "last": 1
+    },
+    "originals_verified": [
+      "Evidence\r\n",
+      "One",
+      "Two"
+    ]
+  },
+  "runs": [
+    {
+      "variant": "baseline",
+      "binary_sha256": "b26818324e4defa2ae331c7c735087b609a9d9c7956bc9fdae33fe2ee4131edc",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.065,
+          "p95_ms": 0.1113,
+          "p99_ms": 0.1799
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.3218,
+          "p95_ms": 0.6616,
+          "p99_ms": 1.0006
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.0391,
+          "p95_ms": 3.2019,
+          "p99_ms": 3.6002
+        }
+      },
+      "writer_peak_rss_mib": 9.75,
+      "observed_replay": [
+        "Extracted",
+        100
+      ]
+    },
+    {
+      "variant": "candidate",
+      "binary_sha256": "a57c99c79bf63e813e0fa442782cb40a8dce6fcd07a66ab4d04e7f6837b49885",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.0686,
+          "p95_ms": 0.1214,
+          "p99_ms": 0.2011
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.3109,
+          "p95_ms": 0.6637,
+          "p99_ms": 1.0009
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.057,
+          "p95_ms": 3.156,
+          "p99_ms": 3.7819
+        }
+      },
+      "writer_peak_rss_mib": 9.66,
+      "observed_replay": [
+        "Approved",
+        92
+      ]
+    },
+    {
+      "variant": "candidate",
+      "binary_sha256": "a57c99c79bf63e813e0fa442782cb40a8dce6fcd07a66ab4d04e7f6837b49885",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.0633,
+          "p95_ms": 0.1207,
+          "p99_ms": 0.1784
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.3116,
+          "p95_ms": 0.6676,
+          "p99_ms": 0.8182
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.0587,
+          "p95_ms": 3.1804,
+          "p99_ms": 3.7913
+        }
+      },
+      "writer_peak_rss_mib": 9.69,
+      "observed_replay": [
+        "Approved",
+        92
+      ]
+    },
+    {
+      "variant": "baseline",
+      "binary_sha256": "b26818324e4defa2ae331c7c735087b609a9d9c7956bc9fdae33fe2ee4131edc",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.066,
+          "p95_ms": 0.1075,
+          "p99_ms": 0.1268
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.3166,
+          "p95_ms": 0.5731,
+          "p99_ms": 0.7327
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.0238,
+          "p95_ms": 3.2011,
+          "p99_ms": 3.6105
+        }
+      },
+      "writer_peak_rss_mib": 9.8,
+      "observed_replay": [
+        "Extracted",
+        100
+      ]
+    },
+    {
+      "variant": "candidate",
+      "binary_sha256": "a57c99c79bf63e813e0fa442782cb40a8dce6fcd07a66ab4d04e7f6837b49885",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.0651,
+          "p95_ms": 0.1092,
+          "p99_ms": 0.2767
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.3148,
+          "p95_ms": 0.5746,
+          "p99_ms": 0.9947
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.0933,
+          "p95_ms": 3.2041,
+          "p99_ms": 3.8254
+        }
+      },
+      "writer_peak_rss_mib": 9.73,
+      "observed_replay": [
+        "Approved",
+        92
+      ]
+    },
+    {
+      "variant": "baseline",
+      "binary_sha256": "b26818324e4defa2ae331c7c735087b609a9d9c7956bc9fdae33fe2ee4131edc",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.0667,
+          "p95_ms": 0.1103,
+          "p99_ms": 0.3648
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.3227,
+          "p95_ms": 0.6756,
+          "p99_ms": 0.9825
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.0315,
+          "p95_ms": 3.1856,
+          "p99_ms": 3.631
+        }
+      },
+      "writer_peak_rss_mib": 9.77,
+      "observed_replay": [
+        "Extracted",
+        100
+      ]
+    },
+    {
+      "variant": "baseline",
+      "binary_sha256": "b26818324e4defa2ae331c7c735087b609a9d9c7956bc9fdae33fe2ee4131edc",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.0592,
+          "p95_ms": 0.0856,
+          "p99_ms": 0.1453
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.2973,
+          "p95_ms": 0.4089,
+          "p99_ms": 0.7352
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.1852,
+          "p95_ms": 3.208,
+          "p99_ms": 3.6142
+        }
+      },
+      "writer_peak_rss_mib": 9.67,
+      "observed_replay": [
+        "Extracted",
+        100
+      ]
+    },
+    {
+      "variant": "candidate",
+      "binary_sha256": "a57c99c79bf63e813e0fa442782cb40a8dce6fcd07a66ab4d04e7f6837b49885",
+      "script_sha256": "cf6530a6733e58760e84836e6ebcdbd6f5f36b27139559b2d7a1e16d9ae8cc8b",
+      "platform": "macOS-26.3-arm64-arm-64bit",
+      "mode": "Buffer",
+      "transport": "MCP stdio",
+      "samples": 64,
+      "edges_per_batch": 128,
+      "timing": {
+        "approve_one": {
+          "n": 64,
+          "p50_ms": 0.0655,
+          "p95_ms": 0.114,
+          "p99_ms": 0.154
+        },
+        "new_batch": {
+          "n": 64,
+          "p50_ms": 0.3209,
+          "p95_ms": 0.6712,
+          "p99_ms": 0.9151
+        },
+        "replay_batch": {
+          "n": 64,
+          "p50_ms": 2.0415,
+          "p95_ms": 3.174,
+          "p99_ms": 3.8111
+        }
+      },
+      "writer_peak_rss_mib": 9.72,
+      "observed_replay": [
+        "Approved",
+        92
+      ]
+    }
+  ]
+}

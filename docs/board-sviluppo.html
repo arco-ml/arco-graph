@@ -131,6 +131,7 @@
         <a class="spec" href="./risultati-revisioni-r01.md">R01 · Merge, diff e cancellazione</a>
         <a class="spec" href="./risultati-estrazione-r03.md">R03 · Qualità e profili di estrazione</a>
         <a class="spec" href="./risultati-r08-rel-01-b0.md">R08-REL-01 · Banco bilingue e risultato B0</a>
+        <a class="spec" href="./risultati-approvazioni-r08.md">R08-N9 · Replay e portabilità delle approvazioni</a>
         <a class="spec" href="./risultati-r08-recupero-eurlex.md">R08-A2 · Recupero su AI Act e GDPR</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
@@ -625,6 +626,17 @@
         acceptance: "Consegna il verdetto misurato per profilo secondo il protocollo R08-REL-01. Per promuovere un candidato occorrono precisione ≥0,90, richiamo ≥0,40 globale e ≥0,30 per dominio, guadagno ≥0,30 su B0, costo ≤25 secondi per arco corretto, tenuta delle ACL, delle approvazioni e del Gate. Anche una decisione documentata di fermarsi conclude il banco."
       },
       {
+        id: "R08-N9", phase: "5", feature: "Memoria delle decisioni", title: "Conservare un arco approvato e la sua fonte",
+        story: "Come revisore, voglio ritrovare la mia decisione e il testo che la sostiene dopo una nuova importazione o il trasferimento del vault.",
+        depends: ["R04", "F33"],
+        tasks: [
+          "Proteggi una tripla approvata durante le scritture ordinarie e ripetute e conserva la prova quando un arco citato viene approvato.",
+          "Trasferisci stato, confidenza e fonte in un vault con UID diversi e verifica la lettura di un pacchetto v2 precedente.",
+          "Esegui il collaudo dopo riavvio, verifica permessi e storico e confronta i tempi di scrittura con il checkpoint."
+        ],
+        acceptance: "Un arco Approved/92 riletto nel vault ripristinato conserva stato, confidenza e righe citate. I byte originali sono leggibili dalla revisione indicata nella citazione locale."
+      },
+      {
         id: "R08-A2", phase: "5", feature: "Ricerca semantica", title: "Misurare C0, C1 e C5 sui testi pubblici di AI Act e GDPR",
         story: "Come sviluppatore, voglio misurare quando i primi risultati lessicali permettono di risparmiare la codifica della domanda.",
         depends: ["R02"],
@@ -643,7 +655,7 @@
           "Definisci un adattatore embedder locale opzionale fuori dal core Pure Rust e salva vettori quantizzati versionati per nodo/passaggio.",
           "Integra un indice approssimato (HNSW/IVF) vincolato a VisibleMask per garantire non-interferenza su risultati, punteggi e ordinamento.",
           "Verifica la qualità su query con sinonimi e multilingue rispetto al solo hashing lessicale attuale.",
-          "Prima del rilascio, dimostra isolamento e ritiro dei vettori nel worker e ripristino di Approved/92 con citazione tramite .arcopack. Il probe di ripristino è rosso."
+          "Prima del rilascio, dimostra isolamento e ritiro dei vettori nel worker. Il collaudo di Approved/92 con citazione è tracciato in R08-N9."
         ],
         acceptance: "La ricerca semantica ritrova passaggi rilevanti privi di parole identiche e lascia invariate le risposte di un lettore ristretto dopo l’inserimento di contenuti Secret."
       },
@@ -692,6 +704,7 @@
     }
     verifiedItems["R08-REL-01"] = { stage: "review", checked: [0, 1] };
     verifiedItems["R08-A2"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["R08-N9"] = { stage: "done", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 

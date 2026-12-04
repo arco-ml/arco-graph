@@ -21,6 +21,12 @@ Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Son
 
 Sono stabili anche il formato della configurazione, i permessi delle sessioni (`write`, `manage`, anelli e scope), le citazioni alle fonti e il formato del pacchetto snapshot v2.
 
+## Prossimo rilascio · comportamento verificato su `dev`
+
+`graph_put_batch` può approvare una tripla già citata conservandone la fonte. Sullo stesso arco approvato, una scrittura ordinaria con proprietà predefinite preserva la decisione. Una richiesta che prova a sostituirla con proprietà incompatibili fallisce per conflitto e il batch resta atomico. Il comportamento riguarda il replay delle scritture. Il ritiro esplicito conserva la propria semantica.
+
+`export` continua a produrre snapshot v2 per grafi con proprietà degli archi predefinite. Se occorrono proprietà estese, produce `arco.snapshot.v3`. `restore` su questa revisione accetta entrambi i formati. Per trasferire un arco approvato occorre un lettore v3 sul destinatario. [Guida a export e restore](uso-arco-graphd.md#sincronizzazione-e-portabilità) · [Collaudo](risultati-approvazioni-r08.md)
+
 ## Sperimentale
 
 Queste parti esistono ma possono cambiare senza preavviso di versione. Un consumatore che le usa le tiene dietro un’opzione disattivabile.
