@@ -4,39 +4,57 @@ import json
 import sys
 
 
-def passage_key(passages):
-    digest = hashlib.sha256()
-    for passage in passages:
-        data = passage.encode("utf-8")
-        digest.update(len(data).to_bytes(8, "big"))
-        digest.update(data)
-    return digest.digest()
-
-
 class Encoder:
     def __init__(self, path):
         from sentence_transformers import SentenceTransformer
 
         self.model = SentenceTransformer(path, device="cpu", local_files_only=True,
                                          trust_remote_code=False)
-        self.key = None
+        self.clear()
+
+    def clear(self):
+        self.keys = ()
+        self.rows = {}
         self.vectors = None
+        self.occurrences = None
+
+    def update_passages(self, keys, passages):
+        import numpy as np
+
+        # The resident matrix belongs to this model instance and contains
+        # exactly the distinct texts of the most recently requested view.
+        texts = dict(zip(keys, passages))
+        missing = [key for key in texts if key not in self.rows]
+        fresh = ()
+        if missing:
+            # Each passage has the same padding and inference shape whether it
+            # first arrived alone, in a bulk import, or on another reader's fork.
+            fresh = self.model.encode([texts[key] for key in missing], batch_size=1,
+                                      prompt="passage: ", normalize_embeddings=True,
+                                      show_progress_bar=False)
+            fresh = fresh / np.linalg.norm(fresh, axis=1, keepdims=True)
+        if len(missing) == len(texts):
+            vectors = fresh
+        else:
+            additions = iter(fresh)
+            vectors = np.stack([self.vectors[self.rows[key]] if key in self.rows else next(additions)
+                                for key in texts])
+        rows = {key: i for i, key in enumerate(texts)}
+        occurrences = np.fromiter((rows[key] for key in keys), dtype=np.intp, count=len(keys))
+        self.keys, self.rows, self.vectors, self.occurrences = keys, rows, vectors, occurrences
 
     def rank(self, query, passages, limit):
         import numpy as np
 
-        key = passage_key(passages)
-        if key != self.key:
-            # Drop the old matrix before building the entire authorized sequence.
-            self.vectors = None
-            self.key = None
-            vectors = self.model.encode(passages, prompt="passage: ", normalize_embeddings=True,
-                                        show_progress_bar=False)
-            self.vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
-            self.key = key
+        if not passages:
+            self.clear()
+            return []
+        keys = tuple(hashlib.sha256(text.encode("utf-8")).digest() for text in passages)
+        if keys != self.keys:
+            self.update_passages(keys, passages)
         question = self.model.encode(query, prompt="query: ", normalize_embeddings=True,
                                      show_progress_bar=False)
-        scores = self.vectors @ (question / np.linalg.norm(question))
+        scores = (self.vectors @ (question / np.linalg.norm(question)))[self.occurrences]
         if not np.isfinite(scores).all():
             raise ValueError("nonfinite cosine")
         scores = np.clip(scores, -1.0, 1.0)

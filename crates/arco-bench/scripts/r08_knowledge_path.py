@@ -259,6 +259,18 @@ def run(binary, config, tokens, fixture):
             "rss_note": "POSIX process-table samples after requests. Summed RSS can count shared pages twice."}
 
 
+def semantic_configuration(directory, binary, python, model):
+    cfg = configuration(directory)
+    data = json.loads(cfg.read_text())
+    data["vaults"]["v"]["semantic"] = {"python": str(python.absolute()), "model": str(model.resolve())}
+    tokens = {session: secrets.token_urlsafe(32) for session in data["sessions"]}
+    for name, token in tokens.items():
+        data["sessions"][name]["token_hash"] = subprocess.check_output(
+            [binary, "hash-token"], input=token, text=True).strip()
+    cfg.write_text(json.dumps(data))
+    return cfg, tokens
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -269,15 +281,7 @@ def main():
     fixture = json.loads(fixture_bytes)
     require(fixture["retrieval_k"] == 1, "frozen top-1 protocol")
     with tempfile.TemporaryDirectory(prefix="arco-path-") as directory:
-        cfg = configuration(directory)
-        data = json.loads(cfg.read_text())
-        data["vaults"]["v"]["semantic"] = {"python": str(args.python.absolute()),
-                                           "model": str(args.model.resolve())}
-        tokens = {session: secrets.token_urlsafe(32) for session in data["sessions"]}
-        for name, token in tokens.items():
-            data["sessions"][name]["token_hash"] = subprocess.check_output(
-                [args.binary, "hash-token"], input=token, text=True).strip()
-        cfg.write_text(json.dumps(data))
+        cfg, tokens = semantic_configuration(directory, args.binary, args.python, args.model)
         report = run(args.binary, cfg, tokens, fixture)
     report["fixture_sha256"] = hashlib.sha256(fixture_bytes).hexdigest()
     report["server_sha256"] = file_hash(args.binary)

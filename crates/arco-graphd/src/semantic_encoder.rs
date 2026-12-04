@@ -92,15 +92,15 @@ impl SemanticEncoder {
             return Err("semantic query must contain text".into());
         }
         let limit = limit.min(passages.len());
-        if limit == 0 {
-            return Ok(Vec::new());
-        }
         // One in-flight request per vault so that replies cannot cross reader contexts.
         let mut state = self
             .worker
             .lock()
             .map_err(|_| "local C1 encoder unavailable")?;
         if state.is_none() {
+            if limit == 0 {
+                return Ok(Vec::new());
+            }
             *state = Some(Worker::start(&self.config)?);
         }
         let input = serde_json::to_vec(&Request {
@@ -114,6 +114,11 @@ impl SemanticEncoder {
             .and_then(|bytes| scores(&bytes, passages.len(), limit));
         if result.is_err() {
             *state = None;
+            // Dropping a failed worker also clears its cache. A known-empty
+            // view can still be answered without a working encoder.
+            if passages.is_empty() {
+                return Ok(Vec::new());
+            }
         }
         result
     }
@@ -271,6 +276,17 @@ done
         assert_eq!(
             std::fs::read(directory.path().join("starts")).unwrap(),
             b"xx"
+        );
+        // The fake worker always returns index zero, even on an empty bank.
+        // A failed clear discards it and keeps the empty answer available.
+        assert!(encoder.rank("question", &[], 2).unwrap().is_empty());
+        assert_eq!(
+            encoder.rank("question", &["passage"], 1).unwrap(),
+            [(0, 0.5)]
+        );
+        assert_eq!(
+            std::fs::read(directory.path().join("starts")).unwrap(),
+            b"xxx"
         );
     }
 

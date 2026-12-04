@@ -3,6 +3,7 @@
 python3 r08_manual_encoder.py /path/to/arco-graphd /path/to/manuals --python /venv/bin/python --model /local/e5-base
 The default run also reads after each of 20 arrivals in a second disposable vault.
 Pass --batch-20-queries-only for a separate equal-request-count comparison after the batch.
+Pass --require-incremental to verify every encoded passage against the new distinct input texts.
 """
 import argparse
 from collections import Counter
@@ -78,7 +79,8 @@ def observe_worker(log, flags):
 
 
 class Probe:
-    def __init__(self, directory, python):
+    def __init__(self, directory, python, require_incremental):
+        self.require_incremental = require_incremental
         self.log = directory / "encode.jsonl"
         self.log.touch()
         self.offset = 0
@@ -100,10 +102,13 @@ def bank(documents):
                    for segment in doc["segments"] if segment["text"].strip())
 
 
-def observations(events, previous, current):
+def observations(events, previous, current, expected=None):
     encoded = Counter(h for e in events if e["kind"] == "passages" for h in e["hashes"])
     if encoded.keys() - current.keys():
         raise ValueError("encoder observed a passage outside the current input set")
+    if expected is not None and encoded != Counter(expected):
+        raise ValueError(f"expected one encoding for each of {len(expected)} distinct "
+                         f"passage texts, observed {encoded.total()} encodings of {len(encoded)} texts")
     # Match occurrences. Many real manuals share identical lines and headings.
     unchanged = previous & current
     questions = [h for e in events if e["kind"] == "query" for h in e["hashes"]]
@@ -126,7 +131,7 @@ def observations(events, previous, current):
     }
 
 
-def phase(client, probe, documents, inputs, written, warm_reads):
+def phase(client, probe, documents, inputs, written, warm_reads, reopened=False):
     from review_service import require, summarize
     previous = bank(documents)
     start = perf_counter_ns()
@@ -135,21 +140,28 @@ def phase(client, probe, documents, inputs, written, warm_reads):
     require(sum(r["written"] for r in receipts) == written, "expected number of new revisions")
     documents.update((doc["key"], doc) for doc in inputs)
     current = bank(documents)
-    writes = observations(probe.drain(), previous, current)
+    idle = () if probe.require_incremental else None
+    writes = observations(probe.drain(), previous, current, idle)
     start = perf_counter_ns()
     reply = client.call("corpus_knowledge_path", query=QUESTION, limit=3)
     first_ms = elapsed(start)
     require(bool(reply["hits"]), "ranked visible manuals")
-    first = observations(probe.drain(), previous, current)
+    fresh_worker = not previous or reopened
+    expected = current.keys() if fresh_worker else current.keys() - previous.keys()
+    first = observations(probe.drain(), previous, current, expected if probe.require_incremental else None)
     warm_ms = []
     for _ in range(warm_reads):
         start = perf_counter_ns()
         other = client.call("corpus_knowledge_path", query=QUESTION, limit=3)
         warm_ms.append(elapsed(start))
         require(other == reply, "repeatable warm response")
-    warm = observations(probe.drain(), current, current)
+    warm = observations(probe.drain(), current, current, idle)
     require(first["questions_encoded"] == 1 and warm["questions_encoded"] == warm_reads,
             "probe observed every query")
+    if probe.require_incremental:
+        require(writes["questions_encoded"] == 0 and not writes["model_load_ms"]
+                and len(first["model_load_ms"]) == int(fresh_worker) and not warm["model_load_ms"],
+                "model loaded exactly once on first use of each worker")
     return {
         "inputs": len(inputs), "written": written, "import_rpc_ms": import_ms,
         "documents": len(documents), "visible_passages": current.total(),
@@ -165,12 +177,12 @@ def phase(client, probe, documents, inputs, written, warm_reads):
     }, reply
 
 
-def run(binary, python, model, base, added, modified, schedule):
+def run(binary, python, model, base, added, modified, schedule, require_incremental):
     from review_service import configuration, Server, require
     results = {}
     docs = {}
     with tempfile.TemporaryDirectory(prefix="arco-manuals-e5-") as directory:
-        probe = Probe(Path(directory), python)
+        probe = Probe(Path(directory), python, require_incremental)
         config = configuration(directory)
         settings = json.loads(config.read_text())
         settings["vaults"]["v"]["semantic"] = {"python": str(probe.executable), "model": str(model)}
@@ -219,10 +231,13 @@ def run(binary, python, model, base, added, modified, schedule):
             require(replay == final, "identical result and revision on replay")
             results["modify_one"], modified_reply = phase(client, probe, docs, [modified], 1, WARM_READS)
             require(modified_reply["revision"] > final["revision"], "new revision on edit")
+            if require_incremental:
+                require(results["modify_one"]["at_first_query"]["passages_encoded"] <= 1,
+                        "one edited line requires at most one passage encoding")
         # A new service process deliberately loses its in-memory matrix. The old
         # bank describes the same texts, so unchanged_occurrences remains useful.
         with Server(binary, config, "reader") as reader:
-            results["reopen"], reopened = phase(reader, probe, docs, [], 0, WARM_READS)
+            results["reopen"], reopened = phase(reader, probe, docs, [], 0, WARM_READS, reopened=True)
             require(reopened == modified_reply, "same complete reply after reopen")
         return results, final
 
@@ -238,6 +253,8 @@ def main():
     p.add_argument("--model", type=Path, required=True)
     p.add_argument("--batch-20-queries-only", action="store_true",
                    help="After adding the 20 manuals, read once and repeat 19 times on that revision.")
+    p.add_argument("--require-incremental", action="store_true",
+                   help="Require one encoding per new distinct passage and zero encodings of retained passages.")
     args = p.parse_args()
     binary, python, model = args.binary.resolve(strict=True), args.python.absolute(), args.model.resolve(strict=True)
     checkpoint = json.loads(MODEL_BANK.read_text())["models"]["base"]
@@ -257,11 +274,18 @@ def main():
                     "Unchanged counts compare multisets of identical UTF-8 input texts across successive banks. "
                     "The benchmark measures maintenance and latency, not answer quality.",
     }
+    if args.require_incremental:
+        report["acceptance"] = (
+            "At every write and warm read: no passage inference. At first query: encode exactly one "
+            "occurrence of every new distinct passage text. On restart encode all distinct texts."
+        )
     if args.batch_20_queries_only:
-        report["batch_20_queries"], _ = run(binary, python, model, base, added, modified, "batch-20")
+        report["batch_20_queries"], _ = run(binary, python, model, base, added, modified, "batch-20",
+                                            args.require_incremental)
     else:
-        report["batch"], final = run(binary, python, model, base, added, modified, "batch")
-        report["interleaved"], second = run(binary, python, model, base, added, modified, "interleaved")
+        report["batch"], final = run(binary, python, model, base, added, modified, "batch", args.require_incremental)
+        report["interleaved"], second = run(binary, python, model, base, added, modified, "interleaved",
+                                            args.require_incremental)
         require(final == second, "identical final graph/query response for the two read schedules")
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
