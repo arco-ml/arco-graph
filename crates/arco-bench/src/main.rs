@@ -4,6 +4,7 @@ mod compression;
 mod crash_worker;
 mod graph;
 mod motif_cases;
+mod r08_retrieval;
 mod rfid_graph;
 
 use arco_core::{PersistMode, Vault};
@@ -12,6 +13,9 @@ use arco_proto::{Endpoint, GraphBatch, NewEdge, NewNode};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     if let Some(mode) = args.next() {
+        if mode == "--r08-c0" {
+            return r08_retrieval::run(args);
+        }
         if mode == "--rss-worker" {
             let path = args.next().ok_or("missing RSS worker path")?;
             return graph::idle_probe(path.as_ref());

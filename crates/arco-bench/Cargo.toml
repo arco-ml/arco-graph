@@ -8,6 +8,8 @@ license.workspace = true
 [dependencies]
 arco-core.workspace = true
 arco-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
 
 [lints]

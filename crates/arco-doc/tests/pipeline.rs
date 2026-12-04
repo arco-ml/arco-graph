@@ -3,7 +3,7 @@ use arco_doc::{
     Format, ScopeMapping, SearchIndex, SyncBinding, SyncOutcome, export_pack, extract, import_pack,
     sync_markdown,
 };
-use arco_proto::{AccessRing, BranchPolicy, ReadContext};
+use arco_proto::{AccessRing, BranchPolicy, EdgeProperties, EpistemicStatus, ReadContext};
 
 fn input(key: &str, bytes: &[u8]) -> CorpusInput {
     let (segments, claims) = extract(Format::Markdown, key, bytes).unwrap();
@@ -208,6 +208,22 @@ fn sync_preserves_bom_crlf_and_refuses_conflicting_edits() {
 
 #[test]
 fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
+    check_cited_edge_round_trip(EdgeProperties::default());
+}
+
+// Run explicitly before an R08 product release. This gate must also pass with an
+// approval; changing the expectation to an export error would hide loss of evidence.
+#[test]
+#[ignore = "R08 product release gate for a cited approval in .arcopack"]
+fn r08_approved_edge_and_its_source_survive_pack_restore() {
+    check_cited_edge_round_trip(EdgeProperties {
+        status: EpistemicStatus::Approved,
+        confidence: 92,
+        ..Default::default()
+    });
+}
+
+fn check_cited_edge_round_trip(properties: EdgeProperties) {
     use arco_proto::{
         Endpoint, GraphBatch, LineRange, NewEdge, NewNode, SourcedBatch, SourcedEdge,
     };
@@ -238,7 +254,7 @@ fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
                 nodes: vec![],
                 edges: vec![SourcedEdge {
                     edge: NewEdge {
-                        properties: Default::default(),
+                        properties: properties.clone(),
                         source: Endpoint::Existing(ids.nodes[1]),
                         predicate: "uses".into(),
                         target: Endpoint::Existing(ids.nodes[2]),
@@ -255,6 +271,20 @@ fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
         })
         .unwrap();
     let context = ReadContext::default();
+    let before = source.snapshot().unwrap();
+    let written = before
+        .edge_properties(ids.nodes[1], "uses", ids.nodes[2])
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        (written.status, written.confidence),
+        (properties.status, properties.confidence)
+    );
+    let citation = before
+        .edge_citation(ids.nodes[1], "uses", ids.nodes[2])
+        .unwrap()
+        .unwrap();
+    assert_eq!(citation.document, ids.nodes[0]);
     let pack = export_pack(&source, 0, None, &context, "native-fixture").unwrap();
     let restored = import_pack(&destination, 0, &context, &pack, &ScopeMapping::default()).unwrap();
     assert_eq!(restored.nodes, 3);
@@ -263,9 +293,14 @@ fn arcopack_restores_native_edges_and_their_citations_at_remapped_uids() {
     assert_eq!(view.original(2).unwrap().unwrap(), b"Evidence\r\n");
     assert!(view.outgoing(3, "uses").unwrap().contains(4));
     assert!(view.outgoing(4, "reverse").unwrap().contains(3));
+    let restored = view.edge_properties(3, "uses", 4).unwrap().unwrap();
+    assert_eq!(
+        (restored.status, restored.confidence),
+        (written.status, written.confidence)
+    );
     let source = view.edge_citation(3, "uses", 4).unwrap().unwrap();
     assert_eq!(source.document, 2);
-    assert_eq!(source.lines.first, 1);
+    assert_eq!(source.lines, citation.lines);
     assert_eq!(
         destination
             .snapshot_on(source.branch, Some(source.revision))

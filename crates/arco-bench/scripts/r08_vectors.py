@@ -6,6 +6,15 @@ search  DIR                    C1: rank passages with the vector of each questio
 expand  DIR --seeds run.json   C5: rank passages with the mean vector of the first lexical seeds,
                                so no model runs at query time
 
+For a public fixture, export the native lexical run used by expand with
+
+    cargo run --locked --release -p arco-bench -- --r08-c0 passages.json questions.json --k 50 --timings c0-times.json > c0.json
+
+C0 imports each passage as one document into an isolated temporary Fjall vault,
+reopens its public snapshot, then ranks using the engine's hashed token cosine.
+Optional timings cover import through flush/close, reopening and loading the index,
+and one native ranking per question after a full warm-up pass.
+
 passages.json is {"passages": [{"id", "text"}]}; questions.json is the file r08_evaluate.py reads.
 search and expand print a run for r08_evaluate.py. Requires numpy; embed also requires
 sentence-transformers.

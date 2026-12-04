@@ -80,6 +80,8 @@ version = "0.1.0"
 dependencies = [
  "arco-core",
  "arco-proto",
+ "serde",
+ "serde_json",
  "tempfile",
 ]
 
