@@ -4,6 +4,8 @@ python3 r08_manual_encoder.py /path/to/arco-graphd /path/to/manuals --python /ve
 The default run also reads after each of 20 arrivals in a second disposable vault.
 Pass --batch-20-queries-only for a separate equal-request-count comparison after the batch.
 Pass --require-incremental to verify every encoded passage against the new distinct input texts.
+On reopen this cross-version probe accepts a full RAM rebuild or complete disk reuse.
+Use r08_persistent_reopen.py --expect persistent to require disk reuse.
 """
 import argparse
 from collections import Counter
@@ -148,7 +150,10 @@ def phase(client, probe, documents, inputs, written, warm_reads, reopened=False)
     require(bool(reply["hits"]), "ranked visible manuals")
     fresh_worker = not previous or reopened
     expected = current.keys() if fresh_worker else current.keys() - previous.keys()
-    first = observations(probe.drain(), previous, current, expected if probe.require_incremental else None)
+    events = probe.drain()
+    if reopened and not any(event["kind"] == "passages" for event in events):
+        expected = ()
+    first = observations(events, previous, current, expected if probe.require_incremental else None)
     warm_ms = []
     for _ in range(warm_reads):
         start = perf_counter_ns()
@@ -234,8 +239,8 @@ def run(binary, python, model, base, added, modified, schedule, require_incremen
             if require_incremental:
                 require(results["modify_one"]["at_first_query"]["passages_encoded"] <= 1,
                         "one edited line requires at most one passage encoding")
-        # A new service process deliberately loses its in-memory matrix. The old
-        # bank describes the same texts, so unchanged_occurrences remains useful.
+        # A new service process loses its in-memory matrix. The probe counts
+        # whether a release reconstructs it from stored vectors or by inference.
         with Server(binary, config, "reader") as reader:
             results["reopen"], reopened = phase(reader, probe, docs, [], 0, WARM_READS, reopened=True)
             require(reopened == modified_reply, "same complete reply after reopen")

@@ -28,6 +28,8 @@ I vettori che escono dalla vista sono scartati al cambio di banca. Una lettura s
 
 ## Verifiche di parità
 
+Il comportamento al riavvio qui misurato riguarda il checkpoint con cache in RAM. Il successivo collaudo confronta la stessa ricerca dopo la chiusura del processo e la riapertura di un vault con vettori persistenti. [Risultati R08 sulla persistenza](risultati-persistenza-embedding-r08.md)
+
 Il confronto HTTP con il precedente binario ha eseguito sette domande su nove stati. In **63 coppie di risposte, tutti i 490 risultati** hanno conservato lo stesso ordine, gli UID, le fonti e i percorsi. Lo scarto assoluto massimo del coseno è stato **1,19 × 10⁻⁷**, entro la tolleranza di 10⁻⁵ fissata prima della misura. All’interno del candidato, la risposta completa alla stessa vista è rimasta identica dopo una lettura privilegiata, il ritiro di una fonte, la lettura storica e il riavvio. Il banco include la stessa frase in due documenti pubblici e in un terzo riservato. [Rapporto sui nove stati](misure-r08-riuso/parita.json) · [Test del worker su duplicati, ordine, testi Unicode e vista vuota](../crates/arco-bench/scripts/test_r08_passage_cache.py)
 
 Su AI Act e GDPR, le **32 domande** hanno conservato lo stesso ordine dei primi dieci passaggi sui 689 disponibili. L’nDCG@10 è rimasto 0,5866 e le domande con almeno un passaggio giudicato pertinente sono rimaste 28/32. La prima ricerca nel processo riaperto è passata da 34,17 a 38,93 s. Il p95 delle 128 letture a caldo è passato da 31,65 a 30,47 ms. [Risultati EUR-Lex del candidato](misure-r08-riuso/eurlex.json) · [Classifiche del servizio precedente](misure-r08-percorso/eurlex.json)

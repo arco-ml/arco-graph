@@ -61,6 +61,8 @@ La ricerca lessicale usa trigrammi persistenti per versione del documento. La si
 
 ## Evidenze
 
+Su `dev` la ricerca semantica opzionale usa E5 locale per ordinare i passaggi visibili. Il grafo ricostruisce i percorsi documentati nella revisione richiesta. Fjall conserva per vault i vettori di passaggio, indicizzati per impronta del modello e del testo, mentre ciascuna occorrenza mantiene permessi, revisione e citazione propri. Dopo un riavvio il servizio può ricostruire la matrice della vista dai vettori già verificati. [Dal passaggio alla decisione](risultati-percorso-conoscenza-r08.md) · [Collaudo del riavvio](risultati-persistenza-embedding-r08.md)
+
 Il [collaudo di R05 e R04](collaudo-r05-r04.md) misura la rilettura di un tentativo dopo riavvio e la ricerca di relazioni documentali su 100, 1.000 e 5.000 documenti sintetici. Include i costi della scrittura e la memoria dei processi di import e consultazione.
 
 ### Motore del grafo

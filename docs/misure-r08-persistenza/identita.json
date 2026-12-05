@@ -1,0 +1,113 @@
+{
+  "binary_sha256": "28a7fcd6da2311014f8950ee9dc852552e9969b07667e1d842bc58793c0a72fd",
+  "source_model": {
+    "model": "intfloat/multilingual-e5-base",
+    "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "files_sha256": {
+      "config.json": "9dab198f24c8c0879e481cf7822005d5ecbceedbacb390ffafa594e28d31bac4",
+      "model.safetensors": "a18a44fad1d0b46ded15928144138cff1135d5cc8233bdd90be5f18822de09a7",
+      "special_tokens_map.json": "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f",
+      "tokenizer.json": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+      "tokenizer_config.json": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15"
+    }
+  },
+  "protocol": "E5-base local CPU; four fresh MCP reader processes, one temporary Buffer vault, two distinct visible texts, three public occurrences and one restricted occurrence; only the private JSON copy changes.",
+  "cases": [
+    {
+      "case": "initial",
+      "checkpoint": "model-a",
+      "first_query_ms": 5925.6487,
+      "tokenizer_config_sha256": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15",
+      "complete_response_sha256": "1bfe0cdd728a1a9463b966695f511d62fc97925e97245258c4f282402bf0b9ee",
+      "encoded_passages": 2,
+      "encoded_questions": 1,
+      "model_load_ms": [
+        658.5765
+      ],
+      "model_versions": [
+        {
+          "sentence-transformers": "5.1.2",
+          "torch": "2.9.1",
+          "transformers": "4.57.3",
+          "numpy": "2.2.6"
+        }
+      ],
+      "worker_source_sha256": [
+        "1f774a27e49d05c71edd2046cd96f09d1eb576133ef091f763f256200bd8ab41"
+      ],
+      "worker_peak_mib": 1138.16
+    },
+    {
+      "case": "relocated",
+      "checkpoint": "model-b",
+      "first_query_ms": 7182.3484,
+      "tokenizer_config_sha256": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15",
+      "complete_response_sha256": "1bfe0cdd728a1a9463b966695f511d62fc97925e97245258c4f282402bf0b9ee",
+      "encoded_passages": 0,
+      "encoded_questions": 1,
+      "model_load_ms": [
+        1369.1196
+      ],
+      "model_versions": [
+        {
+          "sentence-transformers": "5.1.2",
+          "torch": "2.9.1",
+          "transformers": "4.57.3",
+          "numpy": "2.2.6"
+        }
+      ],
+      "worker_source_sha256": [
+        "1f774a27e49d05c71edd2046cd96f09d1eb576133ef091f763f256200bd8ab41"
+      ],
+      "worker_peak_mib": 1142.56
+    },
+    {
+      "case": "modified",
+      "checkpoint": "model-b",
+      "first_query_ms": 11765.6735,
+      "tokenizer_config_sha256": "0cd8b0a42c45ddc70113efde2fbd9791f5e7ec798a713a0b285a913b3444a2cb",
+      "complete_response_sha256": "1bfe0cdd728a1a9463b966695f511d62fc97925e97245258c4f282402bf0b9ee",
+      "encoded_passages": 2,
+      "encoded_questions": 1,
+      "model_load_ms": [
+        2115.7308
+      ],
+      "model_versions": [
+        {
+          "sentence-transformers": "5.1.2",
+          "torch": "2.9.1",
+          "transformers": "4.57.3",
+          "numpy": "2.2.6"
+        }
+      ],
+      "worker_source_sha256": [
+        "1f774a27e49d05c71edd2046cd96f09d1eb576133ef091f763f256200bd8ab41"
+      ],
+      "worker_peak_mib": 1077.06
+    },
+    {
+      "case": "restored",
+      "checkpoint": "model-b",
+      "first_query_ms": 4865.5634,
+      "tokenizer_config_sha256": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15",
+      "complete_response_sha256": "1bfe0cdd728a1a9463b966695f511d62fc97925e97245258c4f282402bf0b9ee",
+      "encoded_passages": 0,
+      "encoded_questions": 1,
+      "model_load_ms": [
+        611.5236
+      ],
+      "model_versions": [
+        {
+          "sentence-transformers": "5.1.2",
+          "torch": "2.9.1",
+          "transformers": "4.57.3",
+          "numpy": "2.2.6"
+        }
+      ],
+      "worker_source_sha256": [
+        "1f774a27e49d05c71edd2046cd96f09d1eb576133ef091f763f256200bd8ab41"
+      ],
+      "worker_peak_mib": 1187.41
+    }
+  ]
+}

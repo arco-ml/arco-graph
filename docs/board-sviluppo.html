@@ -136,6 +136,7 @@
         <a class="spec" href="./risultati-percorso-conoscenza-r08.md">R08-PATH · Dalla domanda alla decisione citata</a>
         <a class="spec" href="./risultati-manutenzione-manuali-r08.md">R08-MAN · Inserimenti e modifiche ai manuali</a>
         <a class="spec" href="./risultati-riuso-embedding-r08.md">R08-INC · Riuso degli embedding per passaggio</a>
+        <a class="spec" href="./risultati-persistenza-embedding-r08.md">R08-PERSIST · Prima domanda dopo il riavvio</a>
         <a class="spec" href="./risultati-rinvii-documentali-r09.md">R09-LINK · Rinvii fra manuali</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
       </nav>
@@ -685,6 +686,17 @@
         acceptance: "Su 664 passaggi di cui uno modificato, la prima domanda successiva richiede al massimo una codifica documentale. I risultati restano riproducibili alla revisione richiesta."
       },
       {
+        id: "R08-PERSIST", phase: "5", feature: "Ricerca semantica", title: "Riaprire un vault riusando gli embedding verificati",
+        story: "Come lettore, voglio riprendere la ricerca nel vault dopo un riavvio conservando le classifiche, i permessi e le fonti.",
+        depends: ["R08-INC"],
+        tasks: [
+          "Salvare i vettori nel vault con impronta del modello e del testo, controllo d’integrità e scritture atomiche.",
+          "Verificare il riuso dopo un riavvio, dopo una modifica e su permessi, ritiro, fork e revisioni storiche.",
+          "Confrontare con dev la prima domanda dopo la riapertura, le letture a caldo, lo spazio e il picco di memoria."
+        ],
+        acceptance: "Un vault già interrogato, riaperto con lo stesso modello, richiede zero codifiche documentali per gli stessi testi. Le risposte coincidono alla revisione e con i permessi del lettore."
+      },
+      {
         id: "R08", phase: "5", feature: "Ricerca semantica", title: "Aggiungere ricerca semantica con embedding locali sotto VisibleMask",
         story: "Come lettore, voglio trovare concetti e ragionamenti simili anche se usano sinonimi o lingue diverse.",
         depends: ["R02"],
@@ -758,6 +770,7 @@
     verifiedItems["R08-PATH"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-MAN"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R08-INC"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["R08-PERSIST"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R09-LINK"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems.R08 = { stage: "doing", checked: [4] };
     const state = readState();

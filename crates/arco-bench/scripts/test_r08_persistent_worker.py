@@ -62,6 +62,27 @@ class Transport:
 
 
 class WorkerPersistenceTests(unittest.TestCase):
+    def test_interrupted_population_resumes_at_the_missing_block(self):
+        cache = Transport()
+        texts = [f"passage {i}" for i in range(worker.CACHE_BLOCK + 3)]
+        first = restarted("model")
+        encode_rows = first.encode_rows
+
+        def interrupt_after_one_block(passages):
+            if len(passages) < worker.CACHE_BLOCK:
+                raise RuntimeError("interrupted fixture")
+            return encode_rows(passages)
+
+        with patch.object(first, "encode_rows", side_effect=interrupt_after_one_block), \
+                self.assertRaises(RuntimeError):
+            cache.request(first, texts)
+        self.assertEqual(len(cache.records), worker.CACHE_BLOCK)
+        second = restarted("model")
+        ranked = cache.request(second, texts)
+        encoded = {t for (prompt, t) in second.model.encodes if prompt == worker.PASSAGE_PROMPT}
+        self.assertEqual(encoded, set(texts[worker.CACHE_BLOCK:]))
+        self.assertEqual(ranked, Transport().request(restarted("model"), texts))
+
     def test_blocks_reopen_edits_duplicates_and_reader_views(self):
         cache = Transport()
         a = restarted("model_1")
@@ -117,6 +138,21 @@ class Transformer:
 
 
 class CheckpointTests(unittest.TestCase):
+    def test_incomplete_cache_metadata_falls_back_to_ram_after_successful_model_load(self):
+        stub = SimpleNamespace(SentenceTransformer=lambda *args, **kwargs: Model())
+        with patch.dict(sys.modules, {"sentence_transformers": stub}):
+            with patch.object(worker, "checkpoint_files", side_effect=ValueError("incomplete")):
+                e = worker.Encoder("fixture", persistent=True)
+            self.assertIsNone(e.identity)
+            self.assertEqual(e.rank("query", ["a"], 1)[0][0], 0)
+            with patch.object(worker, "checkpoint_files", return_value={"metadata": ()}), \
+                    patch.object(worker, "cache_identity", side_effect=ImportError("version unknown")):
+                self.assertIsNone(worker.Encoder("fixture", persistent=True).identity)
+            with patch.object(worker, "checkpoint_files", return_value={"metadata": ()}), \
+                    patch.object(worker, "cache_identity", side_effect=worker.CheckpointChanged()):
+                with self.assertRaises(worker.CheckpointChanged):
+                    worker.Encoder("fixture", persistent=True)
+
     def identity(self, root, before=None, runtime="version", tokenizer="tokenizer"):
         model = SimpleNamespace(
             dtype="torch.float32", max_seq_length=16, children=lambda: [Transformer()],

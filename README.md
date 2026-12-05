@@ -8,6 +8,8 @@ Il servizio registra ipotesi e tentativi scartati e li ritrova per nodo problema
 
 Su `dev` puoi porre una domanda in italiano e risalire dal passaggio pertinente al documento che attesta la decisione. Il modello locale seleziona i passaggi. Il grafo segue gli UID condivisi e permette di aprire l’originale citato per ogni arco. [Configurazione e chiamata di esempio](docs/uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) · [Misure del pilota](docs/risultati-percorso-conoscenza-r08.md)
 
+Alla riapertura di un vault già interrogato, il servizio può riusare i vettori E5 dei testi visibili. Carica il modello locale e codifica la nuova domanda. Una modifica a un passaggio richiede di calcolare il vettore del nuovo testo. [Misure sui manuali e su AI Act/GDPR](docs/risultati-persistenza-embedding-r08.md)
+
 Per creare archi da documenti di un nuovo ambito, puoi dichiarare le triple in tabella o fornire un estrattore esterno. Nel test cieco il servizio ha letto tutte le 11 relazioni in tabella e nessuna delle 31 annotate nella prosa. Ogni vault può attivare anche le regole del pilota per elettronica, software e banche. [Risultati e profili di estrazione](docs/risultati-estrazione-r03.md)
 
 Su `dev`, importare due documenti Markdown basta per collegarli quando uno cita l’altro con un link relativo o un `[[wikilink]]`. Puoi caricare per primo il documento che cita. Quando arriva il destinatario, il rinvio diventa percorribile e conserva la riga della fonte. [Esempio di import e consultazione](docs/uso-arco-graphd.md#collegamenti-fra-documenti-markdown) · [Misura su 30 manuali](docs/risultati-rinvii-documentali-r09.md)
