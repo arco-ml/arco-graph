@@ -5,6 +5,7 @@ mod change_log;
 mod compact_fanout;
 mod corpus;
 mod document_links;
+mod embedding_cache;
 mod evidence;
 mod evidence_path;
 mod forward_read;
@@ -27,6 +28,7 @@ pub use corpus::{
 pub use document_links::{
     DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,
 };
+pub use embedding_cache::{MAX_EMBEDDING_BATCH, MAX_EMBEDDING_BYTES, PassageEmbeddingCache};
 pub use evidence_path::{EvidenceEdge, EvidenceNative, EvidencePath, EvidenceSource, EvidenceView};
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;

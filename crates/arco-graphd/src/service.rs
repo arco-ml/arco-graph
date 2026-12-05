@@ -575,7 +575,7 @@ impl Service {
                     .semantic
                     .as_ref()
                     .ok_or("semantic retrieval is not configured for this vault")?;
-                crate::knowledge_path::search(&view, &p.query, p.limit, encoder)
+                crate::knowledge_path::search(vault, &view, &p.query, p.limit, encoder)
             }
             "corpus_similar" => {
                 let p: Search = serde_json::from_value(parameters)?;

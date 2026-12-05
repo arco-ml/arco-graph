@@ -22,6 +22,36 @@ const A: &[u8] = b"| Subject | Predicate | Object |\n|---|---|---|\n| component:
 const B: &[u8] = b"| Subject | Predicate | Object |\n|---|---|---|\n| COMPONENT: esp32  devkit | uses | component: OLED |\n";
 
 #[test]
+fn portable_snapshot_excludes_all_model_cache_records() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    vault.import_document(0, input("one", A)).unwrap();
+    let ctx = ReadContext::default();
+    let export = || export_pack(&vault, 0, None, &ctx, "portable").unwrap();
+    let before = export();
+    let model = [17; 32];
+    let text = *blake3::hash(A).as_bytes();
+    vault
+        .passage_embedding_cache()
+        .unwrap()
+        .put(&model, &[(text, 1.0_f32.to_le_bytes().to_vec())])
+        .unwrap();
+    let after = export();
+    assert_eq!(before, after);
+    let target_dir = tempfile::tempdir().unwrap();
+    let target = Vault::open(target_dir.path(), PersistMode::Buffer).unwrap();
+    import_pack(&target, 0, &ctx, &after, &ScopeMapping::default()).unwrap();
+    assert_eq!(
+        target
+            .passage_embedding_cache()
+            .unwrap()
+            .get(&model, &[text])
+            .unwrap(),
+        [None]
+    );
+}
+
+#[test]
 fn document_versions_share_entities_and_retire_individual_claims() {
     let dir = tempfile::tempdir().unwrap();
     let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();

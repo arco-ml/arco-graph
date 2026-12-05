@@ -13,6 +13,7 @@ compatibility-profile = ["arco-doc/compatibility-profile"]
 arco-core.workspace = true
 arco-proto.workspace = true
 arco-doc.workspace = true
+base64 = "0.23.1"
 blake3.workspace = true
 serde.workspace = true
 serde_json.workspace = true

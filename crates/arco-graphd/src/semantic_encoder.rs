@@ -4,11 +4,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Mutex, mpsc};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use arco_core::Vault;
 use serde::{Deserialize, Serialize};
 
 use crate::Result;
+
+mod cache;
+use cache::CacheExchange;
 
 const WORKER: &str = include_str!("semantic_worker.py");
 const TIMEOUT: Duration = Duration::from_secs(120);
@@ -18,6 +22,12 @@ const TIMEOUT: Duration = Duration::from_secs(120);
 pub(crate) struct SemanticConfig {
     python: PathBuf,
     model: PathBuf,
+    #[serde(default = "cache_enabled")]
+    persistent_cache: bool,
+}
+
+fn cache_enabled() -> bool {
+    true
 }
 
 impl SemanticConfig {
@@ -42,22 +52,36 @@ struct Request<'a> {
     query: &'a str,
     passages: &'a [&'a str],
     limit: usize,
+    persistent_cache: bool,
 }
 
 #[derive(Deserialize)]
 #[serde(untagged, deny_unknown_fields)]
 enum Reply {
-    Ranked { ranked: Vec<(usize, f64)> },
-    Failed { error: String },
+    Ranked {
+        ranked: Vec<(usize, f64)>,
+    },
+    Failed {
+        error: String,
+    },
+    Lookup {
+        lookup: Vec<usize>,
+        namespace: String,
+        dimension: usize,
+    },
+    Store {
+        store: Vec<(usize, String)>,
+    },
 }
 
-fn scores(bytes: &[u8], count: usize, limit: usize) -> Result<Vec<(usize, f64)>> {
-    let ranked = match serde_json::from_slice(bytes)? {
+fn scores(reply: Reply, count: usize, limit: usize) -> Result<Vec<(usize, f64)>> {
+    let ranked = match reply {
         Reply::Ranked { ranked } => ranked,
         Reply::Failed { error } if error == "model" => {
             return Err("cannot load local C1 model; check the configured checkpoint and Python environment".into());
         }
         Reply::Failed { .. } => return Err("local C1 inference failed".into()),
+        _ => return Err("unexpected local C1 cache frame".into()),
     };
     let mut seen = BTreeSet::new();
     if ranked.len() != limit
@@ -84,6 +108,7 @@ impl SemanticEncoder {
 
     pub(crate) fn rank(
         &self,
+        vault: &Vault,
         query: &str,
         passages: &[&str],
         limit: usize,
@@ -107,11 +132,15 @@ impl SemanticEncoder {
             query,
             passages,
             limit,
+            persistent_cache: self.config.persistent_cache,
         })?;
         let worker = state.as_ref().expect("worker initialized");
-        let result = worker
-            .exchange(input, limit, TIMEOUT)
-            .and_then(|bytes| scores(&bytes, passages.len(), limit));
+        let result = worker.rank(
+            input,
+            passages,
+            limit,
+            self.config.persistent_cache.then_some(vault),
+        );
         if result.is_err() {
             *state = None;
             // Dropping a failed worker also clears its cache. A known-empty
@@ -166,16 +195,15 @@ impl Worker {
         thread::Builder::new()
             .name("arco-c1-io".into())
             .spawn(move || {
-                for (bytes, limit) in receive {
+                for (bytes, max_reply) in receive {
                     let response = (|| {
                         input.write_all(&bytes)?;
                         input.write_all(b"\n")?;
                         input.flush()?;
-                        let max = limit.saturating_mul(96).saturating_add(1024);
                         let mut line = Vec::new();
                         output
                             .by_ref()
-                            .take(max as u64)
+                            .take(max_reply as u64)
                             .read_until(b'\n', &mut line)?;
                         if line.last() != Some(&b'\n') {
                             return Err(io::Error::new(
@@ -194,9 +222,48 @@ impl Worker {
         Ok(worker)
     }
 
-    fn exchange(&self, input: Vec<u8>, limit: usize, timeout: Duration) -> Result<Vec<u8>> {
+    fn rank(
+        &self,
+        mut input: Vec<u8>,
+        passages: &[&str],
+        limit: usize,
+        vault: Option<&Vault>,
+    ) -> Result<Vec<(usize, f64)>> {
+        let deadline = Instant::now() + TIMEOUT;
+        // A lookup contains up to 64 positions. A store can be larger only
+        // after we have authorized the corresponding positions and vector width.
+        let control_limit = 4096 + limit * 96;
+        let mut max_reply = control_limit;
+        let mut cache = vault.map(|v| CacheExchange::new(v, passages));
+        loop {
+            let timeout = deadline
+                .checked_duration_since(Instant::now())
+                .ok_or("local C1 encoder timed out")?;
+            let bytes = self.exchange(input, max_reply, timeout)?;
+            match serde_json::from_slice(&bytes)? {
+                Reply::Lookup {
+                    lookup,
+                    namespace,
+                    dimension,
+                } => {
+                    let state = cache.as_mut().ok_or("unexpected local C1 cache lookup")?;
+                    (input, max_reply) =
+                        state.lookup(&namespace, dimension, &lookup, control_limit)?;
+                }
+                Reply::Store { store } => {
+                    let state = cache.as_mut().ok_or("unexpected local C1 cache store")?;
+                    state.store(store)?;
+                    input = br#"{"stored":true}"#.to_vec();
+                    max_reply = control_limit;
+                }
+                reply => return scores(reply, passages.len(), limit),
+            }
+        }
+    }
+
+    fn exchange(&self, input: Vec<u8>, max_reply: usize, timeout: Duration) -> Result<Vec<u8>> {
         self.requests
-            .send((input, limit))
+            .send((input, max_reply))
             .map_err(|_| "local C1 encoder stopped")?;
         match self.replies.recv_timeout(timeout) {
             Ok(reply) => Ok(reply?),
@@ -227,6 +294,7 @@ mod tests {
         let mut config = SemanticConfig {
             python: "test-interpreter".into(),
             model: ".".into(),
+            persistent_cache: true,
         };
         config.resolve(directory).unwrap();
         config
@@ -262,14 +330,19 @@ while IFS= read -r request; do
 done
 "#,
         );
+        let vault = Vault::open(
+            directory.path().join("vault"),
+            arco_core::PersistMode::Buffer,
+        )
+        .unwrap();
         let encoder = SemanticEncoder::new(config);
-        assert!(encoder.rank("question", &[], 2).unwrap().is_empty());
-        assert!(encoder.rank("  ", &["passage"], 1).is_err());
+        assert!(encoder.rank(&vault, "question", &[], 2).unwrap().is_empty());
+        assert!(encoder.rank(&vault, "  ", &["passage"], 1).is_err());
         assert!(!directory.path().join("starts").exists());
-        assert!(encoder.rank("question", &["passage"], 1).is_err());
+        assert!(encoder.rank(&vault, "question", &["passage"], 1).is_err());
         for _ in 0..2 {
             assert_eq!(
-                encoder.rank("question", &["passage"], 1).unwrap(),
+                encoder.rank(&vault, "question", &["passage"], 1).unwrap(),
                 [(0, 0.5)]
             );
         }
@@ -279,9 +352,9 @@ done
         );
         // The fake worker always returns index zero, even on an empty bank.
         // A failed clear discards it and keeps the empty answer available.
-        assert!(encoder.rank("question", &[], 2).unwrap().is_empty());
+        assert!(encoder.rank(&vault, "question", &[], 2).unwrap().is_empty());
         assert_eq!(
-            encoder.rank("question", &["passage"], 1).unwrap(),
+            encoder.rank(&vault, "question", &["passage"], 1).unwrap(),
             [(0, 0.5)]
         );
         assert_eq!(
@@ -293,7 +366,10 @@ done
     #[test]
     fn ranking_requires_unique_authorized_indices_and_stable_finite_scores() {
         let valid = br#"{"ranked":[[1,0.7],[0,0.4],[2,0.4]]}"#;
-        assert_eq!(scores(valid, 3, 3).unwrap(), [(1, 0.7), (0, 0.4), (2, 0.4)]);
+        assert_eq!(
+            scores(serde_json::from_slice(valid).unwrap(), 3, 3).unwrap(),
+            [(1, 0.7), (0, 0.4), (2, 0.4)]
+        );
         for invalid in [
             r#"{"ranked":[[3,1],[0,0]]}"#,
             r#"{"ranked":[[0,1],[0,0]]}"#,
@@ -303,7 +379,10 @@ done
             r#"{"ranked":[[0,1]]}"#,
             r#"{"error":"model"}"#,
         ] {
-            assert!(scores(invalid.as_bytes(), 3, 2).is_err(), "{invalid}");
+            assert!(
+                scores(serde_json::from_str(invalid).unwrap(), 3, 2).is_err(),
+                "{invalid}"
+            );
         }
     }
 }

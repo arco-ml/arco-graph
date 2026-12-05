@@ -136,6 +136,7 @@ dependencies = [
  "arco-core",
  "arco-doc",
  "arco-proto",
+ "base64 0.23.1",
  "blake3",
  "ed25519-dalek",
  "http-body-util",

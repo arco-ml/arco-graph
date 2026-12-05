@@ -1,4 +1,4 @@
-use arco_core::{EvidenceView, GraphSnapshot};
+use arco_core::{EvidenceView, GraphSnapshot, Vault};
 use serde_json::{Value, json};
 
 use crate::semantic_encoder::SemanticEncoder;
@@ -8,6 +8,7 @@ pub(crate) const MAX_HITS: usize = 20;
 const MAX_PATHS_PER_HIT: usize = 16;
 
 pub(crate) fn search(
+    vault: &Vault,
     view: &GraphSnapshot<'_>,
     query: &str,
     limit: usize,
@@ -26,7 +27,7 @@ pub(crate) fn search(
         }
     }
     let mut hits = Vec::new();
-    for (offset, score) in encoder.rank(query, &texts, limit)? {
+    for (offset, score) in encoder.rank(vault, query, &texts, limit)? {
         let (doc, index) = positions[offset];
         let segment = &doc.segments[index];
         hits.push(json!({
