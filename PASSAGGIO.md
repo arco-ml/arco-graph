@@ -12,7 +12,7 @@
   vera del PASSAGGIO di Ken), `docs/contratto-consumatori.md`, `docs/uso-arco-graphd.md`.
 - Limite più serio: una nota scritta non si può togliere (conferma 3). Proposta per dopo: cancellazione vera.
 - Pubblicato con il via del titolare: tag v0.3.0 sul commit 133378c (main e dev), release GitHub con arco-graphd.exe
-  (sha256 4241af32...d4d2), scaricato di nuovo e verificato. Questo aggiornamento di board e passaggio e' solo locale.
+  (sha256 4241af32...d4d2), scaricato di nuovo e verificato. Questo aggiornamento di board e passaggio è solo locale.
 
 ## K01-KEN · prima conoscenza con Ken (ramo `claude/conoscenza-ken`, da `dev` ec78441 = v0.2.1)
 - Richiesta del titolare: rispondere per iscritto alle 9 domande di Ken (arco-ken `dev`, `_docs/conoscenza-ken_graph.md`,
