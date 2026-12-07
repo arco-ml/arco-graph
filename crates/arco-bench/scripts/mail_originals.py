@@ -46,6 +46,21 @@ def write_config(work, codec, level, native_text_max):
     return config
 
 
+READ_RETRIES = []  # (path, error) of every failed read attempt, reported in originals-report.json
+
+
+def read_bytes(path):
+    """Read a file, retrying transient Windows errors on freshly written files (E11)."""
+    for attempt in range(5):
+        try:
+            return path.read_bytes()
+        except OSError as error:
+            READ_RETRIES.append({"path": str(path), "attempt": attempt + 1, "error": repr(error)})
+            if attempt == 4:
+                raise
+            time.sleep(0.5 * (attempt + 1))
+
+
 def documents(archive, source, limit=0, layout="eml"):
     """Yield (document, checked, raw): checked documents are verified after packing."""
     with open(source / "documents.jsonl", encoding="utf-8") as stream:
@@ -55,7 +70,7 @@ def documents(archive, source, limit=0, layout="eml"):
             doc = json.loads(line)
             if layout == "attachments":
                 checked = "original_file" in doc
-                raw = ((source / doc.pop("original_file")).read_bytes() if checked
+                raw = (read_bytes(source / doc.pop("original_file")) if checked
                        else doc["original"].encode("utf-8"))
             else:
                 checked = "#allegato/" not in doc["key"]
@@ -167,6 +182,7 @@ def main():
         report["replay"] = run_import(server, archive, source, log, "replay", p.limit, p.layout)
     log("replay", json.dumps(report["replay"]))
     report["vault_bytes_final"] = dir_bytes(work / "vault")
+    report["read_retries"] = READ_RETRIES
     (work / "originals-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if report["verify"]["wrong"] or report["replay"]["written"]:
         raise SystemExit("verification failed")
