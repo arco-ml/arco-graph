@@ -49,12 +49,19 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
   372 allegati, 44 ripetuti, 328 documenti allegato (33,4 MB di file); 328/328 identici, replay 0 scritture, vault 40,4 MB;
   dalla CLI mail → ha_allegato → ha_nome e allegato → documento `allegati/<sha256>` (`navigazione-allegati.log`).
 
-### In corso
-- Prova completa con allegati come documenti in `C:\_dev\_test-db\arco-graph-posta-allegati`
-  (log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-allegati-completa.log`).
+### Prova completa con allegati come documenti (fatta)
+- Screen Defender (`mail_archive.py screen`): 4 allegati malevoli segnati (claim `esito_antivirus`, file tolto,
+  originale solo nell'.eml dell'archivio); E11, E12.
+- Import 28.467 documenti in 64,9 s, 2,73 GB di originali; compressione in background 2.490 s
+  (83.950 compressi, 33.475 lasciati STORED); 9.306/9.306 allegati identici; replay 0 scritture; nessun retry di lettura.
+- Vault finale 5,28 GB (atteso ~3 GB): spazio delle copie LZ4 non recuperato (E15).
+- Un errore `ChecksumMismatch` di Fjall a metà compressione, superato al giro successivo (E14): da indagare.
+- Log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-allegati-import-2.log`,
+  rapporto `C:\_dev\_test-db\arco-graph-posta-allegati\run\originals-report.json`.
 
 ### Prossimi passi
-- Leggere la prova completa, aggiornare board e contratto; proporre al titolare il rilascio (v0.2.2 o v0.3.0) e il push.
+- Indagare E14 (ChecksumMismatch) ed E15 (spazio non recuperato) prima di proporre il rilascio.
+- Aggiornare il contratto; proporre al titolare il rilascio (v0.2.2 o v0.3.0) e il push.
 - Possibile miglioramento da proporre: più thread di compressione per vault (oggi uno, ~1 MB/s con brotli 11).
 
 ## Prima (R11 e rilasci)
