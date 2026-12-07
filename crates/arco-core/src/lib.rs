@@ -2,6 +2,7 @@
 
 mod acl;
 mod change_log;
+pub mod codec;
 mod compact_fanout;
 mod corpus;
 mod document_links;
@@ -12,6 +13,7 @@ mod forward_read;
 mod history;
 mod merge;
 mod motif;
+mod packed;
 mod predicate_index;
 mod projection;
 mod query;
@@ -32,6 +34,7 @@ pub use embedding_cache::{MAX_EMBEDDING_BATCH, MAX_EMBEDDING_BYTES, PassageEmbed
 pub use evidence_path::{EvidenceEdge, EvidenceNative, EvidencePath, EvidenceSource, EvidenceView};
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
+pub use packed::PackReport;
 pub use projection::{CorpusCitation, CorpusPaths, CorpusRelation};
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
@@ -56,8 +59,8 @@ use rkyv::util::AlignedVec;
 use roaring::RoaringTreemap;
 
 use storage::{
-    ACL, BLOBS, BRANCHES, EDGES, FORWARD, Keyspaces, META, NODES, PRED, REVERSE, TEXT, latest,
-    node_key, number, open_keyspaces, posting_key, revised,
+    ACL, BLOBS, BRANCHES, EDGES, FORWARD, Keyspaces, META, NODES, PACKED, PRED, REVERSE, TEXT,
+    latest, node_key, number, open_keyspaces, posting_key, revised,
 };
 
 const MAIN: u64 = 0;
@@ -650,7 +653,10 @@ impl Vault {
                 None
             };
             let hash = *blake3::hash(&node.original).as_bytes();
-            if blobs.insert(hash) && !base.inner.contains_key(&self.keys[BLOBS], hash)? {
+            if blobs.insert(hash)
+                && !base.inner.contains_key(&self.keys[BLOBS], hash)?
+                && !base.inner.contains_key(&self.keys[PACKED], hash)?
+            {
                 let record = RawBlobRecord {
                     raw_blake3: hash,
                     original_len: node.original.len() as u64,
@@ -999,20 +1005,15 @@ impl GraphSnapshot<'_> {
         let Some(node) = self.node(uid)? else {
             return Ok(None);
         };
+        let id = node.raw_blob_id;
+        if let Some(value) = self.inner.get(&self.keys[PACKED], id)? {
+            return packed::decode(&value, &id).map(Some);
+        }
         let bytes = self
             .inner
-            .get(&self.keys[BLOBS], node.raw_blob_id)?
+            .get(&self.keys[BLOBS], id)?
             .ok_or(Error::Corrupt("node references a missing blob"))?;
-        let record = rkyv::from_bytes::<RawBlobRecord, ArchiveError>(&aligned(&bytes))?;
-        if record.original_len != record.raw_bytes.len() as u64
-            || record.raw_blake3 != node.raw_blob_id
-            || blake3::hash(&record.raw_bytes).as_bytes() != &node.raw_blob_id
-        {
-            return Err(Error::Corrupt(
-                "original bytes do not match the blob identity",
-            ));
-        }
-        Ok(Some(record.raw_bytes))
+        packed::unpack_record(&bytes, &id).map(Some)
     }
 
     pub fn normalized_text(&self, uid: Uid) -> Result<Option<NormTextRecord>> {

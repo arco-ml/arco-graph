@@ -17,7 +17,9 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 proptest = "1.9"
 blake3 = { version = "1.8", features = ["pure", "no_neon"] }
+brotli = "8.0"
 fjall = { version = "~3.1.13", features = ["lz4"] }
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "encoder", "optimization", "xz"] }
 rkyv = { version = "0.8", features = ["bytecheck"] }
 roaring = "0.11"
 tempfile = "3"
