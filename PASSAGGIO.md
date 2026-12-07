@@ -30,10 +30,24 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
   script `crates/arco-bench/scripts/mail_originals.py`): 217/217 .eml identici da get_raw_blob, replay 0 scritture,
   compressione in background partita da sola.
 
-### Bloccato: decisione del titolare
-- Con l'.eml come originale il vault salva anche il testo normalizzato dell'intero .eml (`ks_norm_text`, LZ4), che serve
-  alla ricerca nativa per sottostringa (`Pattern::Text`, `corpus_search` con `include_native`). Sui 300 documenti:
-  originali 45 MB, compressi 24 MB, ma testo normalizzato 37 MB: vault 68 MB, più dei 45 MB di partenza.
+### Decisioni del titolare (2026-12-07 sera)
+- Testo normalizzato: soglia per vault `native_text_max_bytes` (fatta, test core e trasporto). Prova su 300 documenti con
+  soglia 16 KiB: vault 32,9 MB per 45,4 MB di originali (testo, indici e grafo compresi); originali compressi 54%;
+  durante la compressione il disco sale temporaneamente (100 MB) finché Fjall non libera le copie LZ4 e il journal.
+- Codec di riferimento: brotli 11 (zstd 19 escluso perché libreria C).
+- Test del workspace: 133 superati, clippy e rustfmt puliti. Guida `docs/uso-arco-graphd.md#originali-grandi-e-compressi`
+  e riga «Sperimentale» nel contratto.
+
+### In corso
+- Prova completa sull'intera casella (25.109 documenti, .eml come originali, brotli 11, soglia 16 KiB) in
+  `C:\_dev\_test-db\arco-graph-posta-eml`; log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-completa.log`,
+  binario copiato accanto al log. Al termine: `originals-report.json` (import, compressione, verifica sha256 di ogni .eml,
+  replay, dimensioni).
+
+### Prossimi passi
+- Leggere la prova completa, aggiornare board (task 3 e 4) e contratto; proporre al titolare il rilascio (nuove parti
+  sperimentali e compatibili: da decidere se v0.2.2 o v0.3.0) e il push del ramo.
+- Possibile miglioramento da proporre: più thread di compressione per vault (oggi uno, ~1,2 MB/s con brotli 11).
 
 ## Prima (R11 e rilasci)
 - Casella del titolare: archivio `C:\_dev\_test-db\mail-archive-copia`, vault e dati di lavoro in `C:\_dev\_test-db\arco-graph-posta`
