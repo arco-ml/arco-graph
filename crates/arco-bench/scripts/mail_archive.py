@@ -5,6 +5,7 @@ Input is an archive folder with messages/xx/<sha>.eml, a <sha>.json Graph metada
 beside each message, folders.json and archive-status.json (State "complete").
 
   python mail_archive.py extract ARCHIVE WORK [--workers N] [--limit N] [--attachment-files]
+  python mail_archive.py screen WORK            (Windows, after extract --attachment-files)
   python mail_archive.py import WORK BINARY [--replay]
 
 extract writes WORK/documents.jsonl (one normalized document per message, keys relative to
@@ -18,6 +19,11 @@ document carries "original_file", relative to WORK) and whose passages are the e
 The mail links it with ha_allegato and names it with ha_nome; the attachment document itself
 does not depend on the mail, so the same file received many times is imported once. Import
 it with mail_originals.py --layout attachments.
+
+screen asks Windows Defender about the decoded attachments: files it removed, its recorded
+detections under WORK/allegati and a folder scan without remediation. A flagged attachment keeps
+its document (type, sha256, text if any) with an esito_antivirus claim, but loses original_file:
+its bytes stay only inside the .eml of the archive. Flagged files left in WORK are deleted.
 
 Tested with Python 3.11.9, pypdf 6.14.2, python-docx 1.2.0, openpyxl 3.1.5, bs4 4.13.4.
 """
@@ -497,6 +503,77 @@ def cmd_extract(p):
     log("done", json.dumps({k: v for k, v in totals.items() if k != "slowest_ms"}, ensure_ascii=False))
 
 
+# ---------------------------------------------------------------- screen
+
+DIGEST = re.compile(r"allegati[\\/][0-9a-f]{2}[\\/]([0-9a-f]{64})")
+
+
+def defender():
+    found = sorted(Path("C:/ProgramData/Microsoft/Windows Defender/Platform").glob("*/MpCmdRun.exe"))
+    exe = found[-1] if found else Path(os.environ.get("ProgramFiles", "C:/Program Files"),
+                                         "Windows Defender", "MpCmdRun.exe")
+    require(exe.exists(), "MpCmdRun.exe of Windows Defender")
+    return exe
+
+
+def cmd_screen(p):
+    import subprocess
+    log = Log("screen")
+    work = p.work.resolve()
+    folder = work / "allegati"
+    docs = [json.loads(line) for line in open(work / "documents.jsonl", encoding="utf-8")]
+    files = {d["key"].split("/", 1)[1]: d for d in docs if "original_file" in d}
+    reasons = {}
+    for digest, d in files.items():
+        if not (work / d["original_file"]).exists():
+            reasons.setdefault(digest, []).append("file rimosso dall'antivirus")
+    detections = subprocess.run(
+        ["powershell", "-NoProfile", "-Command",
+         "Get-MpThreatDetection | ForEach-Object { ($_.Resources -join ' ') + ' #' + $_.ThreatID }"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    target = str(folder).lower()
+    for line in detections.splitlines():
+        if target in line.lower().replace("file:_", ""):
+            threat = line.rsplit("#", 1)[-1].strip()
+            for digest in DIGEST.findall(line):
+                if digest in files:
+                    reasons.setdefault(digest, []).append(f"rilevato da Defender (ThreatID {threat})")
+    start = time.perf_counter()
+    scan = subprocess.run([str(defender()), "-Scan", "-ScanType", "3", "-File", str(folder),
+                           "-DisableRemediation"], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    (log.dir / "defender-scan.txt").write_text(scan.stdout + scan.stderr, encoding="utf-8")
+    for digest in set(DIGEST.findall(scan.stdout)):
+        if digest in files:
+            reasons.setdefault(digest, []).append("scansione della cartella")
+    for digest, why in reasons.items():
+        d = files[digest]
+        path = work / d.pop("original_file")
+        if path.exists():
+            path.unlink()
+        why = sorted(set(why))
+        line = "Esito antivirus: minaccia; file non conservato, originale solo nell'.eml dell'archivio"
+        d["original"] += "\n" + line
+        n = d["original"].count("\n") + 1
+        d["segments"].append({"text": line, "location": {"Lines": {"first": n, "last": n}}})
+        att = ent("allegato", digest)
+        d["claims"].append({"subject": att, "predicate": "esito_antivirus",
+                            "object": ent("esito", "minaccia"), "segment": len(d["segments"]) - 1})
+        d["screen"] = why
+    with open(work / "documents.jsonl.tmp", "w", encoding="utf-8") as out:
+        for d in docs:
+            out.write(json.dumps(d, ensure_ascii=False) + "\n")
+    os.replace(work / "documents.jsonl.tmp", work / "documents.jsonl")
+    report = {"attachment_files": len(files), "flagged": len(reasons),
+              "scan_exit": scan.returncode, "scan_seconds": round(time.perf_counter() - start, 1),
+              "flagged_detail": [{"sha256": k, "type": files[k]["segments"][0]["text"].split("\n")[0],
+                                  "reasons": sorted(set(v))} for k, v in sorted(reasons.items())]}
+    (work / "screen-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+                                            encoding="utf-8")
+    log("screen", json.dumps({k: v for k, v in report.items() if k != "flagged_detail"}),
+        "detail", json.dumps(report["flagged_detail"], ensure_ascii=False))
+
+
 # ---------------------------------------------------------------- import
 
 def write_config(work, semantic=None):
@@ -589,12 +666,14 @@ def main():
     e.add_argument("--limit", type=int, default=0)
     e.add_argument("--attachment-files", action="store_true",
                    help="one document per distinct attachment, with the decoded file as original")
+    sc = sub.add_parser("screen")
+    sc.add_argument("work", type=Path)
     i = sub.add_parser("import")
     i.add_argument("work", type=Path)
     i.add_argument("binary", type=Path)
     i.add_argument("--replay", action="store_true")
     p = parser.parse_args()
-    {"extract": cmd_extract, "import": cmd_import}[p.cmd](p)
+    {"extract": cmd_extract, "screen": cmd_screen, "import": cmd_import}[p.cmd](p)
 
 
 if __name__ == "__main__":
