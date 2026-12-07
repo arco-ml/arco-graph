@@ -183,13 +183,17 @@ Consiglio **MCP su stdio, con arco-graphd come processo figlio di Ken**.
 
 HTTP locale serve solo se più programmi devono interrogare lo stesso vault mentre Ken è acceso. Anche in quel caso il processo arco-graphd è uno solo.
 
-## Riepilogo delle proposte per il titolare
+## Prima chiedo a Ken: ti servono?
 
-| Proposta | Peso | Stato |
-|---|---|---|
-| `truncated` in `corpus_search` (domanda 3) | piccolo, compatibile | da approvare |
-| `corpus_paths` stabile (domanda 2) | rilascio minore | da approvare |
-| Contesto ristretto per singola chiamata (domanda 1) | medio | da discutere |
-| Binario Windows per ogni tag (domanda 6) | organizzativo | da decidere |
-| Errore invece della chiusura per i messaggi grandi (domanda 4) | fatto nel ramo R12 | in attesa di rilascio |
-| Misure del passo 3: fork/merge, `sync_all`, `restore`, più vault | misure | da fare al passo 3 |
+Le proposte qui sotto hanno senso solo se servono davvero a Ken. Ken risponde sì o no a ciascuna, con il perché. Solo dopo arrivano al titolare, che decide.
+
+1. Un campo `truncated` in `corpus_search`, che dice se esistono altri risultati oltre il limite (domanda 3). È un cambiamento piccolo e compatibile.
+2. `corpus_paths` dichiarato stabile: trova le relazioni partendo da tipo e nome di un'entità (domanda 2).
+3. Un contesto più ristretto per singola chiamata, così che una sola sessione di Ken possa leggere per conto di agenti diversi senza riavviare il processo (domanda 1).
+4. Un `arco-graphd.exe` già compilato per ogni versione, oppure va bene compilarlo da sé (domanda 6).
+
+Le domande della risposta 9 sono anch'esse per Ken.
+
+Già deciso o rimandato, senza bisogno di una risposta di Ken:
+- l'errore al posto della chiusura del processo per i messaggi grandi (domanda 4) è fatto nel ramo R12 e aspetta il rilascio;
+- le misure di fork/merge, `sync_all`, `restore` e più vault aperti si fanno al passo 3.
