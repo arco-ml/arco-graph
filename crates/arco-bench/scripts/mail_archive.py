@@ -4,13 +4,26 @@
 Input is an archive folder with messages/xx/<sha>.eml, a <sha>.json Graph metadata file
 beside each message, folders.json and archive-status.json (State "complete").
 
-  python mail_archive.py extract ARCHIVE WORK [--workers N] [--limit N]
+  python mail_archive.py extract ARCHIVE WORK [--workers N] [--limit N] [--attachment-files]
+  python mail_archive.py screen WORK            (Windows, after extract --attachment-files)
   python mail_archive.py import WORK BINARY [--replay]
 
 extract writes WORK/documents.jsonl (one normalized document per message, keys relative to
 ARCHIVE), WORK/extract-report.json and WORK/extract-failures.jsonl. import mounts a Fjall
 vault under WORK/vault and writes WORK/import-report.json. Every run also writes a log in
 the log root (ARCO_LOG_ROOT, default C:/_dev/_log/arco-ken).
+
+With --attachment-files every attachment becomes one document per distinct content, key
+allegati/<sha256>, whose original is the decoded file saved once under WORK/allegati/ (the
+document carries "original_file", relative to WORK) and whose passages are the extracted text.
+The mail links it with ha_allegato and names it with ha_nome; the attachment document itself
+does not depend on the mail, so the same file received many times is imported once. Import
+it with mail_originals.py --layout attachments.
+
+screen asks Windows Defender about the decoded attachments: files it removed, its recorded
+detections under WORK/allegati and a folder scan without remediation. A flagged attachment keeps
+its document (type, sha256, text if any) with an esito_antivirus claim, but loses original_file:
+its bytes stay only inside the .eml of the archive. Flagged files left in WORK are deleted.
 
 Tested with Python 3.11.9, pypdf 6.14.2, python-docx 1.2.0, openpyxl 3.1.5, bs4 4.13.4.
 """
@@ -192,8 +205,19 @@ def ent(kind, name):
     return {"kind": kind, "name": name}
 
 
+def save_file(files, digest, payload):
+    path = files / digest[:2] / digest
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{digest}.{os.getpid()}.tmp")
+        tmp.write_bytes(payload)
+        os.replace(tmp, path)
+    return f"allegati/{digest[:2]}/{digest}"
+
+
 def extract_one(args):
-    archive, meta_path, folders = args
+    archive, meta_path, folders, files = args
+    files = Path(files) if files else None
     archive = Path(archive)
     meta = read_json(meta_path)
     graph = meta["GraphMetadata"]
@@ -296,14 +320,31 @@ def extract_one(args):
         else:
             text, how = attachment_text(name, ctype, payload, stats)
         info["extractor"] = how
-        att = ent("allegato", digest[:16] + " " + (" ".join(name.split()) or ctype))
+        if files:
+            att = ent("allegato", digest)
+        else:
+            att = ent("allegato", digest[:16] + " " + (" ".join(name.split()) or ctype))
         seg = len(segments)
         label = " ".join(f"--- Allegato {number}: {name or '(senza nome)'} ({ctype}, {len(payload)} byte)".split())
         original.append("")
         add_block([label])
         claim(msg, "ha_allegato", att, seg)
         claim(att, "di_tipo", ent("formato", ctype), seg)
-        if text and text.strip():
+        if files:
+            if name.strip():
+                claim(att, "ha_nome", ent("nome_file", " ".join(name.split())), seg)
+            text = text if text and text.strip() else ""
+            if len(text) > MAX_ATTACHMENT_CHARS:
+                text = text[:MAX_ATTACHMENT_CHARS]
+                info["truncated"] = True
+            info["chars"] = len(text)
+            head = [f"Allegato {ctype}, {len(payload)} byte", f"sha256 {digest}"]
+            doc = make_document(f"allegati/{digest}", f"Allegato {ctype} {digest[:12]}", head,
+                                wrap(text) if text else [], [(att, "di_tipo", ent("formato", ctype))])
+            doc["original_file"] = save_file(files, digest, payload)
+            extra_docs.append(doc)
+            info["documents"] = 1
+        elif text and text.strip():
             if len(text) > MAX_ATTACHMENT_CHARS:
                 text = text[:MAX_ATTACHMENT_CHARS]
                 info["truncated"] = True
@@ -328,7 +369,8 @@ def extract_one(args):
     stats["claims"] = sum(len(d["claims"]) for d in docs)
     stats["chars"] = sum(len(d["original"]) for d in docs)
     stats["max_request_bytes"] = max(request_bytes(d) for d in docs)
-    require(stats["max_request_bytes"] <= MAX_REQUEST_BYTES, f"request size of {key}")
+    # With attachment files the importer sends originals as base64 under a larger limit.
+    require(files or stats["max_request_bytes"] <= MAX_REQUEST_BYTES, f"request size of {key}")
     return docs, stats
 
 
@@ -405,17 +447,21 @@ def cmd_extract(p):
     if p.limit:
         metas = metas[:p.limit]
     p.work.mkdir(parents=True, exist_ok=True)
-    log("extract", len(metas), "messages from", archive, "workers", p.workers, "log", log.dir)
+    files = str((p.work / "allegati").resolve()) if p.attachment_files else None
+    seen = set()
+    log("extract", len(metas), "messages from", archive, "workers", p.workers,
+        "attachment files", bool(files), "log", log.dir)
     start = time.perf_counter()
     totals = {"messages": 0, "failures": 0, "documents": 0, "segments": 0, "claims": 0, "chars": 0,
               "eml_bytes": 0, "body": {}, "extractors": {}, "attachments": 0,
-              "attachment_errors": 0, "charset_fallback": 0, "truncated_attachments": 0}
+              "attachment_errors": 0, "charset_fallback": 0, "truncated_attachments": 0,
+              "attachment_documents": 0, "attachment_file_bytes": 0, "repeated_attachments": 0}
     slow = []
     with open(p.work / "documents.jsonl", "w", encoding="utf-8") as out, \
             open(p.work / "extract-failures.jsonl", "w", encoding="utf-8") as bad, \
             open(p.work / "extract-stats.jsonl", "w", encoding="utf-8") as per:
         with ProcessPoolExecutor(p.workers) as pool:
-            jobs = ((str(archive), str(m), folders) for m in metas)
+            jobs = ((str(archive), str(m), folders, files) for m in metas)
             for i, (doc, stats, failure) in enumerate(pool.map(safe_extract, jobs, chunksize=16), 1):
                 if failure:
                     totals["failures"] += 1
@@ -423,6 +469,13 @@ def cmd_extract(p):
                     log("FAIL", failure["meta"], failure["error"])
                     continue
                 for one in doc:
+                    if "original_file" in one:
+                        if one["key"] in seen:  # same content already written by another mail
+                            totals["repeated_attachments"] += 1
+                            continue
+                        seen.add(one["key"])
+                        totals["attachment_documents"] += 1
+                        totals["attachment_file_bytes"] += (p.work / one["original_file"]).stat().st_size
                     out.write(json.dumps(one, ensure_ascii=False) + "\n")
                 per.write(json.dumps(stats, ensure_ascii=False) + "\n")
                 totals["messages"] += 1
@@ -448,6 +501,77 @@ def cmd_extract(p):
     (p.work / "extract-report.json").write_text(json.dumps(totals, indent=2, ensure_ascii=False) + "\n",
                                                encoding="utf-8")
     log("done", json.dumps({k: v for k, v in totals.items() if k != "slowest_ms"}, ensure_ascii=False))
+
+
+# ---------------------------------------------------------------- screen
+
+DIGEST = re.compile(r"allegati[\\/][0-9a-f]{2}[\\/]([0-9a-f]{64})")
+
+
+def defender():
+    found = sorted(Path("C:/ProgramData/Microsoft/Windows Defender/Platform").glob("*/MpCmdRun.exe"))
+    exe = found[-1] if found else Path(os.environ.get("ProgramFiles", "C:/Program Files"),
+                                         "Windows Defender", "MpCmdRun.exe")
+    require(exe.exists(), "MpCmdRun.exe of Windows Defender")
+    return exe
+
+
+def cmd_screen(p):
+    import subprocess
+    log = Log("screen")
+    work = p.work.resolve()
+    folder = work / "allegati"
+    docs = [json.loads(line) for line in open(work / "documents.jsonl", encoding="utf-8")]
+    files = {d["key"].split("/", 1)[1]: d for d in docs if "original_file" in d}
+    reasons = {}
+    for digest, d in files.items():
+        if not (work / d["original_file"]).exists():
+            reasons.setdefault(digest, []).append("file rimosso dall'antivirus")
+    detections = subprocess.run(
+        ["powershell", "-NoProfile", "-Command",
+         "Get-MpThreatDetection | ForEach-Object { ($_.Resources -join ' ') + ' #' + $_.ThreatID }"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+    target = str(folder).lower()
+    for line in detections.splitlines():
+        if target in line.lower().replace("file:_", ""):
+            threat = line.rsplit("#", 1)[-1].strip()
+            for digest in DIGEST.findall(line):
+                if digest in files:
+                    reasons.setdefault(digest, []).append(f"rilevato da Defender (ThreatID {threat})")
+    start = time.perf_counter()
+    scan = subprocess.run([str(defender()), "-Scan", "-ScanType", "3", "-File", str(folder),
+                           "-DisableRemediation"], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace")
+    (log.dir / "defender-scan.txt").write_text(scan.stdout + scan.stderr, encoding="utf-8")
+    for digest in set(DIGEST.findall(scan.stdout)):
+        if digest in files:
+            reasons.setdefault(digest, []).append("scansione della cartella")
+    for digest, why in reasons.items():
+        d = files[digest]
+        path = work / d.pop("original_file")
+        if path.exists():
+            path.unlink()
+        why = sorted(set(why))
+        line = "Esito antivirus: minaccia; file non conservato, originale solo nell'.eml dell'archivio"
+        d["original"] += "\n" + line
+        n = d["original"].count("\n") + 1
+        d["segments"].append({"text": line, "location": {"Lines": {"first": n, "last": n}}})
+        att = ent("allegato", digest)
+        d["claims"].append({"subject": att, "predicate": "esito_antivirus",
+                            "object": ent("esito", "minaccia"), "segment": len(d["segments"]) - 1})
+        d["screen"] = why
+    with open(work / "documents.jsonl.tmp", "w", encoding="utf-8") as out:
+        for d in docs:
+            out.write(json.dumps(d, ensure_ascii=False) + "\n")
+    os.replace(work / "documents.jsonl.tmp", work / "documents.jsonl")
+    report = {"attachment_files": len(files), "flagged": len(reasons),
+              "scan_exit": scan.returncode, "scan_seconds": round(time.perf_counter() - start, 1),
+              "flagged_detail": [{"sha256": k, "type": files[k]["segments"][0]["text"].split("\n")[0],
+                                  "reasons": sorted(set(v))} for k, v in sorted(reasons.items())]}
+    (work / "screen-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+                                            encoding="utf-8")
+    log("screen", json.dumps({k: v for k, v in report.items() if k != "flagged_detail"}),
+        "detail", json.dumps(report["flagged_detail"], ensure_ascii=False))
 
 
 # ---------------------------------------------------------------- import
@@ -540,12 +664,16 @@ def main():
     e.add_argument("work", type=Path)
     e.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     e.add_argument("--limit", type=int, default=0)
+    e.add_argument("--attachment-files", action="store_true",
+                   help="one document per distinct attachment, with the decoded file as original")
+    sc = sub.add_parser("screen")
+    sc.add_argument("work", type=Path)
     i = sub.add_parser("import")
     i.add_argument("work", type=Path)
     i.add_argument("binary", type=Path)
     i.add_argument("--replay", action="store_true")
     p = parser.parse_args()
-    {"extract": cmd_extract, "import": cmd_import}[p.cmd](p)
+    {"extract": cmd_extract, "screen": cmd_screen, "import": cmd_import}[p.cmd](p)
 
 
 if __name__ == "__main__":

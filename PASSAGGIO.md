@@ -1,42 +1,97 @@
-# Passaggio · R11-MAIL (ramo `claude/r11-posta-reale`, da `dev` 216791f)
+# Passaggio · R12-ZSTD (ramo `claude/r12-originali-compressi`, da `dev` ec78441 = v0.2.1)
 
-## Stato al 2026-12-07
-- Replica del push 216791f: test arco-core/arco-graphd verdi; `corpus_topic_context` dalla CLI come da guida;
-  EUR-Lex holdout identico; pilota identico solo con `PYTHONUTF8=1` (difetto di codifica in `eurlex_search.py`, non corretto).
-- Adattatore `crates/arco-bench/scripts/mail_archive.py` (extract/import) e bench `mail_bench.py` (struttura e ricerca lessicale).
+## R12 · originali lossless compressi in modo asincrono
+Richiesta del titolare: conservare nel vault gli .eml originali (lossless), compressi al massimo, con un parametro per vault
+e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zstd livello 19; gli .eml dentro il vault
+(quindi va risolto anche E3); v0.2.1 pubblicata prima di questo lavoro.
+
+- Vincolo trovato: Fjall 3.1 offre solo None e LZ4, quindi la compressione massima la fa arco-graph sui byte dell'originale.
+- Differenza da decidere col titolare: il crate `zstd` compila la libreria C e viola il «100% Pure Rust»
+  (`docs/analisi-scostamenti-e-riallineamento.md:24`, BLAKE3 in modalità `pure`). `ruzstd` (Rust puro) comprime solo
+  al livello ~1. Confronto fra codec Rust puri sulle stesse 1.000 mail (seme 20261207):
+  `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\confronto-codec.json` (risultati sotto).
+- Progetto (indipendente dal codec): keyspace a parte per i blob compressi, spostamento atomico in un batch (scrive il
+  compresso, toglie l'LZ4), lettura che cerca prima i compressi e verifica sempre il BLAKE3. I blob hanno chiave BLAKE3 e
+  non vengono mai cancellati, quindi la ricompressione in background non cambia l'identità né la storia.
+- `corpus_import` non confronta i passaggi con l'originale: con l'.eml come originale le righe citate si riferiscono al testo
+  normalizzato, non al file .eml (da scrivere nella guida).
+
+### Fatto (non pubblicato, commit locale sul ramo)
+- Codec in Rust puro, misurati sulle 1.000 mail (tutti 1.000/1.000 identici): brotli 11 rapporto 0,583, lettura 203 MB/s,
+  p99 25 ms, compressione 1,2 MB/s; xz 9 0,589, lettura 42 MB/s, p99 125 ms; ruzstd solo livello ~1, 0,717.
+  Implementati brotli (0-11) e xz (0-9) come parametro `originals_compression: {"codec","level"}` per vault.
+  Il titolare aveva scelto zstd 19: differenza segnalata, da confermare.
+- arco-core: keyspace `ks_blobs_packed` (separazione chiave-valore), `Vault::pack_originals`, lettura con verifica BLAKE3,
+  niente doppioni fra i due keyspace. arco-graphd: lavoro in background per vault solo in stdio/http/https, fermato allo
+  smontaggio; `vault_status.originals`; `vault_pack_originals` sincrono; E3: `max_request_bytes` (1 KiB-1 GiB),
+  `original_base64`, richiesta troppo grande → errore -32600 senza chiudere il processo.
+- Test: 131 superati (5 nuovi nel core, 3 di trasporto), clippy e rustfmt puliti.
+- Prova dall'ingresso vero, 300 documenti della casella (`C:\_dev\_test-db\arco-graph-posta-eml-prova`,
+  script `crates/arco-bench/scripts/mail_originals.py`): 217/217 .eml identici da get_raw_blob, replay 0 scritture,
+  compressione in background partita da sola.
+
+### Decisioni del titolare (2026-12-07 sera)
+- Testo normalizzato: soglia per vault `native_text_max_bytes` (fatta, test core e trasporto). Prova su 300 documenti con
+  soglia 16 KiB: vault 32,9 MB per 45,4 MB di originali (testo, indici e grafo compresi); originali compressi 54%;
+  durante la compressione il disco sale temporaneamente (100 MB) finché Fjall non libera le copie LZ4 e il journal.
+- Codec di riferimento: brotli 11 (zstd 19 escluso perché libreria C).
+- Test del workspace: 133 superati, clippy e rustfmt puliti. Guida `docs/uso-arco-graphd.md#originali-grandi-e-compressi`
+  e riga «Sperimentale» nel contratto.
+
+### Svolta del titolare: la conoscenza, non il file identico
+- Il titolare: conta la conoscenza; gli allegati hanno un altro significato. Deciso: l'.eml identico resta nell'archivio
+  fuori dal grafo (prova, sha256 nel documento); nel grafo la mail come conoscenza e ogni allegato come documento proprio
+  (`allegati/<sha256>`, originale = file decodificato, passaggi = testo estratto, un documento per contenuto distinto).
+- Prova .eml intera fermata a metà compressione (import 6,37 GB in 118 s, 10.048 originali compressi). Il server è stato
+  chiuso con taskkill /F: riaperto il vault, 1.000 mail a caso identiche byte per byte, 0 scritture al reimport
+  (`verifica-dopo-kill.json`). Vault in `C:\_dev\_test-db\arco-graph-posta-eml` (circa 7 GB, da cancellare se il titolare vuole).
+- Adattatore: `mail_archive.py extract --attachment-files` e `mail_originals.py --layout attachments`. Prova su 300 mail:
+  372 allegati, 44 ripetuti, 328 documenti allegato (33,4 MB di file); 328/328 identici, replay 0 scritture, vault 40,4 MB;
+  dalla CLI mail → ha_allegato → ha_nome e allegato → documento `allegati/<sha256>` (`navigazione-allegati.log`).
+
+### Prova completa con allegati come documenti (fatta)
+- Screen Defender (`mail_archive.py screen`): 4 allegati malevoli segnati (claim `esito_antivirus`, file tolto,
+  originale solo nell'.eml dell'archivio); E11, E12.
+- Import 28.467 documenti in 64,9 s, 2,73 GB di originali; compressione in background 2.490 s
+  (83.950 compressi, 33.475 lasciati STORED); 9.306/9.306 allegati identici; replay 0 scritture; nessun retry di lettura.
+- Vault finale 5,28 GB (atteso ~3 GB): spazio delle copie LZ4 non recuperato (E15).
+- Un errore `ChecksumMismatch` di Fjall a metà compressione, superato al giro successivo (E14): da indagare.
+- Log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-allegati-import-2.log`,
+  rapporto `C:\_dev\_test-db\arco-graph-posta-allegati\run\originals-report.json`.
+
+### Correzione E15 (commit 713b20f) e nuova prova completa
+- Cursore fra i giri di compressione, passata finale completa, compattazione di `ks_blobs` quando è vuoto
+  (`compacted` nella risposta di vault_pack_originals, `compactions` nel progresso). 134 test superati.
+- Prova completa (`prova-allegati-import-3.log`): import 97 s, compressione 1.840 s, vault finale 3,41 GB (prima 5,28),
+  9.306/9.306 allegati identici, replay 0, nessun errore: E14 non ricomparso ma causa non nota.
+
+### Prossimi passi
+- E14 resta aperto: da osservare nelle prossime prove; proporre al titolare se indagare oltre.
+- Aggiornare il contratto; proporre al titolare il rilascio (v0.2.2 o v0.3.0) e il push.
+- Possibile miglioramento da proporre: più thread di compressione per vault (oggi uno, ~1 MB/s con brotli 11).
+
+## Prima (R11 e rilasci)
 - Casella del titolare: archivio `C:\_dev\_test-db\mail-archive-copia`, vault e dati di lavoro in `C:\_dev\_test-db\arco-graph-posta`
-  (fuori dal repo, mai committati). Report: `extract-report.json`, `import-report.json`, `bench-structure.json`.
-
-## Fatto
-- 19.157/19.157 mail estratte, 0 fallimenti; 25.109 documenti (allegati con testo come documenti `#allegato/N`).
-- Import 49,6 s, replay 0 scritture; bench di struttura 0 errori su cartelle, risposte, mittenti.
-
-## Rilascio v0.2.0 per arco-ken
-- Decisione del titolare: la memoria funziona anche se non fa tutto ciò che speravamo; si rilascia e si vede come ken la usa.
-- dev + R11 portati su main in locale, `cargo test --workspace --locked` 123 superati, tag annotato `v0.2.0`.
-- Contratto aggiornato con i limiti noti (`docs/contratto-consumatori.md#limiti-noti`).
-- Push fatto con il via del titolare il 2026-12-07: `main`, `dev`, `claude/r11-posta-reale` a 7909a4b e tag `v0.2.0` su origin
-  (log `C:\_dev\_log\arco-ken\graph-push-v0.2.0-20261207-170551`).
+  (fuori dal repo). 19.157/19.157 mail, 25.109 documenti, import 49,6 s, replay 0 scritture, vault 903 MB (solo testo).
+- v0.2.0 e v0.2.1 pubblicate con il via del titolare (log `C:\_dev\_log\arco-ken\graph-push-v0.2.0-20261207-170551`,
+  `C:\_dev\_log\arco-ken\graph-push-v0.2.1-*`). Guida `docs/memoria-per-consumatori.md` provata dalla CLI
+  (log `C:\_dev\_log\arco-ken\graph-v0.2.1-guida-20261207-174054`). Versione dei crate e `serverInfo` = 0.2.1.
 - Messaggio all'agente di ken NON inviato: arco-ken non ha profili di messaggistica né un agente di ken (E7).
-  Testo pronto in `messaggio-ken.md` nella stessa cartella di log.
-- v0.2.1 (approvata dal titolare): guida `docs/memoria-per-consumatori.md` (configurazione, salvataggio, ricerca, percorsi,
-  aggiornamento e storico, processo stdio, ripiego) provata dalla CLI su un vault nuovo
-  (log `C:\_dev\_logrco-ken\graph-v0.2.1-guida-20261207-174054`). Contratto a `v0.2.1`, "(su dev)" → "(dalla v0.2.0)".
-- Poi si riprende R11 (E5, classificazione all'import).
+  Testo aggiornato a v0.2.1 in `C:\_dev\_log\arco-ken\graph-push-v0.2.0-20261207-170551\messaggio-ken.md`.
+- Misura della compressione xz -9e (Python) su 1.000 mail: 0,589, circa 3,7 GB per la casella; testo 7% dei byte (÷6),
+  allegati già compressi 90% dei byte (−3/−19%), allegati ripetuti 7,7% dei byte decodificati
+  (`C:\_dev\_log\arco-ken\graph-compressione-20261207-194201`).
 
-## Da fare
+## Da fare (R11, ripresa dopo l'adattatore di ken)
 - Ricerca semantica E5 sull'intera casella (390.091 segmenti): costo di codifica e limite di 120 s del worker.
 - Domande reali del titolare con mail attesa per misurare la qualità.
 - Ricerca esaustiva (E4): corpus_search si ferma a 200 passaggi senza segnalarlo; copre 63 mail su 4.695 per «fattura».
-- Richieste per concetto (E6): «tutti i preventivi di computer» → 0–1 mail su 735 candidate. Proposta: classificazione all'import come relazioni del grafo; servono ~10 preventivi noti dal titolare.
+- Richieste per concetto (E6): «tutti i preventivi di computer» → 0–1 mail su 735 candidate. Proposta: classificazione
+  all'import come relazioni del grafo; servono ~10 preventivi noti dal titolare.
 - Fatture IT/EN (E5): «fattura» non raggiunge le 423 mail che dicono solo «invoice».
-- Appunto del titolare (compressione lossless degli originali). Misura su 1.000 mail a caso, seme 20261207
-  (`C:\_dev\_log\arco-ken\graph-compressione-20261207-194201`): xz -9e sugli .eml interi porta il campione a 0,589,
-  quindi circa 3,7 GB per l'intera casella. Il testo delle mail è il 7% dei byte e si riduce di 6 volte. Immagini, PDF
-  e Office sono il 90% dei byte e sono già compressi (xz guadagna dal 3 al 19%). Allegati ripetuti (loghi nelle firme)
-  sono il 7,7% dei byte decodificati del campione. Il vault attuale comprime gli originali con LZ4. Proposte da decidere:
-  originali .eml compressi con zstd o xz e deduplicati; blob del vault in zstd (supporto in Fjall 3.1 da verificare).
-- Decisioni aperte del titolare: correzione UTF-8 di `eurlex_search.py`; errore stdio oltre 2 MiB (E3).
+- Decisione aperta del titolare: correzione UTF-8 di `eurlex_search.py`.
 
 ## Registro errori
-`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md` (E1 codifica, E2 Message-ID, E3 limite stdio, E4 ricerca non esaustiva, E5 fattura/invoice, E6 preventivi per concetto, E7 messaggio a ken non inviabile).
+`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md` (E1 codifica, E2 Message-ID, E3 limite stdio,
+E4 ricerca non esaustiva, E5 fattura/invoice, E6 preventivi per concetto, E7 messaggio a ken non inviabile,
+E8 carattere di controllo in PASSAGGIO.md di v0.2.1).

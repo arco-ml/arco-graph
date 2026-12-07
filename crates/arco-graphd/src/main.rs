@@ -3,6 +3,7 @@
 mod federation;
 mod https;
 mod knowledge_path;
+mod packer;
 mod semantic_encoder;
 mod service;
 mod transport;
@@ -41,6 +42,9 @@ fn main() -> Result<()> {
     }
     let config = args.next().ok_or("missing configuration path")?;
     let service = Service::load(Path::new(&config))?;
+    if matches!(command.as_str(), "stdio" | "http" | "https") {
+        service.enable_background();
+    }
     if command == "https" {
         no_arguments(args)?;
         return https::serve(service);

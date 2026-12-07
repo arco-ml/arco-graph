@@ -1,13 +1,18 @@
 use std::collections::HashMap;
 
 use fjall::config::CompressionPolicy;
-use fjall::{CompressionType, Database, Keyspace, KeyspaceCreateOptions, Readable, Snapshot};
+use fjall::{
+    CompressionType, Database, Keyspace, KeyspaceCreateOptions, KvSeparationOptions, Readable,
+    Snapshot,
+};
 use roaring::RoaringTreemap;
 
 use crate::{Error, Result};
 
 pub(crate) const META: &str = "ks_meta";
 pub(crate) const BLOBS: &str = "ks_blobs";
+/// Originals recompressed after ingestion; values live in blob files, already compressed.
+pub(crate) const PACKED: &str = "ks_blobs_packed";
 pub(crate) const TEXT: &str = "ks_norm_text";
 pub(crate) const PRED: &str = "ks_pred";
 pub(crate) const NODES: &str = "ks_nodes";
@@ -53,6 +58,16 @@ pub(crate) fn open_keyspaces(db: &Database, blob_compression: bool) -> Result<Ke
             })?;
             Ok((name, keyspace))
         })
+        .chain(std::iter::once((|| {
+            let keyspace = db.keyspace(PACKED, || {
+                KeyspaceCreateOptions::default()
+                    .data_block_compression_policy(CompressionPolicy::all(CompressionType::None))
+                    .with_kv_separation(Some(
+                        KvSeparationOptions::default().compression(CompressionType::None),
+                    ))
+            })?;
+            Ok((PACKED, keyspace))
+        })()))
         .collect()
 }
 

@@ -10,6 +10,8 @@ use serde_json::{Value, json};
 
 #[path = "transports/corpus_paths.rs"]
 mod corpus_paths;
+#[path = "transports/originals.rs"]
+mod originals;
 
 const TOKEN: &str = "test-fixture-only-64-byte-token-0123456789abcd";
 

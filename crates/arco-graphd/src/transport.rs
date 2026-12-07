@@ -60,6 +60,12 @@ const TOOLS: &[Tool] = &[
     ),
     tool("vault_unmount", "Unmount a configured vault", &[], &[]),
     tool(
+        "vault_pack_originals",
+        "Pack LZ4 originals with the vault's configured codec now",
+        &[],
+        &["max"],
+    ),
+    tool(
         "graph_put_batch",
         "Commit a graph batch with cognitive node and edge metadata",
         &["batch"],
@@ -435,17 +441,24 @@ pub fn stdio(service: &Service, session: &Session) -> Result<()> {
     let mut input = std::io::stdin().lock();
     let mut output = std::io::stdout().lock();
     let mut state = McpState::New;
+    let limit = service.max_request_bytes();
     loop {
         let mut line = Vec::new();
-        if (&mut input)
-            .take(MAX_INPUT + 1)
-            .read_until(b'\n', &mut line)?
-            == 0
-        {
+        if (&mut input).take(limit + 1).read_until(b'\n', &mut line)? == 0 {
             break;
         }
-        if line.len() as u64 > MAX_INPUT {
-            return Err("stdio input exceeds limit".into());
+        if line.len() as u64 > limit {
+            // Skip the rest of the oversized line and keep serving the session.
+            if line.last() != Some(&b'\n') {
+                skip_line(&mut input)?;
+            }
+            serde_json::to_writer(
+                &mut output,
+                &error_response(Value::Null, -32600, "request exceeds max_request_bytes"),
+            )?;
+            writeln!(output)?;
+            output.flush()?;
+            continue;
         }
         if let Some(message) = dispatch(service, session, &line, Some(&mut state), false) {
             serde_json::to_writer(&mut output, &message)?;
@@ -454,6 +467,21 @@ pub fn stdio(service: &Service, session: &Session) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn skip_line(input: &mut impl BufRead) -> Result<()> {
+    loop {
+        let buffer = input.fill_buf()?;
+        if buffer.is_empty() {
+            return Ok(());
+        }
+        if let Some(end) = buffer.iter().position(|&byte| byte == b'\n') {
+            input.consume(end + 1);
+            return Ok(());
+        }
+        let len = buffer.len();
+        input.consume(len);
+    }
 }
 
 pub fn http(service: &Service, addr: SocketAddr) -> Result<()> {
@@ -500,16 +528,17 @@ pub fn http(service: &Service, addr: SocketAddr) -> Result<()> {
             continue;
         }
         let mut data = Vec::new();
+        let limit = service.max_request_bytes();
         if request
             .as_reader()
-            .take(MAX_INPUT + 1)
+            .take(limit + 1)
             .read_to_end(&mut data)
             .is_err()
         {
             let _ = request.respond(Response::empty(StatusCode(400)));
             continue;
         }
-        if data.len() as u64 > MAX_INPUT {
+        if data.len() as u64 > limit {
             let _ = request.respond(Response::empty(StatusCode(413)));
             continue;
         }

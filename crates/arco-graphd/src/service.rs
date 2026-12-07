@@ -2,22 +2,31 @@ use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     fs,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
+use arco_core::codec::Codec;
+
 use arco_core::{
-    CorpusInput, Entity, EntityRef, PersistMode, SourceLocation, Vault, VaultOptions, Windowed,
+    Claim, CorpusInput, Entity, EntityRef, PersistMode, Segment, SourceLocation, Vault,
+    VaultOptions, Windowed,
 };
 use arco_doc::{
     DocumentLinkProfile, ExtractionProfile, Format, SearchIndex, markdown_document_links,
 };
 use arco_proto::{
-    BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq, Uid,
+    AccessRing, BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq,
+    ScopeId, Uid,
 };
+use base64::Engine;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::federation::{Federation, Neighbors, NodeRef};
+use crate::packer::Packer;
 use crate::semantic_encoder::{SemanticConfig, SemanticEncoder};
 
 pub type Result<T> = arco_doc::Result<T>;
@@ -53,6 +62,18 @@ struct VaultConfig {
     semantic: Option<SemanticConfig>,
     #[serde(default)]
     create: bool,
+    originals_compression: Option<OriginalsCompression>,
+    native_text_max_bytes: Option<usize>,
+    #[serde(skip)]
+    codec: Option<Codec>,
+}
+
+/// Codec used to repack originals after ingestion, for example `{"codec":"brotli","level":11}`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct OriginalsCompression {
+    codec: String,
+    level: Option<u8>,
 }
 
 #[derive(Deserialize)]
@@ -81,9 +102,13 @@ impl Session {
     }
 }
 
+const MAX_REQUEST_CEILING: u64 = 1024 * 1024 * 1024;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Config {
+    /// Largest JSON-RPC request accepted on stdio and local HTTP, in bytes.
+    max_request_bytes: Option<u64>,
     vaults: BTreeMap<String, VaultConfig>,
     sessions: BTreeMap<String, Session>,
     federation: Option<Federation>,
@@ -101,6 +126,7 @@ pub struct Mounted {
     pub vault: Vault,
     search: Mutex<VecDeque<SearchEntry>>,
     semantic: Option<SemanticEncoder>,
+    packer: Option<Packer>,
 }
 
 impl Mounted {
@@ -143,6 +169,8 @@ pub struct Service {
     config: Config,
     tokens: Vec<(String, blake3::Hash)>,
     mounted: Mutex<BTreeMap<String, Arc<Mounted>>>,
+    /// Set by long-running transports: mounted vaults then pack originals in the background.
+    background: AtomicBool,
 }
 
 impl Service {
@@ -153,9 +181,18 @@ impl Service {
             .parent()
             .ok_or("configuration has no parent")?
             .to_path_buf();
+        if config
+            .max_request_bytes
+            .is_some_and(|limit| !(1024..=MAX_REQUEST_CEILING).contains(&limit))
+        {
+            return Err("max_request_bytes must be between 1 KiB and 1 GiB".into());
+        }
         let mut paths = BTreeSet::new();
         for vault in config.vaults.values_mut() {
             vault.extraction_profile.validate()?;
+            if let Some(packing) = &vault.originals_compression {
+                vault.codec = Some(Codec::parse(&packing.codec, packing.level)?);
+            }
             if let Some(semantic) = &mut vault.semantic {
                 semantic.resolve(&root)?;
             }
@@ -210,7 +247,13 @@ impl Service {
             config,
             tokens,
             mounted: Mutex::new(BTreeMap::new()),
+            background: AtomicBool::new(false),
         })
+    }
+
+    /// Pack originals in the background for vaults mounted from now on.
+    pub fn enable_background(&self) {
+        self.background.store(true, Ordering::SeqCst);
     }
 
     pub(crate) fn https_listener(&self) -> Result<&crate::https::Listener> {
@@ -236,6 +279,12 @@ impl Service {
             .get(vault)
             .ok_or("unknown vault")?
             .extraction_profile)
+    }
+
+    pub fn max_request_bytes(&self) -> u64 {
+        self.config
+            .max_request_bytes
+            .unwrap_or(crate::transport::MAX_INPUT)
     }
 
     pub fn document_reference_profile(&self, vault: &str) -> Result<DocumentLinkProfile> {
@@ -285,11 +334,18 @@ impl Service {
         if let Some(budget) = config.forward_cache_bytes {
             options.forward_cache_bytes = budget;
         }
+        options.native_text_max_bytes = config.native_text_max_bytes;
         let vault = Arc::new(Mounted {
             vault: Vault::open_with_options(&config.path, durability, options)?,
             search: Mutex::new(VecDeque::new()),
             semantic: config.semantic.clone().map(SemanticEncoder::new),
+            packer: config.codec.map(Packer::new),
         });
+        if let Some(packer) = &vault.packer
+            && self.background.load(Ordering::SeqCst)
+        {
+            packer.start(Arc::downgrade(&vault));
+        }
         mounted.insert(name.into(), Arc::clone(&vault));
         Ok(vault)
     }
@@ -300,10 +356,19 @@ impl Service {
             .mounted
             .lock()
             .map_err(|_| "vault manager unavailable")?;
-        if mounted
+        let packer = mounted.get(name).and_then(|vault| vault.packer.as_ref());
+        if let Some(packer) = packer {
+            packer.stop();
+        }
+        if let Some(vault) = mounted
             .get(name)
-            .is_some_and(|vault| Arc::strong_count(vault) > 1)
+            .filter(|vault| Arc::strong_count(vault) > 1)
         {
+            if let Some(packer) = &vault.packer
+                && self.background.load(Ordering::SeqCst)
+            {
+                packer.start(Arc::downgrade(vault));
+            }
             return Err("vault is in use".into());
         }
         if let Some(vault) = mounted.get(name) {
@@ -369,7 +434,39 @@ impl Service {
                 } else {
                     None
                 };
-                return Ok(json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes}));
+                // The configured codec always; progress only while this process has it mounted.
+                let progress = mounted
+                    .and_then(|mounted| mounted.packer.as_ref())
+                    .map(Packer::snapshot);
+                let originals = self.config.vaults.get(&name).and_then(|vault| vault.codec).map(
+                    |codec| json!({"codec":codec.name(),"level":codec.level(),"progress":progress}),
+                );
+                return Ok(
+                    json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes,"originals":originals}),
+                );
+            }
+            "vault_pack_originals" => {
+                let p: PackOriginals = serde_json::from_value(parameters)?;
+                must_manage(permission)?;
+                let mounted = self.vault(session, &name)?;
+                let packer = mounted
+                    .packer
+                    .as_ref()
+                    .ok_or("originals_compression is not configured for this vault")?;
+                let report = mounted.vault.pack_originals(
+                    packer.codec,
+                    p.max.unwrap_or(u64::MAX),
+                    64 * 1024 * 1024,
+                )?;
+                if let Ok(mut progress) = packer.progress.lock() {
+                    progress.add(&report);
+                }
+                return Ok(json!({
+                    "codec": packer.codec.name(), "level": packer.codec.level(),
+                    "packed": report.packed, "stored": report.stored,
+                    "raw_bytes": report.raw_bytes, "packed_bytes": report.packed_bytes,
+                    "done": report.done, "compacted": report.compacted, "millis": report.millis,
+                }));
             }
             _ => {}
         }
@@ -479,30 +576,30 @@ impl Service {
             "corpus_import" => {
                 must_write(permission)?;
                 let p: Document = serde_json::from_value(parameters)?;
+                let document = p.document.into_input()?;
                 p.view.open(vault, context)?;
                 if p.view.revision.is_some() {
                     return Err("mutations target the current branch".into());
                 }
-                if p.document.ring > context.max_ring
-                    || (p.document.scope != 0
-                        && !context.allowed_scopes.contains(&p.document.scope))
+                if document.ring > context.max_ring
+                    || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
                 {
                     return Err("document classification is outside this context".into());
                 }
                 let (doc, written) = if p.document_format == Some(Format::Markdown) {
                     let links = markdown_document_links(
-                        &p.document.key,
-                        std::str::from_utf8(&p.document.original)?,
+                        &document.key,
+                        std::str::from_utf8(&document.original)?,
                         self.document_reference_profile(&name)?,
                     );
                     vault.import_document_with_links(
                         p.view.branch,
-                        p.document,
+                        document,
                         &p.entity_refs,
                         links,
                     )?
                 } else {
-                    vault.import_document_with_refs(p.view.branch, p.document, &p.entity_refs)?
+                    vault.import_document_with_refs(p.view.branch, document, &p.entity_refs)?
                 };
                 Ok(
                     json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
@@ -643,6 +740,14 @@ struct Scope {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct PackOriginals {
+    #[serde(rename = "vault")]
+    _vault: String,
+    max: Option<u64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct VaultParams {
     #[serde(rename = "vault")]
     _vault: String,
@@ -742,11 +847,47 @@ struct BatchParams {
 struct Document {
     #[serde(flatten)]
     view: View,
-    document: CorpusInput,
+    document: DocumentInput,
     document_format: Option<Format>,
     #[serde(default)]
     entity_refs: Vec<EntityRef>,
 }
+/// `corpus_import` document: the original travels either as a JSON list of bytes or, more
+/// compactly for large originals, as standard base64 in `original_base64`. Unknown fields are
+/// ignored, as they were when this was a plain `CorpusInput`.
+#[derive(Deserialize)]
+struct DocumentInput {
+    key: String,
+    title: String,
+    original: Option<Vec<u8>>,
+    original_base64: Option<String>,
+    ring: AccessRing,
+    scope: ScopeId,
+    segments: Vec<Segment>,
+    claims: Vec<Claim>,
+}
+
+impl DocumentInput {
+    fn into_input(self) -> Result<CorpusInput> {
+        let original = match (self.original, self.original_base64) {
+            (Some(bytes), None) => bytes,
+            (None, Some(text)) => base64::engine::general_purpose::STANDARD
+                .decode(text)
+                .map_err(|_| "original_base64 is not valid base64")?,
+            _ => return Err("document needs exactly one of original and original_base64".into()),
+        };
+        Ok(CorpusInput {
+            key: self.key,
+            title: self.title,
+            original,
+            ring: self.ring,
+            scope: self.scope,
+            segments: self.segments,
+            claims: self.claims,
+        })
+    }
+}
+
 fn default_limit() -> usize {
     50
 }

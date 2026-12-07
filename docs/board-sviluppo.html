@@ -804,6 +804,19 @@
           "Rilasciare la memoria ad arco-ken: v0.2.0 con limiti noti e v0.2.1 con la guida docs/memoria-per-consumatori.md provata dalla CLI su un vault nuovo."
         ],
         acceptance: "Ogni mail è importata o il suo fallimento è registrato; il replay scrive zero; i conteggi strutturali coincidono con intestazioni e metadati; le domande del titolare hanno esito e latenza misurati."
+      },
+      {
+        id: "R12-ZSTD", phase: "5", feature: "Dati reali", title: "Originali lossless compressi in modo asincrono",
+        story: "Come titolare, voglio che il vault conservi gli .eml originali in forma lossless e compressa al massimo, con un parametro per vault e una ricompressione asincrona rispetto all'ingestione, per avere un grafo autosufficiente senza pagare 6-7 GB.",
+        depends: ["R11-MAIL"],
+        tasks: [
+          "Parametro per vault originals_compression (zstd, livello 1-22, predefinito spento) e formato del blob compresso con verifica BLAKE3 a ogni lettura.",
+          "Ricompressione asincrona: l'ingestione resta LZ4, un lavoro in background ricomprime i blob a piccoli lotti; avanzamento in vault_status e comando CLI per la ricompressione sincrona.",
+          "E3: corpus_import accetta originali grandi (base64 e limite configurabile) e un messaggio troppo grande restituisce un errore senza chiudere il processo.",
+          "Adattatore della posta (decisione del titolare: conoscenza, non file identico): mail come testo, ogni allegato come documento proprio con il file decodificato, uno per contenuto; import, ricompressione e verifica sha256 di ogni allegato da get_raw_blob.",
+          "Misurare dimensione del vault, tempi di ingestione e ricompressione, latenza di lettura prima e dopo; aggiornare contratto e guide."
+        ],
+        acceptance: "Ogni allegato letto da get_raw_blob ha lo sha256 del suo contenuto; l'ingestione non rallenta rispetto a LZ4; il vault ricompresso pesa meno dell'archivio .eml con misura dichiarata; un riavvio durante la ricompressione non perde né corrompe originali."
       }
     ];
 
@@ -837,6 +850,7 @@
     verifiedItems["R09-LINK"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems.R08 = { stage: "doing", checked: [4] };
     verifiedItems["R11-MAIL"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
+    verifiedItems["R12-ZSTD"] = { stage: "doing", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 
