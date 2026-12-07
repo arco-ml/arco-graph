@@ -4,7 +4,7 @@ Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali par
 
 ## Versioni
 
-Ogni tag corrisponde a un commit di `main` con i test del workspace superati. La prima versione di riferimento è `v0.1.0`. La versione corrente è `v0.2.1`. Fino alla 1.0 un cambiamento incompatibile del contratto stabile incrementa la versione minore, per esempio da 0.1 a 0.2. Le correzioni compatibili incrementano la patch. Ogni nuovo tag riporta nel messaggio le modifiche al contratto. Il consumatore decide quando aggiornare il proprio adattatore.
+Ogni tag corrisponde a un commit di `main` con i test del workspace superati. La prima versione di riferimento è `v0.1.0`. La versione corrente è `v0.2.1`. Fino alla 1.0 un cambiamento incompatibile del contratto stabile incrementa la versione minore, per esempio da 0.1 a 0.2. Le correzioni compatibili incrementano la patch. Ogni nuovo tag riporta nel messaggio le modifiche al contratto. Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag. Il consumatore decide quando aggiornare il proprio adattatore.
 
 ## Stabile
 

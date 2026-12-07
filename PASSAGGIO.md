@@ -30,6 +30,12 @@
 - Ricerca esaustiva (E4): corpus_search si ferma a 200 passaggi senza segnalarlo; copre 63 mail su 4.695 per «fattura».
 - Richieste per concetto (E6): «tutti i preventivi di computer» → 0–1 mail su 735 candidate. Proposta: classificazione all'import come relazioni del grafo; servono ~10 preventivi noti dal titolare.
 - Fatture IT/EN (E5): «fattura» non raggiunge le 423 mail che dicono solo «invoice».
+- Appunto del titolare (compressione lossless degli originali). Misura su 1.000 mail a caso, seme 20261207
+  (`C:\_dev\_log\arco-ken\graph-compressione-20261207-194201`): xz -9e sugli .eml interi porta il campione a 0,589,
+  quindi circa 3,7 GB per l'intera casella. Il testo delle mail è il 7% dei byte e si riduce di 6 volte. Immagini, PDF
+  e Office sono il 90% dei byte e sono già compressi (xz guadagna dal 3 al 19%). Allegati ripetuti (loghi nelle firme)
+  sono il 7,7% dei byte decodificati del campione. Il vault attuale comprime gli originali con LZ4. Proposte da decidere:
+  originali .eml compressi con zstd o xz e deduplicati; blob del vault in zstd (supporto in Fjall 3.1 da verificare).
 - Decisioni aperte del titolare: correzione UTF-8 di `eurlex_search.py`; errore stdio oltre 2 MiB (E3).
 
 ## Registro errori
