@@ -12,6 +12,9 @@ use crate::corpus::{CorpusDocument, DOCUMENT, Entity, SourceLocation};
 use crate::storage::{CORPUS, Keyspaces, META};
 use crate::{ArchiveError, Error, GraphSnapshot, PersistMode, Result, aligned, number};
 
+mod paths;
+pub use paths::CorpusPaths;
+
 // Only ACTIVE_DOCUMENT is a branch-versioned series, suitable for retention pruning.
 // Posting keys contain globally unique document UIDs. They can span vault branches.
 pub(crate) const ACTIVE_DOCUMENT: u8 = 4;
@@ -312,23 +315,45 @@ impl GraphSnapshot<'_> {
             return Ok(vec![]);
         }
         let mut rows = Vec::new();
+        self.visit_relation_groups(prefix, visible, |row, subject_complete| {
+            rows.extend(row);
+            // OUT is ordered by subject, then predicate digest. Finish the last
+            // subject before applying the public lexical order and result limit.
+            Ok(!(prefix[0] == OUT && subject_complete && rows.len() >= limit))
+        })?;
+        rows.sort_unstable_by(|a, b| {
+            (a.subject_uid, &a.predicate, a.object_uid).cmp(&(
+                b.subject_uid,
+                &b.predicate,
+                b.object_uid,
+            ))
+        });
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
+    // Stream one group per edge. A group can have no visible, active sources.
+    // Returning false stops the scan without loading the remainder of an adjacency list.
+    fn visit_relation_groups(
+        &self,
+        prefix: &[u8],
+        visible: &RoaringTreemap,
+        mut visit: impl FnMut(Option<CorpusRelation>, bool) -> Result<bool>,
+    ) -> Result<()> {
         let mut group = Vec::new();
-        let mut last_edge = None;
+        let mut last_edge: Option<[u8; 49]> = None;
         let mut active = BTreeMap::new();
         for entry in self.inner.prefix(&self.keys[CORPUS], prefix) {
             let (key, bytes) = entry.into_inner()?;
             let key: [u8; 89] = number(&key)?;
             let edge: [u8; 49] = number(&key[..49])?;
-            if last_edge.is_some_and(|last| last != edge) && !group.is_empty() {
-                rows.push(combine(&mut group));
-            }
-            // OUT is ordered by subject, then predicate digest. Finish the last
-            // subject before applying the public lexical order and result limit.
-            if prefix[0] == OUT
-                && rows.len() >= limit
-                && last_edge.is_some_and(|last: [u8; 49]| last[1..9] != edge[1..9])
+            if let Some(last) = last_edge
+                && last != edge
             {
-                break;
+                let row = (!group.is_empty()).then(|| combine(&mut group));
+                if !visit(row, last[1..9] != edge[1..9])? {
+                    return Ok(());
+                }
             }
             last_edge = Some(edge);
             if !self.posting_visible(&key, visible, &mut active)? {
@@ -346,17 +371,9 @@ impl GraphSnapshot<'_> {
             ))?);
         }
         if !group.is_empty() {
-            rows.push(combine(&mut group));
+            visit(Some(combine(&mut group)), true)?;
         }
-        rows.sort_unstable_by(|a, b| {
-            (a.subject_uid, &a.predicate, a.object_uid).cmp(&(
-                b.subject_uid,
-                &b.predicate,
-                b.object_uid,
-            ))
-        });
-        rows.truncate(limit);
-        Ok(rows)
+        Ok(())
     }
 
     // Traversals and Boolean patterns need only UIDs, so read posting keys, never

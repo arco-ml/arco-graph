@@ -36,6 +36,7 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 | Parte | Motivo |
 |---|---|
 | `corpus_document_links`, `document-links` e profilo `tldr` (su `dev`) | Consultazione per chiave con citazioni di riga. Gli snapshot portabili v2/v3 conservano gli originali, ma il trasferimento degli indici dei rinvii e dei selettori pendenti è ancora aperto. |
+| `corpus_paths` e `corpus_topic_context` (su `dev`) | Percorsi con fonti nella vista autorizzata. La prima chiamata segue una sequenza di predicati, la seconda usa il vocabolario italiano documentato per attività, documenti e soluzioni. [Parametri ed esempi](uso-arco-graphd.md#dallargomento-ai-documenti-e-alle-soluzioni) |
 | `corpus_knowledge_path` (su `dev`) | Recupero C1 locale opzionale per vault, con riuso dei vettori anche dopo riapertura. La configurazione facoltativa `semantic.persistent_cache` permette di scegliere il solo riuso in RAM. La risposta include i percorsi con fonte, ramo e revisione della vista autorizzata. [Guida e configurazione](uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) |
 | `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico in misura in R08. |
 | Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell’estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |

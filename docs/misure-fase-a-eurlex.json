@@ -1,0 +1,1473 @@
+{
+  "source_commit": "3982255391023c623565a59b02d5e25a3caaa710",
+  "corpus": {
+    "edition": "Original Official Journal",
+    "unit": "numbered article",
+    "sources": [
+      {
+        "act": "ai-act",
+        "lang": "en",
+        "celex": "32024R1689",
+        "url": "https://publications.europa.eu/resource/cellar/dc8116a1-3fe6-11ef-865a-01aa75ed71a1.0006.03/DOC_1",
+        "file": "ai-act-en.xhtml",
+        "sha256": "8f0b656302f9864cc87e040c371f209a9d65ae1a6cecc25ca5eb737e872d721a",
+        "articles": 113
+      },
+      {
+        "act": "ai-act",
+        "lang": "it",
+        "celex": "32024R1689",
+        "url": "https://publications.europa.eu/resource/cellar/dc8116a1-3fe6-11ef-865a-01aa75ed71a1.0013.03/DOC_1",
+        "file": "ai-act-it.xhtml",
+        "sha256": "ba2ca075faa2ccfc19c57185692771db11319ecc3b4e5bb067a90f63aa8b2c86",
+        "articles": 113
+      },
+      {
+        "act": "gdpr",
+        "lang": "en",
+        "celex": "32016R0679",
+        "url": "https://publications.europa.eu/resource/cellar/3e485e15-11bd-11e6-ba9a-01aa75ed71a1.0006.03/DOC_1",
+        "file": "gdpr-en.xhtml",
+        "sha256": "962539af03738bf552319ff4ce42d69e5f95a576307c4dfed7bf87e81b646b9d",
+        "articles": 99
+      },
+      {
+        "act": "gdpr",
+        "lang": "it",
+        "celex": "32016R0679",
+        "url": "https://publications.europa.eu/resource/cellar/3e485e15-11bd-11e6-ba9a-01aa75ed71a1.0013.03/DOC_1",
+        "file": "gdpr-it.xhtml",
+        "sha256": "52dbf00e8092bbff225158d1ce09ed3e4a6d2712f2bb9d5c6bfdf1d1b61b9f0a",
+        "articles": 99
+      }
+    ],
+    "article_versions": 424,
+    "articles_sha256": "dafda5c411c9b577b815a43374dcc54e70ee07b9d581dfea35ca879fe0cbcba2"
+  },
+  "graph": {
+    "documents": 424,
+    "article_nodes": 212,
+    "replay_writes": 0,
+    "head_before_and_after_replay": 424,
+    "relations": {
+      "contiene_articolo": 212,
+      "contiene_punto": 94,
+      "rinvia_a": 3
+    },
+    "ai_act_3_50_to_gdpr_4_1": {
+      "en": {
+        "document": "https://publications.europa.eu/resource/cellar/dc8116a1-3fe6-11ef-865a-01aa75ed71a1.0006.03/DOC_1#art_3",
+        "line_range": {
+          "first": 58,
+          "last": 58
+        },
+        "reference": "Article 4, point (1), of Regulation (EU) 2016/679"
+      },
+      "it": {
+        "document": "https://publications.europa.eu/resource/cellar/dc8116a1-3fe6-11ef-865a-01aa75ed71a1.0013.03/DOC_1#art_3",
+        "line_range": {
+          "first": 58,
+          "last": 58
+        },
+        "reference": "articolo 4, punto 1), del regolamento (UE) 2016/679"
+      }
+    },
+    "import_seconds": 1.042,
+    "replay_seconds": 0.116,
+    "articles_sha256": "dafda5c411c9b577b815a43374dcc54e70ee07b9d581dfea35ca879fe0cbcba2",
+    "binary_sha256": "88abf41de702f01f6ff5830d8679be23d21bce6b8be627fc0d2859e720967ee0"
+  },
+  "search": {
+    "model_reference": "intfloat/multilingual-e5-small@614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "model_files_sha256": {
+      "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+      "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+      "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+      "tokenizer_config.json": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b",
+      "special_tokens_map.json": "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7"
+    },
+    "python": "3.11.13",
+    "platform": "macOS-26.3-arm64-arm-64bit",
+    "numpy": "2.2.6",
+    "torch": "2.9.1",
+    "transformers": "4.57.3",
+    "cpu_threads": 4,
+    "inference": "local CPU, FP32, mean pool, L2",
+    "input_sha256": {
+      "articles": "dafda5c411c9b577b815a43374dcc54e70ee07b9d581dfea35ca879fe0cbcba2",
+      "queries": "330a16c1f4128464b9d4ff4f5ecfa10dd6e933aa27f3e18a8ae099a9f39a9de9",
+      "arco_graphd": "88abf41de702f01f6ff5830d8679be23d21bce6b8be627fc0d2859e720967ee0",
+      "script": "cba1a18c9f2718b18afa95cf133804e99b74e32d53fcc64d8f13f920267a3bde"
+    },
+    "articles_en": 212,
+    "passages": 689,
+    "embedding_dimensions": 384,
+    "max_passage_tokens_with_prefix": 285,
+    "truncated_passages": 0,
+    "model_load_and_passage_encoding_s": 10.56,
+    "window_words": 144,
+    "overlap_words": 24,
+    "lexical_backend": "arco-graphd corpus_similar over English segments, top 200, deduplicate by article",
+    "dense_backend": "exact cosine on all passages, best passage per article",
+    "fusion": "article reciprocal rank fusion, equal weights, k=60, depth=50 per list",
+    "c1": "lexical + encoded Italian question",
+    "c5": "lexical + mean of top 3 lexical passage vectors",
+    "latency": "warm independent end-to-end search, includes lexical MCP stdio/JSON, encoder for C1, ranking; excludes offline indexing",
+    "repetitions": 3,
+    "groups": {
+      "all": {
+        "queries": 24,
+        "C0": {
+          "ndcg_at_10": 0.041666666666666664,
+          "expected_in_top10": 1,
+          "recall_at_50": 0.2916666666666667,
+          "p95_ms": 2.0909,
+          "latency_samples": 72
+        },
+        "C1": {
+          "ndcg_at_10": 0.09668626141720055,
+          "expected_in_top10": 4,
+          "recall_at_50": 0.8333333333333334,
+          "p95_ms": 11.723,
+          "latency_samples": 72
+        },
+        "C5": {
+          "ndcg_at_10": 0.026288739732144063,
+          "expected_in_top10": 1,
+          "recall_at_50": 0.125,
+          "p95_ms": 2.4646,
+          "latency_samples": 72
+        },
+        "queries_with_relevant_article_in_seeds": 1,
+        "queries_with_no_seeds": 0,
+        "queries_with_seeds_but_no_literal_overlap": 9,
+        "query_vector_only_diagnostic": {
+          "ndcg_at_10": 0.48670154729324616,
+          "expected_in_top10": 16,
+          "recall_at_50": 0.9583333333333334
+        },
+        "paired_bootstrap_c5_over_c1": {
+          "valid_draws": 1982,
+          "interval95": [
+            0.0,
+            0.6309297535714575
+          ]
+        }
+      },
+      "ai-act": {
+        "queries": 12,
+        "C0": {
+          "ndcg_at_10": 0.08333333333333333,
+          "expected_in_top10": 1,
+          "recall_at_50": 0.5,
+          "p95_ms": 2.01,
+          "latency_samples": 36
+        },
+        "C1": {
+          "ndcg_at_10": 0.1933725228344011,
+          "expected_in_top10": 4,
+          "recall_at_50": 1,
+          "p95_ms": 15.9542,
+          "latency_samples": 36
+        },
+        "C5": {
+          "ndcg_at_10": 0.052577479464288125,
+          "expected_in_top10": 1,
+          "recall_at_50": 0.16666666666666666,
+          "p95_ms": 2.3584,
+          "latency_samples": 36
+        },
+        "queries_with_relevant_article_in_seeds": 1,
+        "queries_with_no_seeds": 0,
+        "queries_with_seeds_but_no_literal_overlap": 3,
+        "query_vector_only_diagnostic": {
+          "ndcg_at_10": 0.6433416870688557,
+          "expected_in_top10": 10,
+          "recall_at_50": 1
+        },
+        "paired_bootstrap_c5_over_c1": {
+          "valid_draws": 1986,
+          "interval95": [
+            0.0,
+            0.6309297535714575
+          ]
+        }
+      },
+      "gdpr": {
+        "queries": 12,
+        "C0": {
+          "ndcg_at_10": 0,
+          "expected_in_top10": 0,
+          "recall_at_50": 0.08333333333333333,
+          "p95_ms": 2.1012,
+          "latency_samples": 36
+        },
+        "C1": {
+          "ndcg_at_10": 0,
+          "expected_in_top10": 0,
+          "recall_at_50": 0.6666666666666666,
+          "p95_ms": 11.723,
+          "latency_samples": 36
+        },
+        "C5": {
+          "ndcg_at_10": 0,
+          "expected_in_top10": 0,
+          "recall_at_50": 0.08333333333333333,
+          "p95_ms": 2.5064,
+          "latency_samples": 36
+        },
+        "queries_with_relevant_article_in_seeds": 0,
+        "queries_with_no_seeds": 0,
+        "queries_with_seeds_but_no_literal_overlap": 6,
+        "query_vector_only_diagnostic": {
+          "ndcg_at_10": 0.3300614075176366,
+          "expected_in_top10": 6,
+          "recall_at_50": 0.9166666666666666
+        },
+        "paired_bootstrap_c5_over_c1": {
+          "valid_draws": 0,
+          "interval95": null
+        }
+      }
+    },
+    "trials": [
+      {
+        "id": "g01",
+        "target": "gdpr/15",
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9211,
+            1.9009,
+            1.8276
+          ],
+          "top3": [
+            "ai-act/58",
+            "ai-act/62",
+            "ai-act/99"
+          ]
+        },
+        "C1": {
+          "rank": 16,
+          "ms": [
+            10.2606,
+            9.7988,
+            9.7167
+          ],
+          "top3": [
+            "ai-act/58",
+            "ai-act/61",
+            "gdpr/30"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.3912,
+            2.2125,
+            2.0057
+          ],
+          "top3": [
+            "ai-act/58",
+            "ai-act/62",
+            "ai-act/57"
+          ]
+        },
+        "seeds": [
+          "ai-act/58",
+          "ai-act/62",
+          "ai-act/62"
+        ],
+        "seed_literal_overlap": [
+          "a",
+          "e"
+        ]
+      },
+      {
+        "id": "g02",
+        "target": "gdpr/16",
+        "C1": {
+          "rank": null,
+          "ms": [
+            10.0115,
+            9.8215,
+            9.6668
+          ],
+          "top3": [
+            "gdpr/58",
+            "gdpr/14",
+            "gdpr/70"
+          ]
+        },
+        "query_vector_only_rank": 89,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.1699,
+            1.9953,
+            2.0891
+          ],
+          "top3": [
+            "ai-act/60",
+            "gdpr/34",
+            "ai-act/79"
+          ]
+        },
+        "seeds": [
+          "gdpr/34",
+          "ai-act/60",
+          "ai-act/79"
+        ],
+        "seed_literal_overlap": [
+          "data"
+        ],
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9409,
+            1.8091,
+            1.9055
+          ],
+          "top3": [
+            "gdpr/34",
+            "ai-act/60",
+            "ai-act/79"
+          ]
+        }
+      },
+      {
+        "id": "g03",
+        "target": "gdpr/17",
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.0614,
+            2.4185,
+            2.4444
+          ],
+          "top3": [
+            "ai-act/44",
+            "ai-act/56",
+            "ai-act/64"
+          ]
+        },
+        "seeds": [
+          "ai-act/44",
+          "ai-act/56",
+          "ai-act/64"
+        ],
+        "seed_literal_overlap": [],
+        "C0": {
+          "rank": 69,
+          "ms": [
+            1.8087,
+            2.0309,
+            2.0778
+          ],
+          "top3": [
+            "ai-act/44",
+            "ai-act/56",
+            "ai-act/64"
+          ]
+        },
+        "C1": {
+          "rank": 49,
+          "ms": [
+            9.6702,
+            9.7343,
+            10.1958
+          ],
+          "top3": [
+            "gdpr/83",
+            "ai-act/60",
+            "gdpr/45"
+          ]
+        },
+        "query_vector_only_rank": 24
+      },
+      {
+        "id": "g04",
+        "target": "gdpr/18",
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9767,
+            1.9862,
+            1.9275
+          ],
+          "top3": [
+            "ai-act/43",
+            "ai-act/73",
+            "gdpr/86"
+          ]
+        },
+        "C1": {
+          "rank": 25,
+          "ms": [
+            10.6929,
+            10.5461,
+            10.5252
+          ],
+          "top3": [
+            "gdpr/70",
+            "gdpr/58",
+            "ai-act/36"
+          ]
+        },
+        "query_vector_only_rank": 6,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.3546,
+            2.4142,
+            2.1347
+          ],
+          "top3": [
+            "ai-act/43",
+            "ai-act/73",
+            "gdpr/86"
+          ]
+        },
+        "seeds": [
+          "ai-act/43",
+          "ai-act/73",
+          "gdpr/86"
+        ],
+        "seed_literal_overlap": []
+      },
+      {
+        "id": "g05",
+        "target": "gdpr/20",
+        "C1": {
+          "rank": 18,
+          "ms": [
+            11.7893,
+            11.6443,
+            11.723
+          ],
+          "top3": [
+            "gdpr/12",
+            "gdpr/46",
+            "ai-act/61"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": 61,
+          "ms": [
+            2.3745,
+            2.1526,
+            2.5064
+          ],
+          "top3": [
+            "gdpr/82",
+            "gdpr/27",
+            "ai-act/9"
+          ]
+        },
+        "seeds": [
+          "gdpr/82",
+          "gdpr/27",
+          "ai-act/9"
+        ],
+        "seed_literal_overlap": [
+          "in"
+        ],
+        "C0": {
+          "rank": 54,
+          "ms": [
+            2.0391,
+            1.9624,
+            2.1012
+          ],
+          "top3": [
+            "gdpr/82",
+            "gdpr/27",
+            "ai-act/9"
+          ]
+        }
+      },
+      {
+        "id": "g06",
+        "target": "gdpr/7",
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.389,
+            2.2957,
+            2.7197
+          ],
+          "top3": [
+            "ai-act/2",
+            "gdpr/87",
+            "ai-act/65"
+          ]
+        },
+        "seeds": [
+          "gdpr/87",
+          "ai-act/2",
+          "ai-act/65"
+        ],
+        "seed_literal_overlap": [],
+        "C0": {
+          "rank": 101,
+          "ms": [
+            2.0909,
+            2.1933,
+            1.9789
+          ],
+          "top3": [
+            "gdpr/87",
+            "ai-act/2",
+            "ai-act/65"
+          ]
+        },
+        "C1": {
+          "rank": 59,
+          "ms": [
+            11.2082,
+            11.0348,
+            10.4736
+          ],
+          "top3": [
+            "ai-act/36",
+            "ai-act/27",
+            "ai-act/31"
+          ]
+        },
+        "query_vector_only_rank": 33
+      },
+      {
+        "id": "g07",
+        "target": "gdpr/22",
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9335,
+            2.0367,
+            1.9155
+          ],
+          "top3": [
+            "gdpr/37",
+            "ai-act/58",
+            "ai-act/3"
+          ]
+        },
+        "C1": {
+          "rank": 72,
+          "ms": [
+            11.2551,
+            11.6812,
+            10.3965
+          ],
+          "top3": [
+            "ai-act/3",
+            "ai-act/26",
+            "ai-act/99"
+          ]
+        },
+        "query_vector_only_rank": 40,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.3621,
+            2.3665,
+            2.4646
+          ],
+          "top3": [
+            "ai-act/58",
+            "ai-act/3",
+            "gdpr/37"
+          ]
+        },
+        "seeds": [
+          "gdpr/37",
+          "ai-act/58",
+          "ai-act/3"
+        ],
+        "seed_literal_overlap": []
+      },
+      {
+        "id": "g08",
+        "target": "gdpr/33",
+        "C1": {
+          "rank": 58,
+          "ms": [
+            10.6798,
+            10.2938,
+            10.0346
+          ],
+          "top3": [
+            "gdpr/5",
+            "ai-act/26",
+            "ai-act/99"
+          ]
+        },
+        "query_vector_only_rank": 30,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.3594,
+            2.1086,
+            2.1998
+          ],
+          "top3": [
+            "gdpr/69",
+            "gdpr/72",
+            "gdpr/84"
+          ]
+        },
+        "seeds": [
+          "gdpr/69",
+          "gdpr/84",
+          "gdpr/72"
+        ],
+        "seed_literal_overlap": [],
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9836,
+            1.8996,
+            2.0162
+          ],
+          "top3": [
+            "gdpr/69",
+            "gdpr/84",
+            "gdpr/72"
+          ]
+        }
+      },
+      {
+        "id": "g09",
+        "target": "gdpr/34",
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.1147,
+            2.1956,
+            2.2985
+          ],
+          "top3": [
+            "gdpr/69",
+            "gdpr/84",
+            "ai-act/57"
+          ]
+        },
+        "seeds": [
+          "gdpr/69",
+          "gdpr/84",
+          "ai-act/57"
+        ],
+        "seed_literal_overlap": [],
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9073,
+            2.0854,
+            1.9842
+          ],
+          "top3": [
+            "gdpr/69",
+            "gdpr/84",
+            "ai-act/57"
+          ]
+        },
+        "C1": {
+          "rank": 32,
+          "ms": [
+            10.1916,
+            10.2434,
+            10.0079
+          ],
+          "top3": [
+            "gdpr/5",
+            "ai-act/7",
+            "gdpr/17"
+          ]
+        },
+        "query_vector_only_rank": 8
+      },
+      {
+        "id": "g10",
+        "target": "gdpr/8",
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9732,
+            1.9953,
+            1.9609
+          ],
+          "top3": [
+            "gdpr/86",
+            "ai-act/57",
+            "ai-act/62"
+          ]
+        },
+        "C1": {
+          "rank": 22,
+          "ms": [
+            10.2245,
+            10.1578,
+            10.4876
+          ],
+          "top3": [
+            "gdpr/28",
+            "ai-act/60",
+            "ai-act/26"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.3056,
+            2.2894,
+            2.0984
+          ],
+          "top3": [
+            "ai-act/62",
+            "ai-act/57",
+            "ai-act/58"
+          ]
+        },
+        "seeds": [
+          "gdpr/86",
+          "ai-act/57",
+          "ai-act/62"
+        ],
+        "seed_literal_overlap": [
+          "a",
+          "in"
+        ]
+      },
+      {
+        "id": "g11",
+        "target": "gdpr/37",
+        "C1": {
+          "rank": 28,
+          "ms": [
+            10.1361,
+            10.103,
+            9.9175
+          ],
+          "top3": [
+            "gdpr/4",
+            "gdpr/47",
+            "gdpr/70"
+          ]
+        },
+        "query_vector_only_rank": 10,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.2936,
+            2.1671,
+            2.1915
+          ],
+          "top3": [
+            "gdpr/78",
+            "gdpr/66",
+            "gdpr/62"
+          ]
+        },
+        "seeds": [
+          "gdpr/78",
+          "gdpr/78",
+          "gdpr/66"
+        ],
+        "seed_literal_overlap": [
+          "a"
+        ],
+        "C0": {
+          "rank": 59,
+          "ms": [
+            2.089,
+            1.9078,
+            1.9891
+          ],
+          "top3": [
+            "gdpr/78",
+            "gdpr/66",
+            "gdpr/62"
+          ]
+        }
+      },
+      {
+        "id": "g12",
+        "target": "gdpr/35",
+        "C5": {
+          "rank": 21,
+          "ms": [
+            2.1138,
+            2.2257,
+            2.234
+          ],
+          "top3": [
+            "gdpr/58",
+            "ai-act/92",
+            "gdpr/40"
+          ]
+        },
+        "seeds": [
+          "gdpr/58",
+          "gdpr/58",
+          "ai-act/92"
+        ],
+        "seed_literal_overlap": [
+          "a"
+        ],
+        "C0": {
+          "rank": 39,
+          "ms": [
+            1.9056,
+            2.0783,
+            1.9331
+          ],
+          "top3": [
+            "gdpr/58",
+            "ai-act/92",
+            "gdpr/64"
+          ]
+        },
+        "C1": {
+          "rank": 12,
+          "ms": [
+            10.1527,
+            10.1937,
+            10.1828
+          ],
+          "top3": [
+            "ai-act/3",
+            "gdpr/58",
+            "ai-act/7"
+          ]
+        },
+        "query_vector_only_rank": 15
+      },
+      {
+        "id": "a01",
+        "target": "ai-act/4",
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9387,
+            1.9545,
+            1.9224
+          ],
+          "top3": [
+            "gdpr/64",
+            "ai-act/7",
+            "ai-act/99"
+          ]
+        },
+        "C1": {
+          "rank": 19,
+          "ms": [
+            11.3343,
+            11.2041,
+            11.1744
+          ],
+          "top3": [
+            "ai-act/14",
+            "ai-act/7",
+            "ai-act/15"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.2616,
+            2.3238,
+            2.0887
+          ],
+          "top3": [
+            "ai-act/99",
+            "gdpr/64",
+            "ai-act/7"
+          ]
+        },
+        "seeds": [
+          "gdpr/64",
+          "ai-act/7",
+          "ai-act/99"
+        ],
+        "seed_literal_overlap": [
+          "a"
+        ]
+      },
+      {
+        "id": "a02",
+        "target": "ai-act/5",
+        "C1": {
+          "rank": 16,
+          "ms": [
+            10.4066,
+            10.2792,
+            10.2273
+          ],
+          "top3": [
+            "gdpr/95",
+            "ai-act/7",
+            "ai-act/60"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.2735,
+            2.1257,
+            2.197
+          ],
+          "top3": [
+            "ai-act/25",
+            "ai-act/47",
+            "ai-act/15"
+          ]
+        },
+        "seeds": [
+          "ai-act/25",
+          "ai-act/47",
+          "ai-act/15"
+        ],
+        "seed_literal_overlap": [
+          "in"
+        ],
+        "C0": {
+          "rank": 79,
+          "ms": [
+            1.9966,
+            1.8977,
+            2.0096
+          ],
+          "top3": [
+            "ai-act/25",
+            "ai-act/47",
+            "ai-act/15"
+          ]
+        }
+      },
+      {
+        "id": "a03",
+        "target": "ai-act/9",
+        "C5": {
+          "rank": 24,
+          "ms": [
+            2.1471,
+            2.2237,
+            2.2731
+          ],
+          "top3": [
+            "ai-act/50",
+            "ai-act/3",
+            "ai-act/5"
+          ]
+        },
+        "seeds": [
+          "ai-act/50",
+          "ai-act/50",
+          "ai-act/3"
+        ],
+        "seed_literal_overlap": [],
+        "C0": {
+          "rank": 47,
+          "ms": [
+            1.9367,
+            2.0966,
+            1.9955
+          ],
+          "top3": [
+            "ai-act/50",
+            "ai-act/3",
+            "ai-act/2"
+          ]
+        },
+        "C1": {
+          "rank": 7,
+          "ms": [
+            10.1947,
+            10.4585,
+            10.2453
+          ],
+          "top3": [
+            "ai-act/15",
+            "ai-act/2",
+            "ai-act/3"
+          ]
+        },
+        "query_vector_only_rank": 1
+      },
+      {
+        "id": "a04",
+        "target": "ai-act/10",
+        "C0": {
+          "rank": 43,
+          "ms": [
+            1.9766,
+            1.877,
+            1.8114
+          ],
+          "top3": [
+            "ai-act/50",
+            "ai-act/44",
+            "ai-act/36"
+          ]
+        },
+        "C1": {
+          "rank": 15,
+          "ms": [
+            15.9542,
+            27.1212,
+            11.137
+          ],
+          "top3": [
+            "ai-act/26",
+            "ai-act/72",
+            "ai-act/3"
+          ]
+        },
+        "query_vector_only_rank": 14,
+        "C5": {
+          "rank": 62,
+          "ms": [
+            2.7053,
+            2.1808,
+            1.9882
+          ],
+          "top3": [
+            "ai-act/44",
+            "ai-act/50",
+            "ai-act/36"
+          ]
+        },
+        "seeds": [
+          "ai-act/50",
+          "ai-act/44",
+          "ai-act/36"
+        ],
+        "seed_literal_overlap": [
+          "a"
+        ]
+      },
+      {
+        "id": "a05",
+        "target": "ai-act/12",
+        "C1": {
+          "rank": 19,
+          "ms": [
+            9.9739,
+            10.0417,
+            9.8018
+          ],
+          "top3": [
+            "ai-act/17",
+            "gdpr/28",
+            "ai-act/26"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.1086,
+            1.9845,
+            2.1135
+          ],
+          "top3": [
+            "gdpr/62",
+            "ai-act/14",
+            "gdpr/51"
+          ]
+        },
+        "seeds": [
+          "gdpr/62",
+          "ai-act/14",
+          "gdpr/62"
+        ],
+        "seed_literal_overlap": [
+          "in"
+        ],
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.8575,
+            1.8246,
+            1.9227
+          ],
+          "top3": [
+            "gdpr/62",
+            "ai-act/14",
+            "ai-act/62"
+          ]
+        }
+      },
+      {
+        "id": "a06",
+        "target": "ai-act/13",
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.0177,
+            2.1121,
+            2.102
+          ],
+          "top3": [
+            "gdpr/82",
+            "gdpr/17",
+            "gdpr/18"
+          ]
+        },
+        "seeds": [
+          "gdpr/82",
+          "gdpr/82",
+          "gdpr/17"
+        ],
+        "seed_literal_overlap": [],
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.8855,
+            1.933,
+            1.8674
+          ],
+          "top3": [
+            "gdpr/82",
+            "gdpr/17",
+            "gdpr/49"
+          ]
+        },
+        "C1": {
+          "rank": 16,
+          "ms": [
+            9.9635,
+            9.7742,
+            9.6317
+          ],
+          "top3": [
+            "ai-act/9",
+            "ai-act/6",
+            "ai-act/26"
+          ]
+        },
+        "query_vector_only_rank": 5
+      },
+      {
+        "id": "a07",
+        "target": "ai-act/14",
+        "C0": {
+          "rank": 94,
+          "ms": [
+            1.8213,
+            1.8242,
+            1.7777
+          ],
+          "top3": [
+            "ai-act/62",
+            "ai-act/58",
+            "gdpr/5"
+          ]
+        },
+        "C1": {
+          "rank": 26,
+          "ms": [
+            9.6937,
+            9.5659,
+            9.5273
+          ],
+          "top3": [
+            "gdpr/5",
+            "ai-act/26",
+            "ai-act/80"
+          ]
+        },
+        "query_vector_only_rank": 8,
+        "C5": {
+          "rank": null,
+          "ms": [
+            2.048,
+            2.0786,
+            1.9389
+          ],
+          "top3": [
+            "ai-act/62",
+            "ai-act/58",
+            "ai-act/57"
+          ]
+        },
+        "seeds": [
+          "ai-act/62",
+          "ai-act/58",
+          "ai-act/62"
+        ],
+        "seed_literal_overlap": [
+          "e",
+          "in"
+        ]
+      },
+      {
+        "id": "a08",
+        "target": "ai-act/15",
+        "C1": {
+          "rank": 1,
+          "ms": [
+            9.7894,
+            9.6204,
+            9.63
+          ],
+          "top3": [
+            "ai-act/15",
+            "ai-act/9",
+            "ai-act/14"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": 2,
+          "ms": [
+            2.0783,
+            1.9514,
+            2.0502
+          ],
+          "top3": [
+            "ai-act/75",
+            "ai-act/15",
+            "ai-act/74"
+          ]
+        },
+        "seeds": [
+          "ai-act/15",
+          "ai-act/75",
+          "ai-act/74"
+        ],
+        "seed_literal_overlap": [
+          "ai"
+        ],
+        "C0": {
+          "rank": 1,
+          "ms": [
+            1.8267,
+            1.8051,
+            1.9331
+          ],
+          "top3": [
+            "ai-act/15",
+            "ai-act/75",
+            "ai-act/74"
+          ]
+        }
+      },
+      {
+        "id": "a09",
+        "target": "ai-act/27",
+        "C5": {
+          "rank": 63,
+          "ms": [
+            2.0173,
+            2.1281,
+            2.0877
+          ],
+          "top3": [
+            "ai-act/3",
+            "ai-act/2",
+            "gdpr/4"
+          ]
+        },
+        "seeds": [
+          "ai-act/3",
+          "ai-act/2",
+          "gdpr/4"
+        ],
+        "seed_literal_overlap": [],
+        "C0": {
+          "rank": null,
+          "ms": [
+            1.9112,
+            1.9283,
+            1.8239
+          ],
+          "top3": [
+            "ai-act/3",
+            "ai-act/2",
+            "gdpr/4"
+          ]
+        },
+        "C1": {
+          "rank": 18,
+          "ms": [
+            9.8621,
+            9.7495,
+            9.7965
+          ],
+          "top3": [
+            "ai-act/7",
+            "ai-act/3",
+            "ai-act/5"
+          ]
+        },
+        "query_vector_only_rank": 2
+      },
+      {
+        "id": "a10",
+        "target": "ai-act/50",
+        "C0": {
+          "rank": 36,
+          "ms": [
+            1.8513,
+            1.8412,
+            1.8215
+          ],
+          "top3": [
+            "gdpr/70",
+            "gdpr/78",
+            "gdpr/88"
+          ]
+        },
+        "C1": {
+          "rank": 6,
+          "ms": [
+            9.8088,
+            9.7063,
+            9.6871
+          ],
+          "top3": [
+            "gdpr/12",
+            "ai-act/5",
+            "gdpr/70"
+          ]
+        },
+        "query_vector_only_rank": 1,
+        "C5": {
+          "rank": 59,
+          "ms": [
+            2.1385,
+            2.0883,
+            1.9999
+          ],
+          "top3": [
+            "gdpr/70",
+            "gdpr/88",
+            "gdpr/78"
+          ]
+        },
+        "seeds": [
+          "gdpr/70",
+          "gdpr/78",
+          "gdpr/88"
+        ],
+        "seed_literal_overlap": [
+          "a",
+          "o",
+          "state"
+        ]
+      },
+      {
+        "id": "a11",
+        "target": "ai-act/73",
+        "C1": {
+          "rank": 2,
+          "ms": [
+            10.0405,
+            9.7957,
+            9.8125
+          ],
+          "top3": [
+            "ai-act/3",
+            "ai-act/73",
+            "gdpr/36"
+          ]
+        },
+        "query_vector_only_rank": 5,
+        "C5": {
+          "rank": 59,
+          "ms": [
+            2.0709,
+            1.944,
+            2.1006
+          ],
+          "top3": [
+            "gdpr/5",
+            "ai-act/62",
+            "ai-act/59"
+          ]
+        },
+        "seeds": [
+          "ai-act/62",
+          "gdpr/5",
+          "gdpr/5"
+        ],
+        "seed_literal_overlap": [
+          "a",
+          "e",
+          "in"
+        ],
+        "C0": {
+          "rank": 36,
+          "ms": [
+            1.8313,
+            1.8267,
+            1.8827
+          ],
+          "top3": [
+            "ai-act/62",
+            "gdpr/5",
+            "ai-act/3"
+          ]
+        }
+      },
+      {
+        "id": "a12",
+        "target": "ai-act/85",
+        "C5": {
+          "rank": 59,
+          "ms": [
+            2.0293,
+            2.1507,
+            2.3584
+          ],
+          "top3": [
+            "gdpr/37",
+            "ai-act/3",
+            "gdpr/48"
+          ]
+        },
+        "seeds": [
+          "gdpr/37",
+          "ai-act/3",
+          "gdpr/48"
+        ],
+        "seed_literal_overlap": [
+          "a"
+        ],
+        "C0": {
+          "rank": 36,
+          "ms": [
+            1.8439,
+            1.9448,
+            2.01
+          ],
+          "top3": [
+            "gdpr/37",
+            "ai-act/3",
+            "gdpr/48"
+          ]
+        },
+        "C1": {
+          "rank": 12,
+          "ms": [
+            9.6731,
+            9.6395,
+            10.2008
+          ],
+          "top3": [
+            "ai-act/3",
+            "ai-act/5",
+            "ai-act/50"
+          ]
+        },
+        "query_vector_only_rank": 39
+      }
+    ]
+  }
+}

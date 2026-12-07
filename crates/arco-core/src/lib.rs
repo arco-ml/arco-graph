@@ -32,7 +32,7 @@ pub use embedding_cache::{MAX_EMBEDDING_BATCH, MAX_EMBEDDING_BYTES, PassageEmbed
 pub use evidence_path::{EvidenceEdge, EvidenceNative, EvidencePath, EvidenceSource, EvidenceView};
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
-pub use projection::{CorpusCitation, CorpusRelation};
+pub use projection::{CorpusCitation, CorpusPaths, CorpusRelation};
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
 pub use text::canonical_label;

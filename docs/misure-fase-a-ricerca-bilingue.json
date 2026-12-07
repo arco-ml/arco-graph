@@ -1,0 +1,3308 @@
+{
+  "runtime": {
+    "platform": "macOS-26.3-arm64-arm-64bit",
+    "python": "3.11.13",
+    "torch": "2.9.1",
+    "numpy": "2.2.6",
+    "transformers": "4.57.3",
+    "cpu_threads": 4
+  },
+  "inputs_sha256": {
+    "articles": "dafda5c411c9b577b815a43374dcc54e70ee07b9d581dfea35ca879fe0cbcba2",
+    "holdout": "0166dffbbde6ef06e653afeb7ab0337c8e3b823b4ce89ac0bd34a1d9c6a9560e",
+    "pilot_questions": "330a16c1f4128464b9d4ff4f5ecfa10dd6e933aa27f3e18a8ae099a9f39a9de9",
+    "second_model_manifest": "11c19163babdaff0d1f94194dac53656f89f980026c47ed9778d6f76944d4626",
+    "arco_graphd": "88abf41de702f01f6ff5830d8679be23d21bce6b8be627fc0d2859e720967ee0",
+    "script": "54203d83dd55e74c3084e17973ac45fabfdc994faffab114cc4eacfe21ce0319",
+    "pilot_helpers": "cba1a18c9f2718b18afa95cf133804e99b74e32d53fcc64d8f13f920267a3bde"
+  },
+  "english_articles": 212,
+  "passages": 689,
+  "repetitions": 4,
+  "rrf": {
+    "k": 60,
+    "depth": 50
+  },
+  "lexical_passage_limit": 200,
+  "gate": {
+    "seed_passages": 3,
+    "minimum_token_length": 3,
+    "max_article_fraction": 0.05
+  },
+  "model_order": [
+    "small",
+    "base"
+  ],
+  "models": {
+    "small": {
+      "model_id": "intfloat/multilingual-e5-small",
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "files_sha256": {
+        "config.json": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+        "model.safetensors": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+        "tokenizer_config.json": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b",
+        "special_tokens_map.json": "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7"
+      },
+      "dimensions": 384,
+      "passage_encoding_and_model_load_s": 11.1234,
+      "max_passage_tokens": 285,
+      "max_tokens_including_queries": 285,
+      "embedding_bytes": 1058304,
+      "groups": {
+        "all": {
+          "queries": 32,
+          "activations": 2,
+          "lexical": {
+            "ndcg_at_10": 0.07246289238968688,
+            "expected_in_top10": 4,
+            "recall_at_10": 0.125,
+            "expected_in_top50": 14,
+            "recall_at_50": 0.4375,
+            "p50_ms": 1.955,
+            "p95_ms": 2.1122,
+            "latency_samples": 128
+          },
+          "vector": {
+            "ndcg_at_10": 0.6503985357415956,
+            "expected_in_top10": 26,
+            "recall_at_10": 0.8125,
+            "expected_in_top50": 30,
+            "recall_at_50": 0.9375,
+            "p50_ms": 8.94135,
+            "p95_ms": 9.5713,
+            "latency_samples": 128
+          },
+          "rrf": {
+            "ndcg_at_10": 0.30009980570244643,
+            "expected_in_top10": 13,
+            "recall_at_10": 0.40625,
+            "expected_in_top50": 27,
+            "recall_at_50": 0.84375,
+            "p50_ms": 10.925650000000001,
+            "p95_ms": 11.3957,
+            "latency_samples": 128
+          },
+          "conditional": {
+            "ndcg_at_10": 0.6503985357415956,
+            "expected_in_top10": 26,
+            "recall_at_10": 0.8125,
+            "expected_in_top50": 30,
+            "recall_at_50": 0.9375,
+            "p50_ms": 10.9084,
+            "p95_ms": 11.3754,
+            "latency_samples": 128
+          }
+        },
+        "ai-act": {
+          "queries": 16,
+          "activations": 2,
+          "lexical": {
+            "ndcg_at_10": 0.12074748432721492,
+            "expected_in_top10": 3,
+            "recall_at_10": 0.1875,
+            "expected_in_top50": 8,
+            "recall_at_50": 0.5,
+            "p50_ms": 1.94045,
+            "p95_ms": 2.119,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.7182676793573902,
+            "expected_in_top10": 14,
+            "recall_at_10": 0.875,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 8.9954,
+            "p95_ms": 9.7863,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.4110827739955402,
+            "expected_in_top10": 8,
+            "recall_at_10": 0.5,
+            "expected_in_top50": 14,
+            "recall_at_50": 0.875,
+            "p50_ms": 10.97065,
+            "p95_ms": 11.3239,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.7182676793573902,
+            "expected_in_top10": 14,
+            "recall_at_10": 0.875,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 10.97865,
+            "p95_ms": 11.3052,
+            "latency_samples": 64
+          }
+        },
+        "gdpr": {
+          "queries": 16,
+          "activations": 0,
+          "lexical": {
+            "ndcg_at_10": 0.024178300452158852,
+            "expected_in_top10": 1,
+            "recall_at_10": 0.0625,
+            "expected_in_top50": 6,
+            "recall_at_50": 0.375,
+            "p50_ms": 2.00805,
+            "p95_ms": 2.1105,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.5825293921258008,
+            "expected_in_top10": 12,
+            "recall_at_10": 0.75,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 8.8601,
+            "p95_ms": 9.2457,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.1891168374093526,
+            "expected_in_top10": 5,
+            "recall_at_10": 0.3125,
+            "expected_in_top50": 13,
+            "recall_at_50": 0.8125,
+            "p50_ms": 10.720199999999998,
+            "p95_ms": 11.3957,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.5825293921258008,
+            "expected_in_top10": 12,
+            "recall_at_10": 0.75,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 10.8364,
+            "p95_ms": 11.3953,
+            "latency_samples": 64
+          }
+        },
+        "ordinaria": {
+          "queries": 16,
+          "activations": 0,
+          "lexical": {
+            "ndcg_at_10": 0,
+            "expected_in_top10": 0,
+            "recall_at_10": 0.0,
+            "expected_in_top50": 4,
+            "recall_at_50": 0.25,
+            "p50_ms": 1.9419,
+            "p95_ms": 2.1225,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.4995176793573902,
+            "expected_in_top10": 11,
+            "recall_at_10": 0.6875,
+            "expected_in_top50": 14,
+            "recall_at_50": 0.875,
+            "p50_ms": 8.8823,
+            "p95_ms": 9.5713,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.09969955252976552,
+            "expected_in_top10": 3,
+            "recall_at_10": 0.1875,
+            "expected_in_top50": 12,
+            "recall_at_50": 0.75,
+            "p50_ms": 10.87965,
+            "p95_ms": 11.3172,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.4995176793573902,
+            "expected_in_top10": 11,
+            "recall_at_10": 0.6875,
+            "expected_in_top50": 14,
+            "recall_at_50": 0.875,
+            "p50_ms": 10.8829,
+            "p95_ms": 11.3464,
+            "latency_samples": 64
+          }
+        },
+        "termine": {
+          "queries": 16,
+          "activations": 2,
+          "lexical": {
+            "ndcg_at_10": 0.14492578477937376,
+            "expected_in_top10": 4,
+            "recall_at_10": 0.25,
+            "expected_in_top50": 10,
+            "recall_at_50": 0.625,
+            "p50_ms": 1.9691999999999998,
+            "p95_ms": 2.1105,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.8012793921258008,
+            "expected_in_top10": 15,
+            "recall_at_10": 0.9375,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 8.94685,
+            "p95_ms": 9.5651,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.5005000588751273,
+            "expected_in_top10": 10,
+            "recall_at_10": 0.625,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 10.9458,
+            "p95_ms": 11.4327,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.8012793921258008,
+            "expected_in_top10": 15,
+            "recall_at_10": 0.9375,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 10.918700000000001,
+            "p95_ms": 11.3754,
+            "latency_samples": 64
+          }
+        }
+      },
+      "conditional_minus_vector_ndcg10": {
+        "draws": 5000,
+        "seed": 20261203,
+        "strata": [
+          "act",
+          "class"
+        ],
+        "difference": 0.0,
+        "percentile_interval95": [
+          0.0,
+          0.0
+        ]
+      },
+      "trials": [
+        {
+          "id": "hg01",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/3",
+          "lexical": {
+            "rank": null,
+            "ms": [
+              2.0699,
+              1.9651,
+              1.9631,
+              2.1285
+            ]
+          },
+          "vector": {
+            "rank": 31,
+            "ms": [
+              9.5713,
+              9.1822,
+              9.0293,
+              12.367
+            ]
+          },
+          "rrf": {
+            "rank": 58,
+            "ms": [
+              11.3105,
+              11.0545,
+              10.8623,
+              11.0827
+            ]
+          },
+          "conditional": {
+            "rank": 31,
+            "ms": [
+              11.1561,
+              10.9361,
+              10.8697,
+              10.9981
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg02",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/10",
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.131,
+              7.8835,
+              7.0403,
+              7.3264
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              9.4508,
+              9.1342,
+              9.2315,
+              9.2498
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              9.372,
+              9.2645,
+              9.5144,
+              9.2203
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 17,
+            "ms": [
+              1.9359,
+              1.914,
+              2.0086,
+              1.9293
+            ]
+          }
+        },
+        {
+          "id": "hg03",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/14",
+          "rrf": {
+            "rank": 14,
+            "ms": [
+              10.0994,
+              9.9129,
+              9.9231,
+              9.7373
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              9.8611,
+              9.8573,
+              9.7559,
+              9.8043
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9532,
+              1.9661,
+              1.8915,
+              1.9136
+            ]
+          },
+          "vector": {
+            "rank": 2,
+            "ms": [
+              7.7847,
+              7.8628,
+              7.7794,
+              7.7627
+            ]
+          }
+        },
+        {
+          "id": "hg04",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/19",
+          "conditional": {
+            "rank": 45,
+            "ms": [
+              9.7665,
+              9.7103,
+              9.7003,
+              9.5851
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9287,
+              1.9036,
+              1.9158,
+              1.946
+            ]
+          },
+          "vector": {
+            "rank": 45,
+            "ms": [
+              7.6888,
+              7.757,
+              7.7469,
+              7.6429
+            ]
+          },
+          "rrf": {
+            "rank": 78,
+            "ms": [
+              9.7795,
+              9.7009,
+              9.7226,
+              9.7536
+            ]
+          }
+        },
+        {
+          "id": "hg05",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/38",
+          "lexical": {
+            "rank": 62,
+            "ms": [
+              2.1008,
+              2.0848,
+              2.0515,
+              1.993
+            ]
+          },
+          "vector": {
+            "rank": 3,
+            "ms": [
+              7.997,
+              7.8826,
+              7.501,
+              7.2809
+            ]
+          },
+          "rrf": {
+            "rank": 17,
+            "ms": [
+              9.8303,
+              10.476,
+              9.651,
+              9.7063
+            ]
+          },
+          "conditional": {
+            "rank": 3,
+            "ms": [
+              10.3644,
+              12.4384,
+              9.71,
+              9.703
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg06",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/77",
+          "vector": {
+            "rank": 45,
+            "ms": [
+              9.2356,
+              9.0604,
+              9.1954,
+              8.971
+            ]
+          },
+          "rrf": {
+            "rank": 76,
+            "ms": [
+              11.6802,
+              10.9868,
+              11.0979,
+              11.0065
+            ]
+          },
+          "conditional": {
+            "rank": 45,
+            "ms": [
+              11.3045,
+              12.0705,
+              11.3953,
+              10.9379
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9797,
+              2.0783,
+              2.0956,
+              1.9313
+            ]
+          }
+        },
+        {
+          "id": "hg07",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/80",
+          "rrf": {
+            "rank": 7,
+            "ms": [
+              9.8541,
+              9.8688,
+              9.7255,
+              9.7348
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              9.8786,
+              10.0836,
+              9.7862,
+              9.6637
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 41,
+            "ms": [
+              1.9108,
+              1.9072,
+              2.0174,
+              1.9088
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              8.591,
+              7.7722,
+              7.8347,
+              7.7397
+            ]
+          }
+        },
+        {
+          "id": "hg08",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/82",
+          "conditional": {
+            "rank": 64,
+            "ms": [
+              11.154,
+              10.9687,
+              10.9836,
+              10.8731
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 26,
+            "ms": [
+              1.928,
+              1.9355,
+              1.9645,
+              1.9364
+            ]
+          },
+          "vector": {
+            "rank": 64,
+            "ms": [
+              8.9533,
+              8.9819,
+              9.0271,
+              8.9326
+            ]
+          },
+          "rrf": {
+            "rank": 49,
+            "ms": [
+              11.0538,
+              10.9787,
+              10.9383,
+              11.305
+            ]
+          }
+        },
+        {
+          "id": "hg09",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/4",
+          "lexical": {
+            "rank": 20,
+            "ms": [
+              1.9827,
+              1.885,
+              1.9037,
+              1.9454
+            ]
+          },
+          "vector": {
+            "rank": 3,
+            "ms": [
+              9.113,
+              8.9867,
+              8.9381,
+              8.9446
+            ]
+          },
+          "rrf": {
+            "rank": 4,
+            "ms": [
+              10.8974,
+              10.9471,
+              10.908,
+              10.9285
+            ]
+          },
+          "conditional": {
+            "rank": 3,
+            "ms": [
+              10.9022,
+              10.8951,
+              10.8562,
+              11.0116
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg10",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/9",
+          "vector": {
+            "rank": 7,
+            "ms": [
+              9.2422,
+              8.9228,
+              9.0074,
+              9.0543
+            ]
+          },
+          "rrf": {
+            "rank": 22,
+            "ms": [
+              10.9798,
+              10.9878,
+              11.0431,
+              11.0536
+            ]
+          },
+          "conditional": {
+            "rank": 7,
+            "ms": [
+              10.928,
+              10.9825,
+              11.004,
+              10.8166
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 85,
+            "ms": [
+              1.907,
+              1.9139,
+              1.9468,
+              1.9446
+            ]
+          }
+        },
+        {
+          "id": "hg11",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/25",
+          "rrf": {
+            "rank": 20,
+            "ms": [
+              9.9098,
+              9.912,
+              9.9547,
+              10.1242
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              9.6382,
+              10.7525,
+              9.794,
+              9.971
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 71,
+            "ms": [
+              2.09,
+              2.1122,
+              2.0572,
+              2.0756
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              7.8218,
+              7.4795,
+              8.1375,
+              7.974
+            ]
+          }
+        },
+        {
+          "id": "hg12",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/30",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              11.2959,
+              11.2384,
+              11.2503,
+              11.2148
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 95,
+            "ms": [
+              2.0083,
+              2.0371,
+              2.0078,
+              2.0363
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.2457,
+              9.102,
+              9.1116,
+              9.2268
+            ]
+          },
+          "rrf": {
+            "rank": 24,
+            "ms": [
+              11.2501,
+              11.319,
+              11.3125,
+              11.1222
+            ]
+          }
+        },
+        {
+          "id": "hg13",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/32",
+          "lexical": {
+            "rank": null,
+            "ms": [
+              2.1105,
+              2.0973,
+              2.0898,
+              2.101
+            ]
+          },
+          "vector": {
+            "rank": 6,
+            "ms": [
+              7.9132,
+              7.7359,
+              7.739,
+              8.3203
+            ]
+          },
+          "rrf": {
+            "rank": 26,
+            "ms": [
+              9.9755,
+              9.989,
+              10.1481,
+              10.2582
+            ]
+          },
+          "conditional": {
+            "rank": 6,
+            "ms": [
+              9.8989,
+              9.9452,
+              9.8193,
+              9.8565
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg14",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/46",
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.0705,
+              8.8639,
+              8.8563,
+              8.8965
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              11.1295,
+              10.9556,
+              11.0578,
+              11.0392
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              10.9036,
+              11.1098,
+              11.0518,
+              11.0077
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 5,
+            "ms": [
+              2.0919,
+              2.0219,
+              2.0302,
+              2.0812
+            ]
+          }
+        },
+        {
+          "id": "hg15",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/47",
+          "rrf": {
+            "rank": 16,
+            "ms": [
+              11.7171,
+              11.3957,
+              11.3315,
+              11.4327
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              11.3405,
+              11.3754,
+              11.451,
+              11.3823
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 86,
+            "ms": [
+              2.0732,
+              2.0805,
+              2.0951,
+              2.0998
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.2766,
+              9.2126,
+              9.1543,
+              9.2233
+            ]
+          }
+        },
+        {
+          "id": "hg16",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/56",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              10.0865,
+              10.2469,
+              10.1495,
+              10.0507
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 13,
+            "ms": [
+              2.0704,
+              2.1157,
+              2.1055,
+              2.0684
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              8.0856,
+              8.6236,
+              8.0049,
+              7.9817
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              10.5781,
+              10.3434,
+              10.1562,
+              10.0985
+            ]
+          }
+        },
+        {
+          "id": "ha01",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/18",
+          "lexical": {
+            "rank": 64,
+            "ms": [
+              2.0699,
+              2.0825,
+              2.119,
+              2.1245
+            ]
+          },
+          "vector": {
+            "rank": 3,
+            "ms": [
+              8.0779,
+              7.893,
+              8.815,
+              8.129
+            ]
+          },
+          "rrf": {
+            "rank": 18,
+            "ms": [
+              10.0978,
+              10.1639,
+              10.0738,
+              10.1085
+            ]
+          },
+          "conditional": {
+            "rank": 3,
+            "ms": [
+              10.0932,
+              9.9608,
+              10.2124,
+              10.3611
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha02",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/19",
+          "vector": {
+            "rank": 3,
+            "ms": [
+              7.9233,
+              8.4057,
+              8.6463,
+              7.7905
+            ]
+          },
+          "rrf": {
+            "rank": 22,
+            "ms": [
+              10.2425,
+              11.2442,
+              9.8563,
+              9.8983
+            ]
+          },
+          "conditional": {
+            "rank": 3,
+            "ms": [
+              10.1609,
+              10.5554,
+              10.354,
+              9.9977
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              2.0466,
+              2.1052,
+              2.1225,
+              1.9741
+            ]
+          }
+        },
+        {
+          "id": "ha03",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/22",
+          "rrf": {
+            "rank": 18,
+            "ms": [
+              11.2038,
+              11.162,
+              11.0786,
+              11.1244
+            ]
+          },
+          "conditional": {
+            "rank": 4,
+            "ms": [
+              11.1219,
+              10.9795,
+              11.0683,
+              11.1762
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 69,
+            "ms": [
+              1.9568,
+              1.9364,
+              2.2914,
+              1.9067
+            ]
+          },
+          "vector": {
+            "rank": 4,
+            "ms": [
+              9.1464,
+              9.0116,
+              8.6704,
+              9.0262
+            ]
+          }
+        },
+        {
+          "id": "ha04",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/33",
+          "conditional": {
+            "rank": 134,
+            "ms": [
+              11.1361,
+              11.2584,
+              11.0169,
+              10.9853
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9156,
+              1.9459,
+              1.9126,
+              1.938
+            ]
+          },
+          "vector": {
+            "rank": 134,
+            "ms": [
+              8.9187,
+              10.4864,
+              8.9988,
+              9.1062
+            ]
+          },
+          "rrf": {
+            "rank": null,
+            "ms": [
+              11.0344,
+              11.3239,
+              11.0333,
+              10.965
+            ]
+          }
+        },
+        {
+          "id": "ha05",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/44",
+          "lexical": {
+            "rank": 57,
+            "ms": [
+              1.8968,
+              1.9185,
+              1.8788,
+              1.8963
+            ]
+          },
+          "vector": {
+            "rank": 4,
+            "ms": [
+              8.8906,
+              8.7508,
+              8.8021,
+              8.8619
+            ]
+          },
+          "rrf": {
+            "rank": 13,
+            "ms": [
+              10.7468,
+              10.7897,
+              10.6521,
+              10.8159
+            ]
+          },
+          "conditional": {
+            "rank": 4,
+            "ms": [
+              10.7389,
+              10.9345,
+              10.7326,
+              10.7822
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha06",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/61",
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.0214,
+              9.011,
+              8.874,
+              9.1113
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              10.9117,
+              10.897,
+              10.981,
+              11.0278
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              10.9494,
+              10.9109,
+              10.8927,
+              11.1906
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 25,
+            "ms": [
+              1.9011,
+              1.9134,
+              1.9193,
+              1.9194
+            ]
+          }
+        },
+        {
+          "id": "ha07",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/86",
+          "rrf": {
+            "rank": 19,
+            "ms": [
+              11.8853,
+              11.3172,
+              11.0895,
+              11.316
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              11.086,
+              11.2875,
+              11.168,
+              11.3464
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 77,
+            "ms": [
+              2.071,
+              2.0509,
+              1.9815,
+              1.9358
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.8157,
+              9.0644,
+              9.1075,
+              9.1452
+            ]
+          }
+        },
+        {
+          "id": "ha08",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/100",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              11.2556,
+              11.0412,
+              11.1136,
+              11.1534
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9224,
+              1.9351,
+              1.9458,
+              1.9209
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.1323,
+              8.992,
+              9.1484,
+              9.3473
+            ]
+          },
+          "rrf": {
+            "rank": 28,
+            "ms": [
+              11.1637,
+              11.0563,
+              11.0625,
+              11.0191
+            ]
+          }
+        },
+        {
+          "id": "ha09",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/48",
+          "lexical": {
+            "rank": 9,
+            "ms": [
+              2.0725,
+              1.9238,
+              1.8803,
+              1.9353
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.6582,
+              9.0178,
+              8.9771,
+              8.9456
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              10.4885,
+              10.9688,
+              10.8725,
+              10.9445
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              10.815,
+              10.9059,
+              10.914,
+              10.9778
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha10",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/51",
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.3887,
+              9.3269,
+              9.1829,
+              9.2907
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              11.2996,
+              11.2262,
+              11.2965,
+              11.1797
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              11.2444,
+              11.2077,
+              11.2052,
+              11.158
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 16,
+            "ms": [
+              1.9425,
+              1.8844,
+              1.9702,
+              1.9458
+            ]
+          }
+        },
+        {
+          "id": "ha11",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/53",
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              11.1238,
+              10.9857,
+              10.9228,
+              10.976
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              11.0031,
+              10.9881,
+              11.0121,
+              10.9234
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 17,
+            "ms": [
+              1.9479,
+              1.9091,
+              1.9209,
+              1.9595
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.1159,
+              8.946,
+              9.0578,
+              9.0403
+            ]
+          }
+        },
+        {
+          "id": "ha12",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/55",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              9.8645,
+              9.5424,
+              9.5678,
+              9.6756
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 41,
+            "ms": [
+              1.9203,
+              1.9348,
+              1.9403,
+              1.9336
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              7.6505,
+              7.7583,
+              7.7594,
+              7.64
+            ]
+          },
+          "rrf": {
+            "rank": 8,
+            "ms": [
+              9.6039,
+              9.5717,
+              9.7192,
+              9.5953
+            ]
+          }
+        },
+        {
+          "id": "ha13",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/57",
+          "lexical": {
+            "rank": 14,
+            "ms": [
+              1.9438,
+              1.9111,
+              2.0073,
+              1.8951
+            ]
+          },
+          "vector": {
+            "rank": 2,
+            "ms": [
+              7.764,
+              7.6005,
+              7.8848,
+              7.615
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              9.7438,
+              9.6476,
+              9.4775,
+              9.6511
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              9.6362,
+              9.6214,
+              9.8705,
+              9.6987
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha14",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/67",
+          "vector": {
+            "rank": 49,
+            "ms": [
+              9.4824,
+              9.7863,
+              10.1295,
+              9.5651
+            ]
+          },
+          "rrf": {
+            "rank": 79,
+            "ms": [
+              10.7748,
+              11.2363,
+              12.1152,
+              12.2646
+            ]
+          },
+          "conditional": {
+            "rank": 49,
+            "ms": [
+              11.2335,
+              11.3316,
+              12.2686,
+              11.1728
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9627,
+              2.1112,
+              2.1002,
+              2.0286
+            ]
+          }
+        },
+        {
+          "id": "ha15",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/72",
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              10.2059,
+              9.8993,
+              9.9313,
+              9.9441
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              9.9587,
+              10.0649,
+              10.0513,
+              9.9351
+            ]
+          },
+          "matched_rare_tokens": [
+            "plan",
+            "post"
+          ],
+          "lexical": {
+            "rank": 2,
+            "ms": [
+              1.9059,
+              2.0535,
+              1.9283,
+              1.9438
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              8.0337,
+              7.9725,
+              7.9232,
+              8.0071
+            ]
+          }
+        },
+        {
+          "id": "ha16",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/90",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              11.3052,
+              11.0146,
+              11.095,
+              10.9807
+            ]
+          },
+          "matched_rare_tokens": [
+            "alert",
+            "qualified"
+          ],
+          "lexical": {
+            "rank": 1,
+            "ms": [
+              1.9382,
+              1.9682,
+              1.9406,
+              1.9678
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              9.0295,
+              9.1542,
+              9.089,
+              8.9477
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              11.0183,
+              11.055,
+              11.1073,
+              10.9725
+            ]
+          }
+        }
+      ]
+    },
+    "base": {
+      "model_id": "intfloat/multilingual-e5-base",
+      "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+      "files_sha256": {
+        "config.json": "9dab198f24c8c0879e481cf7822005d5ecbceedbacb390ffafa594e28d31bac4",
+        "model.safetensors": "a18a44fad1d0b46ded15928144138cff1135d5cc8233bdd90be5f18822de09a7",
+        "special_tokens_map.json": "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f",
+        "tokenizer.json": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+        "tokenizer_config.json": "efb5c0d09722e5fe59a462cd2a9976ee216d55b037597d997cd3fe833216da15"
+      },
+      "dimensions": 768,
+      "passage_encoding_and_model_load_s": 22.9927,
+      "max_passage_tokens": 285,
+      "max_tokens_including_queries": 285,
+      "embedding_bytes": 2116608,
+      "groups": {
+        "all": {
+          "queries": 32,
+          "activations": 2,
+          "lexical": {
+            "ndcg_at_10": 0.07246289238968688,
+            "expected_in_top10": 4,
+            "recall_at_10": 0.125,
+            "expected_in_top50": 14,
+            "recall_at_50": 0.4375,
+            "p50_ms": 1.9667,
+            "p95_ms": 2.0937,
+            "latency_samples": 128
+          },
+          "vector": {
+            "ndcg_at_10": 0.7531400640444879,
+            "expected_in_top10": 31,
+            "recall_at_10": 0.96875,
+            "expected_in_top50": 31,
+            "recall_at_50": 0.96875,
+            "p50_ms": 22.6967,
+            "p95_ms": 26.0846,
+            "latency_samples": 128
+          },
+          "rrf": {
+            "ndcg_at_10": 0.3232559152593326,
+            "expected_in_top10": 14,
+            "recall_at_10": 0.4375,
+            "expected_in_top50": 31,
+            "recall_at_50": 0.96875,
+            "p50_ms": 24.71385,
+            "p95_ms": 28.4306,
+            "latency_samples": 128
+          },
+          "conditional": {
+            "ndcg_at_10": 0.7531400640444879,
+            "expected_in_top10": 31,
+            "recall_at_10": 0.96875,
+            "expected_in_top50": 31,
+            "recall_at_50": 0.96875,
+            "p50_ms": 24.8843,
+            "p95_ms": 28.1913,
+            "latency_samples": 128
+          }
+        },
+        "ai-act": {
+          "queries": 16,
+          "activations": 2,
+          "lexical": {
+            "ndcg_at_10": 0.12074748432721492,
+            "expected_in_top10": 3,
+            "recall_at_10": 0.1875,
+            "expected_in_top50": 8,
+            "recall_at_50": 0.5,
+            "p50_ms": 1.9542,
+            "p95_ms": 2.0758,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.8184495525297655,
+            "expected_in_top10": 15,
+            "recall_at_10": 0.9375,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 24.0291,
+            "p95_ms": 25.9838,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.4040164429315494,
+            "expected_in_top10": 8,
+            "recall_at_10": 0.5,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 27.3091,
+            "p95_ms": 28.4306,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.8184495525297655,
+            "expected_in_top10": 15,
+            "recall_at_10": 0.9375,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 25.734250000000003,
+            "p95_ms": 28.1449,
+            "latency_samples": 64
+          }
+        },
+        "gdpr": {
+          "queries": 16,
+          "activations": 0,
+          "lexical": {
+            "ndcg_at_10": 0.024178300452158852,
+            "expected_in_top10": 1,
+            "recall_at_10": 0.0625,
+            "expected_in_top50": 6,
+            "recall_at_50": 0.375,
+            "p50_ms": 1.98575,
+            "p95_ms": 2.0937,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.6878305755592103,
+            "expected_in_top10": 16,
+            "recall_at_10": 1.0,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 22.59135,
+            "p95_ms": 26.1133,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.24249538758711578,
+            "expected_in_top10": 6,
+            "recall_at_10": 0.375,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 24.58135,
+            "p95_ms": 28.1936,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.6878305755592103,
+            "expected_in_top10": 16,
+            "recall_at_10": 1.0,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 24.8843,
+            "p95_ms": 28.2797,
+            "latency_samples": 64
+          }
+        },
+        "ordinaria": {
+          "queries": 16,
+          "activations": 0,
+          "lexical": {
+            "ndcg_at_10": 0,
+            "expected_in_top10": 0,
+            "recall_at_10": 0.0,
+            "expected_in_top50": 4,
+            "recall_at_50": 0.25,
+            "p50_ms": 1.97545,
+            "p95_ms": 2.1095,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.6964960058000361,
+            "expected_in_top10": 15,
+            "recall_at_10": 0.9375,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 24.1189,
+            "p95_ms": 25.8919,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.1323791683906836,
+            "expected_in_top10": 4,
+            "recall_at_10": 0.25,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 26.212400000000002,
+            "p95_ms": 28.1454,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.6964960058000361,
+            "expected_in_top10": 15,
+            "recall_at_10": 0.9375,
+            "expected_in_top50": 15,
+            "recall_at_50": 0.9375,
+            "p50_ms": 26.1675,
+            "p95_ms": 27.981,
+            "latency_samples": 64
+          }
+        },
+        "termine": {
+          "queries": 16,
+          "activations": 2,
+          "lexical": {
+            "ndcg_at_10": 0.14492578477937376,
+            "expected_in_top10": 4,
+            "recall_at_10": 0.25,
+            "expected_in_top50": 10,
+            "recall_at_50": 0.625,
+            "p50_ms": 1.9618,
+            "p95_ms": 2.0758,
+            "latency_samples": 64
+          },
+          "vector": {
+            "ndcg_at_10": 0.8097841222889397,
+            "expected_in_top10": 16,
+            "recall_at_10": 1.0,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 21.95355,
+            "p95_ms": 26.4479,
+            "latency_samples": 64
+          },
+          "rrf": {
+            "ndcg_at_10": 0.5141326621279816,
+            "expected_in_top10": 10,
+            "recall_at_10": 0.625,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 24.1891,
+            "p95_ms": 28.572,
+            "latency_samples": 64
+          },
+          "conditional": {
+            "ndcg_at_10": 0.8097841222889397,
+            "expected_in_top10": 16,
+            "recall_at_10": 1.0,
+            "expected_in_top50": 16,
+            "recall_at_50": 1.0,
+            "p50_ms": 23.87995,
+            "p95_ms": 28.2834,
+            "latency_samples": 64
+          }
+        }
+      },
+      "conditional_minus_vector_ndcg10": {
+        "draws": 5000,
+        "seed": 20261203,
+        "strata": [
+          "act",
+          "class"
+        ],
+        "difference": 0.0,
+        "percentile_interval95": [
+          0.0,
+          0.0
+        ]
+      },
+      "trials": [
+        {
+          "id": "hg01",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/3",
+          "lexical": {
+            "rank": null,
+            "ms": [
+              2.0889,
+              2.0213,
+              1.9856,
+              2.0256
+            ]
+          },
+          "vector": {
+            "rank": 3,
+            "ms": [
+              26.4003,
+              25.8919,
+              25.5329,
+              25.5373
+            ]
+          },
+          "rrf": {
+            "rank": 20,
+            "ms": [
+              27.8678,
+              28.1936,
+              27.605,
+              27.3231
+            ]
+          },
+          "conditional": {
+            "rank": 3,
+            "ms": [
+              27.8059,
+              27.6436,
+              27.6691,
+              28.077
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg02",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/10",
+          "vector": {
+            "rank": 1,
+            "ms": [
+              21.6983,
+              21.0441,
+              20.9993,
+              21.1455
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              23.6803,
+              23.0628,
+              23.2183,
+              23.1185
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              23.3008,
+              23.302,
+              23.1518,
+              23.0553
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 17,
+            "ms": [
+              1.9922,
+              2.0314,
+              1.9658,
+              2.0019
+            ]
+          }
+        },
+        {
+          "id": "hg03",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/14",
+          "rrf": {
+            "rank": 12,
+            "ms": [
+              24.0862,
+              23.9917,
+              23.8303,
+              24.5814
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              24.1191,
+              25.0944,
+              23.6553,
+              24.6375
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9248,
+              2.0878,
+              1.9793,
+              2.1346
+            ]
+          },
+          "vector": {
+            "rank": 2,
+            "ms": [
+              22.7564,
+              21.9722,
+              21.6728,
+              21.726
+            ]
+          }
+        },
+        {
+          "id": "hg04",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/19",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              24.7042,
+              24.2181,
+              24.9465,
+              24.8463
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              2.1395,
+              2.0787,
+              2.048,
+              2.0773
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              22.4611,
+              22.7422,
+              22.1763,
+              22.5315
+            ]
+          },
+          "rrf": {
+            "rank": 16,
+            "ms": [
+              24.5813,
+              24.8463,
+              24.3423,
+              25.1207
+            ]
+          }
+        },
+        {
+          "id": "hg05",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/38",
+          "lexical": {
+            "rank": 62,
+            "ms": [
+              2.0937,
+              2.0212,
+              1.9859,
+              1.9457
+            ]
+          },
+          "vector": {
+            "rank": 2,
+            "ms": [
+              22.9656,
+              22.6512,
+              21.7304,
+              21.697
+            ]
+          },
+          "rrf": {
+            "rank": 13,
+            "ms": [
+              25.1246,
+              24.1814,
+              23.5658,
+              23.9394
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              24.9553,
+              24.9223,
+              23.6897,
+              23.7642
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg06",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/77",
+          "vector": {
+            "rank": 6,
+            "ms": [
+              25.6914,
+              25.7885,
+              25.5223,
+              25.612
+            ]
+          },
+          "rrf": {
+            "rank": 25,
+            "ms": [
+              27.7277,
+              27.5924,
+              27.6002,
+              27.5207
+            ]
+          },
+          "conditional": {
+            "rank": 6,
+            "ms": [
+              27.5858,
+              27.653,
+              27.7435,
+              27.56
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9879,
+              2.0493,
+              1.9617,
+              1.9968
+            ]
+          }
+        },
+        {
+          "id": "hg07",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/80",
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              24.0892,
+              23.7747,
+              23.73,
+              23.7805
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              23.777,
+              23.7036,
+              23.6112,
+              23.6479
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 41,
+            "ms": [
+              1.9423,
+              1.934,
+              1.9083,
+              1.9754
+            ]
+          },
+          "vector": {
+            "rank": 2,
+            "ms": [
+              21.6128,
+              21.8066,
+              21.6472,
+              21.6036
+            ]
+          }
+        },
+        {
+          "id": "hg08",
+          "act": "gdpr",
+          "class": "ordinaria",
+          "target": "gdpr/82",
+          "conditional": {
+            "rank": 4,
+            "ms": [
+              27.5764,
+              27.7643,
+              27.798,
+              27.6117
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 26,
+            "ms": [
+              1.9502,
+              1.9641,
+              2.001,
+              2.0453
+            ]
+          },
+          "vector": {
+            "rank": 4,
+            "ms": [
+              25.8915,
+              25.6852,
+              25.5615,
+              25.4954
+            ]
+          },
+          "rrf": {
+            "rank": 6,
+            "ms": [
+              27.569,
+              29.3584,
+              28.1454,
+              27.5891
+            ]
+          }
+        },
+        {
+          "id": "hg09",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/4",
+          "lexical": {
+            "rank": 20,
+            "ms": [
+              1.9911,
+              1.9888,
+              1.9062,
+              1.9107
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              25.5272,
+              25.5594,
+              25.5513,
+              25.4049
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              27.8918,
+              27.4844,
+              27.443,
+              27.64
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              27.5208,
+              27.4955,
+              27.4961,
+              27.4337
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg10",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/9",
+          "vector": {
+            "rank": 4,
+            "ms": [
+              25.8301,
+              25.8639,
+              25.7004,
+              25.8603
+            ]
+          },
+          "rrf": {
+            "rank": 22,
+            "ms": [
+              27.9462,
+              27.9909,
+              27.9862,
+              27.9389
+            ]
+          },
+          "conditional": {
+            "rank": 4,
+            "ms": [
+              27.6772,
+              28.6799,
+              28.2834,
+              27.8645
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 85,
+            "ms": [
+              1.9486,
+              1.9583,
+              1.9969,
+              1.9447
+            ]
+          }
+        },
+        {
+          "id": "hg11",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/25",
+          "rrf": {
+            "rank": 25,
+            "ms": [
+              23.9433,
+              24.2181,
+              23.6722,
+              23.5381
+            ]
+          },
+          "conditional": {
+            "rank": 4,
+            "ms": [
+              23.7479,
+              23.5431,
+              24.2554,
+              23.4731
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 71,
+            "ms": [
+              1.9496,
+              1.955,
+              1.9243,
+              1.9877
+            ]
+          },
+          "vector": {
+            "rank": 4,
+            "ms": [
+              21.6303,
+              21.7277,
+              21.6798,
+              21.649
+            ]
+          }
+        },
+        {
+          "id": "hg12",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/30",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              27.9762,
+              27.9838,
+              27.7672,
+              27.8067
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 95,
+            "ms": [
+              1.9545,
+              1.9283,
+              1.9843,
+              1.9366
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              25.7559,
+              25.7132,
+              25.8456,
+              25.6983
+            ]
+          },
+          "rrf": {
+            "rank": 21,
+            "ms": [
+              27.7664,
+              27.7242,
+              27.7759,
+              27.6135
+            ]
+          }
+        },
+        {
+          "id": "hg13",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/32",
+          "lexical": {
+            "rank": null,
+            "ms": [
+              2.0058,
+              1.9908,
+              1.9666,
+              1.994
+            ]
+          },
+          "vector": {
+            "rank": 7,
+            "ms": [
+              21.8048,
+              22.0416,
+              21.4489,
+              21.4069
+            ]
+          },
+          "rrf": {
+            "rank": 30,
+            "ms": [
+              23.4663,
+              23.6668,
+              23.4075,
+              23.4967
+            ]
+          },
+          "conditional": {
+            "rank": 7,
+            "ms": [
+              23.3977,
+              23.5707,
+              23.4629,
+              23.6277
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "hg14",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/46",
+          "vector": {
+            "rank": 2,
+            "ms": [
+              25.3246,
+              27.378,
+              26.4479,
+              26.1133
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              27.1786,
+              27.1936,
+              29.4936,
+              28.572
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              27.7099,
+              28.1569,
+              29.0745,
+              28.2797
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 5,
+            "ms": [
+              1.9836,
+              2.1133,
+              2.0269,
+              2.0835
+            ]
+          }
+        },
+        {
+          "id": "hg15",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/47",
+          "rrf": {
+            "rank": 23,
+            "ms": [
+              23.8887,
+              21.7155,
+              21.7988,
+              21.823
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              22.8874,
+              22.4955,
+              21.7613,
+              21.7529
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 86,
+            "ms": [
+              2.0198,
+              1.9824,
+              1.9767,
+              1.982
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              20.355,
+              19.7979,
+              19.9283,
+              19.8365
+            ]
+          }
+        },
+        {
+          "id": "hg16",
+          "act": "gdpr",
+          "class": "termine",
+          "target": "gdpr/56",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              23.9885,
+              23.8545,
+              23.6683,
+              23.8146
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 13,
+            "ms": [
+              2.0556,
+              1.9519,
+              1.9272,
+              1.9552
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              21.8739,
+              21.6891,
+              21.7041,
+              21.6649
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              23.8623,
+              23.6958,
+              23.6891,
+              23.6585
+            ]
+          }
+        },
+        {
+          "id": "ha01",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/18",
+          "lexical": {
+            "rank": 64,
+            "ms": [
+              1.9988,
+              1.9757,
+              1.9809,
+              1.9755
+            ]
+          },
+          "vector": {
+            "rank": 2,
+            "ms": [
+              22.3168,
+              21.7049,
+              21.6163,
+              21.7539
+            ]
+          },
+          "rrf": {
+            "rank": 18,
+            "ms": [
+              23.8244,
+              23.7705,
+              23.579,
+              23.6229
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              23.6752,
+              23.6688,
+              23.6345,
+              23.7526
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha02",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/19",
+          "vector": {
+            "rank": 1,
+            "ms": [
+              21.733,
+              21.6454,
+              21.6316,
+              21.7015
+            ]
+          },
+          "rrf": {
+            "rank": 21,
+            "ms": [
+              23.7984,
+              23.5776,
+              23.6977,
+              23.704
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              24.2279,
+              23.6899,
+              23.7282,
+              23.6683
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9459,
+              1.9597,
+              1.9697,
+              1.9405
+            ]
+          }
+        },
+        {
+          "id": "ha03",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/22",
+          "rrf": {
+            "rank": 21,
+            "ms": [
+              27.9138,
+              27.6919,
+              27.5805,
+              27.656
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              27.6627,
+              28.1449,
+              27.6363,
+              27.5335
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 69,
+            "ms": [
+              1.9223,
+              2.009,
+              1.9321,
+              1.9427
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              25.6314,
+              25.6738,
+              25.7057,
+              25.551
+            ]
+          }
+        },
+        {
+          "id": "ha04",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/33",
+          "conditional": {
+            "rank": 78,
+            "ms": [
+              27.7377,
+              27.8543,
+              27.768,
+              27.7763
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9369,
+              2.1665,
+              1.9495,
+              1.9473
+            ]
+          },
+          "vector": {
+            "rank": 78,
+            "ms": [
+              25.5987,
+              25.9838,
+              25.7087,
+              25.5233
+            ]
+          },
+          "rrf": {
+            "rank": null,
+            "ms": [
+              27.7695,
+              27.8343,
+              27.7906,
+              27.6736
+            ]
+          }
+        },
+        {
+          "id": "ha05",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/44",
+          "lexical": {
+            "rank": 57,
+            "ms": [
+              1.9084,
+              1.9354,
+              1.915,
+              1.8929
+            ]
+          },
+          "vector": {
+            "rank": 7,
+            "ms": [
+              25.6556,
+              25.3315,
+              25.2722,
+              25.5179
+            ]
+          },
+          "rrf": {
+            "rank": 24,
+            "ms": [
+              27.9822,
+              27.3002,
+              27.318,
+              27.7053
+            ]
+          },
+          "conditional": {
+            "rank": 7,
+            "ms": [
+              27.3172,
+              27.4695,
+              27.2901,
+              27.2406
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha06",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/61",
+          "vector": {
+            "rank": 1,
+            "ms": [
+              26.0846,
+              25.4108,
+              25.4783,
+              25.3782
+            ]
+          },
+          "rrf": {
+            "rank": 3,
+            "ms": [
+              28.1225,
+              27.366,
+              27.3455,
+              27.4721
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              27.417,
+              27.408,
+              27.3901,
+              28.7793
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 25,
+            "ms": [
+              1.9592,
+              1.9667,
+              1.9324,
+              1.9544
+            ]
+          }
+        },
+        {
+          "id": "ha07",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/86",
+          "rrf": {
+            "rank": 22,
+            "ms": [
+              27.6124,
+              27.4668,
+              28.4683,
+              27.4651
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              27.7495,
+              27.531,
+              27.981,
+              27.3214
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 77,
+            "ms": [
+              1.9783,
+              1.948,
+              2.1095,
+              1.9517
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              25.5037,
+              25.2946,
+              25.5565,
+              25.5635
+            ]
+          }
+        },
+        {
+          "id": "ha08",
+          "act": "ai-act",
+          "class": "ordinaria",
+          "target": "ai-act/100",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              21.9462,
+              21.7626,
+              22.2502,
+              21.5798
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              2.0017,
+              1.9571,
+              1.9761,
+              1.964
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              19.6847,
+              19.6745,
+              19.7591,
+              19.5823
+            ]
+          },
+          "rrf": {
+            "rank": 26,
+            "ms": [
+              21.5498,
+              21.4882,
+              21.6152,
+              21.6247
+            ]
+          }
+        },
+        {
+          "id": "ha09",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/48",
+          "lexical": {
+            "rank": 9,
+            "ms": [
+              1.9397,
+              1.954,
+              1.9762,
+              1.9362
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              25.6694,
+              25.4585,
+              25.4801,
+              25.5194
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              27.391,
+              27.8167,
+              27.3768,
+              27.4154
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              27.5255,
+              28.1437,
+              27.8878,
+              27.3734
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha10",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/51",
+          "vector": {
+            "rank": 2,
+            "ms": [
+              20.0008,
+              19.7794,
+              19.7828,
+              20.8097
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              22.0193,
+              21.6407,
+              22.7518,
+              29.1861
+            ]
+          },
+          "conditional": {
+            "rank": 2,
+            "ms": [
+              21.97,
+              22.1521,
+              21.8774,
+              23.8173
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 16,
+            "ms": [
+              1.9523,
+              1.95,
+              2.0617,
+              2.0608
+            ]
+          }
+        },
+        {
+          "id": "ha11",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/53",
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              29.1552,
+              28.1542,
+              27.7089,
+              28.4306
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              27.8648,
+              28.1913,
+              27.5995,
+              27.6565
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 17,
+            "ms": [
+              2.0152,
+              2.0758,
+              1.9712,
+              1.9521
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              26.559,
+              25.8137,
+              25.5993,
+              25.888
+            ]
+          }
+        },
+        {
+          "id": "ha12",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/55",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              23.9882,
+              23.5663,
+              23.5065,
+              23.5345
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": 41,
+            "ms": [
+              1.9187,
+              1.9515,
+              1.9347,
+              1.9187
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              22.0332,
+              21.7675,
+              21.5581,
+              22.0654
+            ]
+          },
+          "rrf": {
+            "rank": 7,
+            "ms": [
+              24.1971,
+              23.6496,
+              23.6625,
+              23.5293
+            ]
+          }
+        },
+        {
+          "id": "ha13",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/57",
+          "lexical": {
+            "rank": 14,
+            "ms": [
+              2.0728,
+              1.9778,
+              1.9105,
+              1.9077
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              21.8534,
+              21.5299,
+              21.5827,
+              21.6194
+            ]
+          },
+          "rrf": {
+            "rank": 2,
+            "ms": [
+              24.1811,
+              23.6262,
+              23.4556,
+              24.3602
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              23.7975,
+              23.7292,
+              23.4885,
+              23.5624
+            ]
+          },
+          "matched_rare_tokens": []
+        },
+        {
+          "id": "ha14",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/67",
+          "vector": {
+            "rank": 3,
+            "ms": [
+              20.3219,
+              19.6211,
+              19.6875,
+              19.7757
+            ]
+          },
+          "rrf": {
+            "rank": 22,
+            "ms": [
+              21.7312,
+              22.0128,
+              21.6895,
+              21.7994
+            ]
+          },
+          "conditional": {
+            "rank": 3,
+            "ms": [
+              21.5867,
+              21.7832,
+              21.786,
+              21.628
+            ]
+          },
+          "matched_rare_tokens": [],
+          "lexical": {
+            "rank": null,
+            "ms": [
+              1.9394,
+              1.9865,
+              1.9808,
+              2.0166
+            ]
+          }
+        },
+        {
+          "id": "ha15",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/72",
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              24.0563,
+              23.9199,
+              23.8694,
+              23.7435
+            ]
+          },
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              23.6348,
+              23.9054,
+              23.6944,
+              23.7422
+            ]
+          },
+          "matched_rare_tokens": [
+            "plan",
+            "post"
+          ],
+          "lexical": {
+            "rank": 2,
+            "ms": [
+              1.949,
+              1.9403,
+              1.9547,
+              1.9497
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              22.786,
+              21.7546,
+              21.7365,
+              21.7005
+            ]
+          }
+        },
+        {
+          "id": "ha16",
+          "act": "ai-act",
+          "class": "termine",
+          "target": "ai-act/90",
+          "conditional": {
+            "rank": 1,
+            "ms": [
+              28.3517,
+              27.8224,
+              27.8073,
+              27.5882
+            ]
+          },
+          "matched_rare_tokens": [
+            "alert",
+            "qualified"
+          ],
+          "lexical": {
+            "rank": 1,
+            "ms": [
+              2.1682,
+              1.9653,
+              1.9667,
+              1.9422
+            ]
+          },
+          "vector": {
+            "rank": 1,
+            "ms": [
+              25.9786,
+              25.7066,
+              25.5505,
+              26.4654
+            ]
+          },
+          "rrf": {
+            "rank": 1,
+            "ms": [
+              27.7128,
+              28.2563,
+              27.557,
+              27.6055
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

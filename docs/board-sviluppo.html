@@ -139,6 +139,10 @@
         <a class="spec" href="./risultati-persistenza-embedding-r08.md">R08-PERSIST · Prima domanda dopo il riavvio</a>
         <a class="spec" href="./risultati-rinvii-documentali-r09.md">R09-LINK · Rinvii fra manuali</a>
         <a class="spec" href="./risultati-r08-rel-01-v2-b0.md">R08-REL-01 v2 · Annotazioni e replica B0</a>
+        <a class="spec" href="./uso-arco-graphd.md#dallargomento-ai-documenti-e-alle-soluzioni">R04 · Dall’argomento alle soluzioni</a>
+        <a class="spec" href="./risultati-fase-a-eurlex.md">R08 · Prova bilingue su AI Act e GDPR</a>
+        <a class="spec" href="./verifica-fase-a-ricerca-bilingue.md">R08 · Due encoder su articoli nuovi</a>
+        <a class="spec" href="./_preanalisi/codex/chiusura-r08-rel-01.md">R08-REL-01 · Protocollo per estrarre relazioni</a>
       </nav>
     </header>
     <main>
@@ -583,6 +587,29 @@
         acceptance: "La traversata nativa e quella documentale trovano la stessa vasca. Per un lettore abilitato a entrambe le fonti, le citazioni correnti passano da due a una e l’arco derivato scompare al ritiro dell’ultima fonte. La vista storica conserva le due citazioni. Ogni lettore vede solo ciò che le sue fonti autorizzate sostengono. corpus_traverse e corpus_relations rispondono senza ricostruire l’intero corpus a ogni richiesta."
       },
       {
+        id: "R04B", phase: "5", feature: "Percorsi documentali", title: "Seguire un argomento fino ai documenti prodotti e alle soluzioni",
+        story: "Come lettore, voglio capire che lavoro ha originato un documento e se una soluzione è stata proposta o verificata.",
+        depends: [],
+        tasks: [
+          "Interroga per nome dell’argomento e restituisci le fonti di ogni passo nella vista richiesta.",
+          "Distingui produzione, semplice citazione, proposta ed esito positivo documentato.",
+          "Collauda due lettori, ritiro della fonte, fork, revisioni storiche e riapertura."
+        ],
+        acceptance: "Un lettore può ripercorrere l’attività, i documenti prodotti e le soluzioni. Se la prova è riservata vede solo la proposta pubblica."
+      },
+      {
+        id: "R04C", phase: "5", feature: "Estrazione dei percorsi", title: "Ricostruire i percorsi da documenti ordinari",
+        story: "Come autore, voglio che il sistema raccolga i collegamenti quando produco un documento e riconosca quelli espliciti in verbali e rapporti già scritti.",
+        depends: ["R04B"],
+        tasks: [
+          "Registra argomento, attività e documento al momento della produzione quando il flusso di lavoro li conosce.",
+          "Estendi le quattro formulazioni italiane già supportate a verbali e rapporti con linguaggio spontaneo, conservando identità, citazioni e distinzione fra proposta e verifica.",
+          "Parti da una domanda libera o da un passaggio trovato dalla ricerca, risolvi l’argomento e mostra i percorsi documentati. Se più argomenti sono plausibili rendi visibile la scelta.",
+          "Misura su documenti esclusi dallo sviluppo i percorsi recuperati, quelli mancanti e le attribuzioni errate."
+        ],
+        acceptance: "Su un campione annotato si può misurare quanti percorsi completi sono corretti anche in assenza di tabelle, con controlli per bozze, negazioni e semplici menzioni."
+      },
+      {
         id: "R05", phase: "5", feature: "Primo collaudo di prodotto", title: "Ritrovare un tentativo scartato quando si ripresenta il problema",
         story: "Come agente o utente Second Brain, voglio registrare ipotesi, vicoli ciechi, pesi, rami ancorati e motivi tramite MCP, HTTP e CLI.",
         depends: ["F22"],
@@ -616,6 +643,28 @@
           "Conserva i riferimenti confermati a entità con ACL diverse da quelle della fonte e verifica visibilità e citazioni dopo il ripristino."
         ],
         acceptance: "Un sottografo o bundle incrementale con nodi DeadEnd/Approved si esporta e si ripristina con verifica crittografica, quarantena scope e citazioni integre."
+      },
+      {
+        id: "R08A", phase: "5", feature: "Ricerca semantica", title: "Provare ricerca e identità su AI Act e GDPR",
+        story: "Come lettore, voglio trovare un articolo inglese con una domanda in italiano e risalire al testo che giustifica un rinvio fra regolamenti.",
+        depends: [],
+        tasks: [
+          "Fissa le quattro fonti ufficiali e verifica che gli articoli corrispondano nelle due lingue.",
+          "Rileggi il rinvio con le sue fonti e verifica l’identità italiana e inglese dopo un secondo import.",
+          "Confronta ricerca lessicale, vettore della domanda e vettori dei risultati lessicali sulle stesse domande italiane."
+        ],
+        acceptance: "Per il corpus pubblico sono riproducibili il conteggio degli articoli, il reimport, la provenienza del rinvio, la qualità e il p95 per metodo."
+      },
+      {
+        id: "R08B", phase: "5", feature: "Ricerca semantica", title: "Misurare due encoder e la fusione su domande nuove",
+        story: "Come lettore, voglio capire se una domanda in italiano recupera il testo inglese anche quando contiene un termine tecnico.",
+        depends: ["R08A"],
+        tasks: [
+          "Congela domande e regola di fusione prima della misura.",
+          "Cronometra separatamente i due encoder e i quattro percorsi di ricerca.",
+          "Verifica qualità, attivazioni della fusione e differenze appaiate sulle stesse domande."
+        ],
+        acceptance: "La scelta del candidato per il prossimo collaudo si basa su qualità per classe, p95 e confronto appaiato replicabile."
       },
       {
         id: "R08-REL-01", phase: "5", feature: "Estrazione di relazioni", title: "Misurare le relazioni estratte dalla prosa con condizioni e fonti",
@@ -761,7 +810,7 @@
     const verifiedItems = Object.fromEntries(stories.filter(story => verifiedStories.has(story.id)).map(story => [
       story.id, { stage: "done", checked: story.tasks.map((_, index) => index) }
     ]));
-    for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04"]) {
+    for (const id of ["F11", "F12", "F13", "F21", "F22", "F23", "F31", "F34", "F32", "F33", "R05", "R04", "R04B", "R08A", "R08B"]) {
       verifiedItems[id] = { stage: "review", checked: byId.get(id).tasks.map((_, index) => index) };
     }
     verifiedItems["R08-REL-01"] = { stage: "review", checked: [0, 1] };

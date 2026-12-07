@@ -6,7 +6,7 @@ use std::{
 };
 
 use arco_core::{
-    CorpusInput, EntityRef, PersistMode, SourceLocation, Vault, VaultOptions, Windowed,
+    CorpusInput, Entity, EntityRef, PersistMode, SourceLocation, Vault, VaultOptions, Windowed,
 };
 use arco_doc::{
     DocumentLinkProfile, ExtractionProfile, Format, SearchIndex, markdown_document_links,
@@ -535,6 +535,33 @@ impl Service {
                 let rows = view.corpus_relations(p.subject, p.limit.min(1000))?;
                 Ok(json!({"revision":view.revision(),"relations":rows}))
             }
+            "corpus_paths" => {
+                let p: Paths = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let result = view.corpus_paths(&p.topic, &p.steps, p.limit)?;
+                Ok(
+                    json!({"revision":view.revision(),"paths":result.paths,"truncated":result.truncated}),
+                )
+            }
+            "corpus_topic_context" => {
+                let p: TopicContext = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let topic = Entity {
+                    kind: "argomento".into(),
+                    name: p.topic,
+                };
+                let paths = |outcome: Option<&str>| {
+                    let mut steps = vec![("motiva", "attivita"), ("produce", "documento")];
+                    if let Some(predicate) = outcome {
+                        steps.push((predicate, "soluzione"));
+                    }
+                    view.corpus_typed_paths(&topic, &steps, p.limit)
+                };
+                Ok(json!({
+                    "revision":view.revision(), "documents":paths(None)?,
+                    "proposed":paths(Some("propone"))?, "verified":paths(Some("verifica"))?
+                }))
+            }
             "corpus_traverse" => {
                 let p: CorpusTraverse = serde_json::from_value(parameters)?;
                 if p.hops > 32 {
@@ -764,6 +791,27 @@ struct DocumentLinks {
     view: View,
     source_key: Option<String>,
     target_key: Option<String>,
+    #[serde(default = "default_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Paths {
+    #[serde(flatten)]
+    view: View,
+    topic: Entity,
+    steps: Vec<String>,
+    #[serde(default = "default_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TopicContext {
+    #[serde(flatten)]
+    view: View,
+    topic: String,
     #[serde(default = "default_limit")]
     limit: usize,
 }

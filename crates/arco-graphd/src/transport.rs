@@ -168,6 +168,18 @@ const TOOLS: &[Tool] = &[
         &["branch", "revision", "source_key", "target_key", "limit"],
     ),
     tool(
+        "corpus_paths",
+        "Follow an ordered sequence of outgoing predicates from a named entity; return complete paths with visible sources for each edge",
+        &["topic", "steps"],
+        &["branch", "revision", "limit"],
+    ),
+    tool(
+        "corpus_topic_context",
+        "From an argomento, follow motiva then produce to documents; return their cited propone and verifica paths. The latter predicate denotes a documented positive outcome.",
+        &["topic"],
+        &["branch", "revision", "limit"],
+    ),
+    tool(
         "corpus_import",
         "Replace one document projection",
         &["document"],
@@ -190,6 +202,12 @@ fn field_schema(field: &str) -> Value {
         "pattern" | "document" => json!({"type":"object"}),
         "document_format" => {
             json!({"type":"string","enum":["markdown","text","pdf","spreadsheet"]})
+        }
+        "topic" => json!({"type":"object","required":["kind","name"],"properties":{
+            "kind":{"type":"string","minLength":1},"name":{"type":"string","minLength":1}
+        }}),
+        "steps" => {
+            json!({"type":"array","minItems":1,"maxItems":4,"items":{"type":"string","minLength":1}})
         }
         "vertices" => json!({"type":"array","items":{"type":"integer","minimum":0}}),
         "predicates" => json!({"type":"array","items":{"type":"string"}}),
@@ -284,6 +302,13 @@ static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":crate::knowledge_path::MAX_HITS,"default":5});
                     }
                     "branch_control" => schema = branch_schema(),
+                    "corpus_paths" | "corpus_topic_context" => {
+                        schema["properties"]["limit"] =
+                            json!({"type":"integer","minimum":1,"maximum":100,"default":50});
+                        if tool.name == "corpus_topic_context" {
+                            schema["properties"]["topic"] = json!({"type":"string","minLength":1});
+                        }
+                    }
                     "graph_update_node" => {
                         schema["anyOf"] = json!([{"required":["status"]},{"required":["horizon"]}])
                     }

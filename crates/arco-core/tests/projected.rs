@@ -33,6 +33,176 @@ fn document(key: &str, with_claim: bool) -> CorpusInput {
 }
 
 #[test]
+fn typed_paths_join_only_the_same_documentary_identity() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let branch = vault
+        .fork_with_policy(
+            0,
+            "combined",
+            "two distinct subjects with the same label",
+            Some(BranchPolicy {
+                ring: AccessRing::Secret,
+                scopes: vec![5, 6],
+            }),
+        )
+        .unwrap()
+        .branch_id;
+    let topic = Entity {
+        kind: "topic".into(),
+        name: "Schedule".into(),
+    };
+    let work = Entity {
+        kind: "activity".into(),
+        name: "Inspection".into(),
+    };
+    let claims = |scope, suffix: &str| {
+        let mut d = document(suffix, false);
+        d.ring = AccessRing::Secret;
+        d.scope = scope;
+        d.claims = vec![
+            Claim {
+                subject: topic.clone(),
+                predicate: "requires".into(),
+                object: work.clone(),
+                segment: 0,
+            },
+            Claim {
+                subject: work.clone(),
+                predicate: "produces".into(),
+                object: Entity {
+                    kind: "report".into(),
+                    name: suffix.into(),
+                },
+                segment: 0,
+            },
+        ];
+        d
+    };
+    for (scope, key) in [(5, "A"), (6, "B")] {
+        vault.import_document(branch, claims(scope, key)).unwrap();
+    }
+    let reader = ReadContext {
+        max_ring: AccessRing::Secret,
+        allowed_scopes: vec![5, 6],
+    };
+    let view = vault.snapshot_for(branch, None, &reader).unwrap();
+    let steps = ["requires".to_string(), "produces".to_string()];
+    let result = view.corpus_paths(&topic, &steps, 2).unwrap();
+    assert_eq!(result.paths.len(), 2);
+    assert!(!result.truncated);
+    assert_ne!(
+        result.paths[0][0].subject_uid,
+        result.paths[1][0].subject_uid
+    );
+    assert_ne!(
+        result.paths[0][1].subject_uid,
+        result.paths[1][1].subject_uid
+    );
+    for path in &result.paths {
+        assert_eq!(path[0].object_uid, path[1].subject_uid);
+        assert_eq!(path[0].sources[0].key, path[1].sources[0].key);
+    }
+    let first = view.corpus_paths(&topic, &steps, 1).unwrap();
+    assert_eq!(first.paths, result.paths[..1]);
+    assert!(first.truncated);
+    let missing = view
+        .corpus_paths(&topic, &[steps[0].clone(), "missing".into()], 1)
+        .unwrap();
+    assert!(missing.paths.is_empty() && !missing.truncated);
+    assert!(view.corpus_paths(&topic, &[], 1).is_err());
+    assert!(view.corpus_paths(&topic, &steps, 0).is_err());
+}
+
+#[test]
+fn typed_paths_filter_every_object_kind_before_limiting_results() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let entity = |kind: &str, name: &str| Entity {
+        kind: kind.into(),
+        name: name.into(),
+    };
+    let topic = entity("topic", "Water");
+    let meeting = entity("event", "Review");
+    let report = entity("document", "Review");
+    let solution = entity("solution", "Seal");
+    let product = entity("product", "Seal");
+    let mut doc = document("typed", false);
+    for (subject, predicate, object) in [
+        (&topic, "produces", &meeting),
+        (&meeting, "lists", &solution),
+        (&topic, "produces", &report),
+        (&report, "lists", &product),
+        (&report, "lists", &solution),
+    ] {
+        doc.claims.push(Claim {
+            subject: subject.clone(),
+            predicate: predicate.into(),
+            object: object.clone(),
+            segment: 0,
+        });
+    }
+    vault.import_document(0, doc).unwrap();
+    let view = vault.snapshot().unwrap();
+    let generic = view
+        .corpus_paths(&topic, &["produces".into(), "lists".into()], 100)
+        .unwrap();
+    assert_eq!(generic.paths.len(), 3);
+    let typed = view
+        .corpus_typed_paths(
+            &topic,
+            &[("produces", "DOCUMENT"), ("lists", "solution")],
+            1,
+        )
+        .unwrap();
+    assert!(!typed.truncated);
+    assert_eq!(typed.paths.len(), 1);
+    assert_eq!(typed.paths[0][0].object, report);
+    assert_eq!(typed.paths[0][1].object, solution);
+}
+
+#[test]
+fn path_budget_reports_incomplete_exploration_even_without_a_completed_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let vault = Vault::open(dir.path(), PersistMode::Buffer).unwrap();
+    let mut doc = document("dense", false);
+    let nodes: Vec<_> = (0..17)
+        .map(|i| Entity {
+            kind: "part".into(),
+            name: format!("P{i}"),
+        })
+        .collect();
+    for source in &nodes {
+        for target in &nodes {
+            doc.claims.push(Claim {
+                subject: source.clone(),
+                predicate: "feeds".into(),
+                object: target.clone(),
+                segment: 0,
+            });
+        }
+    }
+    vault.import_document(0, doc).unwrap();
+    let steps = [
+        "feeds".into(),
+        "feeds".into(),
+        "feeds".into(),
+        "missing".into(),
+    ];
+    let view = vault.snapshot().unwrap();
+    let result = view.corpus_paths(&nodes[0], &steps, 100).unwrap();
+    assert!(result.paths.is_empty() && result.truncated);
+    let filtered = view
+        .corpus_typed_paths(
+            &nodes[0],
+            &[("feeds", "part"), ("feeds", "part"), ("feeds", "other")],
+            100,
+        )
+        .unwrap();
+    assert!(filtered.paths.is_empty() && filtered.truncated);
+}
+
+#[test]
 fn two_sources_retire_independently_across_fork_merge_and_reopen() {
     let directory = tempfile::tempdir().unwrap();
     let vault = Vault::open(directory.path(), PersistMode::Buffer).unwrap();

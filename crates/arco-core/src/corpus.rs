@@ -159,7 +159,7 @@ fn named(tag: u8, branch: BranchId, id: &[u8; 32]) -> Vec<u8> {
     [prefix(tag, branch).as_slice(), id].concat()
 }
 
-fn normalized(label: &str) -> String {
+pub(crate) fn normalized(label: &str) -> String {
     crate::text::canonical_label(label)
         .to_lowercase()
         .split_whitespace()
@@ -548,6 +548,31 @@ impl Vault {
 type DocumentVersion = ([u8; 49], fjall::UserValue);
 
 impl GraphSnapshot<'_> {
+    /// Resolve the same identity keys used by import, keeping separate compartments separate.
+    pub(crate) fn corpus_entity_uids(&self, entity: &Entity) -> Result<Vec<Uid>> {
+        let context = self
+            .context
+            .as_ref()
+            .ok_or(Error::Corrupt("read context missing"))?;
+        let mut uids = std::collections::BTreeSet::new();
+        for ring in [
+            AccessRing::Public,
+            AccessRing::Operational,
+            AccessRing::Coordination,
+            AccessRing::Secret,
+        ] {
+            if ring > context.max_ring {
+                break;
+            }
+            for scope in std::iter::once(0).chain(context.allowed_scopes.iter().copied()) {
+                if let Some(raw) = self.corpus_version(ENTITY, &entity_id(entity, ring, scope))? {
+                    uids.insert(Uid::from_be_bytes(crate::number(&raw)?));
+                }
+            }
+        }
+        Ok(uids.into_iter().collect())
+    }
+
     fn confirmed_entity_refs(
         &self,
         input: &CorpusInput,

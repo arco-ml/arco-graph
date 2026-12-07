@@ -59,6 +59,35 @@ arco-graphd cli config.json lettore call graph_orthogonal_guard '{"vault":"prova
 
 `graph_index_motif` richiede scrittura e un cammino di archi nativi visibili con stato epistemico. L’hash restituito si interroga con `graph_pattern_intersect`, usando il pattern `{"Motif":[…]}` con i 16 byte ricevuti. Un cambiamento successivo dello stato di un nodo o di un arco del cammino può invalidare quell’occorrenza nella nuova revisione.
 
+## Dall’argomento ai documenti e alle soluzioni
+
+Per rispondere a «quali documenti sono nati dal lavoro su questo argomento, e a quali soluzioni hanno portato?», invoca `corpus_topic_context` con il nome dell’argomento. Per riprodurre l’esempio, dalla radice del progetto importa il rapporto del confronto sulla ricerca bilingue nel vault di prova configurato sopra.
+
+```sh
+arco-graphd cli config.json operatore import prova 0 docs/verifica-fase-a-ricerca-bilingue.md docs/verifica-fase-a-ricerca-bilingue.md public 0
+arco-graphd cli config.json lettore call corpus_topic_context '{"vault":"prova","topic":"Ricerca bilingue"}'
+```
+
+Il servizio segue gli UID degli estremi e restituisce tre elenchi di percorsi nello stesso ramo e nella stessa revisione.
+
+| Elenco | Collegamenti seguiti | Risposta nell’esempio |
+|---|---|---|
+| `documents` | L’argomento `motiva` un’attività che `produce` un documento. | Il rapporto di verifica e il file JSON delle misure. |
+| `proposed` | Dal documento, un passo `propone` raggiunge una soluzione. | Un adattatore vettoriale locale per Arco Graph. |
+| `verified` | Dal documento, un passo `verifica` raggiunge una soluzione con un esito positivo documentato. | E5-base ha recuperato 31 articoli attesi su 32 nei primi dieci del benchmark. |
+
+Per ripetere il collaudo, parti da un vault di prova vuoto con il profilo `compatibility`. L’import del rapporto restituisce `claims: 5`. La query restituisce due percorsi in `documents.paths`, uno in `proposed.paths` e uno in `verified.paths`, ciascuno con la riga della fonte. Ripetendo l’import con la stessa chiave si ottiene `written: false` e la query restituisce la stessa risposta.
+
+Ogni passo conserva in `sources` la chiave e l’UID del documento che lo sostiene, la sua revisione e le coordinate della citazione. Nel rapporto gli autori dichiarano le relazioni in cinque frasi. Il profilo predefinito `compatibility` riconosce in Markdown e TXT le quattro formulazioni presenti nell’esempio, ciascuna su una riga, con gli estremi fra virgolette e il punto finale. Una dichiarazione può trovarsi in un documento diverso dalle altre. Le tabelle di relazioni tipizzate restano disponibili anche nel profilo `structural`. Il riferimento a un documento prodotto rimane consultabile come entità anche quando il file citato non è stato importato. Per leggere l’originale di una **fonte** presente nel vault, usa `get_raw_blob` con `sources[].document` nella stessa vista. [Dichiarazioni del rapporto](verifica-fase-a-ricerca-bilingue.md#relazioni-dichiarate-dagli-autori)
+
+La convenzione usa i tipi `argomento`, `attivita`, `documento` e `soluzione`. Un documento citato soltanto per affinità tematica non compare fra i prodotti. Se manca una verifica visibile, la proposta può comunque comparire. Il significato di `verifica` dipende dall’asserzione della fonte. Il servizio non esegue nuovamente il collaudo descritto. La vista parte dall’identità dell’argomento per nome e tipo. L’estrazione delle relazioni da prosa libera e l’associazione fra sinonimi richiedono un estrattore adatto.
+
+Per altri vocabolari usa `corpus_paths` con un’entità di partenza e da uno a quattro predicati uscenti. Entrambi gli strumenti sono disponibili tramite CLI, MCP e HTTP e accettano `branch`, `revision` e `limit` (da 1 a 100, predefinito 50). Per ciascun elenco, `truncated: true` segnala che esistono altri percorsi completi oltre il limite richiesto oppure che proseguire richiederebbe esaminare più di 4.096 archi visibili. Il budget include i candidati scartati per tipo. [Collaudo con due lettori, fork e ritiro di una fonte](../crates/arco-graphd/tests/transports/corpus_paths.rs)
+
+```sh
+arco-graphd cli config.json lettore call corpus_paths '{"vault":"prova","topic":{"kind":"argomento","name":"Ricerca bilingue"},"steps":["motiva","produce","propone"]}'
+```
+
 ## Vicini federati
 
 `graph_federated_neighbors` restituisce i vicini uscenti per un predicato. Nel vault di partenza segue archi nativi e relazioni sostenute da documenti visibili. Per queste ultime il vicino riporta in `sources` la chiave e la posizione delle fonti autorizzate con il riferimento qualificato al documento. Un collegamento remoto dichiarato abilita un salto tra due autorità, con ramo e revisione fissati a entrambe le estremità. Il proprietario configura catalogo e indirizzi. La sessione seleziona le credenziali.

@@ -8,6 +8,9 @@ use std::{
 
 use serde_json::{Value, json};
 
+#[path = "transports/corpus_paths.rs"]
+mod corpus_paths;
+
 const TOKEN: &str = "test-fixture-only-64-byte-token-0123456789abcd";
 
 fn fixture(path: &Path) {
@@ -324,6 +327,8 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
         json!([90])
     );
     let branch=call(&config,"staff","branch_control",json!({"vault":"alpha","action":"fork","branch":0,"name":"restricted","premise":"proof","policy":{"ring":"Secret","scopes":[2]}}))["branch_id"].as_u64().unwrap();
+    let path_query =
+        json!({"vault":"alpha","topic":{"kind":"topic","name":"unknown"},"steps":["documents"]});
 
     let mut mcp = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
         .args(["stdio", config.to_str().unwrap(), "visitor"])
@@ -340,6 +345,8 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
         json!({"jsonrpc":"2.0","id":5,"method":"tools/list"}),
         json!({"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"graph_orthogonal_guard","arguments":{"vault":"alpha","uid":1,"limit":10}}}),
         json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"graph_get_node","arguments":{"vault":"alpha","uid":1,"subject":1}}}),
+        json!({"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"corpus_paths","arguments":path_query}}),
+        json!({"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"corpus_topic_context","arguments":{"vault":"alpha","branch":branch,"topic":"unknown"}}}),
     ];
     let mut input = mcp.stdin.take().unwrap();
     for request in requests {
@@ -353,7 +360,7 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    assert_eq!(replies.len(), 7);
+    assert_eq!(replies.len(), 9);
     assert_eq!(replies[0]["result"]["protocolVersion"], "2025-11-25");
     let mcp_traverse: Value =
         serde_json::from_str(replies[1]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
@@ -361,6 +368,11 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
     assert_eq!(replies[2]["result"]["isError"], true);
     assert_eq!(replies[3]["result"]["isError"], true);
     let tools = replies[4]["result"]["tools"].as_array().unwrap();
+    assert!(
+        tools
+            .iter()
+            .any(|tool| tool["name"] == "corpus_topic_context")
+    );
     for tool in tools {
         let name = tool["name"].as_str().unwrap();
         let schema = &tool["inputSchema"];
@@ -373,6 +385,8 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
                 name,
                 "corpus_relations"
                     | "corpus_document_links"
+                    | "corpus_paths"
+                    | "corpus_topic_context"
                     | "corpus_search"
                     | "corpus_similar"
                     | "corpus_knowledge_path"
@@ -385,6 +399,19 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
             name == "corpus_relations",
             "{name}"
         );
+        if name == "corpus_paths" {
+            assert_eq!(schema["required"], json!(["vault", "topic", "steps"]));
+            assert_eq!(props["topic"]["required"], json!(["kind", "name"]));
+            assert_eq!(props["steps"]["minItems"], 1);
+            assert_eq!(props["steps"]["maxItems"], 4);
+            assert_eq!(props["limit"]["minimum"], 1);
+            assert_eq!(props["limit"]["maximum"], 100);
+        }
+        if name == "corpus_topic_context" {
+            assert_eq!(schema["required"], json!(["vault", "topic"]));
+            assert_eq!(props["topic"]["type"], "string");
+            assert_eq!(props["limit"]["maximum"], 100);
+        }
         assert_eq!(
             props.contains_key("entity_refs"),
             name == "corpus_import",
@@ -418,7 +445,7 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
             }
         }
     }
-    for reply in &replies[5..] {
+    for reply in &replies[5..7] {
         assert_eq!(reply["result"]["isError"], true);
         assert!(
             reply["result"]["content"][0]["text"]
@@ -427,9 +454,34 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
                 .contains("unknown field")
         );
     }
+    let mcp_paths: Value =
+        serde_json::from_str(replies[7]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert!(mcp_paths["revision"].is_number());
+    assert_eq!(mcp_paths["paths"], json!([]));
+    assert_eq!(mcp_paths["truncated"], false);
+    assert_eq!(replies[8]["result"]["isError"], true);
+    assert!(
+        replies[8]["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("unknown branch")
+    );
+    assert_eq!(
+        call(&config, "visitor", "corpus_paths", path_query.clone()),
+        mcp_paths
+    );
 
     let (_server, address) = start_http(&config);
     let addr = &address;
+    let (_, reply) = http(
+        addr,
+        Some(TOKEN),
+        None,
+        json!({
+            "jsonrpc":"2.0","id":9,"method":"corpus_paths","params":path_query
+        }),
+    );
+    assert_eq!(reply.unwrap()["result"], mcp_paths);
     let rpc = json!({"jsonrpc":"2.0","id":10,"method":"graph_traverse","params":{"vault":"alpha","uid":1,"predicate":"relation","hops":1,"direction":"Forward"}});
     assert_eq!(http(addr, None, None, rpc.clone()).0, 401);
     assert_eq!(
