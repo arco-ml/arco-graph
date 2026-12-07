@@ -41,6 +41,7 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 | `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico in misura in R08. |
 | Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell’estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |
 | Federazione: `graph_federated_neighbors`, `graph_federation_probe`, comando `https` | Il protocollo tra autorità è alla prima versione. |
+| Originali compressi e richieste grandi (su `dev`): `originals_compression`, `native_text_max_bytes`, `max_request_bytes`, `original_base64`, `vault_pack_originals`, `vault_status.originals` | Prima versione, misurata sulla casella del titolare. Il formato dei valori compressi può cambiare prima della stabilizzazione. [Guida](uso-arco-graphd.md#originali-grandi-e-compressi) |
 
 ## Limiti noti
 

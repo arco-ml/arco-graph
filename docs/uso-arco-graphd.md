@@ -231,6 +231,32 @@ arco-graphd cli config.json operatore reindex-search prova
 
 Il comando prepara tutte le versioni conservate, si può ripetere e non crea revisioni. Una versione storica ancora priva dell’indice rimane ricercabile tramite ricostruzione in memoria. [Misure e verifiche sul corpus locale](./risultati-indice-ricerca.md)
 
+## Originali grandi e compressi
+
+Sul ramo `dev` un vault può conservare originali grandi, per esempio le mail `.eml` con gli allegati, e comprimerli al massimo dopo l'ingestione. Le parti sono sperimentali. [Contratto](contratto-consumatori.md#sperimentale)
+
+```json
+{
+  "max_request_bytes": 134217728,
+  "vaults": {
+    "posta": {
+      "path": "vault-posta", "durability": "buffer", "create": true,
+      "originals_compression": {"codec": "brotli", "level": 11},
+      "native_text_max_bytes": 16384
+    }
+  }
+}
+```
+
+- `max_request_bytes` vale per l'intero file e limita una richiesta JSON-RPC su stdio e HTTP locale, da 1 KiB a 1 GiB. Il valore predefinito resta 2 MiB. Una riga stdio troppo grande riceve l'errore `-32600` `request exceeds max_request_bytes` e la sessione continua.
+- In `corpus_import` il documento può portare l'originale in `original_base64` (base64 standard) invece della lista di byte `original`. Uno solo dei due campi è ammesso. Il base64 occupa circa un terzo in più dei byte, la lista circa quattro volte.
+- `originals_compression` sceglie il codec e il livello: `brotli` da 0 a 11 (predefinito 11) oppure `xz` da 0 a 9 (predefinito 9). Entrambi sono scritti in Rust puro. L'ingestione salva comunque l'originale in LZ4 e non rallenta. Nei processi che restano aperti (`stdio`, `http`, `https`) un lavoro in background per ogni vault montato sposta gli originali nel codec scelto, a gruppi di 64, ciascuno con un batch atomico. Un originale che il codec non riduce viene conservato così com'è. Ogni lettura decomprime e verifica lunghezza e BLAKE3. Lo smontaggio ferma il lavoro, e un'interruzione lascia ogni originale leggibile.
+- La CLI non avvia il lavoro in background. `vault_pack_originals` (permesso `manage`, `max` facoltativo) comprime subito e restituisce quanti originali ha spostato, i byte prima e dopo e `done`.
+- `vault_status` riporta in `originals` il codec configurato e, se il vault è montato nel processo, l'avanzamento (`packed`, `stored`, `raw_bytes`, `packed_bytes`, `done`, `error`).
+- `native_text_max_bytes` esclude dalla copia di testo normalizzato gli originali più grandi della soglia. La ricerca nativa per sottostringa (`Pattern::Text`, `corpus_search` con `include_native`) non li vede più. I passaggi dei documenti e `get_raw_blob` restano invariati. Senza il campo ogni originale UTF-8 ha la sua copia, come prima.
+
+Mentre gli originali vengono spostati, il disco occupa temporaneamente anche le copie LZ4 e il journal. Fjall le libera con le compattazioni successive. Se l'originale di un documento è un `.eml`, le righe citate dai passaggi si riferiscono al testo normalizzato inviato dal chiamante e non alle righe del file `.eml`. [Prova sulla casella del titolare](../crates/arco-bench/scripts/mail_originals.py)
+
 ## Sincronizzazione e portabilità
 
 ```sh

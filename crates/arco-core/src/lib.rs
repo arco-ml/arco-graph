@@ -126,6 +126,7 @@ pub struct Vault {
     posting_touches: bool,
     acl_epochs: bool,
     durability: PersistMode,
+    native_text_max_bytes: Option<usize>,
 }
 
 /// Storage and in-memory read policies for a single vault.
@@ -135,6 +136,9 @@ pub struct VaultOptions {
     pub compress_blobs: bool,
     /// Total bytes of forward read pages retained by this vault. Zero disables caching.
     pub forward_cache_bytes: usize,
+    /// Originals longer than this get no normalized text copy, so native text search
+    /// (`Pattern::Text`) does not see them. `None` keeps a copy of every UTF-8 original.
+    pub native_text_max_bytes: Option<usize>,
 }
 
 impl Default for VaultOptions {
@@ -142,6 +146,7 @@ impl Default for VaultOptions {
         Self {
             compress_blobs: true,
             forward_cache_bytes: 64 * 1024 * 1024,
+            native_text_max_bytes: None,
         }
     }
 }
@@ -238,6 +243,7 @@ impl Vault {
             series: history::SeriesCache::default(),
             forward_cache,
             durability,
+            native_text_max_bytes: options.native_text_max_bytes,
         })
     }
 
@@ -640,7 +646,15 @@ impl Vault {
             let uid = next_uid;
             next_uid = next_uid.checked_add(1).ok_or(Error::Exhausted(NEXT_UID))?;
             let kind = text::canonical_label(&node.kind);
-            let norm_text_id = if let Some((id, record)) = text::normalized(&kind, &node.original) {
+            let indexed = self
+                .native_text_max_bytes
+                .is_none_or(|limit| node.original.len() <= limit);
+            let text_record = if indexed {
+                text::normalized(&kind, &node.original)
+            } else {
+                None
+            };
+            let norm_text_id = if let Some((id, record)) = text_record {
                 if normalized.insert(id) && !base.inner.contains_key(&self.keys[TEXT], id)? {
                     batch.insert(
                         &self.keys[TEXT],

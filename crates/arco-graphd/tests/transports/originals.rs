@@ -311,3 +311,48 @@ fn configuration_and_documents_are_checked() {
     let error = call_error(&path, "writer", "corpus_import", bad);
     assert!(error.contains("not valid base64"), "{error}");
 }
+
+#[test]
+fn native_text_skips_originals_above_the_vault_threshold() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true,"native_text_max_bytes":1000}},
+        "sessions":{"writer":{"vaults":{"m":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let small = call(
+        &path,
+        "writer",
+        "corpus_import",
+        document("small", &original(6, 500), true),
+    );
+    let large = call(
+        &path,
+        "writer",
+        "corpus_import",
+        document("large", &original(7, 5000), true),
+    );
+    let found = call(
+        &path,
+        "writer",
+        "corpus_search",
+        json!({"vault":"m","query":"preventivo","include_native":true,"limit":10}),
+    );
+    assert_eq!(found["node_uids"], json!([small["document"]]), "{found}");
+    // The passage search and the original are unaffected.
+    let passages = call(
+        &path,
+        "writer",
+        "corpus_search",
+        json!({"vault":"m","query":"Messaggio"}),
+    );
+    assert_eq!(passages["hits"].as_array().unwrap().len(), 2);
+    let blob = call(
+        &path,
+        "writer",
+        "get_raw_blob",
+        json!({"vault":"m","uid":large["document"]}),
+    );
+    assert_eq!(raw_blob(&blob), original(7, 5000));
+}

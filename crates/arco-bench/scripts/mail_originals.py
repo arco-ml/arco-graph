@@ -24,11 +24,12 @@ from mail_archive import Log, dir_bytes  # noqa: E402
 MAX_REQUEST = 128 * 1024 * 1024
 
 
-def write_config(work, codec, level):
+def write_config(work, codec, level, native_text_max):
     config = work / "config.json"
     config.write_text(json.dumps({
         "max_request_bytes": MAX_REQUEST,
         "vaults": {"v": {"path": "vault", "create": True, "durability": "buffer",
+                         "native_text_max_bytes": native_text_max,
                          "originals_compression": {"codec": codec, "level": level}}},
         "sessions": {
             "writer": {"vaults": {"v": {"manage": True, "write": True,
@@ -85,14 +86,17 @@ def main():
     parser.add_argument("--codec", default="brotli")
     parser.add_argument("--level", type=int, default=11)
     parser.add_argument("--limit", type=int, default=0, help="first N documents only")
+    parser.add_argument("--native-text-max", type=int, default=16384,
+                        help="originals above this size get no normalized text copy")
     p = parser.parse_args()
     archive, source, work = p.archive.resolve(), p.source.resolve(), p.work.resolve()
     if (work / "vault").exists():
         raise SystemExit("vault already exists in WORK")
     work.mkdir(parents=True, exist_ok=True)
     log = Log("originals")
-    config, binary = write_config(work, p.codec, p.level), str(p.binary.resolve())
-    report = {"codec": p.codec, "level": p.level,
+    config = write_config(work, p.codec, p.level, p.native_text_max)
+    binary = str(p.binary.resolve())
+    report = {"codec": p.codec, "level": p.level, "native_text_max_bytes": p.native_text_max,
               "binary_sha256": hashlib.sha256(Path(binary).read_bytes()).hexdigest()}
     log("vault", work / "vault", "codec", p.codec, p.level, "log", log.dir)
     uids = {}

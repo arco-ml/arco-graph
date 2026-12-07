@@ -257,3 +257,38 @@ mod tests {
         assert_eq!(decode(&good, &id).unwrap(), b"ciao");
     }
 }
+
+#[cfg(test)]
+mod native_text_tests {
+    use arco_proto::{GraphBatch, NewNode};
+    use fjall::PersistMode;
+
+    use crate::{Result, Vault, VaultOptions};
+
+    #[test]
+    fn originals_above_the_threshold_have_no_native_text() -> Result<()> {
+        let folder = tempfile::tempdir()?;
+        let options = VaultOptions {
+            native_text_max_bytes: Some(16),
+            ..VaultOptions::default()
+        };
+        let vault = Vault::open_with_options(folder.path(), PersistMode::Buffer, options)?;
+        let long = "preventivo computer portatile, offerta valida trenta giorni";
+        let uids = vault
+            .graph_put_batch(GraphBatch {
+                nodes: vec![
+                    NewNode::public("persona", "preventivo"),
+                    NewNode::public("documento", long),
+                ],
+                edges: vec![],
+            })?
+            .nodes;
+        let view = vault.snapshot()?;
+        assert!(view.normalized_text(uids[0])?.is_some());
+        assert!(view.normalized_text(uids[1])?.is_none());
+        let found = view.search_node_text("preventivo", 10)?;
+        assert_eq!(found.iter().collect::<Vec<_>>(), vec![uids[0]]);
+        assert_eq!(view.original(uids[1])?.as_deref(), Some(long.as_bytes()));
+        Ok(())
+    }
+}

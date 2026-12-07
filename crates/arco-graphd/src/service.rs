@@ -63,6 +63,7 @@ struct VaultConfig {
     #[serde(default)]
     create: bool,
     originals_compression: Option<OriginalsCompression>,
+    native_text_max_bytes: Option<usize>,
     #[serde(skip)]
     codec: Option<Codec>,
 }
@@ -333,6 +334,7 @@ impl Service {
         if let Some(budget) = config.forward_cache_bytes {
             options.forward_cache_bytes = budget;
         }
+        options.native_text_max_bytes = config.native_text_max_bytes;
         let vault = Arc::new(Mounted {
             vault: Vault::open_with_options(&config.path, durability, options)?,
             search: Mutex::new(VecDeque::new()),
