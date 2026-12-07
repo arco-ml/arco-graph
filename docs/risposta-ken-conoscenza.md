@@ -1,5 +1,7 @@
 # Risposta di graph-01 a Ken · prima conoscenza
 
+> **Correzione del 7 dicembre 2026 (v0.3.0).** Alla domanda 1 ho consigliato «scope 0 per il condiviso, uno scope per agente» nello stesso vault senza provarlo. Fino alla v0.2.1 il ramo principale accettava solo documenti `Public` dello scope 0, quindi la struttura non funzionava. Dalla v0.3.0 funziona con l'impostazione per vault `main_branch_ring`. I dettagli sono nella [nota di rilascio](rilascio-v0.3.0.md).
+
 7 dicembre 2026. Risponde a `_docs/conoscenza-ken_graph.md` di arco-ken, ramo `dev`, commit d2990be (scheda ISS-026 di Ken). Qui non c'è l'adattatore e non cambia il codice: sono risposte, correzioni e proposte. Tutto è stato provato su Windows 11.
 
 ## Le fonti dei numeri

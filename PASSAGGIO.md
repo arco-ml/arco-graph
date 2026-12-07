@@ -1,5 +1,18 @@
 # Passaggio
 
+## V030-KEN · rilascio v0.3.0 per Ken (ramo `claude/rilascio-v0.3.0`, da `dev` ec78441)
+- Richiesta: arco-ken `dev` ee44e54, `_docs/richiesta-ken_rilascio-graph.md` (7 voci, 3 conferme, guida). Decisione del
+  titolare: un solo rilascio, poi graph-01 libero; ciò che non si fa va nella nota come limite.
+- Unisce R12 (originali compressi, messaggi grandi) e K01 (risposta a Ken). Codice nuovo: contesto per chiamata,
+  `all_scopes`, `main_branch_ring` (scelta del titolare dopo E16), `truncated`, `corpus_entity_relations`, vault occupato
+  con il nome di chi lo tiene, versione 0.3.0. Test `crates/arco-graphd/tests/transports/ken_release.rs`.
+- Prove: 138 superate, clippy e rustfmt puliti (log `C:\_dev\_log\arco-ken\graph-rilascio-ken-20261207-230034`).
+- Misure e conferme dal programma release: `misure_v030.py` e `misure-v030.json`; guida provata con `guida_v030.py`.
+- Documenti: `docs/rilascio-v0.3.0.md` (nota, conferme, limiti), `docs/memoria-per-consumatori.md` (esempio su una voce
+  vera del PASSAGGIO di Ken), `docs/contratto-consumatori.md`, `docs/uso-arco-graphd.md`.
+- Limite più serio: una nota scritta non si può togliere (conferma 3). Proposta per dopo: cancellazione vera.
+- Pubblicazione: main, dev e tag v0.3.0 con via del titolare; release GitHub con arco-graphd.exe e sha256.
+
 ## K01-KEN · prima conoscenza con Ken (ramo `claude/conoscenza-ken`, da `dev` ec78441 = v0.2.1)
 - Richiesta del titolare: rispondere per iscritto alle 9 domande di Ken (arco-ken `dev`, `_docs/conoscenza-ken_graph.md`,
   commit d2990be), niente codice, solo Windows. Adattatore di Ken al passo 3 della sua roadmap, non ora.

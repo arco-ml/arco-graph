@@ -1,141 +1,211 @@
 # Arco Graph · Usarlo come memoria
 
-Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag `v0.2.1`. Cosa è stabile e cosa no è nel [contratto per i consumatori](contratto-consumatori.md). Tutti i parametri sono nella [guida di arco-graphd](uso-arco-graphd.md).
+Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag **`v0.3.0`**.
+- Cosa è stabile e cosa no: [contratto per i consumatori](contratto-consumatori.md).
+- Misure, conferme e limiti di questa versione: [nota di rilascio](rilascio-v0.3.0.md).
+- Tutti i parametri: [guida di arco-graphd](uso-arco-graphd.md).
 
-I comandi qui sotto sono stati eseguiti dalla CLI su un vault nuovo il 7 dicembre 2026. Le risposte riportate sono quelle ottenute.
+I comandi qui sotto sono stati eseguiti il 7 dicembre 2026 su Windows 11, con il programma della release, su un vault nuovo. Le risposte riportate sono quelle ottenute. Lo script che li esegue e le risposte complete sono nella cartella di log `graph-rilascio-ken-20261207-230034` (`guida_v030.py`, `guida-v030.json`).
 
 ## Il modello in breve
 
-- Un **ricordo** è un documento con una chiave stabile (per esempio `ricordi/lingua`), un testo originale, uno o più passaggi ricercabili e le asserzioni che ne ricavi.
+- Un **ricordo** è un documento con una chiave stabile (per esempio `passaggi/ken/2026-12-05-iss-025`), un testo originale, uno o più passaggi ricercabili e le asserzioni che se ne ricavano.
 - Un'**asserzione** è una tripla soggetto, predicato e oggetto fra entità `{"kind","name"}`. Cita il passaggio da cui nasce.
 - Reimportare la stessa chiave con lo stesso contenuto non scrive nulla. Reimportarla con un contenuto diverso crea una nuova revisione: le asserzioni vecchie escono dalla vista corrente e restano leggibili nelle revisioni precedenti.
-- La ricerca trova i passaggi per parole. Le relazioni si seguono per predicato. Ogni risultato riporta la fonte: chiave, documento, righe e revisione.
+- La ricerca trova i passaggi per parole. Le relazioni si seguono per entità e predicato. Ogni risultato riporta la fonte: chiave, documento, righe e revisione.
 
-## 1. Configurazione
+## 1. Struttura e configurazione
 
-Una sessione che scrive e gestisce il vault (qui `ken`) e una di sola lettura (`lettore`). Il percorso del vault è relativo al file di configurazione.
+**La struttura**
+- **Un vault per progetto.** Un agente non raggiunge un altro progetto se la sua sessione non ha quel vault.
+- **Scope 0** per ciò che è condiviso nel progetto: decisioni, consegne, passaggi.
+- **Uno scope per agente** per le sue note private. Lo scope si crea con `scope_register` quando nasce l'agente, anche a processo acceso.
+- Gli **anelli** servono per la sensibilità, non per l'identità. I segreti non si scrivono mai: vedi [Errori da non fare](#errori-da-non-fare).
+
+**La configurazione**
+- Due impostazioni rendono possibile la struttura:
+  - `main_branch_ring` sul vault: il ramo principale accetta note di ogni scope fino a quell'anello. Senza, accetta solo `Public` dello scope 0;
+  - `all_scopes` sulla sessione di Ken: la sessione vede anche gli scope registrati dopo l'avvio.
+- La sessione `lettore` vede solo lo scope 0.
+- I percorsi sono relativi al file di configurazione.
 
 ```json
 {
-  "vaults": {"memoria": {"path": "vault-memoria", "durability": "buffer", "create": true}},
+  "vaults": {"ken": {"path": "vault-ken", "durability": "buffer", "create": true,
+                     "main_branch_ring": "Operational",
+                     "originals_compression": {"codec": "brotli", "level": 11}}},
   "sessions": {
-    "ken": {"vaults": {"memoria": {"write": true, "manage": true,
-            "context": {"max_ring": "Public", "allowed_scopes": []}}}},
-    "lettore": {"vaults": {"memoria": {}}}
+    "ken": {"vaults": {"ken": {"write": true, "manage": true, "all_scopes": true,
+            "context": {"max_ring": "Operational", "allowed_scopes": []}}}},
+    "lettore": {"vaults": {"ken": {}}}
   }
 }
 ```
 
+Il programma è allegato alla release `v0.3.0` su GitHub (`arco-graphd.exe`, Windows x64, con il suo sha256), oppure si compila con `cargo build --locked --release -p arco-graphd`.
+
 ```sh
-cargo build --locked --release -p arco-graphd
-arco-graphd cli config.json ken call vault_mount '{"vault":"memoria"}'
+arco-graphd cli config.json ken call vault_mount '{"vault":"ken"}'
 # {"mounted":true}
+arco-graphd cli config.json ken call scope_register '{"vault":"ken","name":"plan-01"}'
+# {"scope":1}
 ```
 
-## 2. Salvare un ricordo
+## 2. Salvare un passaggio di consegne
 
-`corpus_import` riceve il documento già preparato dal chiamante. `original` è la lista dei byte UTF-8 del testo. Le righe in `location` sono quelle dell'originale. `segment` è l'indice del passaggio in `segments`.
+L'esempio è una voce vera di `_active/PASSAGGIO.md` di arco-ken (ramo `dev`, commit ee44e54): «5 dicembre 2026 · risposta di Ken ad arco-ma (ISS-025)». L'originale è la voce intera, 12 righe dal titolo a «Prossimo passo».
+
+**Come si divide in passaggi.** Un passaggio per blocco di senso, con le righe dell'originale:
+
+| Passaggio | Righe | Contenuto |
+|---|---|---|
+| 0 | 1 | titolo con data e scheda |
+| 1 | 3–8 | risposta di arco-ma e le decisioni accettate, con l'elenco |
+| 2 | 10 | «Fatto: …» |
+| 3 | 12 | «Prossimo passo: …» |
+
+**Quali asserzioni se ne ricavano.** Ognuna cita il passaggio da cui nasce:
+
+| Soggetto | Predicato | Oggetto | Passaggio |
+|---|---|---|---|
+| progetto `arco-ken` | `ha_scheda` | scheda `ISS-025` | 0 |
+| scheda `ISS-025` | `ha_decisione` | decisione `la finestra la apre arco-ma` | 1 |
+| scheda `ISS-025` | `ha_decisione` | decisione `un custode per sessione` | 1 |
+| scheda `ISS-025` | `ha_decisione` | decisione `sforzo in sette livelli comuni` | 1 |
+| scheda `ISS-025` | `ha_fatto` | lavoro `agent request scrive lo sforzo nel vocabolario comune` | 2 |
+| scheda `ISS-025` | `apre` | scheda `B02-017` | 2 |
+| scheda `ISS-025` | `prossimo_passo` | passo `arco-ma scrive lo schema JSON di ma/1.0 sul suo main` | 3 |
+
+I nomi dei predicati e dei tipi li sceglie Ken; arco-graph li tratta tutti allo stesso modo. Conviene un vocabolario piccolo e fisso.
+
+**La richiesta.** L'originale viaggia come `original_base64`: è più compatto della lista di byte. I testi dei passaggi sono le righe indicate, copiate dall'originale.
 
 ```json
-{"vault": "memoria", "document": {
-  "key": "ricordi/lingua", "title": "Lingua delle risposte",
-  "original": [73, 108, 32, "…byte UTF-8 del testo…"], "ring": "Public", "scope": 0,
-  "segments": [{"text": "Il titolare preferisce le risposte in italiano.\nDeciso nella sessione del 7 dicembre 2026.",
-                "location": {"Lines": {"first": 1, "last": 2}}}],
-  "claims": [{"subject": {"kind": "persona", "name": "titolare"}, "predicate": "preferisce",
-              "object": {"kind": "lingua", "name": "italiano"}, "segment": 0}]}}
+{"vault": "ken", "document": {
+  "key": "passaggi/ken/2026-12-05-iss-025",
+  "title": "5 dicembre 2026 · risposta di Ken ad arco-ma (ISS-025)",
+  "original_base64": "IyMgNSBkaWNlbWJyZSAyMDI2IMK3IHJpc3Bvc3Rh…",
+  "ring": "Public", "scope": 0,
+  "segments": [
+    {"text": "## 5 dicembre 2026 · risposta di Ken ad arco-ma (ISS-025)", "location": {"Lines": {"first": 1, "last": 1}}},
+    {"text": "arco-ma ha risposto alla proposta (…)\n- la finestra la apre arco-ma, …", "location": {"Lines": {"first": 3, "last": 8}}},
+    {"text": "Fatto: `agent request` scrive lo sforzo nel vocabolario comune (…)", "location": {"Lines": {"first": 10, "last": 10}}},
+    {"text": "Prossimo passo: arco-ma scrive lo schema JSON di `ma/1.0` sul suo main; …", "location": {"Lines": {"first": 12, "last": 12}}}],
+  "claims": [
+    {"subject": {"kind": "progetto", "name": "arco-ken"}, "predicate": "ha_scheda", "object": {"kind": "scheda", "name": "ISS-025"}, "segment": 0},
+    {"subject": {"kind": "scheda", "name": "ISS-025"}, "predicate": "ha_decisione", "object": {"kind": "decisione", "name": "la finestra la apre arco-ma"}, "segment": 1},
+    "… le altre cinque come nella tabella …"]}}
 ```
 
-Per la prova la richiesta è stata generata da questo script (`ricordo.py TESTO PREDICATO OGGETTO`). L'adattatore di ken la costruirà nel proprio codice.
-
-```python
-import json, sys
-testo = open(sys.argv[1], encoding="utf-8").read().strip()
-righe = testo.split("\n")
-doc = {"vault": "memoria", "document": {
-  "key": "ricordi/lingua", "title": "Lingua delle risposte",
-  "original": list(testo.encode("utf-8")), "ring": "Public", "scope": 0,
-  "segments": [{"text": testo, "location": {"Lines": {"first": 1, "last": len(righe)}}}],
-  "claims": [{"subject": {"kind": "persona", "name": "titolare"}, "predicate": sys.argv[2],
-              "object": {"kind": "lingua", "name": sys.argv[3]}, "segment": 0}]}}
-print(json.dumps(doc, ensure_ascii=False))
+```text
+corpus_import            → {"claims":7,"document":1,"revision":1,"written":true}
+corpus_import (di nuovo) → {"claims":7,"document":1,"revision":1,"written":false}   stesso contenuto: nessuna scrittura
 ```
+
+**La nota privata di un agente.** Va nello scope dell'agente:
+
+```text
+corpus_import  key "note/plan-01/2026-12-07-1", scope 1,
+               "Nota di plan-01: rileggere la scheda ISS-025 prima del passo 2."
+               asserzione agente plan-01 → ha_nota → nota "rileggere ISS-025"
+→ {"claims":1,"document":10,"revision":2,"written":true}
+```
+
+## 3. Caricare la memoria all'avvio di un agente
+
+La chiamata stabile è `corpus_entity_relations`: trova un'entità da tipo e nome e restituisce le sue relazioni con le fonti. `truncated` dice se ce ne sono altre oltre `limit` (da 1 a 1.000, predefinito 100).
+
+**Le decisioni di una scheda.**
 
 ```sh
-arco-graphd cli config.json ken call corpus_import "$(python ricordo.py t1.txt preferisce italiano)"
-# {"claims":1,"document":1,"revision":1,"written":true}
-arco-graphd cli config.json ken call corpus_import "$(python ricordo.py t1.txt preferisce italiano)"
-# {"claims":1,"document":1,"revision":1,"written":false}   stesso contenuto: nessuna scrittura
+arco-graphd cli config.json ken call corpus_entity_relations \
+  '{"vault":"ken","entity":{"kind":"scheda","name":"ISS-025"},"predicate":"ha_decisione"}'
+```
+```text
+{"entities":[3],"truncated":false,"revision":2,"relations":[
+  {"subject":{"kind":"scheda","name":"ISS-025"},"predicate":"ha_decisione","object":{"kind":"decisione","name":"la finestra la apre arco-ma"},
+   "sources":[{"branch":0,"document":1,"key":"passaggi/ken/2026-12-05-iss-025","location":{"Lines":{"first":3,"last":8}},"revision":1}], …},
+  … "un custode per sessione" …, … "sforzo in sette livelli comuni" …]}
 ```
 
-## 3. Ritrovarlo per parole
+**Varianti della chiamata**
+- Con `"limit":2` arrivano 2 relazioni su 6 e `"truncated":true`.
+- Con `"direction":"Reverse"` arrivano le relazioni entranti: il progetto `arco-ken` → `ha_scheda` → `ISS-025`, fonte riga 1.
+- Il testo completo di una fonte si legge con `get_raw_blob` e il `document` della fonte (qui `1`), che restituisce i byte dell'originale.
+
+**La memoria di un agente, vista da lui.** Ken usa una sola sessione e restringe ogni chiamata con `context` allo scope dell'agente:
+- la chiamata vede lo scope 0 più quello indicato;
+- non può allargare la sessione.
 
 ```sh
-arco-graphd cli config.json lettore call corpus_search '{"vault":"memoria","query":"risposte in italiano","limit":5}'
-# {"hits":[{"branch":0,"document":1,"excerpt":"Il titolare preferisce le risposte in italiano.\nDeciso nella sessione del 7 dicembre 2026.",
-#   "key":"ricordi/lingua","location":{"Lines":{"first":1,"last":2}},"revision":1,"title":"Lingua delle risposte"}],"revision":1}
+arco-graphd cli config.json ken call corpus_search \
+  '{"vault":"ken","query":"ISS-025","limit":5,"context":{"allowed_scopes":[1]}}'
+# hits: la nota di plan-01 (document 10) e i passaggi della voce condivisa (document 1); "truncated":false
+arco-graphd cli config.json lettore call corpus_search '{"vault":"ken","query":"ISS-025","limit":5}'
+# hits: solo i passaggi della voce condivisa; la nota di plan-01 non c'è
+arco-graphd cli config.json ken call corpus_search \
+  '{"vault":"ken","query":"ISS-025","context":{"allowed_scopes":[1,99]}}'
+# Error: "call context scope 99 is not allowed to this session"
 ```
 
-La ricerca è lessicale: le parole della domanda devono comparire nello stesso passaggio. Non conosce sinonimi né traduzioni e restituisce al massimo 200 passaggi senza segnalare il taglio. Vedi i [limiti noti](contratto-consumatori.md#limiti-noti).
+`context` vale anche per le scritture: con `"context":{"allowed_scopes":[1]}`, una nota nello scope di un altro agente viene rifiutata con `document classification is outside this context`.
 
-## 4. Ritrovarlo per relazioni
+**Il troncamento della ricerca**
+- `corpus_search` risponde con `truncated`. Con `"limit":1` sulla stessa domanda arriva un passaggio e `"truncated":true`.
+- La ricerca restituisce al massimo 200 passaggi.
+- È lessicale: le parole devono comparire nello stesso passaggio, senza sinonimi né traduzioni.
 
-`corpus_paths` parte da un'entità e segue da uno a quattro predicati. È la strada per gli elenchi completi: `truncated: true` segnala che ci sono altri percorsi oltre `limit` (massimo 100).
+## 4. Aggiornare un ricordo e leggere lo storico
 
-```sh
-arco-graphd cli config.json lettore call corpus_paths '{"vault":"memoria","topic":{"kind":"persona","name":"titolare"},"steps":["preferisce"]}'
-# {"paths":[[{"object":{"kind":"lingua","name":"italiano"},"object_uid":3,"predicate":"preferisce",
-#   "sources":[{"branch":0,"document":1,"key":"ricordi/lingua","location":{"Lines":{"first":1,"last":2}},"revision":1}],
-#   "subject":{"kind":"persona","name":"titolare"},"subject_uid":2}]],"revision":1,"truncated":false}
-```
+Reimporta la stessa chiave con il testo nuovo: nasce una nuova revisione. La vista corrente mostra solo la versione nuova. Con `"revision": N` una chiamata legge la vista di allora, per esempio `corpus_entity_relations` o `get_raw_blob`. Ogni versione ha il proprio UID di documento.
 
-Per leggere il testo completo della fonte usa `get_raw_blob` con `sources[].document`. Restituisce i byte dell'originale.
+## 5. Tenere vivo un processo
 
-```sh
-arco-graphd cli config.json lettore call get_raw_blob '{"vault":"memoria","uid":1}'
-```
-
-## 5. Aggiornare un ricordo e leggere lo storico
-
-Reimporta la stessa chiave con il testo nuovo.
-
-```sh
-arco-graphd cli config.json ken call corpus_import "$(python ricordo.py t2.txt preferisce inglese)"
-# {"claims":1,"document":4,"revision":2,"written":true}
-arco-graphd cli config.json lettore call corpus_paths '{"vault":"memoria","topic":{"kind":"persona","name":"titolare"},"steps":["preferisce"]}'
-# un solo percorso: preferisce → inglese, fonte document 4, revision 2
-arco-graphd cli config.json lettore call corpus_search '{"vault":"memoria","query":"italiano","limit":5}'
-# {"hits":[],"revision":2}   il testo vecchio non è più nella vista corrente
-arco-graphd cli config.json lettore call corpus_paths '{"vault":"memoria","revision":1,"topic":{"kind":"persona","name":"titolare"},"steps":["preferisce"]}'
-# preferisce → italiano, fonte document 1, revision 1
-```
-
-Ogni versione ha il proprio UID di documento. `get_raw_blob` con `"uid":1,"revision":1` restituisce ancora il testo del 7 dicembre.
-
-## 6. Tenere vivo un processo
-
-Ogni chiamata della CLI apre il vault e, alla prima ricerca, carica l'indice. Su un vault grande questo costa circa 2,5 s. Un consumatore che fa molte domande tiene aperto un processo MCP su stdio (o HTTP locale) e manda le chiamate come `tools/call`. Il risultato arriva come testo JSON in `result.content[0].text`.
+Consiglio **arco-graphd come processo figlio di Ken su MCP stdio**:
+- Ken lo avvia, lo sorveglia e lo chiude;
+- non servono porte né token;
+- ogni chiamata è una riga `tools/call`, e il risultato arriva come testo JSON in `result.content[0].text`.
 
 ```sh
 printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"corpus_search","arguments":{"vault":"memoria","query":"inglese","limit":5}}}' \
-  | arco-graphd stdio config.json lettore
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"corpus_entity_relations","arguments":{"vault":"ken","entity":{"kind":"agente","name":"plan-01"},"context":{"allowed_scopes":[1]}}}}' \
+  | arco-graphd stdio config.json ken
+# result.content[0].text: {"entities":[11],"relations":[{… "predicate":"ha_nota","object":{"kind":"nota","name":"rileggere ISS-025"} …}],"truncated":false,…}
 ```
 
-Una richiesta oltre 2 MiB fa terminare il processo stdio. Dividi i documenti lunghi e resta sotto 1,5 MiB per richiesta: `original` come lista di byte JSON occupa circa quattro volte il testo.
+**Comportamento del processo**
+- **Un vault ha un solo processo proprietario.** Mentre il servizio lo tiene, la CLI lanciata a mano riceve:
+  ```text
+  Error: "vault is in use by another process: arco-graphd 0.3.0 pid 51108 (service) since 2026-12-07T22:27:32Z"
+  ```
+  L'ora è UTC.
+- **Richieste grandi.** Una richiesta oltre `max_request_bytes` (predefinito 2 MiB) riceve l'errore `-32600` e la sessione continua.
+- **Originali compressi.** Gli originali si comprimono in background secondo `originals_compression`.
 
-## 7. Quando graph non c'è
+## 6. Quando graph non c'è
 
-Il processo può mancare, il vault può non esistere o non essere montabile. La CLI esce con codice diverso da zero e un messaggio su stderr, per esempio con un vault non creato:
+Il processo può mancare, e il vault può non esistere o non essere montabile. La CLI esce con codice diverso da zero e un messaggio su stderr, per esempio:
 
 ```text
-Error: "vault has not been created"
+Error: "vault not authorized"        vault che non è nella configurazione
+Error: "vault has not been created"  vault dichiarato senza "create": true e non ancora creato
 ```
 
-Via stdio il processo può chiudersi o non avviarsi. In tutti i casi il consumatore continua con il proprio ripiego (per arco-ken, SQLite) e riprova più tardi. Poiché un reimport identico non scrive, ken può reinviare i ricordi salvati nel ripiego senza creare duplicati.
+In tutti i casi il consumatore continua con il proprio ripiego (per arco-ken, SQLite) e riprova più tardi. Un reimport identico non scrive: Ken può reinviare i ricordi salvati nel ripiego senza creare duplicati.
+
+**Vault di progetti nuovi**
+- Un vault nuovo deve essere nella configurazione letta all'avvio.
+- Dichiarato con `"create": true`, si crea con `vault_mount` a processo acceso.
+- Un vault che non c'è nella configurazione richiede di riavviare il processo.
+
+## Errori da non fare
+
+- **Non scrivere segreti.** Una nota scritta non si può togliere: la versione sbagliata resta leggibile per UID, nella ricerca `include_native` e nell'export. Se succede, l'unica via è ricreare il vault reimportando le fonti senza quella nota. Dettagli nella [nota di rilascio](rilascio-v0.3.0.md#conferma-3-togliere-una-nota-sbagliata).
+- **Non scrivere la stessa entità in scope diversi** se deve unire più agenti: l'identità di un'entità comprende la sua classificazione. Ciò che è comune va nello scope 0.
+- **Non contare su elenchi completi oltre i tetti** (200 passaggi, 1.000 relazioni): guarda `truncated` e restringi la domanda.
 
 ## Esempio su dati reali
 
-`crates/arco-bench/scripts/mail_archive.py` usa questo schema per 19.157 mail del titolare: 25.109 documenti, 298.169 asserzioni, import in 50 s e replay senza scritture. Mostra come dividere i documenti lunghi, come scegliere chiavi stabili e quali predicati usare per persone, cartelle, date, risposte e allegati.
+`crates/arco-bench/scripts/mail_archive.py` usa questo schema per le 19.157 mail del titolare: 28.467 documenti con gli allegati, import in 97 s e replay senza scritture. Mostra come dividere i documenti lunghi, come scegliere chiavi stabili e quali predicati usare per persone, cartelle, date, risposte e allegati.

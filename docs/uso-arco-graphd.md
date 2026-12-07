@@ -28,6 +28,14 @@ Per usare arco-graph come memoria di un prodotto, parti da [Usarlo come memoria]
 
 In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i byte delle pagine dell’indice in avanti conservate in memoria. Il valore predefinito è 67.108.864 byte (64 MiB), fino a 48 MiB caricati all’apertura e 16 MiB per le letture successive. Il valore `0` disabilita entrambe le cache di pagine. La configurazione si applica al montaggio del vault. La memoria del processo comprende anche gli indici della cache, le altre strutture del motore e Fjall. Con Rust si può impostare lo stesso limite tramite `VaultOptions::forward_cache_bytes` e `Vault::open_with_options`.
 
+**Scope, agenti e contesto per chiamata (dalla v0.3.0)**
+- `main_branch_ring` in una voce di `vaults`, per esempio `"Operational"`, fa accettare al ramo principale documenti di ogni scope fino a quell'anello. Senza, il ramo principale accetta solo documenti `Public` dello scope 0. Chi legge vede solo gli scope e gli anelli del proprio contesto.
+- `"all_scopes": true` nel permesso di una sessione le fa vedere tutti gli scope registrati nel vault, anche quelli registrati con `scope_register` dopo l'avvio.
+- Ogni chiamata, tranne `vault_mount`, `vault_unmount`, `vault_status`, `vault_pack_originals` e `graph_federation_probe`, accetta `"context": {"max_ring": …, "allowed_scopes": [...]}`. La chiamata può solo restringere la sessione: uno scope o un anello in più produce un errore. Il contesto vale anche per le scritture.
+- Chi apre un vault scrive `arco-graphd-owner.json` nella sua cartella (pid, versione, servizio o riga di comando, ora UTC). Un secondo processo lo legge e lo nomina nell'errore di vault occupato.
+
+Esempi e misure nella [guida per la memoria](memoria-per-consumatori.md) e nella [nota di rilascio v0.3.0](rilascio-v0.3.0.md).
+
 Per HTTP, aggiungere alla sessione `token_hash` con il BLAKE3 del token. Il comando `hash-token` legge il token da stdin. Il client invia `Authorization: Bearer …` al listener di loopback. Il server applica i controlli su host, origine e sessione prima di accedere al vault. MCP usa messaggi JSON-RPC delimitati da newline su stdio. [Specifica dei trasporti MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
 ```sh

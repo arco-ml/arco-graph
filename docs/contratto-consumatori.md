@@ -1,10 +1,18 @@
 # Arco Graph · Contratto per i consumatori
 
-Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo. [Usarlo come memoria](memoria-per-consumatori.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo.
+
+[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.3.0](rilascio-v0.3.0.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 
-Ogni tag corrisponde a un commit di `main` con i test del workspace superati. La prima versione di riferimento è `v0.1.0`. La versione corrente è `v0.2.1`. Fino alla 1.0 un cambiamento incompatibile del contratto stabile incrementa la versione minore, per esempio da 0.1 a 0.2. Le correzioni compatibili incrementano la patch. Ogni nuovo tag riporta nel messaggio le modifiche al contratto. Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag. Il consumatore decide quando aggiornare il proprio adattatore.
+Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.3.0`**.
+- Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
+- Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
+- Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
+- Dalla `v0.3.0` la release su GitHub allega `arco-graphd.exe` per Windows x64 con il suo sha256.
+- Il consumatore decide quando aggiornare il proprio adattatore.
 
 ## Stabile
 
@@ -12,48 +20,95 @@ Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Son
 
 | Area | Chiamate |
 |---|---|
-| Vault | `vault_mount`, `vault_status`, `vault_unmount`, `scope_register` |
+| Vault | `vault_mount`, `vault_status`, `vault_unmount`, `scope_register`, `vault_pack_originals` |
 | Grafo | `graph_put_batch`, `graph_get_node`, `graph_get_edge`, `graph_update_node`, `graph_traverse`, `graph_pattern_intersect`, `graph_index_motif`, `graph_orthogonal_guard` |
 | Originali | `get_raw_blob` |
 | Rami | `branch_control` con `list`, `fork`, `merge`, `discard`, `pin`, `diff`; `prune` richiede il permesso di gestione e una finestra esplicita |
-| Documenti | `corpus_import`, `corpus_search`, `corpus_traverse`, `corpus_relations` |
+| Documenti | `corpus_import`, `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations` |
 | Comandi locali | `import`, `derive`, `sync`, `export`, `restore`, `reindex-search`, `hash-token` |
 
-Sono stabili anche il formato della configurazione, i permessi delle sessioni (`write`, `manage`, anelli e scope), le citazioni alle fonti e il formato del pacchetto snapshot v2.
+Sono stabili anche:
+- il formato della configurazione;
+- i permessi delle sessioni: `write`, `manage`, anelli e scope, `all_scopes`;
+- il campo `context` di ogni chiamata;
+- le citazioni alle fonti;
+- il formato del pacchetto snapshot v2.
+
+## Novità della v0.3.0 · stabili
+
+Ciò che serve a Ken per usare arco-graph come memoria. Dettagli, misure e limiti nella [nota di rilascio](rilascio-v0.3.0.md).
+
+- **Contesto per chiamata.** Ogni chiamata, tranne `vault_mount`, `vault_unmount`, `vault_status`, `vault_pack_originals` e `graph_federation_probe`, accetta un campo `context` con `max_ring` e `allowed_scopes`.
+  - Il campo restringe la sessione, non la allarga mai. Uno scope o un anello che la sessione non ha produce un errore.
+  - Vale per le letture e per le scritture: un documento fuori dal contesto della chiamata viene rifiutato.
+- **Scope registrati mentre il processo è acceso.** Con `"all_scopes": true` nel permesso, una sessione vede tutti gli scope del vault, anche quelli registrati con `scope_register` dopo l'avvio.
+- **Ramo principale aperto agli scope.** Con `"main_branch_ring": "<anello>"` nella configurazione di un vault, il ramo principale accetta documenti di ogni scope fino a quell'anello.
+  - Chi legge vede comunque solo gli scope e gli anelli del proprio contesto.
+  - L'impostazione è spenta di base: senza di essa il ramo principale accetta solo documenti `Public` dello scope 0, come nelle versioni precedenti.
+  - Rende possibile la struttura «un vault per progetto, scope 0 per il condiviso, uno scope per agente».
+- **Segnale di troncamento.** `corpus_search` e `corpus_relations` rispondono con `truncated`: `true` quando esistono altri risultati oltre quelli restituiti. Con `include_native`, il segnale per `node_uids` è `node_uids_truncated`.
+- **`corpus_entity_relations`.** Trova un'entità da tipo e nome (`entity: {kind, name}`) e restituisce le sue relazioni con le fonti, più `entities` (gli UID trovati) e `truncated`.
+  - Filtri facoltativi: `predicate` e `direction` (`Forward`, predefinito; `Reverse`; `Both`).
+  - `limit` va da 1 a 1.000, predefinito 100.
+- **Vault occupato.** Quando un altro processo tiene il vault, l'errore dice chi è: `vault is in use by another process: arco-graphd 0.3.0 pid 1234 (service) since 2026-12-07T22:00:00Z`. Il nome viene dal file `arco-graphd-owner.json` nella cartella del vault. Senza quel file l'errore è `vault is in use by another process`.
+- **Richieste grandi.**
+  - Una riga stdio o una richiesta HTTP oltre `max_request_bytes` (da 1 KiB a 1 GiB, predefinito 2 MiB) riceve l'errore JSON-RPC `-32600 "request exceeds max_request_bytes"` e la sessione continua.
+  - `corpus_import` accetta l'originale come `original_base64`, in alternativa a `original`.
+- **Originali compressi.**
+  - Impostazioni per vault: `originals_compression` (`brotli` 0–11 oppure `xz` 0–9, in Rust puro) e `native_text_max_bytes`.
+  - I processi stdio e HTTP comprimono in background; `vault_pack_originals` comprime subito.
+  - `vault_status.originals` riporta codec, livello e avanzamento.
+  - Ogni lettura ricontrolla lunghezza e BLAKE3.
+- **Export di una vista parziale.** Un `export` fatto da una sessione che non vede tutti i documenti del ramo si ferma con `export needs a session that sees every document of the branch`.
 
 ## Novità della v0.2.0 · stabili
 
-Gli import Markdown da file indicizzano i rinvii. Il predicato `references_document` collega le versioni autorizzate dei documenti nella revisione richiesta. In `corpus_import` il campo facoltativo `document_format` abilita la stessa estrazione con il valore `markdown`. Il contenuto deve essere UTF-8. Il servizio verifica che anello e scope del documento rientrino nel contesto di scrittura. Il conteggio `claims` nella ricevuta continua a riguardare le asserzioni del documento. I rinvii risolti si interrogano nella vista del lettore. [Guida ai rinvii](uso-arco-graphd.md#collegamenti-fra-documenti-markdown)
+**Rinvii fra documenti Markdown**
+- Gli import Markdown da file indicizzano i rinvii.
+- Il predicato `references_document` collega le versioni autorizzate dei documenti nella revisione richiesta.
+- In `corpus_import` il campo facoltativo `document_format` abilita la stessa estrazione con il valore `markdown`. Il contenuto deve essere UTF-8.
+- Il servizio verifica che anello e scope del documento rientrino nel contesto di scrittura.
+- Il conteggio `claims` nella ricevuta continua a riguardare le asserzioni del documento.
+- I rinvii risolti si interrogano nella vista del lettore. [Guida ai rinvii](uso-arco-graphd.md#collegamenti-fra-documenti-markdown)
 
-`graph_put_batch` può approvare una tripla già citata conservandone la fonte. Sullo stesso arco approvato, una scrittura ordinaria con proprietà predefinite preserva la decisione. Una richiesta che prova a sostituirla con proprietà incompatibili fallisce per conflitto e il batch resta atomico. Il comportamento riguarda il replay delle scritture. Il ritiro esplicito conserva la propria semantica.
+**Archi approvati**
+- `graph_put_batch` può approvare una tripla già citata conservandone la fonte.
+- Sullo stesso arco approvato, una scrittura ordinaria con proprietà predefinite preserva la decisione.
+- Una richiesta che prova a sostituirla con proprietà incompatibili fallisce per conflitto, e il batch resta atomico.
+- Il comportamento riguarda il replay delle scritture. Il ritiro esplicito conserva la propria semantica.
 
-`export` continua a produrre snapshot v2 per grafi con proprietà degli archi predefinite. Se occorrono proprietà estese, produce `arco.snapshot.v3`. `restore` su questa revisione accetta entrambi i formati. Per trasferire un arco approvato occorre un lettore v3 sul destinatario. [Guida a export e restore](uso-arco-graphd.md#sincronizzazione-e-portabilità) · [Collaudo](risultati-approvazioni-r08.md)
+**Export e restore**
+- `export` continua a produrre snapshot v2 per grafi con proprietà degli archi predefinite. Se occorrono proprietà estese, produce `arco.snapshot.v3`.
+- `restore` su questa revisione accetta entrambi i formati.
+- Per trasferire un arco approvato occorre un lettore v3 sul destinatario.
+
+[Guida a export e restore](uso-arco-graphd.md#sincronizzazione-e-portabilità) · [Collaudo](risultati-approvazioni-r08.md)
 
 ## Sperimentale
 
-Queste parti esistono ma possono cambiare senza preavviso di versione. Un consumatore che le usa le tiene dietro un’opzione disattivabile.
+Queste parti esistono ma possono cambiare senza preavviso di versione. Un consumatore che le usa le tiene dietro un'opzione disattivabile.
 
 | Parte | Motivo |
 |---|---|
 | `corpus_document_links`, `document-links` e profilo `tldr` (dalla v0.2.0) | Consultazione per chiave con citazioni di riga. Gli snapshot portabili v2/v3 conservano gli originali, ma il trasferimento degli indici dei rinvii e dei selettori pendenti è ancora aperto. |
-| `corpus_paths` e `corpus_topic_context` (dalla v0.2.0) | Percorsi con fonti nella vista autorizzata. La prima chiamata segue una sequenza di predicati, la seconda usa il vocabolario italiano documentato per attività, documenti e soluzioni. [Parametri ed esempi](uso-arco-graphd.md#dallargomento-ai-documenti-e-alle-soluzioni) |
-| `corpus_knowledge_path` (dalla v0.2.0) | Recupero C1 locale opzionale per vault, con riuso dei vettori anche dopo riapertura. La configurazione facoltativa `semantic.persistent_cache` permette di scegliere il solo riuso in RAM. La risposta include i percorsi con fonte, ramo e revisione della vista autorizzata. [Guida e configurazione](uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) |
-| `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico in misura in R08. |
-| Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell’estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |
+| `corpus_paths` e `corpus_topic_context` (dalla v0.2.0) | Percorsi con fonti nella vista autorizzata. La prima chiamata segue una sequenza di predicati; la seconda usa il vocabolario italiano documentato per attività, documenti e soluzioni. Per trovare un'entità da tipo e nome, la chiamata stabile è `corpus_entity_relations`. [Parametri ed esempi](uso-arco-graphd.md#dallargomento-ai-documenti-e-alle-soluzioni) |
+| `corpus_knowledge_path` (dalla v0.2.0) | Recupero C1 locale opzionale per vault, con riuso dei vettori anche dopo la riapertura. La configurazione facoltativa `semantic.persistent_cache` permette di scegliere il solo riuso in RAM. La risposta include i percorsi con fonte, ramo e revisione della vista autorizzata. [Guida e configurazione](uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) |
+| `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico, in misura in R08. |
+| Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell'estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |
 | Federazione: `graph_federated_neighbors`, `graph_federation_probe`, comando `https` | Il protocollo tra autorità è alla prima versione. |
-| Originali compressi e richieste grandi (su `dev`): `originals_compression`, `native_text_max_bytes`, `max_request_bytes`, `original_base64`, `vault_pack_originals`, `vault_status.originals` | Prima versione, misurata sulla casella del titolare. Il formato dei valori compressi può cambiare prima della stabilizzazione. [Guida](uso-arco-graphd.md#originali-grandi-e-compressi) |
 
 ## Limiti noti
 
-Misurati il 7 dicembre 2026 su una casella di posta reale importata con `corpus_import`: 19.157 mail e 25.109 documenti. Un consumatore che usa arco-graph come memoria ne tiene conto. [Adattatore e banco](../crates/arco-bench/scripts/mail_archive.py)
+L'elenco completo, con le misure e le prove, è nella [nota di rilascio v0.3.0](rilascio-v0.3.0.md#limiti-noti). I più importanti:
 
-| Limite | Effetto osservato | Ripiego per il consumatore |
-|---|---|---|
-| `corpus_search` e `corpus_similar` restituiscono al massimo 200 passaggi, anche con `limit` maggiore, e la risposta non segnala il troncamento. | «fattura» ha restituito 200 passaggi di 63 mail, su 4.695 mail che contengono la parola. | Non usare la ricerca per elenchi completi. Per un elenco esaustivo, scrivere all’import una relazione di classificazione e seguirla con `corpus_paths`. |
-| La ricerca lessicale richiede le parole nello stesso passaggio e non conosce sinonimi o lingue. | «preventivo computer» non ha restituito alcuna mail; «fattura» non raggiunge le 423 mail che dicono solo «invoice». | Riformulare con le parole del testo, oppure usare `corpus_knowledge_path` con E5 multilingue (sperimentale, non misurato su questa casella). |
-| Un messaggio stdio o HTTP oltre 2 MiB fa terminare il processo stdio invece di restituire un errore. `original` viaggia come lista JSON di byte, quindi circa 400 KB di testo bastano a superare il limite. | 6 mail su 19.157 superavano il limite prima della divisione. | Dividere i documenti lunghi, per esempio un allegato per documento, e restare sotto 1,5 MiB per richiesta. |
-| La prima ricerca lessicale dopo l’avvio carica l’indice in memoria. | 2,5 s alla prima chiamata, poi 2–5 ms; circa 1,26 GB di memoria per 390.091 segmenti. | Tenere vivo un processo MCP o HTTP invece di usare la CLI per ogni domanda. |
+| Limite | Ripiego per il consumatore |
+|---|---|
+| Una nota scritta non si può togliere: la vecchia versione resta leggibile per UID, nella ricerca `include_native` e nell'export. | Non scrivere mai segreti. Se succede, ricreare il vault reimportando le fonti senza quella nota. |
+| Un vault può essere aperto da un solo processo. | Un solo processo arco-graphd proprietario, per esempio figlio di Ken; gli altri programmi passano da lui (stdio o HTTP locale). |
+| Un vault che non è nella configurazione richiede di riavviare il processo. | Dichiarare in anticipo i vault dei progetti con `"create": true`: si creano con `vault_mount` a processo acceso. |
+| `corpus_search` restituisce al massimo 200 passaggi e `corpus_entity_relations` al massimo 1.000 relazioni, senza pagine successive. | Usare `truncated` per sapere se manca qualcosa, e restringere la domanda (predicato, direzione, contesto). |
+| La ricerca lessicale richiede le parole nello stesso passaggio e non conosce sinonimi o lingue. | Riformulare con le parole del testo, oppure usare `corpus_knowledge_path` con E5 multilingue (sperimentale, non misurato sulla memoria di Ken). |
 
 ## Indisponibilità
 
-arco-graph può essere spento o non montato. Il consumatore deve gestire l’errore di connessione o di montaggio e continuare a funzionare con un proprio ripiego, come fa arco-ken con SQLite.
+arco-graph può essere spento o non montato. Il consumatore deve gestire l'errore di connessione o di montaggio e continuare a funzionare con un proprio ripiego, come fa arco-ken con SQLite.
