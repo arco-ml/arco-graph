@@ -800,7 +800,8 @@
           "Scrivere l'adattatore mail_archive.py: .eml e metadati Graph in testo normalizzato con rinvio all'originale, testo degli allegati PDF/Office, asserzioni su persone, cartelle, date, risposte, conversazioni e allegati.",
           "Importare l'intera casella in un vault fuori dal repo e ripetere l'import: misurare tempi, scritture, dimensione e fallimenti.",
           "Verificare la struttura (risposte, conversazioni, cartelle, mittenti) contro le intestazioni e i metadati Graph dalla CLI.",
-          "Misurare ricerca lessicale e semantica E5 sull'intera casella con domande del titolare."
+          "Misurare ricerca lessicale e semantica E5 sull'intera casella con domande del titolare.",
+          "Rilasciare la memoria ad arco-ken: v0.2.0 con limiti noti e v0.2.1 con la guida docs/memoria-per-consumatori.md provata dalla CLI su un vault nuovo."
         ],
         acceptance: "Ogni mail è importata o il suo fallimento è registrato; il replay scrive zero; i conteggi strutturali coincidono con intestazioni e metadati; le domande del titolare hanno esito e latenza misurati."
       }
@@ -835,7 +836,7 @@
     verifiedItems["R08-PERSIST"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R09-LINK"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems.R08 = { stage: "doing", checked: [4] };
-    verifiedItems["R11-MAIL"] = { stage: "doing", checked: [0, 1, 2, 3] };
+    verifiedItems["R11-MAIL"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
     const state = readState();
     let activeId = null;
 

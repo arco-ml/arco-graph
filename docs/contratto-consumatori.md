@@ -1,10 +1,10 @@
 # Arco Graph · Contratto per i consumatori
 
-Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo. [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo. [Usarlo come memoria](memoria-per-consumatori.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 
-Ogni tag corrisponde a un commit di `main` con i test del workspace superati. La prima versione di riferimento è `v0.1.0`. La versione corrente è `v0.2.0`. Fino alla 1.0 un cambiamento incompatibile del contratto stabile incrementa la versione minore, per esempio da 0.1 a 0.2. Le correzioni compatibili incrementano la patch. Ogni nuovo tag riporta nel messaggio le modifiche al contratto. Il consumatore decide quando aggiornare il proprio adattatore.
+Ogni tag corrisponde a un commit di `main` con i test del workspace superati. La prima versione di riferimento è `v0.1.0`. La versione corrente è `v0.2.1`. Fino alla 1.0 un cambiamento incompatibile del contratto stabile incrementa la versione minore, per esempio da 0.1 a 0.2. Le correzioni compatibili incrementano la patch. Ogni nuovo tag riporta nel messaggio le modifiche al contratto. Il consumatore decide quando aggiornare il proprio adattatore.
 
 ## Stabile
 
@@ -35,14 +35,14 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 
 | Parte | Motivo |
 |---|---|
-| `corpus_document_links`, `document-links` e profilo `tldr` (su `dev`) | Consultazione per chiave con citazioni di riga. Gli snapshot portabili v2/v3 conservano gli originali, ma il trasferimento degli indici dei rinvii e dei selettori pendenti è ancora aperto. |
-| `corpus_paths` e `corpus_topic_context` (su `dev`) | Percorsi con fonti nella vista autorizzata. La prima chiamata segue una sequenza di predicati, la seconda usa il vocabolario italiano documentato per attività, documenti e soluzioni. [Parametri ed esempi](uso-arco-graphd.md#dallargomento-ai-documenti-e-alle-soluzioni) |
-| `corpus_knowledge_path` (su `dev`) | Recupero C1 locale opzionale per vault, con riuso dei vettori anche dopo riapertura. La configurazione facoltativa `semantic.persistent_cache` permette di scegliere il solo riuso in RAM. La risposta include i percorsi con fonte, ramo e revisione della vista autorizzata. [Guida e configurazione](uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) |
+| `corpus_document_links`, `document-links` e profilo `tldr` (dalla v0.2.0) | Consultazione per chiave con citazioni di riga. Gli snapshot portabili v2/v3 conservano gli originali, ma il trasferimento degli indici dei rinvii e dei selettori pendenti è ancora aperto. |
+| `corpus_paths` e `corpus_topic_context` (dalla v0.2.0) | Percorsi con fonti nella vista autorizzata. La prima chiamata segue una sequenza di predicati, la seconda usa il vocabolario italiano documentato per attività, documenti e soluzioni. [Parametri ed esempi](uso-arco-graphd.md#dallargomento-ai-documenti-e-alle-soluzioni) |
+| `corpus_knowledge_path` (dalla v0.2.0) | Recupero C1 locale opzionale per vault, con riuso dei vettori anche dopo riapertura. La configurazione facoltativa `semantic.persistent_cache` permette di scegliere il solo riuso in RAM. La risposta include i percorsi con fonte, ramo e revisione della vista autorizzata. [Guida e configurazione](uso-arco-graphd.md#dalla-domanda-alla-fonte-di-una-decisione) |
 | `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico in misura in R08. |
 | Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell’estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |
 | Federazione: `graph_federated_neighbors`, `graph_federation_probe`, comando `https` | Il protocollo tra autorità è alla prima versione. |
 
-## Limiti noti della v0.2.0
+## Limiti noti
 
 Misurati il 7 dicembre 2026 su una casella di posta reale importata con `corpus_import`: 19.157 mail e 25.109 documenti. Un consumatore che usa arco-graph come memoria ne tiene conto. [Adattatore e banco](../crates/arco-bench/scripts/mail_archive.py)
 

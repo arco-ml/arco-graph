@@ -1,5 +1,7 @@
 # Arco Graph · Uso locale
 
+Per usare arco-graph come memoria di un prodotto, parti da [Usarlo come memoria](memoria-per-consumatori.md).
+
 `arco-graphd` espone lo stesso servizio dalla CLI, da MCP su stdio e da JSON-RPC su HTTP locale. I vault, le sessioni e gli scope si dichiarano in una configurazione JSON. I percorsi relativi sono riferiti alla directory della configurazione. Un nuovo vault richiede `create: true` e una sessione con permesso `manage`.
 
 ## Configurazione
@@ -168,7 +170,7 @@ I predicati degli archi nativi e delle asserzioni documentali usano Unicode NFC.
 
 ### Dalla domanda alla fonte di una decisione
 
-Su `dev`, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore. Per attivarlo, aggiungi alla voce del vault il campo seguente. I percorsi si risolvono rispetto al file di configurazione. Il modello si carica in un processo locale alla prima ricerca con passaggi disponibili. Il pilota usa Python 3.11 e il checkpoint multilingue E5-base. [Ambiente, versioni e impronte del modello](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)
+Dalla v0.2.0, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore. Per attivarlo, aggiungi alla voce del vault il campo seguente. I percorsi si risolvono rispetto al file di configurazione. Il modello si carica in un processo locale alla prima ricerca con passaggi disponibili. Il pilota usa Python 3.11 e il checkpoint multilingue E5-base. [Ambiente, versioni e impronte del modello](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)
 
 ```json
 {"semantic":{"python":"venv/bin/python","model":"models/multilingual-e5-base"}}

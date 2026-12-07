@@ -14,12 +14,14 @@
 ## Rilascio v0.2.0 per arco-ken
 - Decisione del titolare: la memoria funziona anche se non fa tutto ciò che speravamo; si rilascia e si vede come ken la usa.
 - dev + R11 portati su main in locale, `cargo test --workspace --locked` 123 superati, tag annotato `v0.2.0`.
-- Contratto aggiornato con i limiti noti (`docs/contratto-consumatori.md#limiti-noti-della-v020`).
+- Contratto aggiornato con i limiti noti (`docs/contratto-consumatori.md#limiti-noti`).
 - Push fatto con il via del titolare il 2026-12-07: `main`, `dev`, `claude/r11-posta-reale` a 7909a4b e tag `v0.2.0` su origin
   (log `C:\_dev\_log\arco-ken\graph-push-v0.2.0-20261207-170551`).
 - Messaggio all'agente di ken NON inviato: arco-ken non ha profili di messaggistica né un agente di ken (E7).
   Testo pronto in `messaggio-ken.md` nella stessa cartella di log.
-- Proposta aperta: guida breve `docs/memoria-per-consumatori.md` (configurazione, import, ricerca, percorsi, ripiego) provata dalla CLI.
+- v0.2.1 (approvata dal titolare): guida `docs/memoria-per-consumatori.md` (configurazione, salvataggio, ricerca, percorsi,
+  aggiornamento e storico, processo stdio, ripiego) provata dalla CLI su un vault nuovo
+  (log `C:\_dev\_logrco-ken\graph-v0.2.1-guida-20261207-174054`). Contratto a `v0.2.1`, "(su dev)" → "(dalla v0.2.0)".
 - Poi si riprende R11 (E5, classificazione all'import).
 
 ## Da fare
