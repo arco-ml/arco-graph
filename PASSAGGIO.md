@@ -1,3 +1,13 @@
+# Passaggio
+
+## K01-KEN · prima conoscenza con Ken (ramo `claude/conoscenza-ken`, da `dev` ec78441 = v0.2.1)
+- Richiesta del titolare: rispondere per iscritto alle 9 domande di Ken (arco-ken `dev`, `_docs/conoscenza-ken_graph.md`,
+  commit d2990be), niente codice, solo Windows. Adattatore di Ken al passo 3 della sua roadmap, non ora.
+- Risposta: `docs/risposta-ken-conoscenza.md`. Misure (memoria piccola 500 note, vault bloccato da un secondo processo)
+  nella cartella di log `graph-conoscenza-ken-20261207-211648`; script fuori dal repository.
+- Il lavoro R12 (originali e allegati) prosegue sul ramo `claude/r12-originali-compressi`: vedi il suo PASSAGGIO.md.
+- Nessun push: serve il via del titolare.
+
 # Passaggio · R11-MAIL (ramo `claude/r11-posta-reale`, da `dev` 216791f)
 
 ## Stato al 2026-12-07

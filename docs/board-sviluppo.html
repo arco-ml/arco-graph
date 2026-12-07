@@ -804,6 +804,17 @@
           "Rilasciare la memoria ad arco-ken: v0.2.0 con limiti noti e v0.2.1 con la guida docs/memoria-per-consumatori.md provata dalla CLI su un vault nuovo."
         ],
         acceptance: "Ogni mail è importata o il suo fallimento è registrato; il replay scrive zero; i conteggi strutturali coincidono con intestazioni e metadati; le domande del titolare hanno esito e latenza misurati."
+      },
+      {
+        id: "K01-KEN", phase: "5", feature: "Consumatori", title: "Prima conoscenza fra Ken e arco-graph",
+        story: "Come titolare, voglio che graph-01 risponda per iscritto alle 9 domande di Ken (arco-ken, _docs/conoscenza-ken_graph.md) con ciò che c'è, ciò che manca e ciò che propone, per decidere se arco-graph va già bene per Ken prima di scrivere l'adattatore al passo 3 della roadmap di Ken.",
+        depends: ["R11-MAIL"],
+        tasks: [
+          "Leggere il documento di Ken dal ramo dev di arco-ken e correggere ciò che ha capito male del contratto.",
+          "Misurare una memoria piccola (500 note brevi) e l'apertura concorrente di un vault, senza codice nel repository.",
+          "Scrivere docs/risposta-ken-conoscenza.md con le 9 risposte, i numeri e le fonti, e le proposte per il titolare."
+        ],
+        acceptance: "Ogni domanda ha che cosa c'è, che cosa manca e che cosa si propone; ogni numero ha la sua fonte; ciò che non è misurato è dichiarato; nessun codice cambiato."
       }
     ];
 
@@ -837,6 +848,7 @@
     verifiedItems["R09-LINK"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems.R08 = { stage: "doing", checked: [4] };
     verifiedItems["R11-MAIL"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
+    verifiedItems["K01-KEN"] = { stage: "review", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 
