@@ -38,16 +38,24 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 - Test del workspace: 133 superati, clippy e rustfmt puliti. Guida `docs/uso-arco-graphd.md#originali-grandi-e-compressi`
   e riga «Sperimentale» nel contratto.
 
+### Svolta del titolare: la conoscenza, non il file identico
+- Il titolare: conta la conoscenza; gli allegati hanno un altro significato. Deciso: l'.eml identico resta nell'archivio
+  fuori dal grafo (prova, sha256 nel documento); nel grafo la mail come conoscenza e ogni allegato come documento proprio
+  (`allegati/<sha256>`, originale = file decodificato, passaggi = testo estratto, un documento per contenuto distinto).
+- Prova .eml intera fermata a metà compressione (import 6,37 GB in 118 s, 10.048 originali compressi). Il server è stato
+  chiuso con taskkill /F: riaperto il vault, 1.000 mail a caso identiche byte per byte, 0 scritture al reimport
+  (`verifica-dopo-kill.json`). Vault in `C:\_dev\_test-db\arco-graph-posta-eml` (circa 7 GB, da cancellare se il titolare vuole).
+- Adattatore: `mail_archive.py extract --attachment-files` e `mail_originals.py --layout attachments`. Prova su 300 mail:
+  372 allegati, 44 ripetuti, 328 documenti allegato (33,4 MB di file); 328/328 identici, replay 0 scritture, vault 40,4 MB;
+  dalla CLI mail → ha_allegato → ha_nome e allegato → documento `allegati/<sha256>` (`navigazione-allegati.log`).
+
 ### In corso
-- Prova completa sull'intera casella (25.109 documenti, .eml come originali, brotli 11, soglia 16 KiB) in
-  `C:\_dev\_test-db\arco-graph-posta-eml`; log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-completa.log`,
-  binario copiato accanto al log. Al termine: `originals-report.json` (import, compressione, verifica sha256 di ogni .eml,
-  replay, dimensioni).
+- Prova completa con allegati come documenti in `C:\_dev\_test-db\arco-graph-posta-allegati`
+  (log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-allegati-completa.log`).
 
 ### Prossimi passi
-- Leggere la prova completa, aggiornare board (task 3 e 4) e contratto; proporre al titolare il rilascio (nuove parti
-  sperimentali e compatibili: da decidere se v0.2.2 o v0.3.0) e il push del ramo.
-- Possibile miglioramento da proporre: più thread di compressione per vault (oggi uno, ~1,2 MB/s con brotli 11).
+- Leggere la prova completa, aggiornare board e contratto; proporre al titolare il rilascio (v0.2.2 o v0.3.0) e il push.
+- Possibile miglioramento da proporre: più thread di compressione per vault (oggi uno, ~1 MB/s con brotli 11).
 
 ## Prima (R11 e rilasci)
 - Casella del titolare: archivio `C:\_dev\_test-db\mail-archive-copia`, vault e dati di lavoro in `C:\_dev\_test-db\arco-graph-posta`

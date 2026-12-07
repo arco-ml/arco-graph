@@ -813,10 +813,10 @@
           "Parametro per vault originals_compression (zstd, livello 1-22, predefinito spento) e formato del blob compresso con verifica BLAKE3 a ogni lettura.",
           "Ricompressione asincrona: l'ingestione resta LZ4, un lavoro in background ricomprime i blob a piccoli lotti; avanzamento in vault_status e comando CLI per la ricompressione sincrona.",
           "E3: corpus_import accetta originali grandi (base64 e limite configurabile) e un messaggio troppo grande restituisce un errore senza chiudere il processo.",
-          "Adattatore della posta con l'.eml come originale; import, ricompressione e verifica sha256 di tutte le 19.157 mail da get_raw_blob.",
+          "Adattatore della posta (decisione del titolare: conoscenza, non file identico): mail come testo, ogni allegato come documento proprio con il file decodificato, uno per contenuto; import, ricompressione e verifica sha256 di ogni allegato da get_raw_blob.",
           "Misurare dimensione del vault, tempi di ingestione e ricompressione, latenza di lettura prima e dopo; aggiornare contratto e guide."
         ],
-        acceptance: "Ogni .eml letto da get_raw_blob ha lo sha256 dell'archivio; l'ingestione non rallenta rispetto a LZ4; il vault ricompresso pesa meno dell'archivio .eml con misura dichiarata; un riavvio durante la ricompressione non perde né corrompe originali."
+        acceptance: "Ogni allegato letto da get_raw_blob ha lo sha256 del suo contenuto; l'ingestione non rallenta rispetto a LZ4; il vault ricompresso pesa meno dell'archivio .eml con misura dichiarata; un riavvio durante la ricompressione non perde né corrompe originali."
       }
     ];
 

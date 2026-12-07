@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""Import a mailbox with each .eml as its document original, let arco-graphd pack the originals
-in the background, then check every .eml read back from the vault against the archive.
+"""Import a mailbox with large originals, let arco-graphd pack them in the background, then check
+every original read back from the vault byte for byte.
 
-  python mail_originals.py ARCHIVE SOURCE_WORK WORK BINARY [--codec brotli] [--level 11]
+  python mail_originals.py ARCHIVE SOURCE_WORK WORK BINARY [--layout eml|attachments]
+                           [--codec brotli] [--level 11] [--native-text-max 16384] [--limit N]
+
+--layout eml (default): each mail document gets its .eml as original, checked against the archive.
+--layout attachments: SOURCE_WORK comes from `mail_archive.py extract --attachment-files`; mails
+keep their normalized text and each attachment document gets its decoded file as original,
+checked against the sha256 in its key.
 
 SOURCE_WORK is the work folder of `mail_archive.py extract` (documents.jsonl with segments and
 claims). Mail documents get the .eml bytes as original (sent as original_base64); attachment
@@ -40,18 +46,29 @@ def write_config(work, codec, level, native_text_max):
     return config
 
 
-def documents(archive, source, limit=0):
+def documents(archive, source, limit=0, layout="eml"):
+    """Yield (document, checked, raw): checked documents are verified after packing."""
     with open(source / "documents.jsonl", encoding="utf-8") as stream:
         for n, line in enumerate(stream):
             if limit and n == limit:
                 return
             doc = json.loads(line)
-            mail = "#allegato/" not in doc["key"]
-            raw = (archive / doc["key"]).read_bytes() if mail else doc["original"].encode("utf-8")
+            if layout == "attachments":
+                checked = "original_file" in doc
+                raw = ((source / doc.pop("original_file")).read_bytes() if checked
+                       else doc["original"].encode("utf-8"))
+            else:
+                checked = "#allegato/" not in doc["key"]
+                raw = (archive / doc["key"]).read_bytes() if checked else doc["original"].encode("utf-8")
             doc.pop("original")
             doc.update({"original_base64": base64.b64encode(raw).decode("ascii"),
                         "ring": "Public", "scope": 0})
-            yield doc, mail, raw
+            yield doc, checked, raw
+
+
+def layout_key_hash(layout, key):
+    """The sha256 named by an attachment key, so the check does not trust the local file alone."""
+    return key.split("/", 1)[1] if layout == "attachments" else None
 
 
 def pct(values, q):
@@ -59,16 +76,16 @@ def pct(values, q):
     return round(values[min(len(values) - 1, int(len(values) * q))], 2) if values else None
 
 
-def run_import(server, archive, source, log, label, limit, uids=None):
+def run_import(server, archive, source, log, label, limit, layout, uids=None):
     start, lat, written, raw_bytes = time.perf_counter(), [], 0, 0
-    for i, (doc, mail, raw) in enumerate(documents(archive, source, limit), 1):
+    for i, (doc, checked, raw) in enumerate(documents(archive, source, limit, layout), 1):
         t = time.perf_counter()
         r = server.call("corpus_import", document=doc)
         lat.append((time.perf_counter() - t) * 1000)
         written += bool(r["written"])
         raw_bytes += len(raw)
-        if uids is not None and mail:
-            uids[doc["key"]] = r["document"]
+        if uids is not None and checked:
+            uids[doc["key"]] = (r["document"], hashlib.sha256(raw).hexdigest())
         if i % 2000 == 0:
             log(label, i, f"{time.perf_counter() - start:.1f}s", "written", written,
                 "packed", server.call("vault_status")["originals"]["progress"]["packed"])
@@ -83,6 +100,7 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("work", type=Path)
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--layout", choices=["eml", "attachments"], default="eml")
     parser.add_argument("--codec", default="brotli")
     parser.add_argument("--level", type=int, default=11)
     parser.add_argument("--limit", type=int, default=0, help="first N documents only")
@@ -96,13 +114,14 @@ def main():
     log = Log("originals")
     config = write_config(work, p.codec, p.level, p.native_text_max)
     binary = str(p.binary.resolve())
-    report = {"codec": p.codec, "level": p.level, "native_text_max_bytes": p.native_text_max,
+    report = {"layout": p.layout, "codec": p.codec, "level": p.level,
+              "native_text_max_bytes": p.native_text_max,
               "binary_sha256": hashlib.sha256(Path(binary).read_bytes()).hexdigest()}
     log("vault", work / "vault", "codec", p.codec, p.level, "log", log.dir)
     uids = {}
     with Server(binary, str(config)) as server:
         server.call("vault_mount")
-        report["import"] = run_import(server, archive, source, log, "import", p.limit, uids)
+        report["import"] = run_import(server, archive, source, log, "import", p.limit, p.layout, uids)
         log("import", json.dumps(report["import"]))
         report["vault_bytes_after_import"] = dir_bytes(work / "vault")
         # Packing continues in the background; follow it until no LZ4 original is left: two
@@ -129,13 +148,12 @@ def main():
     # Every .eml read back through the reader session matches the archive byte for byte.
     with Server(binary, str(config), "reader") as reader:
         start, lat, wrong = time.perf_counter(), [], []
-        for i, (key, uid) in enumerate(uids.items(), 1):
+        for i, (key, (uid, want)) in enumerate(uids.items(), 1):
             t = time.perf_counter()
             blob = reader.call("get_raw_blob", uid=uid)
             lat.append((time.perf_counter() - t) * 1000)
             got = hashlib.sha256(bytes(blob["bytes"])).hexdigest()
-            want = hashlib.sha256((archive / key).read_bytes()).hexdigest()
-            if got != want:
+            if layout_key_hash(p.layout, key) not in (None, want) or got != want:
                 wrong.append(key)
             if i % 2000 == 0:
                 log("verify", i, "wrong", len(wrong))
@@ -146,7 +164,7 @@ def main():
 
     with Server(binary, str(config)) as server:  # reopen: identical originals write nothing
         server.call("vault_mount")
-        report["replay"] = run_import(server, archive, source, log, "replay", p.limit)
+        report["replay"] = run_import(server, archive, source, log, "replay", p.limit, p.layout)
     log("replay", json.dumps(report["replay"]))
     report["vault_bytes_final"] = dir_bytes(work / "vault")
     (work / "originals-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
