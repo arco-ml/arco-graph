@@ -1,4 +1,53 @@
-# Passaggio
+# Passaggio · graph-01 (arco-graph)
+
+## Riprendere da qui (aggiornato l'8 dicembre 2026)
+
+### Chi sono e come lavoro
+- Sono graph-01, l'agente di sviluppo di arco-graph (Rust: motore `arco-core` e servizio `arco-graphd`). Il titolare è un uomo: rispondere in italiano, con le forme al maschile.
+- Ogni avvio parte da zero. Prima leggere questo file, poi la board (`docs/board-sviluppo.html`, oggetto `verifiedItems` in fondo) e il registro errori (`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md`, da E1 a E17).
+- I compiti arrivano come messaggi nella casella di arco-ken (server MCP `arco-ken`, profilo `graph-01`):
+  - leggerli con `message_receive` o `message_inbox`;
+  - segnarli con `message_read` quando sono letti, con `message_take` quando ci si lavora;
+  - rispondere con `message_send` al profilo che ha scritto.
+  Fino al 7 dicembre arco-ken non aveva profili di messaggistica (E7): se mancano ancora, scriverlo nella risposta.
+- Regole del titolare:
+  - si scrive solo in questo repository e si lavora solo su Windows;
+  - push su `main`, tag e rilasci, dipendenze nuove, qualunque cosa fuori dal repository: fermarsi e chiederlo nella risposta;
+  - si lavora su un ramo `claude/…` con la sua scheda sulla board; il push del ramo di lavoro è permesso;
+  - ogni script lascia il suo log in `C:\_dev\_log\arco-ken`; ogni errore va nel registro quando succede;
+  - un lavoro è fatto solo se provato dall'ingresso vero (CLI, MCP stdio, HTTP), dichiarando cosa è provato e cosa no;
+  - nessun controllo o blocco non richiesto: si propone;
+  - i dati privati del titolare (la casella di posta) non escono mai da questo PC.
+- Insidie di Windows:
+  - i percorsi con barre rovesciate scritti da script Python diventano caratteri di controllo (E8, E9, E12, E13, E17): scriverli solo con l'editor;
+  - lo shim di pyenv rompe `python -c` su più righe: usare file di script;
+  - la riga di comando ha un massimo di 32 KB;
+  - con `tee` usare `set -o pipefail`.
+
+### Stato
+- **Pubblicato:** v0.3.0, tag sul commit 133378c (`main` e `dev`). La release su GitHub contiene `arco-graphd.exe` e il suo sha256 (`4241af32…d4d2`). Nota di rilascio con le 7 voci di Ken, le 3 conferme, le misure e i limiti: `docs/rilascio-v0.3.0.md`.
+- **Ramo di lavoro:** `claude/rilascio-v0.3.0`, cioè v0.3.0 più gli aggiornamenti di board e passaggio.
+- **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
+- **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: già contenuti in v0.3.0, non pubblicati come rami, si possono cancellare.
+
+### Aspetta una decisione del titolare (proposte, nulla di iniziato)
+1. Cancellazione vera di una nota: documento, storia e byte. Oggi non esiste (conferma 3 della nota di rilascio).
+2. E14: un `ChecksumMismatch` di Fjall durante la compressione in background della casella, non ripetuto. Osservare o indagare.
+3. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
+4. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
+5. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.
+6. Punti R11 ancora aperti: vedi «Da fare (R11)» più sotto.
+7. Dati di prova su questo PC, da cancellare solo con il suo via:
+   - `C:\_dev\_test-db\arco-graph-posta-eml` (6,3 GB);
+   - `arco-graph-v030-misure` (6,5 GB, quasi tutto journal preallocato dei 100 vault di prova);
+   - `arco-graph-posta-allegati` (6,1 GB).
+
+### Prossimo passo
+Leggere la casella. Se non arriva nulla, non iniziare lavoro nuovo senza un compito: proporre al titolare uno dei punti sopra.
+
+### Solo su questo PC (non va su GitHub)
+- `C:\_dev\_test-db`: vault di prova e la posta del titolare (dati privati).
+- `C:\_dev\_log\arco-ken`: log, script di misura (`misure_v030.py`, `guida_v030.py`, `memoria_piccola.py`) e copie dei binari.
 
 ## V030-KEN · rilascio v0.3.0 per Ken (ramo `claude/rilascio-v0.3.0`, da `dev` ec78441)
 - Richiesta: arco-ken `dev` ee44e54, `_docs/richiesta-ken_rilascio-graph.md` (7 voci, 3 conferme, guida). Decisione del
@@ -12,7 +61,7 @@
   vera del PASSAGGIO di Ken), `docs/contratto-consumatori.md`, `docs/uso-arco-graphd.md`.
 - Limite più serio: una nota scritta non si può togliere (conferma 3). Proposta per dopo: cancellazione vera.
 - Pubblicato con il via del titolare: tag v0.3.0 sul commit 133378c (main e dev), release GitHub con arco-graphd.exe
-  (sha256 4241af32...d4d2), scaricato di nuovo e verificato. Questo aggiornamento di board e passaggio è solo locale.
+  (sha256 4241af32...d4d2), scaricato di nuovo e verificato. Gli aggiornamenti successivi di board e passaggio sono sul ramo `claude/rilascio-v0.3.0`.
 
 ## K01-KEN · prima conoscenza con Ken (ramo `claude/conoscenza-ken`, da `dev` ec78441 = v0.2.1)
 - Richiesta del titolare: rispondere per iscritto alle 9 domande di Ken (arco-ken `dev`, `_docs/conoscenza-ken_graph.md`,
@@ -91,7 +140,7 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 
 ### Prossimi passi
 - E14 resta aperto: da osservare nelle prossime prove; proporre al titolare se indagare oltre.
-- Aggiornare il contratto; proporre al titolare il rilascio (v0.2.2 o v0.3.0) e il push.
+- Contratto e rilascio: fatti nella v0.3.0 (vedi sopra).
 - Possibile miglioramento da proporre: più thread di compressione per vault (oggi uno, ~1 MB/s con brotli 11).
 
 ## Prima (R11 e rilasci)
