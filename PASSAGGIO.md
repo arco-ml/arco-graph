@@ -59,8 +59,14 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 - Log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-allegati-import-2.log`,
   rapporto `C:\_dev\_test-db\arco-graph-posta-allegati\run\originals-report.json`.
 
+### Correzione E15 (commit 713b20f) e nuova prova completa
+- Cursore fra i giri di compressione, passata finale completa, compattazione di `ks_blobs` quando è vuoto
+  (`compacted` nella risposta di vault_pack_originals, `compactions` nel progresso). 134 test superati.
+- Prova completa (`prova-allegati-import-3.log`): import 97 s, compressione 1.840 s, vault finale 3,41 GB (prima 5,28),
+  9.306/9.306 allegati identici, replay 0, nessun errore: E14 non ricomparso ma causa non nota.
+
 ### Prossimi passi
-- Indagare E14 (ChecksumMismatch) ed E15 (spazio non recuperato) prima di proporre il rilascio.
+- E14 resta aperto: da osservare nelle prossime prove; proporre al titolare se indagare oltre.
 - Aggiornare il contratto; proporre al titolare il rilascio (v0.2.2 o v0.3.0) e il push.
 - Possibile miglioramento da proporre: più thread di compressione per vault (oggi uno, ~1 MB/s con brotli 11).
 
