@@ -4,7 +4,7 @@ Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali par
 
 ## Versioni
 
-Ogni tag corrisponde a un commit di `main` con i test del workspace superati. La prima versione di riferimento è `v0.1.0`. Fino alla 1.0 un cambiamento incompatibile del contratto stabile incrementa la versione minore, per esempio da 0.1 a 0.2. Le correzioni compatibili incrementano la patch. Ogni nuovo tag riporta nel messaggio le modifiche al contratto. Il consumatore decide quando aggiornare il proprio adattatore.
+Ogni tag corrisponde a un commit di `main` con i test del workspace superati. La prima versione di riferimento è `v0.1.0`. La versione corrente è `v0.2.0`. Fino alla 1.0 un cambiamento incompatibile del contratto stabile incrementa la versione minore, per esempio da 0.1 a 0.2. Le correzioni compatibili incrementano la patch. Ogni nuovo tag riporta nel messaggio le modifiche al contratto. Il consumatore decide quando aggiornare il proprio adattatore.
 
 ## Stabile
 
@@ -21,7 +21,7 @@ Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Son
 
 Sono stabili anche il formato della configurazione, i permessi delle sessioni (`write`, `manage`, anelli e scope), le citazioni alle fonti e il formato del pacchetto snapshot v2.
 
-## Prossimo rilascio · comportamento verificato su `dev`
+## Novità della v0.2.0 · stabili
 
 Gli import Markdown da file indicizzano i rinvii. Il predicato `references_document` collega le versioni autorizzate dei documenti nella revisione richiesta. In `corpus_import` il campo facoltativo `document_format` abilita la stessa estrazione con il valore `markdown`. Il contenuto deve essere UTF-8. Il servizio verifica che anello e scope del documento rientrino nel contesto di scrittura. Il conteggio `claims` nella ricevuta continua a riguardare le asserzioni del documento. I rinvii risolti si interrogano nella vista del lettore. [Guida ai rinvii](uso-arco-graphd.md#collegamenti-fra-documenti-markdown)
 
@@ -41,6 +41,17 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 | `corpus_similar` | La similarità lessicale con hashing sarà sostituita o affiancata dal recupero semantico in misura in R08. |
 | Relazioni estratte dalla prosa (profilo `compatibility`) | La qualità dell’estrazione è ancora in misura (R08-REL-01). Le relazioni dichiarate in tabella con il profilo `structural` sono stabili. |
 | Federazione: `graph_federated_neighbors`, `graph_federation_probe`, comando `https` | Il protocollo tra autorità è alla prima versione. |
+
+## Limiti noti della v0.2.0
+
+Misurati il 7 dicembre 2026 su una casella di posta reale importata con `corpus_import`: 19.157 mail e 25.109 documenti. Un consumatore che usa arco-graph come memoria ne tiene conto. [Adattatore e banco](../crates/arco-bench/scripts/mail_archive.py)
+
+| Limite | Effetto osservato | Ripiego per il consumatore |
+|---|---|---|
+| `corpus_search` e `corpus_similar` restituiscono al massimo 200 passaggi, anche con `limit` maggiore, e la risposta non segnala il troncamento. | «fattura» ha restituito 200 passaggi di 63 mail, su 4.695 mail che contengono la parola. | Non usare la ricerca per elenchi completi. Per un elenco esaustivo, scrivere all’import una relazione di classificazione e seguirla con `corpus_paths`. |
+| La ricerca lessicale richiede le parole nello stesso passaggio e non conosce sinonimi o lingue. | «preventivo computer» non ha restituito alcuna mail; «fattura» non raggiunge le 423 mail che dicono solo «invoice». | Riformulare con le parole del testo, oppure usare `corpus_knowledge_path` con E5 multilingue (sperimentale, non misurato su questa casella). |
+| Un messaggio stdio o HTTP oltre 2 MiB fa terminare il processo stdio invece di restituire un errore. `original` viaggia come lista JSON di byte, quindi circa 400 KB di testo bastano a superare il limite. | 6 mail su 19.157 superavano il limite prima della divisione. | Dividere i documenti lunghi, per esempio un allegato per documento, e restare sotto 1,5 MiB per richiesta. |
+| La prima ricerca lessicale dopo l’avvio carica l’indice in memoria. | 2,5 s alla prima chiamata, poi 2–5 ms; circa 1,26 GB di memoria per 390.091 segmenti. | Tenere vivo un processo MCP o HTTP invece di usare la CLI per ogni domanda. |
 
 ## Indisponibilità
 

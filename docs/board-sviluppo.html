@@ -790,6 +790,19 @@
           "Documenta il contratto per adattatori esterni (estrazione AST incrementale per hash del file e consolidamento asincrono hot/cold per Arcoken S28)."
         ],
         acceptance: "Una singola richiesta interroga 3 vault locali con permessi distinti restituendo riferimenti qualificati senza fughe ACL; il contratto bridge resta esterno al codice core."
+      },
+      {
+        id: "R11-MAIL", phase: "5", feature: "Dati reali", title: "Archiviare e interrogare una casella di posta reale",
+        story: "Come titolare, voglio archiviare nel grafo la mia casella di posta (19.157 mail in 37 cartelle) e interrogarla, per capire se Arco Graph regge dati reali.",
+        depends: ["R08-PERSIST", "R09-LINK"],
+        tasks: [
+          "Replicare dall'ingresso vero le prove del push 216791f (test, corpus_topic_context, EUR-Lex pilota e holdout).",
+          "Scrivere l'adattatore mail_archive.py: .eml e metadati Graph in testo normalizzato con rinvio all'originale, testo degli allegati PDF/Office, asserzioni su persone, cartelle, date, risposte, conversazioni e allegati.",
+          "Importare l'intera casella in un vault fuori dal repo e ripetere l'import: misurare tempi, scritture, dimensione e fallimenti.",
+          "Verificare la struttura (risposte, conversazioni, cartelle, mittenti) contro le intestazioni e i metadati Graph dalla CLI.",
+          "Misurare ricerca lessicale e semantica E5 sull'intera casella con domande del titolare."
+        ],
+        acceptance: "Ogni mail è importata o il suo fallimento è registrato; il replay scrive zero; i conteggi strutturali coincidono con intestazioni e metadati; le domande del titolare hanno esito e latenza misurati."
       }
     ];
 
@@ -822,6 +835,7 @@
     verifiedItems["R08-PERSIST"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["R09-LINK"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems.R08 = { stage: "doing", checked: [4] };
+    verifiedItems["R11-MAIL"] = { stage: "doing", checked: [0, 1, 2, 3] };
     const state = readState();
     let activeId = null;
 
