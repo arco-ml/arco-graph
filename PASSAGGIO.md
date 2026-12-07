@@ -8,8 +8,8 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 - Vincolo trovato: Fjall 3.1 offre solo None e LZ4, quindi la compressione massima la fa arco-graph sui byte dell'originale.
 - Differenza da decidere col titolare: il crate `zstd` compila la libreria C e viola il «100% Pure Rust»
   (`docs/analisi-scostamenti-e-riallineamento.md:24`, BLAKE3 in modalità `pure`). `ruzstd` (Rust puro) comprime solo
-  al livello ~1. Confronto in corso fra codec Rust puri sulle stesse 1.000 mail (seme 20261207):
-  `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\confronto-codec.json`.
+  al livello ~1. Confronto fra codec Rust puri sulle stesse 1.000 mail (seme 20261207):
+  `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\confronto-codec.json` (risultati sotto).
 - Progetto (indipendente dal codec): keyspace a parte per i blob compressi, spostamento atomico in un batch (scrive il
   compresso, toglie l'LZ4), lettura che cerca prima i compressi e verifica sempre il BLAKE3. I blob hanno chiave BLAKE3 e
   non vengono mai cancellati, quindi la ricompressione in background non cambia l'identità né la storia.
