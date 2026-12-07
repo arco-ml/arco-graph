@@ -127,6 +127,7 @@ pub struct Vault {
     acl_epochs: bool,
     durability: PersistMode,
     native_text_max_bytes: Option<usize>,
+    pack_state: std::sync::Mutex<packed::PackState>,
 }
 
 /// Storage and in-memory read policies for a single vault.
@@ -244,6 +245,7 @@ impl Vault {
             forward_cache,
             durability,
             native_text_max_bytes: options.native_text_max_bytes,
+            pack_state: std::sync::Mutex::default(),
         })
     }
 

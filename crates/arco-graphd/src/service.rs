@@ -465,7 +465,7 @@ impl Service {
                     "codec": packer.codec.name(), "level": packer.codec.level(),
                     "packed": report.packed, "stored": report.stored,
                     "raw_bytes": report.raw_bytes, "packed_bytes": report.packed_bytes,
-                    "done": report.done, "millis": report.millis,
+                    "done": report.done, "compacted": report.compacted, "millis": report.millis,
                 }));
             }
             _ => {}

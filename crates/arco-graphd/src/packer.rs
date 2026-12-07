@@ -31,6 +31,8 @@ pub struct PackProgress {
     pub raw_bytes: u64,
     pub packed_bytes: u64,
     pub millis: u64,
+    /// Compactions of `ks_blobs` that gave back the space of moved originals.
+    pub compactions: u64,
     pub error: Option<String>,
 }
 
@@ -41,6 +43,7 @@ impl PackProgress {
         self.raw_bytes += report.raw_bytes;
         self.packed_bytes += report.packed_bytes;
         self.millis += report.millis;
+        self.compactions += u64::from(report.compacted);
         self.done = report.done;
     }
 }

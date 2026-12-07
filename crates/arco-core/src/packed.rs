@@ -5,6 +5,7 @@
 //! and removes the LZ4 copy. Blobs are never deleted and keep their key, so a reader sees the same
 //! bytes in either keyspace, and every read checks length and BLAKE3 again.
 
+use std::ops::Bound;
 use std::time::Instant;
 
 use arco_proto::RawBlobRecord;
@@ -29,7 +30,18 @@ pub struct PackReport {
     pub packed_bytes: u64,
     /// True when no LZ4 original was left to pack after this call.
     pub done: bool,
+    /// True when this call also compacted `ks_blobs`, giving back the space of moved originals.
+    pub compacted: bool,
     pub millis: u64,
+}
+
+/// Packing position kept between calls, so each call resumes after the last moved key instead of
+/// scanning again over the deletions left by earlier calls.
+#[derive(Debug, Default)]
+pub(crate) struct PackState {
+    cursor: Option<[u8; 32]>,
+    /// Originals moved since `ks_blobs` was last compacted.
+    unreclaimed: u64,
 }
 
 pub(crate) fn encode(codec: Codec, raw: &[u8]) -> Result<Vec<u8>> {
@@ -86,18 +98,29 @@ impl Vault {
     ) -> Result<PackReport> {
         let start = Instant::now();
         let mut report = PackReport::default();
+        // One packer at a time per vault: the state lock also serializes concurrent callers.
+        let mut state = self
+            .pack_state
+            .lock()
+            .map_err(|_| Error::Corrupt("packing state lock poisoned"))?;
+        let from_start = state.cursor.is_none();
         let snapshot = self.db.snapshot();
         let mut batch = self.db.batch().durability(Some(self.durability));
         let (mut pending, mut staged) = (0u64, 0u64);
-        let mut iter = snapshot.iter(&self.keys[BLOBS]);
-        loop {
+        let mut iter = match state.cursor {
+            Some(after) => snapshot.range(
+                &self.keys[BLOBS],
+                (Bound::Excluded(after.to_vec()), Bound::Unbounded),
+            ),
+            None => snapshot.iter(&self.keys[BLOBS]),
+        };
+        let mut last = None;
+        let exhausted = loop {
             if report.packed == max_originals {
-                report.done = iter.next().is_none();
-                break;
+                break iter.next().is_none();
             }
             let Some(entry) = iter.next() else {
-                report.done = true;
-                break;
+                break true;
             };
             let (key, value) = entry.into_inner()?;
             let id: [u8; 32] = key
@@ -116,14 +139,28 @@ impl Vault {
             staged += 1;
             batch.insert(&self.keys[PACKED], id.to_vec(), packed);
             batch.remove(&self.keys[BLOBS], id.to_vec());
+            last = Some(id);
             if pending >= batch_bytes {
                 batch.commit()?;
                 batch = self.db.batch().durability(Some(self.durability));
                 (pending, staged) = (0, 0);
             }
-        }
+        };
         if staged > 0 {
             batch.commit()?;
+        }
+        drop(iter);
+        drop(snapshot);
+        state.unreclaimed += report.packed;
+        // A scan that resumed from a cursor may have missed keys written before it, so only a
+        // scan from the first key that found nothing left can say the keyspace is done.
+        state.cursor = if exhausted { None } else { last };
+        report.done = exhausted && from_start;
+        if report.done && state.unreclaimed > 0 {
+            // Deletions keep the moved LZ4 originals on disk until their tables are rewritten.
+            self.keys[BLOBS].major_compact()?;
+            state.unreclaimed = 0;
+            report.compacted = true;
         }
         report.millis = start.elapsed().as_millis() as u64;
         Ok(report)
@@ -239,6 +276,67 @@ mod tests {
         assert_eq!(total.packed, 4);
         // Noise, one byte and the empty original do not shrink.
         assert_eq!(total.stored, 3);
+        let snapshot = vault.snapshot()?;
+        for (uid, original) in uids.iter().zip(&originals) {
+            assert_eq!(snapshot.original(*uid)?.as_ref(), Some(original));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rounds_resume_after_the_cursor_and_compact_once_done() -> Result<()> {
+        let folder = tempfile::tempdir()?;
+        let vault = Vault::open(folder.path(), PersistMode::Buffer)?;
+        let mut originals: Vec<Vec<u8>> = (0..40)
+            .map(|i| format!("nota {i} ").repeat(200).into_bytes())
+            .collect();
+        let put = |batch: &[Vec<u8>]| -> Result<Vec<arco_proto::Uid>> {
+            Ok(vault
+                .graph_put_batch(GraphBatch {
+                    nodes: batch
+                        .iter()
+                        .map(|b| NewNode::public("artifact", b.as_slice()))
+                        .collect(),
+                    edges: vec![],
+                })?
+                .nodes)
+        };
+        let mut uids = put(&originals)?;
+        vault.flush()?;
+        let codec = Codec::Brotli { quality: 5 };
+        let first = vault.pack_originals(codec, 7, u64::MAX)?;
+        assert_eq!(
+            (first.packed, first.done, first.compacted),
+            (7, false, false)
+        );
+        // Originals written mid-run may sort before the cursor: the final full pass finds them.
+        let late: Vec<Vec<u8>> = (0..10)
+            .map(|i| format!("tardi {i} ").repeat(200).into_bytes())
+            .collect();
+        uids.extend(put(&late)?);
+        originals.extend(late);
+        let mut total = first.packed;
+        let last = loop {
+            let report = vault.pack_originals(codec, 7, u64::MAX)?;
+            total += report.packed;
+            if report.done {
+                break report;
+            }
+            assert!(!report.compacted);
+        };
+        assert_eq!(total, 50);
+        assert!(last.compacted);
+        assert!(
+            vault
+                .db
+                .snapshot()
+                .iter(&vault.keys[BLOBS])
+                .next()
+                .is_none()
+        );
+        // Nothing moved since the compaction: the next done round does not compact again.
+        let idle = vault.pack_originals(codec, 7, u64::MAX)?;
+        assert_eq!((idle.packed, idle.done, idle.compacted), (0, true, false));
         let snapshot = vault.snapshot()?;
         for (uid, original) in uids.iter().zip(&originals) {
             assert_eq!(snapshot.original(*uid)?.as_ref(), Some(original));
