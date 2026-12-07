@@ -8,7 +8,19 @@ use roaring::RoaringTreemap;
 
 use crate::{Error, GraphSnapshot, Result};
 
-pub(crate) fn branch_accepts(record: &BranchRecord, ring: AccessRing, scope: ScopeId) -> bool {
+/// `open_main`: the vault lets its main branch hold documents of every scope up to this ring;
+/// readers still see only the scopes and rings their context allows.
+pub(crate) fn branch_accepts(
+    record: &BranchRecord,
+    ring: AccessRing,
+    scope: ScopeId,
+    open_main: Option<AccessRing>,
+) -> bool {
+    if record.branch_id == crate::MAIN
+        && let Some(ceiling) = open_main
+    {
+        return ring <= ceiling.max(record.branch_ring);
+    }
     ring <= record.branch_ring && (scope == 0 || record.required_scopes.contains(&scope))
 }
 

@@ -303,7 +303,7 @@ impl Vault {
         if record.state != BranchState::Active {
             return Err(Error::Invalid("branch is closed"));
         }
-        if !crate::acl::branch_accepts(&record, input.ring, input.scope) {
+        if !crate::acl::branch_accepts(&record, input.ring, input.scope, self.main_branch_ring) {
             return Err(Error::AclBranchViolation);
         }
         let previous = base
@@ -699,11 +699,8 @@ pub(crate) fn merge_changes(
     child: &GraphSnapshot<'_>,
     source: &arco_proto::BranchRecord,
     target: &arco_proto::BranchRecord,
+    context: &arco_proto::ReadContext,
 ) -> Result<Vec<CorpusChange>> {
-    let context = arco_proto::ReadContext {
-        max_ring: target.branch_ring,
-        allowed_scopes: target.required_scopes.clone(),
-    };
     let mut changes = Vec::new();
     for tag in [DOCUMENT, ENTITY] {
         let mut latest_local = BTreeMap::new();
@@ -729,7 +726,7 @@ pub(crate) fn merge_changes(
                     "divergent corpus document or identity",
                 ));
             }
-            if !crate::acl::branch_visible(source, &context) {
+            if !crate::acl::branch_visible(source, context) {
                 return Err(Error::AclBranchViolation);
             }
             if tag == DOCUMENT {

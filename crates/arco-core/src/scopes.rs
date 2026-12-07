@@ -32,6 +32,19 @@ impl Vault {
             .transpose()
     }
 
+    /// Every registered scope, in ascending order (the global scope 0 is implicit).
+    pub fn scope_ids(&self) -> Result<Vec<ScopeId>> {
+        let mut ids = Vec::new();
+        for entry in self.db.snapshot().prefix(&self.keys[SCOPES], [1]) {
+            let key = entry.key()?;
+            let id: [u8; 4] = key[1..]
+                .try_into()
+                .map_err(|_| Error::Corrupt("invalid scope key"))?;
+            ids.push(ScopeId::from_be_bytes(id));
+        }
+        Ok(ids)
+    }
+
     pub fn find_scope(&self, name: &str) -> Result<Option<ScopeId>> {
         let name = text::canonical_label(name.trim());
         if name == "global" {

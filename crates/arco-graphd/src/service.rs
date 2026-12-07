@@ -26,6 +26,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::federation::{Federation, Neighbors, NodeRef};
+use crate::owner;
 use crate::packer::Packer;
 use crate::semantic_encoder::{SemanticConfig, SemanticEncoder};
 
@@ -64,6 +65,9 @@ struct VaultConfig {
     create: bool,
     originals_compression: Option<OriginalsCompression>,
     native_text_max_bytes: Option<usize>,
+    /// The main branch holds documents of every scope up to this ring (one vault per
+    /// project, one scope per agent). Off by default: the main branch keeps its own policy.
+    main_branch_ring: Option<AccessRing>,
     #[serde(skip)]
     codec: Option<Codec>,
 }
@@ -81,6 +85,9 @@ struct OriginalsCompression {
 pub struct Permission {
     #[serde(default)]
     pub context: ReadContext,
+    /// See every scope registered in the vault, including those registered after startup.
+    #[serde(default)]
+    pub all_scopes: bool,
     #[serde(default)]
     pub write: bool,
     #[serde(default)]
@@ -335,8 +342,16 @@ impl Service {
             options.forward_cache_bytes = budget;
         }
         options.native_text_max_bytes = config.native_text_max_bytes;
+        options.main_branch_ring = config.main_branch_ring;
+        let opened = match Vault::open_with_options(&config.path, durability, options) {
+            Err(error) if error.is_locked() => {
+                return Err(owner::locked_message(&config.path).into());
+            }
+            opened => opened?,
+        };
+        owner::record(&config.path, self.background.load(Ordering::SeqCst));
         let vault = Arc::new(Mounted {
-            vault: Vault::open_with_options(&config.path, durability, options)?,
+            vault: opened,
             search: Mutex::new(VecDeque::new()),
             semantic: config.semantic.clone().map(SemanticEncoder::new),
             packer: config.codec.map(Packer::new),
@@ -377,13 +392,29 @@ impl Service {
         Ok(mounted.remove(name).is_some())
     }
 
-    pub fn execute(&self, session: &Session, method: &str, parameters: Value) -> Result<Value> {
+    pub fn execute(&self, session: &Session, method: &str, mut parameters: Value) -> Result<Value> {
         let name = parameters
             .get("vault")
             .and_then(Value::as_str)
             .ok_or("missing vault")?
             .to_owned();
         let permission = session.permission(&name)?;
+        // A call may narrow the session's rings and scopes, never widen them.
+        let call_context = parameters
+            .as_object_mut()
+            .and_then(|fields| fields.remove("context"));
+        if call_context.is_some()
+            && matches!(
+                method,
+                "vault_unmount"
+                    | "vault_mount"
+                    | "vault_status"
+                    | "vault_pack_originals"
+                    | "graph_federation_probe"
+            )
+        {
+            return Err("this tool does not take a call context".into());
+        }
         match method {
             "vault_unmount" => {
                 serde_json::from_value::<VaultParams>(parameters)?;
@@ -472,6 +503,18 @@ impl Service {
         }
         let mounted = self.vault(session, &name)?;
         let vault = &mounted.vault;
+        let narrowed;
+        let permission = if permission.all_scopes || call_context.is_some() {
+            narrowed = Permission {
+                context: call_scope(vault, permission, call_context)?,
+                all_scopes: false,
+                write: permission.write,
+                manage: permission.manage,
+            };
+            &narrowed
+        } else {
+            permission
+        };
         let context = &permission.context;
         match method {
             "graph_put_batch" => {
@@ -629,8 +672,26 @@ impl Service {
             "corpus_relations" => {
                 let p: Relations = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
-                let rows = view.corpus_relations(p.subject, p.limit.min(1000))?;
-                Ok(json!({"revision":view.revision(),"relations":rows}))
+                // One row more than requested tells whether the answer was cut.
+                let limit = p.limit.min(1000);
+                let mut rows = view.corpus_relations(p.subject, limit + 1)?;
+                let truncated = rows.len() > limit;
+                rows.truncate(limit);
+                Ok(json!({"revision":view.revision(),"relations":rows,"truncated":truncated}))
+            }
+            "corpus_entity_relations" => {
+                let p: EntityRelationsQuery = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let found = view.corpus_entity_relations(
+                    &p.entity,
+                    p.predicate.as_deref(),
+                    p.direction,
+                    p.limit,
+                )?;
+                Ok(json!({
+                    "revision": view.revision(), "entities": found.entities,
+                    "relations": found.relations, "truncated": found.truncated
+                }))
             }
             "corpus_paths" => {
                 let p: Paths = serde_json::from_value(parameters)?;
@@ -674,13 +735,19 @@ impl Service {
                 let view = p.view.open(vault, context)?;
                 let index = mounted.index(&view, context)?;
                 let limit = p.limit.min(200);
+                // One hit more than requested tells whether the answer was cut.
+                let mut hits = index.search(&p.query, limit + 1);
+                let truncated = hits.len() > limit;
+                hits.truncate(limit);
                 let mut results = json!({
                     "revision": view.revision(),
-                    "hits": index.search(&p.query, limit)
+                    "hits": hits,
+                    "truncated": truncated
                 });
                 if p.include_native {
-                    let uids = view.search_node_text(&p.query, limit)?;
-                    results["node_uids"] = json!(uids.into_iter().collect::<Vec<_>>());
+                    let uids = view.search_node_text(&p.query, limit + 1)?;
+                    results["node_uids_truncated"] = json!(uids.len() > limit as u64);
+                    results["node_uids"] = json!(uids.into_iter().take(limit).collect::<Vec<_>>());
                 }
                 Ok(results)
             }
@@ -888,6 +955,53 @@ impl DocumentInput {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CallContext {
+    max_ring: Option<AccessRing>,
+    allowed_scopes: Option<Vec<arco_proto::ScopeId>>,
+}
+
+/// The session's own context for commands outside `execute` (CLI import, export, sync).
+pub(crate) fn session_context(vault: &Vault, permission: &Permission) -> Result<ReadContext> {
+    call_scope(vault, permission, None)
+}
+
+/// The context of one call: the session's own (with every registered scope when it has
+/// `all_scopes`), narrowed by the call's `context` field if present.
+fn call_scope(vault: &Vault, permission: &Permission, call: Option<Value>) -> Result<ReadContext> {
+    let mut context = permission.context.clone();
+    if permission.all_scopes {
+        context.allowed_scopes = vault.scope_ids()?;
+    }
+    let Some(call) = call else {
+        return Ok(context);
+    };
+    let call: CallContext = serde_json::from_value(call)?;
+    if let Some(ring) = call.max_ring {
+        if ring > context.max_ring {
+            return Err("call context ring exceeds the session".into());
+        }
+        context.max_ring = ring;
+    }
+    if let Some(mut scopes) = call.allowed_scopes {
+        // The global scope 0 is always visible and needs no grant.
+        scopes.retain(|scope| *scope != 0);
+        scopes.sort_unstable();
+        scopes.dedup();
+        if let Some(scope) = scopes
+            .iter()
+            .find(|scope| context.allowed_scopes.binary_search(scope).is_err())
+        {
+            return Err(
+                format!("call context scope {scope} is not allowed to this session").into(),
+            );
+        }
+        context.allowed_scopes = scopes;
+    }
+    Ok(context)
+}
+
 fn default_limit() -> usize {
     50
 }
@@ -945,6 +1059,27 @@ struct Paths {
     steps: Vec<String>,
     #[serde(default = "default_limit")]
     limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EntityRelationsQuery {
+    #[serde(flatten)]
+    view: View,
+    entity: Entity,
+    predicate: Option<String>,
+    #[serde(default = "forward")]
+    direction: Direction,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
+}
+
+fn forward() -> Direction {
+    Direction::Forward
+}
+
+fn default_entity_limit() -> usize {
+    100
 }
 
 #[derive(Deserialize)]

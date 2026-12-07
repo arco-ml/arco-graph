@@ -133,7 +133,11 @@ pub fn export_pack(
         if node.status != EpistemicStatus::Extracted || node.horizon != 0 {
             return Err("unsupported node metadata for snapshot transfer".into());
         }
-        let original = view.original(uid)?.ok_or("missing native original")?;
+        // A node whose original this context cannot read is hidden from it: refuse the whole
+        // export rather than write a snapshot with holes.
+        let original = view
+            .original(uid)?
+            .ok_or("export needs a session that sees every document of the branch")?;
         let hash = blake3::hash(&original).to_hex().to_string();
         nodes.insert(
             uid,

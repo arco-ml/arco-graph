@@ -1,6 +1,6 @@
-use super::{CorpusRelation, OUT, incident_prefix};
+use super::{CorpusRelation, IN, OUT, incident_prefix};
 use crate::{Entity, Error, GraphSnapshot, Result};
-use arco_proto::Uid;
+use arco_proto::{Direction, Uid};
 use roaring::RoaringTreemap;
 
 const EDGE_BUDGET: usize = 4096;
@@ -12,7 +12,80 @@ pub struct CorpusPaths {
     pub truncated: bool,
 }
 
+/// Largest number of relations one entity lookup returns.
+pub const ENTITY_RELATIONS_MAX: usize = 1000;
+
+#[derive(Debug, Default, PartialEq, Eq, serde::Serialize)]
+pub struct EntityRelations {
+    /// Visible entities with this kind and name (one per classification).
+    pub entities: Vec<Uid>,
+    pub relations: Vec<CorpusRelation>,
+    /// There is at least one more visible relation than returned.
+    pub truncated: bool,
+}
+
 impl GraphSnapshot<'_> {
+    /// The visible documentary relations of an entity found by kind and name, optionally only
+    /// those with one predicate, outgoing, incoming or both, with a truncation signal.
+    pub fn corpus_entity_relations(
+        &self,
+        entity: &Entity,
+        predicate: Option<&str>,
+        direction: Direction,
+        limit: usize,
+    ) -> Result<EntityRelations> {
+        if entity.kind.trim().is_empty() || entity.name.trim().is_empty() {
+            return Err(Error::Invalid("entity kind and name are required"));
+        }
+        if !(1..=ENTITY_RELATIONS_MAX).contains(&limit) {
+            return Err(Error::Invalid("relation limit must be between 1 and 1000"));
+        }
+        let predicate = predicate.map(crate::text::canonical_label);
+        if predicate.as_deref().is_some_and(str::is_empty) {
+            return Err(Error::Invalid("predicate must be nonempty"));
+        }
+        let visibility = self.read_visibility()?;
+        let tags: &[u8] = match direction {
+            Direction::Forward => &[OUT],
+            Direction::Reverse => &[IN],
+            Direction::Both => &[OUT, IN],
+        };
+        let mut result = EntityRelations::default();
+        'entities: for uid in self.corpus_entity_uids(entity)? {
+            if !visibility.bitmap.contains(uid) {
+                continue;
+            }
+            result.entities.push(uid);
+            for &tag in tags {
+                let prefix = incident_prefix(tag, uid, predicate.as_deref());
+                self.visit_relation_groups(&prefix, &visibility.bitmap, |row, _| {
+                    let Some(row) = row else { return Ok(true) };
+                    if result.relations.len() == limit {
+                        result.truncated = true;
+                        return Ok(false);
+                    }
+                    result.relations.push(row);
+                    Ok(true)
+                })?;
+                if result.truncated {
+                    break 'entities;
+                }
+            }
+        }
+        result.relations.sort_unstable_by(|a, b| {
+            (a.subject_uid, &a.predicate, a.object_uid).cmp(&(
+                b.subject_uid,
+                &b.predicate,
+                b.object_uid,
+            ))
+        });
+        // A self-relation is seen from both sides when both directions are read.
+        result
+            .relations
+            .dedup_by(|a, b| a.identity() == b.identity());
+        Ok(result)
+    }
+
     /// Follow a sequence of outgoing predicates through active documentary claims.
     /// Each hop retains all visible citations. No join is made on a display name.
     pub fn corpus_paths(

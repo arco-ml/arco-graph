@@ -98,9 +98,10 @@ impl Changes {
         parent: &GraphSnapshot<'_>,
         child: &GraphSnapshot<'_>,
         destination: &BranchRecord,
+        open_main: Option<arco_proto::AccessRing>,
     ) -> Result<()> {
         for node in self.nodes.values().flatten() {
-            if !branch_accepts(destination, node.access_ring, node.scope_id) {
+            if !branch_accepts(destination, node.access_ring, node.scope_id, open_main) {
                 return Err(Error::AclBranchViolation);
             }
         }
@@ -121,7 +122,7 @@ impl Changes {
                 }
             };
             let node = resulting.ok_or(Error::MergeConflict("edge endpoint was deleted"))?;
-            if !branch_accepts(destination, node.access_ring, node.scope_id) {
+            if !branch_accepts(destination, node.access_ring, node.scope_id, open_main) {
                 return Err(Error::AclBranchViolation);
             }
         }

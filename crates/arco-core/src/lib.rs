@@ -35,7 +35,9 @@ pub use evidence_path::{EvidenceEdge, EvidenceNative, EvidencePath, EvidenceSour
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
 pub use packed::PackReport;
-pub use projection::{CorpusCitation, CorpusPaths, CorpusRelation};
+pub use projection::{
+    CorpusCitation, CorpusPaths, CorpusRelation, ENTITY_RELATIONS_MAX, EntityRelations,
+};
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
 pub use text::canonical_label;
@@ -63,7 +65,7 @@ use storage::{
     latest, node_key, number, open_keyspaces, posting_key, revised,
 };
 
-const MAIN: u64 = 0;
+pub(crate) const MAIN: u64 = 0;
 const HEAD: &str = "head_rev";
 const NEXT_UID: &str = "next_uid";
 const NEXT_PRED: &str = "next_pred";
@@ -128,6 +130,7 @@ pub struct Vault {
     durability: PersistMode,
     native_text_max_bytes: Option<usize>,
     pack_state: std::sync::Mutex<packed::PackState>,
+    main_branch_ring: Option<AccessRing>,
 }
 
 /// Storage and in-memory read policies for a single vault.
@@ -140,6 +143,9 @@ pub struct VaultOptions {
     /// Originals longer than this get no normalized text copy, so native text search
     /// (`Pattern::Text`) does not see them. `None` keeps a copy of every UTF-8 original.
     pub native_text_max_bytes: Option<usize>,
+    /// Let the main branch hold documents of every scope up to this ring. `None` keeps the
+    /// main branch to its own policy (public, global scope only).
+    pub main_branch_ring: Option<AccessRing>,
 }
 
 impl Default for VaultOptions {
@@ -148,6 +154,7 @@ impl Default for VaultOptions {
             compress_blobs: true,
             forward_cache_bytes: 64 * 1024 * 1024,
             native_text_max_bytes: None,
+            main_branch_ring: None,
         }
     }
 }
@@ -246,6 +253,7 @@ impl Vault {
             durability,
             native_text_max_bytes: options.native_text_max_bytes,
             pack_state: std::sync::Mutex::default(),
+            main_branch_ring: options.main_branch_ring,
         })
     }
 
@@ -440,7 +448,12 @@ impl Vault {
             return Err(Error::Invalid("branch is closed"));
         }
         let mut node = view.node(uid)?.ok_or(Error::Invalid("unknown node"))?;
-        if !acl::branch_accepts(&record, node.access_ring, node.scope_id) {
+        if !acl::branch_accepts(
+            &record,
+            node.access_ring,
+            node.scope_id,
+            self.main_branch_ring,
+        ) {
             return Err(Error::AclBranchViolation);
         }
         let status = status.unwrap_or(node.status);
@@ -617,7 +630,7 @@ impl Vault {
             if let Some(commit) = sourcing.previous_commit(&base)? {
                 return Ok((commit, false));
             }
-            sourcing.validate(&base, &record)?;
+            sourcing.validate(&base, &record, self.main_branch_ring)?;
         }
 
         let revision = next_revision(&base.inner, &self.keys)?;
@@ -642,7 +655,12 @@ impl Vault {
             if node.kind.trim().is_empty() {
                 return Err(Error::Invalid("node kind is empty"));
             }
-            if !acl::branch_accepts(&record, node.access_ring, node.scope_id) {
+            if !acl::branch_accepts(
+                &record,
+                node.access_ring,
+                node.scope_id,
+                self.main_branch_ring,
+            ) {
                 return Err(Error::AclBranchViolation);
             }
             let uid = next_uid;
@@ -1198,6 +1216,13 @@ fn timestamp_ms() -> i64 {
         .map_or(0, |duration| {
             i64::try_from(duration.as_millis()).unwrap_or(i64::MAX)
         })
+}
+
+impl Error {
+    /// The vault directory is held by another process (Fjall's lock file).
+    pub fn is_locked(&self) -> bool {
+        matches!(self, Error::Storage(fjall::Error::Locked))
+    }
 }
 
 #[cfg(test)]

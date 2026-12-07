@@ -810,7 +810,7 @@
         story: "Come titolare, voglio che il vault conservi gli .eml originali in forma lossless e compressa al massimo, con un parametro per vault e una ricompressione asincrona rispetto all'ingestione, per avere un grafo autosufficiente senza pagare 6-7 GB.",
         depends: ["R11-MAIL"],
         tasks: [
-          "Parametro per vault originals_compression (zstd, livello 1-22, predefinito spento) e formato del blob compresso con verifica BLAKE3 a ogni lettura.",
+          "Parametro per vault originals_compression (brotli 0-11 o xz 0-9, Rust puro, scelta del titolare brotli 11; predefinito spento) e formato del blob compresso con verifica BLAKE3 a ogni lettura.",
           "Ricompressione asincrona: l'ingestione resta LZ4, un lavoro in background ricomprime i blob a piccoli lotti; avanzamento in vault_status e comando CLI per la ricompressione sincrona.",
           "E3: corpus_import accetta originali grandi (base64 e limite configurabile) e un messaggio troppo grande restituisce un errore senza chiudere il processo.",
           "Adattatore della posta (decisione del titolare: conoscenza, non file identico): mail come testo, ogni allegato come documento proprio con il file decodificato, uno per contenuto; import, ricompressione e verifica sha256 di ogni allegato da get_raw_blob.",
@@ -828,6 +828,21 @@
           "Scrivere docs/risposta-ken-conoscenza.md con le 9 risposte, i numeri e le fonti, e le proposte per il titolare."
         ],
         acceptance: "Ogni domanda ha che cosa c'è, che cosa manca e che cosa si propone; ogni numero ha la sua fonte; ciò che non è misurato è dichiarato; nessun codice cambiato."
+      },
+      {
+        id: "V030-KEN", phase: "5", feature: "Consumatori", title: "Rilascio v0.3.0 per Ken",
+        story: "Come titolare, voglio un solo rilascio di arco-graph con ciò che serve a Ken adesso (arco-ken dev, _docs/richiesta-ken_rilascio-graph.md), per lasciare Ken lavorare da solo su quel rilascio e trovarne i limiti.",
+        depends: ["R12-ZSTD", "K01-KEN"],
+        tasks: [
+          "Contesto ristretto per singola chiamata (la sessione resta il massimo) e sessioni che vedono gli scope registrati dopo l'avvio.",
+          "Segnale truncated in corpus_search e corpus_relations.",
+          "Chiamata stabile che trova un'entità da tipo e nome e ne restituisce le relazioni con il segnale di troncamento.",
+          "Errore chiaro quando il vault è occupato da un altro processo, con chi lo tiene se noto.",
+          "Unire R12 (originali compressi, messaggi grandi come errore, original_base64) e la risposta a Ken.",
+          "Guida per i consumatori aggiornata con le chiamate nuove e un esempio su una voce vera del PASSAGGIO di Ken; nota di rilascio con le 3 conferme e i limiti.",
+          "Prove del workspace verdi su Windows, misure su 500 note rifatte con originali compressi, tag su main, arco-graphd.exe e sha256 nella release."
+        ],
+        acceptance: "Le 7 voci della richiesta sono nel rilascio o scritte come limite nella nota; le 3 conferme sono scritte e provate dalla CLI o da MCP; il programma allegato dichiara la versione del tag e il suo sha256 coincide."
       }
     ];
 
@@ -861,7 +876,8 @@
     verifiedItems["R09-LINK"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems.R08 = { stage: "doing", checked: [4] };
     verifiedItems["R11-MAIL"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
-    verifiedItems["R12-ZSTD"] = { stage: "doing", checked: [0, 1, 2] };
+    verifiedItems["R12-ZSTD"] = { stage: "review", checked: [0, 1, 2, 3, 4] };
+    verifiedItems["V030-KEN"] = { stage: "doing", checked: [4] };
     verifiedItems["K01-KEN"] = { stage: "review", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;

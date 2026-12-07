@@ -174,6 +174,12 @@ const TOOLS: &[Tool] = &[
         &["branch", "revision", "source_key", "target_key", "limit"],
     ),
     tool(
+        "corpus_entity_relations",
+        "Find an entity by kind and name and return its visible documentary relations with sources; truncated says whether more exist",
+        &["entity"],
+        &["branch", "revision", "predicate", "direction", "limit"],
+    ),
+    tool(
         "corpus_paths",
         "Follow an ordered sequence of outgoing predicates from a named entity; return complete paths with visible sources for each edge",
         &["topic", "steps"],
@@ -209,7 +215,7 @@ fn field_schema(field: &str) -> Value {
         "document_format" => {
             json!({"type":"string","enum":["markdown","text","pdf","spreadsheet"]})
         }
-        "topic" => json!({"type":"object","required":["kind","name"],"properties":{
+        "topic" | "entity" => json!({"type":"object","required":["kind","name"],"properties":{
             "kind":{"type":"string","minLength":1},"name":{"type":"string","minLength":1}
         }}),
         "steps" => {
@@ -297,6 +303,24 @@ fn branch_schema() -> Value {
     schema
 }
 
+/// Tools that act on the vault as a whole and so take no call context.
+const NO_CALL_CONTEXT: &[&str] = &[
+    "vault_mount",
+    "vault_unmount",
+    "vault_status",
+    "vault_pack_originals",
+    "graph_federation_probe",
+];
+
+fn call_context_schema() -> Value {
+    json!({"type":"object","additionalProperties":false,
+    "description":"Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+    "properties":{
+        "max_ring":{"enum":["Public","Operational","Coordination","Secret"]},
+        "allowed_scopes":{"type":"array","items":{"type":"integer","minimum":0,"maximum":u32::MAX}}
+    }})
+}
+
 static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
     Value::Array(
         TOOLS
@@ -308,6 +332,10 @@ static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":crate::knowledge_path::MAX_HITS,"default":5});
                     }
                     "branch_control" => schema = branch_schema(),
+                    "corpus_entity_relations" => {
+                        schema["properties"]["limit"] = json!({"type":"integer","minimum":1,
+                            "maximum":arco_core::ENTITY_RELATIONS_MAX,"default":100});
+                    }
                     "corpus_paths" | "corpus_topic_context" => {
                         schema["properties"]["limit"] =
                             json!({"type":"integer","minimum":1,"maximum":100,"default":50});
@@ -319,6 +347,14 @@ static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
                         schema["anyOf"] = json!([{"required":["status"]},{"required":["horizon"]}])
                     }
                     _ => {}
+                }
+                if !NO_CALL_CONTEXT.contains(&tool.name) {
+                    schema["properties"]["context"] = call_context_schema();
+                    if let Some(variants) = schema["oneOf"].as_array_mut() {
+                        for variant in variants {
+                            variant["properties"]["context"] = call_context_schema();
+                        }
+                    }
                 }
                 json!({"name":tool.name,"description":tool.description,"inputSchema":schema})
             })

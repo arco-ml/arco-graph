@@ -13,7 +13,7 @@ use crate::storage::{CORPUS, Keyspaces, META};
 use crate::{ArchiveError, Error, GraphSnapshot, PersistMode, Result, aligned, number};
 
 mod paths;
-pub use paths::CorpusPaths;
+pub use paths::{CorpusPaths, ENTITY_RELATIONS_MAX, EntityRelations};
 
 // Only ACTIVE_DOCUMENT is a branch-versioned series, suitable for retention pruning.
 // Posting keys contain globally unique document UIDs. They can span vault branches.

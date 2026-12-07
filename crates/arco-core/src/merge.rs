@@ -97,15 +97,35 @@ impl Vault {
         let parent_view = GraphSnapshot::open(snapshot.clone(), &self.keys, parent_id, None)?;
         let base_view =
             GraphSnapshot::open(snapshot, &self.keys, parent_id, Some(source.fork_rev))?;
-        let corpus_changes =
-            crate::corpus::merge_changes(&base_view, &parent_view, &child_view, &source, &target)?;
-        let changes = Changes::from_branch(&base_view, &parent_view, &child_view)?;
-        changes.validate_merge(&base_view, &parent_view, &child_view, &target)?;
-
-        let destination_context = ReadContext {
-            max_ring: target.branch_ring,
-            allowed_scopes: target.required_scopes.clone(),
+        // What the destination may hold: its own policy, or every scope up to the ceiling
+        // when the vault opens its main branch to all scopes.
+        let destination_context = match self.main_branch_ring {
+            Some(ceiling) if target.branch_id == crate::MAIN => ReadContext {
+                max_ring: ceiling.max(target.branch_ring),
+                allowed_scopes: self.scope_ids()?,
+            },
+            _ => ReadContext {
+                max_ring: target.branch_ring,
+                allowed_scopes: target.required_scopes.clone(),
+            },
         };
+        let corpus_changes = crate::corpus::merge_changes(
+            &base_view,
+            &parent_view,
+            &child_view,
+            &source,
+            &target,
+            &destination_context,
+        )?;
+        let changes = Changes::from_branch(&base_view, &parent_view, &child_view)?;
+        changes.validate_merge(
+            &base_view,
+            &parent_view,
+            &child_view,
+            &target,
+            self.main_branch_ring,
+        )?;
+
         for edge in changes.edges.values().flatten() {
             if let Some(citation) = crate::evidence::CitationRecord::decode(&edge.attrs_json)?
                 && !crate::evidence::citation_visible(&child_view, citation, &destination_context)?

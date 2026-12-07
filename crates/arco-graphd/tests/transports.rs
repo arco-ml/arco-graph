@@ -10,6 +10,8 @@ use serde_json::{Value, json};
 
 #[path = "transports/corpus_paths.rs"]
 mod corpus_paths;
+#[path = "transports/ken_release.rs"]
+mod ken_release;
 #[path = "transports/originals.rs"]
 mod originals;
 
@@ -387,6 +389,7 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
                 name,
                 "corpus_relations"
                     | "corpus_document_links"
+                    | "corpus_entity_relations"
                     | "corpus_paths"
                     | "corpus_topic_context"
                     | "corpus_search"

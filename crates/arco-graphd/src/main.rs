@@ -3,6 +3,7 @@
 mod federation;
 mod https;
 mod knowledge_path;
+mod owner;
 mod packer;
 mod semantic_encoder;
 mod service;
@@ -119,9 +120,11 @@ fn derive(service: &Service, session: &Session, args: &[String]) -> Result<()> {
         return Err("write permission required".into());
     }
     let branch = branch.parse::<BranchId>()?;
-    let view = mounted
-        .vault
-        .snapshot_for(branch, None, &permission.context)?;
+    let view = mounted.vault.snapshot_for(
+        branch,
+        None,
+        &service::session_context(&mounted.vault, permission)?,
+    )?;
     let uid = uid.parse::<Uid>()?;
     let source = view.node(uid)?.ok_or("source not found")?;
     let original = view.original(uid)?.ok_or("missing original")?;
@@ -184,7 +187,13 @@ fn local_pack(service: &Service, session: &Session, mode: &str, args: &[String])
     let branch = branch.parse::<BranchId>()?;
     match mode {
         "export" => {
-            let bytes = export_pack(&mounted.vault, branch, None, &permission.context, extra)?;
+            let bytes = export_pack(
+                &mounted.vault,
+                branch,
+                None,
+                &service::session_context(&mounted.vault, permission)?,
+                extra,
+            )?;
             let path = Path::new(path);
             let directory = path
                 .parent()
@@ -204,7 +213,7 @@ fn local_pack(service: &Service, session: &Session, mode: &str, args: &[String])
             let imported = import_pack(
                 &mounted.vault,
                 branch,
-                &permission.context,
+                &service::session_context(&mounted.vault, permission)?,
                 &fs::read(path)?,
                 &map,
             )?;
@@ -243,7 +252,7 @@ fn sync(service: &Service, session: &Session, args: &[String]) -> Result<()> {
     loop {
         let outcome = sync_markdown_with_profiles(
             &mounted.vault,
-            &permission.context,
+            &service::session_context(&mounted.vault, permission)?,
             SyncBinding {
                 branch,
                 key,

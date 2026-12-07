@@ -223,11 +223,16 @@ impl Sourcing {
         Ok(())
     }
 
-    pub(crate) fn validate(&self, base: &GraphSnapshot<'_>, branch: &BranchRecord) -> Result<()> {
+    pub(crate) fn validate(
+        &self,
+        base: &GraphSnapshot<'_>,
+        branch: &BranchRecord,
+        open_main: Option<arco_proto::AccessRing>,
+    ) -> Result<()> {
         let document = base
             .node(self.document)?
             .ok_or(Error::Invalid("source document is not in the branch"))?;
-        if !branch_accepts(branch, document.access_ring, document.scope_id) {
+        if !branch_accepts(branch, document.access_ring, document.scope_id, open_main) {
             return Err(Error::AclBranchViolation);
         }
         let bytes = base
