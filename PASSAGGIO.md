@@ -31,7 +31,7 @@
   Testo pronto in `messaggio-ken.md` nella stessa cartella di log.
 - v0.2.1 (approvata dal titolare): guida `docs/memoria-per-consumatori.md` (configurazione, salvataggio, ricerca, percorsi,
   aggiornamento e storico, processo stdio, ripiego) provata dalla CLI su un vault nuovo
-  (log `C:\_dev\_logrco-ken\graph-v0.2.1-guida-20261207-174054`). Contratto a `v0.2.1`, "(su dev)" → "(dalla v0.2.0)".
+  (log `C:\_dev\_log\arco-ken\graph-v0.2.1-guida-20261207-174054`). Contratto a `v0.2.1`, "(su dev)" → "(dalla v0.2.0)".
 - Poi si riprende R11 (E5, classificazione all'import).
 
 ## Da fare
