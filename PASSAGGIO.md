@@ -25,7 +25,7 @@
   - con `tee` usare `set -o pipefail`.
 
 ### Stato
-- **Pubblicato:** v0.5.0, tag sul commit 311e2b9 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `73429e83…c387`), vedi REL-V050 più sotto. Prima: v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`, nota con le 7 voci di Ken: `docs/rilascio-v0.3.0.md`).
+- **Pubblicato:** v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/indici-e-transazioni` (P01-INDICI), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
 ### In corso: P01-INDICI · indici sui campi e transazioni a una chiamata (ramo `claude/indici-e-transazioni`)
@@ -37,6 +37,8 @@
 - **Differenza da dichiarare:** nel controllo di un documento ora si verifica prima che anello e scope siano gli stessi della versione esistente, poi `expected`; prima era il contrario. Così un conflitto non rivela l'UID di un documento con un'altra classificazione.
 - **Prove:** workspace 154/154 con `--locked`, clippy e rustfmt puliti. Nuove: `crates/arco-core/tests/transaction.rs` (5, compresi due thread con la stessa versione attesa: uno vince) e `crates/arco-graphd/tests/transports/transaction.rs` (3, CLI e MCP). Dall'ingresso vero col programma release (`C:\_dev\_log\arco-ken\graph-p01-20261208-213654prova-ingresso`): vault scritto dalla v0.5.0, spostamento a metà rifiutato senza scrivere, spostamento giusto in una revisione, secondo scrittore con la versione vecchia rifiutato, MCP con `tools/list` e conflitto, e la v0.5.0 riapre il vault e legge i documenti scritti in transazione. Log `C:\_dev\_log\arco-ken\graph-p01-20261208-213654`.
 - **Non provato:** la concorrenza vera fra due processi client su HTTP (provata nel nucleo con due thread e su MCP in sequenza); le prestazioni (sezione 7 del documento, a fine P01).
+- **REL-V060 (fatto, per via del titolare «procedi e diamo a Ken la possibilità di lavorare»):** pezzo 1 rilasciato come v0.6.0. Versione 0.6.0, nota `docs/rilascio-v0.6.0.md`, documenti aggiornati. Prove 154/154 `--locked`, clippy e rustfmt puliti. Compatibilità col programma della release v0.5.0 (`prova_compat.py`): stesse chiamate (due nuove, `expected` in più in `corpus_import`), risposte uguali, la v0.5.0 riapre il vault dopo scritture in transazione, `verify` sano. Tag v0.6.0 su d82b020, `main` e `dev` allo stesso commit, release https://github.com/arco-ml/arco-graph/releases/tag/v0.6.0, riscaricata: `sha256sum -c` ok, `serverInfo` 0.6.0. Ken avvisato (id fe924301…). Log ``.
+- Un comando con `rm -f *` nella cartella di download è stato fermato dal controllo di sicurezza: non serviva, rifatto senza.
 - Idee prese da InfluxDB 3 Core (letta la documentazione l'8 dicembre): buffer in memoria e WAL, Last Value Cache, Distinct Value Cache, serie temporali; non usato come componente.
 - E21: a Ken avevo scritto che la scrittura condizionata non c'è; nel nucleo c'è `import_document_if`, non esposta da arco-graphd. Correzione inviata a Ken (id 0e25e671…).
 - In attesa dal titolare anche: via al codificatore E5 in Rust (`candle`, `tokenizers`) al posto del worker Python.
