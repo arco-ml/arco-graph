@@ -26,13 +26,11 @@ use tokio::{net::TcpListener, sync::Semaphore, time::timeout};
 use tokio_rustls::TlsAcceptor;
 
 use crate::{
+    limits::check,
     service::{Result, Service},
     transport,
 };
 
-const IO_TIMEOUT: Duration = Duration::from_secs(4);
-const CONNECTION_TIMEOUT: Duration = Duration::from_secs(12);
-const MAX_CONNECTIONS: usize = 32;
 /// A refused request still has its body read, up to this size, before the reply: closing a socket with unread
 /// bytes makes Windows reset the connection, and the client then sees an abort instead of the status code.
 const REFUSED_BODY_LIMIT: usize = 64 * 1024;
@@ -44,6 +42,27 @@ pub(crate) struct Listener {
     host: String,
     certificate: PathBuf,
     private_key: PathBuf,
+    /// Time for the TLS handshake, the request headers and the body (100 ms–10 min, default 4 s).
+    #[serde(default = "default_io_timeout")]
+    io_timeout_ms: u64,
+    /// Time for a whole connection (100 ms–1 h, default 12 s).
+    #[serde(default = "default_connection_timeout")]
+    connection_timeout_ms: u64,
+    /// Connections served at once; more are closed on arrival (1–10000, default 32).
+    #[serde(default = "default_max_connections")]
+    max_connections: usize,
+}
+
+fn default_io_timeout() -> u64 {
+    4_000
+}
+
+fn default_connection_timeout() -> u64 {
+    12_000
+}
+
+fn default_max_connections() -> usize {
+    32
 }
 
 impl Listener {
@@ -56,6 +75,14 @@ impl Listener {
         }
         self.certificate = root.join(&self.certificate);
         self.private_key = root.join(&self.private_key);
+        check("https.io_timeout_ms", self.io_timeout_ms, 100, 600_000)?;
+        check(
+            "https.connection_timeout_ms",
+            self.connection_timeout_ms,
+            100,
+            3_600_000,
+        )?;
+        check("https.max_connections", self.max_connections, 1, 10_000)?;
         Ok(())
     }
 
@@ -89,6 +116,9 @@ pub(crate) fn serve(service: Service) -> Result<()> {
     let tls = TlsAcceptor::from(Arc::new(config.tls()?));
     let bind = config.bind;
     let host = config.host.clone();
+    let io_timeout = Duration::from_millis(config.io_timeout_ms);
+    let connection_timeout = Duration::from_millis(config.connection_timeout_ms);
+    let max_connections = config.max_connections;
     let service = Arc::new(service);
 
     tokio::runtime::Builder::new_multi_thread()
@@ -103,8 +133,9 @@ pub(crate) fn serve(service: Service) -> Result<()> {
                 service,
                 host_with_port,
                 default_host: (addr.port() == 443).then_some(host),
+                io_timeout,
             });
-            let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+            let slots = Arc::new(Semaphore::new(max_connections));
             loop {
                 let (socket, _) = listener.accept().await?;
                 let Ok(slot) = Arc::clone(&slots).try_acquire_owned() else {
@@ -114,7 +145,7 @@ pub(crate) fn serve(service: Service) -> Result<()> {
                 let state = Arc::clone(&state);
                 tokio::spawn(async move {
                     let _slot = slot;
-                    let Ok(Ok(stream)) = timeout(IO_TIMEOUT, tls.accept(socket)).await else {
+                    let Ok(Ok(stream)) = timeout(io_timeout, tls.accept(socket)).await else {
                         return;
                     };
                     let handler = service_fn(move |request| {
@@ -123,10 +154,10 @@ pub(crate) fn serve(service: Service) -> Result<()> {
                     });
                     let connection = http1::Builder::new()
                         .timer(TokioTimer::new())
-                        .header_read_timeout(IO_TIMEOUT)
+                        .header_read_timeout(io_timeout)
                         .keep_alive(false)
                         .serve_connection(TokioIo::new(stream), handler);
-                    let _ = timeout(CONNECTION_TIMEOUT, connection).await;
+                    let _ = timeout(connection_timeout, connection).await;
                 });
             }
         })
@@ -136,6 +167,7 @@ struct PeerService {
     service: Arc<Service>,
     host_with_port: String,
     default_host: Option<String>,
+    io_timeout: Duration,
 }
 
 async fn handle(state: Arc<PeerService>, request: Request<Incoming>) -> Response<Full<Bytes>> {
@@ -151,12 +183,12 @@ async fn handle(state: Arc<PeerService>, request: Request<Incoming>) -> Response
                 .is_some_and(|name| host.eq_ignore_ascii_case(name))
     }) || request.headers().contains_key(header::ORIGIN)
     {
-        return refuse(request, StatusCode::FORBIDDEN).await;
+        return refuse(request, StatusCode::FORBIDDEN, state.io_timeout).await;
     }
     if request.method() != Method::POST
         || request.uri().path_and_query().map(|p| p.as_str()) != Some("/rpc")
     {
-        return refuse(request, StatusCode::NOT_FOUND).await;
+        return refuse(request, StatusCode::NOT_FOUND, state.io_timeout).await;
     }
     let token = request
         .headers()
@@ -167,11 +199,11 @@ async fn handle(state: Arc<PeerService>, request: Request<Incoming>) -> Response
         .filter(|token| state.service.authenticate(token).is_some())
         .map(str::to_owned)
     else {
-        return refuse(request, StatusCode::UNAUTHORIZED).await;
+        return refuse(request, StatusCode::UNAUTHORIZED, state.io_timeout).await;
     };
 
     let body = Limited::new(request.into_body(), transport::MAX_INPUT as usize);
-    let data = match timeout(IO_TIMEOUT, body.collect()).await {
+    let data = match timeout(state.io_timeout, body.collect()).await {
         Ok(Ok(body)) => body.to_bytes(),
         Ok(Err(error)) if error.is::<http_body_util::LengthLimitError>() => {
             return empty(StatusCode::PAYLOAD_TOO_LARGE);
@@ -201,9 +233,13 @@ async fn handle(state: Arc<PeerService>, request: Request<Incoming>) -> Response
     }
 }
 
-async fn refuse(request: Request<Incoming>, status: StatusCode) -> Response<Full<Bytes>> {
+async fn refuse(
+    request: Request<Incoming>,
+    status: StatusCode,
+    io_timeout: Duration,
+) -> Response<Full<Bytes>> {
     let body = Limited::new(request.into_body(), REFUSED_BODY_LIMIT);
-    let _ = timeout(IO_TIMEOUT, body.collect()).await;
+    let _ = timeout(io_timeout, body.collect()).await;
     empty(status)
 }
 

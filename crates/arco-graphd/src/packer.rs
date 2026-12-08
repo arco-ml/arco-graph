@@ -1,7 +1,8 @@
 //! Background packing of originals, asynchronous with respect to ingestion.
 //!
 //! Imports keep writing LZ4 originals at full speed. In long-running processes (stdio, HTTP)
-//! one thread per mounted vault moves them to the configured codec in small atomic batches.
+//! one thread per mounted vault moves them to the configured codec in small atomic batches,
+//! compressing each batch on `originals_compression.threads` threads.
 //! The thread holds only a weak reference to the vault, so it never keeps it mounted.
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,7 +16,7 @@ use serde::Serialize;
 
 use crate::service::Mounted;
 
-/// Originals per packing call: small enough that unmount and writers never wait long.
+/// Originals per packing call and thread: small enough that unmount and writers never wait long.
 const ORIGINALS_PER_ROUND: u64 = 64;
 const BATCH_BYTES: u64 = 64 * 1024 * 1024;
 const IDLE: Duration = Duration::from_secs(5);
@@ -50,15 +51,17 @@ impl PackProgress {
 
 pub struct Packer {
     pub codec: Codec,
+    pub threads: usize,
     pub progress: Arc<Mutex<PackProgress>>,
     stop: Arc<AtomicBool>,
     thread: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl Packer {
-    pub fn new(codec: Codec) -> Self {
+    pub fn new(codec: Codec, threads: usize) -> Self {
         Self {
             codec,
+            threads: threads.max(1),
             progress: Arc::default(),
             stop: Arc::default(),
             thread: Mutex::new(None),
@@ -81,12 +84,15 @@ impl Packer {
             return;
         }
         self.stop.store(false, Ordering::SeqCst);
-        let (codec, stop, progress) = (
+        let (codec, threads, stop, progress) = (
             self.codec,
+            self.threads,
             Arc::clone(&self.stop),
             Arc::clone(&self.progress),
         );
-        *slot = Some(thread::spawn(move || run(codec, &vault, &stop, &progress)));
+        *slot = Some(thread::spawn(move || {
+            run(codec, threads, &vault, &stop, &progress)
+        }));
     }
 
     /// Stop and join the background thread; the current batch finishes or is not applied.
@@ -102,15 +108,24 @@ impl Packer {
     }
 }
 
-fn run(codec: Codec, vault: &Weak<Mounted>, stop: &AtomicBool, progress: &Mutex<PackProgress>) {
+fn run(
+    codec: Codec,
+    threads: usize,
+    vault: &Weak<Mounted>,
+    stop: &AtomicBool,
+    progress: &Mutex<PackProgress>,
+) {
     set(progress, |p| p.running = true);
     while !stop.load(Ordering::SeqCst) {
         let Some(mounted) = vault.upgrade() else {
             break;
         };
-        let result = mounted
-            .vault
-            .pack_originals(codec, ORIGINALS_PER_ROUND, BATCH_BYTES);
+        let result = mounted.vault.pack_originals_on(
+            codec,
+            ORIGINALS_PER_ROUND * threads as u64,
+            BATCH_BYTES,
+            threads,
+        );
         drop(mounted);
         let pause = match result {
             Ok(report) => {

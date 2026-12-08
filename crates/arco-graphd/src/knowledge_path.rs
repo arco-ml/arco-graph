@@ -4,14 +4,12 @@ use serde_json::{Value, json};
 use crate::semantic_encoder::SemanticEncoder;
 use crate::service::Result;
 
-pub(crate) const MAX_HITS: usize = 20;
-const MAX_PATHS_PER_HIT: usize = 16;
-
 pub(crate) fn search(
     vault: &Vault,
     view: &GraphSnapshot<'_>,
     query: &str,
     limit: usize,
+    paths_per_hit: usize,
     encoder: &SemanticEncoder,
 ) -> Result<Value> {
     let evidence = EvidenceView::load(view)?;
@@ -40,7 +38,7 @@ pub(crate) fn search(
             "location": segment.location,
             "excerpt": segment.text,
             "score": score,
-            "paths": evidence.paths(doc.uid, index, MAX_PATHS_PER_HIT)?,
+            "paths": evidence.paths(doc.uid, index, paths_per_hit)?,
         }));
     }
     Ok(json!({"revision":view.revision(), "hits":hits}))

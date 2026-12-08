@@ -879,6 +879,20 @@
           "Ken avvisato; rami locali claude/r12-originali-compressi e claude/conoscenza-ken cancellati."
         ],
         acceptance: "Il programma allegato dichiara 0.4.0 e il suo sha256 coincide; un vault v0.3.0 funziona con il v0.4.0 senza cambiare nulla; Ken ha il messaggio."
+      },
+      {
+        id: "L01-LIMITI", phase: "5", feature: "Consumatori", title: "Limiti impostabili, pagine successive, compressione in parallelo, errori leggibili, R11",
+        story: "Come titolare, voglio che i limiti operativi di arco-graph si possano impostare dalla configurazione, che ogni risposta con un tetto abbia le pagine successive, che la compressione usi più thread, che gli errori della CLI siano leggibili e che i punti aperti di R11 siano chiusi o misurati, senza cambiare nulla per chi usa già la v0.4.0.",
+        depends: ["REL-V040"],
+        tasks: [
+          "Pagine successive: offset e next_offset in corpus_search (anche node_uids), corpus_similar, corpus_relations, corpus_entity_relations, corpus_document_links, corpus_paths; stessi risultati di oggi senza offset.",
+          "Limiti impostabili (blocco limits, https, federation, semantic, originals_compression) con i valori di oggi come predefiniti e intervalli controllati; inventario dei limiti che restano fissi e perché.",
+          "Compressione degli originali su più thread per vault (originals_compression.threads), stessi byte di oggi, misura della velocità.",
+          "Errori della CLI in forma leggibile (testo dell'errore, non la forma interna di Rust).",
+          "R11: correzione UTF-8 di eurlex_search.py (E1); ricerca esaustiva «fattura» sulla casella con le pagine (E4); ricerca semantica E5 sulla casella intera e «fattura»/«invoice» (E5).",
+          "Prove dall'ingresso vero (CLI e MCP col programma release), compatibilità con la v0.4.0, documenti aggiornati."
+        ],
+        acceptance: "Senza i parametri nuovi ogni chiamata risponde come la v0.4.0; con offset si legge tutto ciò che c'è; ogni limite operativo dichiarato si imposta ed è rifiutato fuori intervallo; la compressione con più thread dà gli stessi originali; E1, E4, E5 hanno un esito scritto; ciò che serve dal titolare (domande reali, preventivi noti per E6) è scritto come in attesa."
       }
     ];
 
@@ -918,6 +932,7 @@
     verifiedItems["C01-PURGE"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["E18-HTTPS"] = { stage: "done", checked: [0, 1] };
     verifiedItems["REL-V040"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
+    verifiedItems["L01-LIMITI"] = { stage: "doing", checked: [] };
     const state = readState();
     let activeId = null;
 

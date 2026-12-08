@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 mod corpus_paths;
 #[path = "transports/ken_release.rs"]
 mod ken_release;
+#[path = "transports/limits.rs"]
+mod limits;
 #[path = "transports/originals.rs"]
 mod originals;
 #[path = "transports/purge.rs"]
@@ -1187,7 +1189,10 @@ fn cognitive_metadata_and_anchored_trials_survive_service_restarts() {
         "graph_orthogonal_guard",
         json!({"vault":"alpha","uid":anchor,"branch":0,"revision":4}),
     );
-    assert!(compacted.contains("RevisionCompacted"), "{compacted}");
+    assert!(
+        compacted.contains("Error: revision 4 was compacted (window starts at"),
+        "{compacted}"
+    );
 }
 
 #[test]

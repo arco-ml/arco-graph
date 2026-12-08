@@ -46,7 +46,7 @@ fn keys(hits: &Value) -> Vec<String> {
     keys
 }
 
-struct Mcp {
+pub(super) struct Mcp {
     child: Child,
     input: ChildStdin,
     output: BufReader<ChildStdout>,
@@ -54,7 +54,7 @@ struct Mcp {
 }
 
 impl Mcp {
-    fn start(config: &Path, session: &str) -> Self {
+    pub(super) fn start(config: &Path, session: &str) -> Self {
         let mut child = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
             .args(["stdio", config.to_str().unwrap(), session])
             .stdin(Stdio::piped())
@@ -78,7 +78,7 @@ impl Mcp {
         mcp
     }
 
-    fn send(&mut self, request: Value) -> Value {
+    pub(super) fn send(&mut self, request: Value) -> Value {
         writeln!(self.input, "{request}").unwrap();
         self.input.flush().unwrap();
         let mut reply = String::new();
@@ -87,7 +87,7 @@ impl Mcp {
     }
 
     /// The tool's JSON result, or its error text.
-    fn tool(&mut self, name: &str, arguments: Value) -> Result<Value, String> {
+    pub(super) fn tool(&mut self, name: &str, arguments: Value) -> Result<Value, String> {
         self.next += 1;
         let reply = self.send(json!({"jsonrpc":"2.0","id":self.next,"method":"tools/call",
             "params":{"name":name,"arguments":arguments}}));
@@ -102,7 +102,7 @@ impl Mcp {
         }
     }
 
-    fn close(mut self) {
+    pub(super) fn close(mut self) {
         drop(self.input);
         assert!(self.child.wait().unwrap().success());
     }

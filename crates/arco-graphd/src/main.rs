@@ -3,6 +3,7 @@
 mod federation;
 mod https;
 mod knowledge_path;
+mod limits;
 mod owner;
 mod packer;
 mod semantic_encoder;
@@ -26,7 +27,18 @@ use serde_json::{Value, json};
 
 use crate::service::{Result, Service, Session};
 
-fn main() -> Result<()> {
+/// Errors print as their message, the same text a JSON-RPC or MCP caller receives, and exit with 1.
+fn main() -> std::process::ExitCode {
+    match run() {
+        Ok(()) => std::process::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Error: {error}");
+            std::process::ExitCode::FAILURE
+        }
+    }
+}
+
+fn run() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let command = args
         .next()

@@ -16,12 +16,33 @@ use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization;
 use ureq::tls::{Certificate, RootCerts, TlsConfig};
 
+use crate::limits::check;
 use crate::service::Result;
 
-const MAX_LINKS_PER_LOOKUP: usize = 8;
-const MAX_NEIGHBORS: usize = 100;
-const MAX_PEER_RESPONSE: u64 = 8192;
-const PEER_TIMEOUT: Duration = Duration::from_millis(750);
+/// Limits of the federation, set by its optional `limits` block. The defaults are those of v0.4.0.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub(crate) struct FederationLimits {
+    /// Links with the same source and predicate.
+    links_per_lookup: usize,
+    /// Largest page of `graph_federated_neighbors`.
+    neighbors: usize,
+    /// Largest answer read from a peer, in bytes.
+    peer_response_bytes: u64,
+    /// Time allowed for one peer call, in milliseconds.
+    peer_timeout_ms: u64,
+}
+
+impl Default for FederationLimits {
+    fn default() -> Self {
+        Self {
+            links_per_lookup: 8,
+            neighbors: 100,
+            peer_response_bytes: 8192,
+            peer_timeout_ms: 750,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -99,18 +120,21 @@ struct HttpsPeer {
 struct PeerClient {
     url: String,
     agent: ureq::Agent,
+    max_response: u64,
 }
 
 impl PeerConfig {
-    fn connect_config(&self, root: &Path) -> Result<PeerClient> {
+    fn connect_config(&self, root: &Path, limits: &FederationLimits) -> Result<PeerClient> {
+        let max_response = limits.peer_response_bytes;
         let agent = ureq::Agent::config_builder()
             .proxy(None)
             .max_redirects(0)
-            .timeout_global(Some(PEER_TIMEOUT));
+            .timeout_global(Some(Duration::from_millis(limits.peer_timeout_ms)));
         match self {
             Self::Loopback(addr) if addr.ip().is_loopback() && addr.port() != 0 => Ok(PeerClient {
                 url: format!("http://{addr}/rpc"),
                 agent: agent.build().into(),
+                max_response,
             }),
             Self::Loopback(_) => {
                 Err("plaintext federation endpoints require a loopback IP and port".into())
@@ -137,6 +161,7 @@ impl PeerConfig {
                 Ok(PeerClient {
                     url: format!("https://{address}/rpc"),
                     agent: agent.tls_config(tls).build().into(),
+                    max_response,
                 })
             }
         }
@@ -153,6 +178,8 @@ pub(crate) struct Federation {
     clients: BTreeMap<String, PeerClient>,
     #[serde(default)]
     links: Vec<Link>,
+    #[serde(default)]
+    limits: FederationLimits,
 }
 
 #[derive(Deserialize)]
@@ -223,12 +250,32 @@ impl Federation {
         if !identifier(&self.authority) {
             return Err("invalid federation authority".into());
         }
+        let limits = &self.limits;
+        check(
+            "federation.limits.links_per_lookup",
+            limits.links_per_lookup,
+            1,
+            1_000,
+        )?;
+        check("federation.limits.neighbors", limits.neighbors, 1, 100_000)?;
+        check(
+            "federation.limits.peer_response_bytes",
+            limits.peer_response_bytes,
+            1024,
+            64 * 1024 * 1024,
+        )?;
+        check(
+            "federation.limits.peer_timeout_ms",
+            limits.peer_timeout_ms,
+            50,
+            600_000,
+        )?;
         for (authority, peer) in &self.peers {
             if !identifier(authority) || authority == &self.authority {
                 return Err("federation peers require a distinct authority".into());
             }
             self.clients
-                .insert(authority.clone(), peer.connect_config(root)?);
+                .insert(authority.clone(), peer.connect_config(root, &self.limits)?);
         }
         let mut groups = BTreeMap::<_, BTreeSet<_>>::new();
         for link in &mut self.links {
@@ -250,7 +297,7 @@ impl Federation {
             link.required_scopes.sort_unstable();
             link.required_scopes.dedup();
             let group = groups.entry((&link.source, &link.predicate)).or_default();
-            if !group.insert(&link.target) || group.len() > MAX_LINKS_PER_LOOKUP {
+            if !group.insert(&link.target) || group.len() > self.limits.links_per_lookup {
                 return Err(
                     "duplicate federation destination or too many links for one lookup".into(),
                 );
@@ -267,7 +314,7 @@ impl Federation {
         token_files: &BTreeMap<String, PathBuf>,
     ) -> Result<Value> {
         let predicate = canonical_predicate(&request.predicate)?;
-        let limit = request.limit.min(MAX_NEIGHBORS);
+        let limit = request.limit.min(self.limits.neighbors);
         let source = PinnedNode {
             vault: request.vault,
             branch: view.branch_id(),
@@ -423,9 +470,9 @@ fn peer_confirms(peer: &PeerClient, token_file: &Path, target: &NodeRef) -> bool
         response
             .body_mut()
             .as_reader()
-            .take(MAX_PEER_RESPONSE + 1)
+            .take(peer.max_response + 1)
             .read_to_end(&mut body)?;
-        if body.len() as u64 > MAX_PEER_RESPONSE {
+        if body.len() as u64 > peer.max_response {
             return Ok(false);
         }
         let reply: ProbeResponse = serde_json::from_slice(&body)?;

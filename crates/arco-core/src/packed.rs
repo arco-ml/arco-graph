@@ -86,6 +86,50 @@ pub(crate) fn unpack_record(bytes: &[u8], id: &[u8; 32]) -> Result<Vec<u8>> {
     Ok(record.raw_bytes)
 }
 
+/// Pack and verify each original of a group, on up to `threads` threads, keeping the order.
+fn encode_group(
+    codec: Codec,
+    group: &[([u8; 32], Vec<u8>)],
+    threads: usize,
+) -> Result<Vec<Vec<u8>>> {
+    let one = |(id, raw): &([u8; 32], Vec<u8>)| -> Result<Vec<u8>> {
+        let packed = encode(codec, raw)?;
+        // Lossless before the LZ4 copy goes away: the packed value must decode to the same bytes.
+        decode(&packed, id)?;
+        Ok(packed)
+    };
+    let threads = threads.clamp(1, group.len().max(1));
+    if threads == 1 {
+        return group.iter().map(one).collect();
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let mut results: Vec<Option<Result<Vec<u8>>>> = (0..group.len()).map(|_| None).collect();
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut done = Vec::new();
+                    loop {
+                        let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(item) = group.get(at) else { break };
+                        done.push((at, one(item)));
+                    }
+                    done
+                })
+            })
+            .collect();
+        for worker in workers {
+            for (at, result) in worker.join().expect("packing thread panicked") {
+                results[at] = Some(result);
+            }
+        }
+    });
+    results
+        .into_iter()
+        .map(|result| result.expect("every original was packed"))
+        .collect()
+}
+
 impl Vault {
     /// Move up to `max_originals` LZ4 originals to the packed keyspace, committing every
     /// `batch_bytes` of input. Safe to run beside writers and readers; an interrupted call
@@ -96,6 +140,18 @@ impl Vault {
         max_originals: u64,
         batch_bytes: u64,
     ) -> Result<PackReport> {
+        self.pack_originals_on(codec, max_originals, batch_bytes, 1)
+    }
+
+    /// [`Self::pack_originals`] compressing each group of up to `batch_bytes` of input on up to
+    /// `threads` threads. The packed bytes and the order of the commits are the same.
+    pub fn pack_originals_on(
+        &self,
+        codec: Codec,
+        max_originals: u64,
+        batch_bytes: u64,
+        threads: usize,
+    ) -> Result<PackReport> {
         let start = Instant::now();
         let mut report = PackReport::default();
         // One packer at a time per vault: the state lock also serializes concurrent callers.
@@ -105,8 +161,6 @@ impl Vault {
             .map_err(|_| Error::Corrupt("packing state lock poisoned"))?;
         let from_start = state.cursor.is_none();
         let snapshot = self.db.snapshot();
-        let mut batch = self.db.batch().durability(Some(self.durability));
-        let (mut pending, mut staged) = (0u64, 0u64);
         let mut iter = match state.cursor {
             Some(after) => snapshot.range(
                 &self.keys[BLOBS],
@@ -116,39 +170,44 @@ impl Vault {
         };
         let mut last = None;
         let exhausted = loop {
+            // Read a group of originals up to `batch_bytes` of input, pack it, commit it.
+            let (mut group, mut group_bytes, mut end) = (Vec::new(), 0u64, false);
+            while report.packed + (group.len() as u64) < max_originals && group_bytes < batch_bytes
+            {
+                let Some(entry) = iter.next() else {
+                    end = true;
+                    break;
+                };
+                let (key, value) = entry.into_inner()?;
+                let id: [u8; 32] = key
+                    .as_ref()
+                    .try_into()
+                    .map_err(|_| Error::Corrupt("blob key is not a BLAKE3 hash"))?;
+                let raw = unpack_record(&value, &id)?;
+                group_bytes += raw.len() as u64;
+                group.push((id, raw));
+            }
+            if !group.is_empty() {
+                let packed = encode_group(codec, &group, threads)?;
+                let mut batch = self.db.batch().durability(Some(self.durability));
+                for ((id, raw), packed) in group.iter().zip(packed) {
+                    report.packed += 1;
+                    report.stored += u64::from(packed[0] == codec::STORED);
+                    report.raw_bytes += raw.len() as u64;
+                    report.packed_bytes += packed.len() as u64;
+                    batch.insert(&self.keys[PACKED], id.to_vec(), packed);
+                    batch.remove(&self.keys[BLOBS], id.to_vec());
+                    last = Some(*id);
+                }
+                batch.commit()?;
+            }
+            if end {
+                break true;
+            }
             if report.packed == max_originals {
                 break iter.next().is_none();
             }
-            let Some(entry) = iter.next() else {
-                break true;
-            };
-            let (key, value) = entry.into_inner()?;
-            let id: [u8; 32] = key
-                .as_ref()
-                .try_into()
-                .map_err(|_| Error::Corrupt("blob key is not a BLAKE3 hash"))?;
-            let raw = unpack_record(&value, &id)?;
-            let packed = encode(codec, &raw)?;
-            // Lossless before the LZ4 copy goes away: the packed value must decode to the same bytes.
-            decode(&packed, &id)?;
-            report.packed += 1;
-            report.stored += u64::from(packed[0] == codec::STORED);
-            report.raw_bytes += raw.len() as u64;
-            report.packed_bytes += packed.len() as u64;
-            pending += raw.len() as u64;
-            staged += 1;
-            batch.insert(&self.keys[PACKED], id.to_vec(), packed);
-            batch.remove(&self.keys[BLOBS], id.to_vec());
-            last = Some(id);
-            if pending >= batch_bytes {
-                batch.commit()?;
-                batch = self.db.batch().durability(Some(self.durability));
-                (pending, staged) = (0, 0);
-            }
         };
-        if staged > 0 {
-            batch.commit()?;
-        }
         drop(iter);
         drop(snapshot);
         state.unreclaimed += report.packed;
@@ -246,6 +305,55 @@ mod tests {
         for (uid, original) in uids.iter().zip(&originals) {
             assert_eq!(snapshot.original(*uid)?.as_ref(), Some(original));
         }
+        Ok(())
+    }
+
+    #[test]
+    fn packing_on_several_threads_stores_the_same_bytes_in_the_same_rounds() -> Result<()> {
+        let mut originals = fixtures();
+        for n in 0..40u32 {
+            originals.push(
+                format!("preventivo {n} ")
+                    .repeat(200 + n as usize)
+                    .into_bytes(),
+            );
+        }
+        type Packed = (Vec<PackReport>, Vec<(Vec<u8>, Vec<u8>)>);
+        let packed = |threads: usize| -> Result<Packed> {
+            let folder = tempfile::tempdir()?;
+            let vault = Vault::open(folder.path(), PersistMode::SyncAll)?;
+            vault.graph_put_batch(GraphBatch {
+                nodes: originals
+                    .iter()
+                    .map(|b| NewNode::public("artifact", b.as_slice()))
+                    .collect(),
+                edges: vec![],
+            })?;
+            let mut reports = Vec::new();
+            loop {
+                let mut report =
+                    vault.pack_originals_on(Codec::Brotli { quality: 5 }, 9, 20_000, threads)?;
+                report.millis = 0;
+                let done = report.done;
+                reports.push(report);
+                if done {
+                    break;
+                }
+            }
+            let snapshot = vault.db.snapshot();
+            let values = snapshot
+                .iter(&vault.keys[PACKED])
+                .map(|entry| {
+                    let (key, value) = entry.into_inner()?;
+                    Ok((key.to_vec(), value.to_vec()))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            Ok((reports, values))
+        };
+        let one = packed(1)?;
+        assert_eq!(one.1.len(), originals.len());
+        assert_eq!(packed(4)?, one);
+        assert_eq!(packed(64)?, one);
         Ok(())
     }
 

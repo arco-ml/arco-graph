@@ -15,7 +15,6 @@ mod cache;
 use cache::CacheExchange;
 
 const WORKER: &str = include_str!("semantic_worker.py");
-const TIMEOUT: Duration = Duration::from_secs(120);
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -24,6 +23,13 @@ pub(crate) struct SemanticConfig {
     model: PathBuf,
     #[serde(default = "cache_enabled")]
     persistent_cache: bool,
+    /// Time allowed for one ranking call, encoding included (1–86400 s, default 120).
+    #[serde(default = "default_timeout")]
+    timeout_secs: u64,
+}
+
+fn default_timeout() -> u64 {
+    120
 }
 
 fn cache_enabled() -> bool {
@@ -35,6 +41,7 @@ impl SemanticConfig {
         if self.python.as_os_str().is_empty() || self.model.as_os_str().is_empty() {
             return Err("semantic configuration requires Python and model paths".into());
         }
+        crate::limits::check("semantic.timeout_secs", self.timeout_secs, 1, 86_400)?;
         // Canonicalizing a venv's python symlink would bypass its site-packages.
         self.python = root.join(&self.python);
         self.model = root.join(&self.model);
@@ -140,6 +147,7 @@ impl SemanticEncoder {
             passages,
             limit,
             self.config.persistent_cache.then_some(vault),
+            Duration::from_secs(self.config.timeout_secs),
         );
         if result.is_err() {
             *state = None;
@@ -228,8 +236,9 @@ impl Worker {
         passages: &[&str],
         limit: usize,
         vault: Option<&Vault>,
+        timeout: Duration,
     ) -> Result<Vec<(usize, f64)>> {
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now() + timeout;
         // A lookup contains up to 64 positions. A store can be larger only
         // after we have authorized the corresponding positions and vector width.
         let control_limit = 4096 + limit * 96;
@@ -295,6 +304,7 @@ mod tests {
             python: "test-interpreter".into(),
             model: ".".into(),
             persistent_cache: true,
+            timeout_secs: 120,
         };
         config.resolve(directory).unwrap();
         config

@@ -26,6 +26,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::federation::{Federation, Neighbors, NodeRef};
+use crate::limits::{Limits, page};
 use crate::owner;
 use crate::packer::Packer;
 use crate::semantic_encoder::{SemanticConfig, SemanticEncoder};
@@ -70,6 +71,8 @@ struct VaultConfig {
     main_branch_ring: Option<AccessRing>,
     #[serde(skip)]
     codec: Option<Codec>,
+    #[serde(skip)]
+    pack_threads: usize,
 }
 
 /// Codec used to repack originals after ingestion, for example `{"codec":"brotli","level":11}`.
@@ -78,6 +81,8 @@ struct VaultConfig {
 struct OriginalsCompression {
     codec: String,
     level: Option<u8>,
+    /// Threads that compress one group of originals together (1–64, default 1).
+    threads: Option<usize>,
 }
 
 #[derive(Deserialize)]
@@ -120,6 +125,8 @@ struct Config {
     sessions: BTreeMap<String, Session>,
     federation: Option<Federation>,
     https: Option<crate::https::Listener>,
+    #[serde(default)]
+    limits: Limits,
 }
 
 struct SearchEntry {
@@ -132,6 +139,7 @@ struct SearchEntry {
 pub struct Mounted {
     pub vault: Vault,
     search: Mutex<VecDeque<SearchEntry>>,
+    search_indexes: usize,
     semantic: Option<SemanticEncoder>,
     packer: Option<Packer>,
 }
@@ -159,7 +167,7 @@ impl Mounted {
         }
         let index = Arc::new(SearchIndex::load(view)?);
         let mut cache = self.search.lock().map_err(|_| "search cache unavailable")?;
-        if cache.len() == 8 {
+        while cache.len() >= self.search_indexes {
             cache.pop_front();
         }
         cache.push_back(SearchEntry {
@@ -178,6 +186,7 @@ pub struct Service {
     mounted: Mutex<BTreeMap<String, Arc<Mounted>>>,
     /// Set by long-running transports: mounted vaults then pack originals in the background.
     background: AtomicBool,
+    catalog: std::sync::OnceLock<Value>,
 }
 
 impl Service {
@@ -194,11 +203,15 @@ impl Service {
         {
             return Err("max_request_bytes must be between 1 KiB and 1 GiB".into());
         }
+        config.limits.validate()?;
         let mut paths = BTreeSet::new();
         for vault in config.vaults.values_mut() {
             vault.extraction_profile.validate()?;
             if let Some(packing) = &vault.originals_compression {
                 vault.codec = Some(Codec::parse(&packing.codec, packing.level)?);
+                let threads = packing.threads.unwrap_or(1);
+                crate::limits::check("originals_compression.threads", threads, 1, 64)?;
+                vault.pack_threads = threads;
             }
             if let Some(semantic) = &mut vault.semantic {
                 semantic.resolve(&root)?;
@@ -255,6 +268,7 @@ impl Service {
             tokens,
             mounted: Mutex::new(BTreeMap::new()),
             background: AtomicBool::new(false),
+            catalog: std::sync::OnceLock::new(),
         })
     }
 
@@ -286,6 +300,12 @@ impl Service {
             .get(vault)
             .ok_or("unknown vault")?
             .extraction_profile)
+    }
+
+    /// The MCP tool list, built once with this configuration's limits.
+    pub(crate) fn tool_catalog(&self) -> &Value {
+        self.catalog
+            .get_or_init(|| crate::transport::tool_catalog(&self.config.limits))
     }
 
     pub fn max_request_bytes(&self) -> u64 {
@@ -353,8 +373,11 @@ impl Service {
         let vault = Arc::new(Mounted {
             vault: opened,
             search: Mutex::new(VecDeque::new()),
+            search_indexes: self.config.limits.search_indexes,
             semantic: config.semantic.clone().map(SemanticEncoder::new),
-            packer: config.codec.map(Packer::new),
+            packer: config
+                .codec
+                .map(|codec| Packer::new(codec, config.pack_threads)),
         });
         if let Some(packer) = &vault.packer
             && self.background.load(Ordering::SeqCst)
@@ -485,10 +508,11 @@ impl Service {
                     .packer
                     .as_ref()
                     .ok_or("originals_compression is not configured for this vault")?;
-                let report = mounted.vault.pack_originals(
+                let report = mounted.vault.pack_originals_on(
                     packer.codec,
                     p.max.unwrap_or(u64::MAX),
                     64 * 1024 * 1024,
+                    packer.threads,
                 )?;
                 if let Ok(mut progress) = packer.progress.lock() {
                     progress.add(&report);
@@ -542,7 +566,7 @@ impl Service {
             }
             "graph_traverse" => {
                 let p: Traverse = serde_json::from_value(parameters)?;
-                if p.hops > 32 {
+                if p.hops > self.config.limits.traverse_hops {
                     return Err("hop limit exceeded".into());
                 }
                 let view = p.view.open(vault, context)?;
@@ -663,11 +687,13 @@ impl Service {
             "corpus_document_links" => {
                 let p: DocumentLinks = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
-                let relations = view.document_links(
+                let limit = p.limit.min(self.config.limits.relations);
+                let fetched = view.document_links(
                     p.source_key.as_deref(),
                     p.target_key.as_deref(),
-                    p.limit.min(1_000),
+                    fetch(p.offset, limit)?,
                 )?;
+                let (relations, next) = page(fetched, p.offset, limit);
                 let mut links = Vec::new();
                 for relation in relations {
                     for citation in &relation.sources {
@@ -679,39 +705,65 @@ impl Service {
                             "source_uid":citation.document,"target_uid":relation.object_uid}));
                     }
                 }
-                Ok(json!({"revision":view.revision(),"links":links}))
+                let mut result = json!({"revision":view.revision(),"links":links});
+                next_offset(&mut result, "next_offset", next);
+                Ok(result)
             }
             "corpus_relations" => {
                 let p: Relations = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
                 // One row more than requested tells whether the answer was cut.
-                let limit = p.limit.min(1000);
-                let mut rows = view.corpus_relations(p.subject, limit + 1)?;
-                let truncated = rows.len() > limit;
-                rows.truncate(limit);
-                Ok(json!({"revision":view.revision(),"relations":rows,"truncated":truncated}))
+                let limit = p.limit.min(self.config.limits.relations);
+                let fetched = view.corpus_relations(p.subject, fetch(p.offset, limit)?)?;
+                let (rows, next) = page(fetched, p.offset, limit);
+                let mut result =
+                    json!({"revision":view.revision(),"relations":rows,"truncated":next.is_some()});
+                next_offset(&mut result, "next_offset", next);
+                Ok(result)
             }
             "corpus_entity_relations" => {
                 let p: EntityRelationsQuery = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
-                let found = view.corpus_entity_relations(
+                let max = self.config.limits.relations;
+                if !(1..=max).contains(&p.limit) {
+                    return Err(format!("relation limit must be between 1 and {max}").into());
+                }
+                let found = view.corpus_entity_relations_page(
                     &p.entity,
                     p.predicate.as_deref(),
                     p.direction,
+                    p.offset,
                     p.limit,
                 )?;
-                Ok(json!({
+                let mut result = json!({
                     "revision": view.revision(), "entities": found.entities,
                     "relations": found.relations, "truncated": found.truncated
-                }))
+                });
+                let next = found.truncated.then(|| p.offset + p.limit);
+                next_offset(&mut result, "next_offset", next);
+                Ok(result)
             }
             "corpus_paths" => {
                 let p: Paths = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
-                let result = view.corpus_paths(&p.topic, &p.steps, p.limit)?;
-                Ok(
-                    json!({"revision":view.revision(),"paths":result.paths,"truncated":result.truncated}),
-                )
+                let limits = &self.config.limits;
+                if !(1..=limits.paths).contains(&p.limit) {
+                    return Err(format!("path limit must be between 1 and {}", limits.paths).into());
+                }
+                let found = view.corpus_paths_page(
+                    &p.topic,
+                    &p.steps,
+                    p.offset,
+                    p.limit,
+                    limits.path_edge_budget,
+                )?;
+                let mut result = json!({"revision":view.revision(),"paths":found.paths,"truncated":found.truncated});
+                if found.budget_exhausted {
+                    result["budget_exhausted"] = json!(true);
+                }
+                let next = (found.truncated && !found.budget_exhausted).then(|| p.offset + p.limit);
+                next_offset(&mut result, "next_offset", next);
+                Ok(result)
             }
             "corpus_topic_context" => {
                 let p: TopicContext = serde_json::from_value(parameters)?;
@@ -720,12 +772,16 @@ impl Service {
                     kind: "argomento".into(),
                     name: p.topic,
                 };
+                let limits = &self.config.limits;
+                if !(1..=limits.paths).contains(&p.limit) {
+                    return Err(format!("path limit must be between 1 and {}", limits.paths).into());
+                }
                 let paths = |outcome: Option<&str>| {
                     let mut steps = vec![("motiva", "attivita"), ("produce", "documento")];
                     if let Some(predicate) = outcome {
                         steps.push((predicate, "soluzione"));
                     }
-                    view.corpus_typed_paths(&topic, &steps, p.limit)
+                    view.corpus_typed_paths_page(&topic, &steps, p.limit, limits.path_edge_budget)
                 };
                 Ok(json!({
                     "revision":view.revision(), "documents":paths(None)?,
@@ -734,7 +790,7 @@ impl Service {
             }
             "corpus_traverse" => {
                 let p: CorpusTraverse = serde_json::from_value(parameters)?;
-                if p.hops > 32 {
+                if p.hops > self.config.limits.traverse_hops {
                     return Err("hop limit exceeded".into());
                 }
                 let view = p.view.open(vault, context)?;
@@ -746,20 +802,22 @@ impl Service {
                 let p: Search = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
                 let index = mounted.index(&view, context)?;
-                let limit = p.limit.min(200);
+                let limit = p.limit.min(self.config.limits.search_hits);
                 // One hit more than requested tells whether the answer was cut.
-                let mut hits = index.search(&p.query, limit + 1);
-                let truncated = hits.len() > limit;
-                hits.truncate(limit);
+                let wanted = fetch(p.offset, limit)?;
+                let (hits, next) = page(index.search(&p.query, wanted), p.offset, limit);
                 let mut results = json!({
                     "revision": view.revision(),
                     "hits": hits,
-                    "truncated": truncated
+                    "truncated": next.is_some()
                 });
+                next_offset(&mut results, "next_offset", next);
                 if p.include_native {
-                    let uids = view.search_node_text(&p.query, limit + 1)?;
-                    results["node_uids_truncated"] = json!(uids.len() > limit as u64);
-                    results["node_uids"] = json!(uids.into_iter().take(limit).collect::<Vec<_>>());
+                    let uids = view.search_node_text(&p.query, wanted)?;
+                    let (uids, next) = page(uids.into_iter().collect(), p.offset, limit);
+                    results["node_uids_truncated"] = json!(next.is_some());
+                    results["node_uids"] = json!(uids);
+                    next_offset(&mut results, "node_uids_next_offset", next);
                 }
                 Ok(results)
             }
@@ -767,18 +825,20 @@ impl Service {
                 let p: KnowledgeQuery = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
                 if p.query.trim().is_empty()
-                    || !(1..=crate::knowledge_path::MAX_HITS).contains(&p.limit)
+                    || !(1..=self.config.limits.knowledge_hits).contains(&p.limit)
                 {
-                    return Err(
-                        "knowledge path requires a nonempty query and a limit between 1 and 20"
-                            .into(),
-                    );
+                    return Err(format!(
+                        "knowledge path requires a nonempty query and a limit between 1 and {}",
+                        self.config.limits.knowledge_hits
+                    )
+                    .into());
                 }
                 let encoder = mounted
                     .semantic
                     .as_ref()
                     .ok_or("semantic retrieval is not configured for this vault")?;
-                crate::knowledge_path::search(vault, &view, &p.query, p.limit, encoder)
+                let per_hit = self.config.limits.knowledge_paths_per_hit;
+                crate::knowledge_path::search(vault, &view, &p.query, p.limit, per_hit, encoder)
             }
             "corpus_similar" => {
                 let p: Search = serde_json::from_value(parameters)?;
@@ -787,12 +847,30 @@ impl Service {
                 }
                 let view = p.view.open(vault, context)?;
                 let index = mounted.index(&view, context)?;
-                Ok(
-                    json!({"revision":view.revision(),"hits":index.similar(&p.query,p.limit.min(200))}),
-                )
+                let limit = p.limit.min(self.config.limits.search_hits);
+                let found = index.similar(&p.query, fetch(p.offset, limit)?);
+                let (hits, next) = page(found, p.offset, limit);
+                let mut result = json!({"revision":view.revision(),"hits":hits});
+                next_offset(&mut result, "next_offset", next);
+                Ok(result)
             }
             _ => Err("unknown method".into()),
         }
+    }
+}
+
+/// Items to read from the start for one page and the look-ahead item that says whether it goes on.
+fn fetch(offset: usize, limit: usize) -> Result<usize> {
+    Ok(offset
+        .checked_add(limit)
+        .and_then(|end| end.checked_add(1))
+        .ok_or("offset is too large")?)
+}
+
+/// Add the offset of the next page to a response when there is one.
+fn next_offset(result: &mut Value, field: &str, next: Option<usize>) {
+    if let Some(next) = next {
+        result[field] = json!(next);
     }
 }
 
@@ -1034,6 +1112,8 @@ struct Search {
     #[serde(default = "default_limit")]
     limit: usize,
     #[serde(default)]
+    offset: usize,
+    #[serde(default)]
     include_native: bool,
 }
 fn default_knowledge_limit() -> usize {
@@ -1057,6 +1137,8 @@ struct Relations {
     subject: Option<Uid>,
     #[serde(default = "default_limit")]
     limit: usize,
+    #[serde(default)]
+    offset: usize,
 }
 
 #[derive(Deserialize)]
@@ -1068,6 +1150,8 @@ struct DocumentLinks {
     target_key: Option<String>,
     #[serde(default = "default_limit")]
     limit: usize,
+    #[serde(default)]
+    offset: usize,
 }
 
 #[derive(Deserialize)]
@@ -1079,6 +1163,8 @@ struct Paths {
     steps: Vec<String>,
     #[serde(default = "default_limit")]
     limit: usize,
+    #[serde(default)]
+    offset: usize,
 }
 
 #[derive(Deserialize)]
@@ -1092,6 +1178,8 @@ struct EntityRelationsQuery {
     direction: Direction,
     #[serde(default = "default_entity_limit")]
     limit: usize,
+    #[serde(default)]
+    offset: usize,
 }
 
 fn forward() -> Direction {

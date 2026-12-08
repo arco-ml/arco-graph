@@ -1,13 +1,13 @@
 use std::{
     io::{BufRead, Read, Write},
     net::SocketAddr,
-    sync::LazyLock,
 };
 
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tiny_http::{Header, Method, Response, Server, StatusCode};
 
+use crate::limits::Limits;
 use crate::service::{Result, Service, Session};
 
 pub(crate) const MAX_INPUT: u64 = 2 * 1024 * 1024;
@@ -147,7 +147,7 @@ const TOOLS: &[Tool] = &[
         "corpus_search",
         "Search indexed document passages",
         &["query"],
-        &["branch", "revision", "limit", "include_native"],
+        &["branch", "revision", "limit", "offset", "include_native"],
     ),
     tool(
         "corpus_knowledge_path",
@@ -159,7 +159,7 @@ const TOOLS: &[Tool] = &[
         "corpus_similar",
         "Rank authorized passages by lexical similarity",
         &["query"],
-        &["branch", "revision", "limit"],
+        &["branch", "revision", "limit", "offset"],
     ),
     tool(
         "corpus_traverse",
@@ -171,25 +171,39 @@ const TOOLS: &[Tool] = &[
         "corpus_relations",
         "Query claims with source citations",
         &[],
-        &["branch", "revision", "subject", "limit"],
+        &["branch", "revision", "subject", "limit", "offset"],
     ),
     tool(
         "corpus_document_links",
         "Read visible document references with their original line, optionally filtered by source or target key",
         &[],
-        &["branch", "revision", "source_key", "target_key", "limit"],
+        &[
+            "branch",
+            "revision",
+            "source_key",
+            "target_key",
+            "limit",
+            "offset",
+        ],
     ),
     tool(
         "corpus_entity_relations",
         "Find an entity by kind and name and return its visible documentary relations with sources; truncated says whether more exist",
         &["entity"],
-        &["branch", "revision", "predicate", "direction", "limit"],
+        &[
+            "branch",
+            "revision",
+            "predicate",
+            "direction",
+            "limit",
+            "offset",
+        ],
     ),
     tool(
         "corpus_paths",
         "Follow an ordered sequence of outgoing predicates from a named entity; return complete paths with visible sources for each edge",
         &["topic", "steps"],
-        &["branch", "revision", "limit"],
+        &["branch", "revision", "limit", "offset"],
     ),
     tool(
         "corpus_topic_context",
@@ -213,6 +227,8 @@ fn field_schema(field: &str) -> Value {
         }
         "keep_last_revs" => json!({"type":"integer","minimum":1}),
         "hops" => json!({"type":"integer","minimum":0,"maximum":32}),
+        "offset" => json!({"type":"integer","minimum":0,"default":0,
+            "description":"Skip this many results: pass next_offset from the previous page, with the same revision."}),
         "batch" => json!({"type":"object","required":["nodes","edges"], "properties":{
             "nodes":{"type":"array","description":"Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255)."},
             "edges":{"type":"array","description":"Each edge takes source, predicate, target, optional status, weight_cost, confidence (0–100) and attrs_json (JSON bytes). Endpoints use {New:index} or {Existing:uid}."}
@@ -328,7 +344,8 @@ fn call_context_schema() -> Value {
     }})
 }
 
-static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
+/// The tool list, with the maxima of this service's configured limits.
+pub(crate) fn tool_catalog(limits: &Limits) -> Value {
     Value::Array(
         TOOLS
             .iter()
@@ -336,22 +353,26 @@ static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
                 let mut schema = input_schema(tool.required, tool.optional);
                 match tool.name {
                     "corpus_knowledge_path" => {
-                        schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":crate::knowledge_path::MAX_HITS,"default":5});
+                        schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":limits.knowledge_hits,"default":5});
                     }
                     "branch_control" => schema = branch_schema(),
                     "corpus_entity_relations" => {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,
-                            "maximum":arco_core::ENTITY_RELATIONS_MAX,"default":100});
+                            "maximum":limits.relations,"default":100});
                     }
                     "corpus_paths" | "corpus_topic_context" => {
                         schema["properties"]["limit"] =
-                            json!({"type":"integer","minimum":1,"maximum":100,"default":50});
+                            json!({"type":"integer","minimum":1,"maximum":limits.paths,"default":50});
                         if tool.name == "corpus_topic_context" {
                             schema["properties"]["topic"] = json!({"type":"string","minLength":1});
                         }
                     }
                     "graph_update_node" => {
                         schema["anyOf"] = json!([{"required":["status"]},{"required":["horizon"]}])
+                    }
+                    "graph_traverse" | "corpus_traverse" => {
+                        schema["properties"]["hops"] =
+                            json!({"type":"integer","minimum":0,"maximum":limits.traverse_hops});
                     }
                     _ => {}
                 }
@@ -367,7 +388,7 @@ static TOOL_CATALOG: LazyLock<Value> = LazyLock::new(|| {
             })
             .collect(),
     )
-});
+}
 
 fn response(id: Value, payload: Result<Value>) -> Value {
     match payload {
@@ -446,7 +467,7 @@ pub(crate) fn dispatch(
                 return Some(error_response(id, -32002, "MCP session is not initialized"));
             }
             "ping" => json!({}),
-            "tools/list" => json!({"tools":*TOOL_CATALOG}),
+            "tools/list" => json!({"tools":service.tool_catalog()}),
             "tools/call" => {
                 let Some(name) = request.params.get("name").and_then(Value::as_str) else {
                     return Some(error_response(id, -32602, "missing tool name"));
