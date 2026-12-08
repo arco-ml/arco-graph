@@ -30,7 +30,8 @@
 
 ### In corso: P01-INDICI · indici sui campi e transazioni a una chiamata (ramo `claude/indici-e-transazioni`)
 - Origine: domande di Ken su arco-graph come archivio di arco-plan; il titolare ha proposto indici sui campi (come MongoDB/CouchDB) e transazioni, e ha scelto la soluzione più veloce (transazione in una chiamata).
-- Fatto: documento di progetto `docs/progetto-indici-e-transazioni.md` (proposta, nessun codice). Aspetta la lettura del titolare e le risposte alle 4 domande aperte della sezione 8.
+- Fatto: documento di progetto `docs/progetto-indici-e-transazioni.md` (proposta, nessun codice), riscritto come proposta condivisa per Ken su richiesta del titolare: regola relazione/campo, uso con le chiamate di oggi (v0.5.0), campi con `subject`, indice per valore a bitmap (sostituisce l'indice composto della prima stesura), `corpus_select` con cursore, `corpus_transaction` con `expected`, registro A/B, misure. Aspetta le risposte alle 4 domande aperte della sezione 9.
+- Idee prese da InfluxDB 3 Core (letta la documentazione l'8 dicembre): buffer in memoria e WAL, Last Value Cache, Distinct Value Cache, serie temporali; non usato come componente.
 - E21: a Ken avevo scritto che la scrittura condizionata non c'è; nel nucleo c'è `import_document_if`, non esposta da arco-graphd. Correzione inviata a Ken (id 0e25e671…).
 - In attesa dal titolare anche: via al codificatore E5 in Rust (`candle`, `tokenizers`) al posto del worker Python.
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.

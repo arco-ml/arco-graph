@@ -1,125 +1,185 @@
-# Indici sui campi e transazioni a una chiamata
+# Proposta: arco-graph come archivio di arco-plan
 
-Stato: **proposta da approvare**, scheda P01-INDICI della board. Nessun codice scritto. Serve all'archivio di arco-plan (progetti, elementi ad albero, dipendenze, affidamenti), ma non conosce arco-plan: nomi di campi, tipi e predicati li sceglie il consumatore.
+Stato: **proposta condivisa, nessun codice scritto**. Scheda P01-INDICI. Per il titolare, per Ken (arco-ken) e per chi adatta l'archivio di arco-plan (`ISessione`). Ogni cosa è segnata come **c'è (versione)** o **proposta**. Le proposte si fanno solo dopo il via del titolare e non hanno ancora una versione.
 
-Scelta del titolare (8 dicembre): **la soluzione più veloce**. Per questo: transazione in una sola chiamata, indici letti per intervallo di chiavi, pagine con cursore invece che con offset.
+Scelta del titolare (8 dicembre): **la soluzione più veloce**.
 
-## 1. Che cosa c'è già (fatti del codice di oggi)
+## 1. In breve
 
-| Pezzo | Dove | Che cosa fa |
-|---|---|---|
-| Scrittore unico per vault | `crates/arco-core/src/writer.rs` | turni in ordine di arrivo; ogni scrittura legge, controlla e scrive dentro il proprio turno |
-| Batch atomico | `fjall` `OwnedWriteBatch` | dati, contatori e indici di una scrittura vanno su disco insieme o per niente |
-| Durabilità | `PersistMode` (`durability` in config) | `Buffer` (memoria e giornale, poi disco in modo asincrono), `SyncData`, `SyncAll` |
-| Documento con chiave | `corpus_import` | reimportare la chiave crea una versione nuova; la vista corrente mostra solo l'ultima |
-| Scrittura condizionata per documento | `Vault::import_document_if` (`corpus.rs`) | riscrive solo se la versione attiva è ancora quella attesa, altrimenti conflitto. La usa arco-doc; **arco-graphd non la espone** |
-| Cancellazione per chiave | `corpus_purge` (v0.4.0) | toglie un documento da ogni ramo, revisione ed export |
-| Ricostruzione di un indice | `backfill_search_index` | esempio di indice derivato ricostruito dai documenti |
-| Rami | `branch_control` | fork, merge atomico a tre vie, discard |
+- Graph non conosce arco-plan. I nomi di tipi, relazioni e campi li sceglie il consumatore; graph li tratta tutti allo stesso modo.
+- **Relazioni** per i legami fra cose che hanno un'identità: chi ha in carico il task, a quale progetto appartiene, chi è il padre, da chi dipende. Ci sono già.
+- **Campi indicizzati** per i valori che descrivono la cosa: stato, priorità, tipo. Sono una proposta.
+- Una domanda come «task aperti affidati a Etzel» diventa l'**incrocio di due bitmap**: chi punta a Etzel con `affidato_a`, e chi ha `stato = aperto`. Si legge a pagine con un cursore e senza tetto. È una proposta.
+- Più scritture in **una sola chiamata**, tutte o nessuna, con il controllo «solo se questo documento non è cambiato». È una proposta: il controllo per un documento solo esiste già nel nucleo, ma non è offerto da fuori.
+- Vale anche per Ken: niente di quello che usa oggi cambia.
 
-Mancano: un modo per dare a un documento **campi** cercabili, un **indice** su quei campi, e una scrittura di **più documenti** in un solo turno.
+## 2. Come modellare: relazione o campo
 
-## 2. Il documento con campi
+| Usa una **relazione** quando… | Usa un **campo** quando… |
+|---|---|
+| dall'altra parte c'è una cosa con identità propria: persona, progetto, task padre, dipendenza | è un valore dell'elemento: stato, priorità, tipo, scadenza |
+| serve percorrerla, anche al contrario: «su cosa lavora Etzel», «cosa blocca questo task» | serve filtrare o ordinare, non c'è niente da visitare |
+| ha una storia o una fonte sua: chi l'ha decisa, quando | ha pochi valori, o valori che hanno un ordine |
 
-Un elemento di arco-plan è un documento come i ricordi di Ken, con in più `fields`: coppie nome → valore semplice.
+**Due errori da evitare:**
+- **Lo stato come relazione verso un nodo «aperto».** Quel nodo finirebbe collegato a tutti i task aperti, e ogni cambio di stato riscriverebbe la sua lista.
+- **Chi lo ha in carico solo come campo.** Così non si potrebbe più chiedere «su cosa lavora Etzel, in tutti i progetti, con le dipendenze».
 
-```json
-{"key": "plan/arco-ken/elementi/E-042", "title": "Adattatore memoria",
- "original_base64": "…", "ring": "Public", "scope": 0, "segments": [ … ], "claims": [ … ],
- "fields": {"tipo": "elemento", "progetto": "arco-ken", "affidato_a": "plan-01",
-            "stato": "in_corso", "priorita": 2, "padre": "plan/arco-ken/elementi/E-001"}}
-```
+**Esempio di arco-plan:**
 
-- Valori ammessi: testo, intero, booleano, `null`. Niente oggetti annidati (prima versione).
-- I campi fanno parte della versione: reimportare con un campo diverso crea una versione nuova, come il testo. La storia resta leggibile con `revision`.
-- Alberi e dipendenze: sia come campo (`padre`) per filtrare, sia come asserzioni (`figlio_di`, `dipende_da`) per attraversare con `corpus_traverse` e `corpus_paths`. Il consumatore sceglie.
-- Un documento senza `fields` si comporta esattamente come oggi.
+| Cosa | Come |
+|---|---|
+| progetto `arco-ken` | entità `progetto` |
+| task `E-042` | documento con chiave `plan/arco-ken/task/E-042`, che descrive l'entità `task E-042` |
+| `E-042` appartiene ad `arco-ken` | relazione `appartiene_a` |
+| `E-042` è figlio di `E-001` | relazione `figlio_di` |
+| `E-042` dipende da `E-040` | relazione `dipende_da` |
+| `E-042` affidato a Etzel | relazione `affidato_a` → entità `persona Etzel` |
+| stato, priorità, scadenza | campi `stato`, `priorita`, `scadenza` |
+| riga di registro | vedi la sezione 6 |
 
-## 3. Indici dichiarati
+## 3. Come si usa già oggi (v0.5.0, c'è)
 
-Si dichiarano nella configurazione del vault, come in MongoDB `createIndex`:
-
-```json
-"indexes": [
-  {"name": "per_affidamento", "keys": "plan/", "fields": ["progetto", "affidato_a", "stato"]},
-  {"name": "per_padre",       "keys": "plan/", "fields": ["padre"]}
-]
-```
-
-- `keys`: prefisso delle chiavi dei documenti indicizzati.
-- `fields`: campi in ordine. Come in MongoDB, l'indice serve ogni domanda che fissa un **inizio** dell'elenco: `progetto`, oppure `progetto` e `affidato_a`, oppure tutti e tre.
-- Graph non sa che cosa vogliano dire i campi: tratta ogni nome allo stesso modo.
-
-**Come è fatto.** Un keyspace nuovo, chiavi ordinate:
-
-```text
-[indice][ramo][valore 1][valore 2][valore 3][chiave del documento] → (uid della versione, anello, scope)
-```
-
-I valori sono codificati in modo che l'ordine dei byte sia l'ordine dei valori. Una domanda diventa una lettura di un intervallo di chiavi in Fjall: legge solo quello che restituisce.
-
-**La domanda.**
+**Scrivere un task con le sue relazioni.** Una chiamata `corpus_import`: la chiave è stabile, e reimportarla crea una versione nuova.
 
 ```json
-{"vault": "plan", "index": "per_affidamento",
- "equals": {"progetto": "arco-ken", "affidato_a": "plan-01", "stato": "in_corso"},
- "limit": 200, "after": null}
+{"vault": "plan", "document": {
+  "key": "plan/arco-ken/task/E-042", "title": "E-042 · Adattatore memoria",
+  "original_base64": "…testo del task…", "ring": "Public", "scope": 0,
+  "segments": [{"text": "E-042 · Adattatore memoria …", "location": {"Lines": {"first": 1, "last": 3}}}],
+  "claims": [
+    {"subject": {"kind": "task", "name": "E-042"}, "predicate": "appartiene_a", "object": {"kind": "progetto", "name": "arco-ken"}, "segment": 0},
+    {"subject": {"kind": "task", "name": "E-042"}, "predicate": "affidato_a",   "object": {"kind": "persona",  "name": "Etzel"},    "segment": 0},
+    {"subject": {"kind": "task", "name": "E-042"}, "predicate": "ha_stato",     "object": {"kind": "stato",    "name": "aperto"},   "segment": 0}]}}
 ```
 
-risponde con i documenti e `next_after`, un **cursore** (l'ultima chiave letta). Si ripassa come `after`. A differenza di `offset`, ogni pagina costa solo la pagina: la pagina 1.000 costa come la prima. Si può aggiungere un intervallo sull'ultimo campo (`stato` da … a …) e l'ordine inverso.
-
-**Permessi.** Ogni voce porta anello e scope; la lettura salta le voci che la sessione non vede e continua fino a riempire la pagina. Una sessione non scopre mai che esiste un documento che non può leggere, nemmeno dal conteggio.
-
-**Scrittura.** Nello stesso batch del documento: si toglie la voce della versione vecchia e si mette quella nuova. Costo: una cancellazione e un inserimento per indice toccato.
-
-**Cancellazione, export, restore.** `corpus_purge` toglie anche le voci. Gli indici non entrano nell'export: sono derivati dai documenti e il restore li ricostruisce. Un indice dichiarato su un vault che ha già documenti si costruisce al montaggio, come `backfill_search_index`. `verify` controlla che ogni voce corrisponda alla versione attiva.
-
-**Limiti della prima versione** (proposti, da confermare):
-- l'indice risponde sulla **testa** dei rami; una domanda con `revision` vecchia è rifiutata con un errore chiaro (ricostruire la storia di un indice costa molto e arco-plan non ne ha bisogno);
-- i rami: ogni ramo attivo ha le proprie voci; un fork copia le voci del padre solo per i prefissi indicizzati (da misurare), altrimenti indici solo su `main`;
-- numero di indici per vault e campi per indice limitati nel blocco `limits`, come gli altri limiti.
-
-## 4. Transazione a una chiamata
+**Leggere i task di Etzel, a pagine.** Si chiedono le relazioni che arrivano a Etzel:
 
 ```json
-{"vault": "plan", "branch": 0, "operations": [
-  {"import": { … elemento E-042 con stato "fatto" … }, "expected": "uid:917"},
-  {"import": { … passo P-118 … },                       "expected": "absent"},
-  {"import": { … riga di registro R-5531 … },           "expected": "absent"}]}
+{"vault": "plan", "entity": {"kind": "persona", "name": "Etzel"},
+ "predicate": "affidato_a", "direction": "Reverse", "limit": 1000, "offset": 0}
 ```
 
-- Tutte le operazioni in **un turno** dello scrittore, **un batch**, **una revisione**: o entrano tutte o nessuna.
-- `expected` per documento, come `_rev` di CouchDB: `uid:N` (la versione attiva deve essere ancora quella), `absent` (la chiave non deve esistere), oppure omesso (nessun controllo). È `import_document_if` esteso a più documenti. Se un controllo fallisce, la risposta dice quale chiave e quale versione c'è adesso; non si scrive niente.
-- Il controllo è per documento, non per revisione del vault: due agenti che toccano elementi diversi non entrano mai in conflitto.
-- Nessuna transazione resta aperta: niente lucchetti tenuti, niente scadenze, niente transazioni orfane se un client muore.
-- Le operazioni della prima versione: `import` (con campi, asserzioni e link). `corpus_purge` resta fuori: richiede `manage` e una compattazione, non è un'operazione da transazione.
-- Tetti nel blocco `limits`: operazioni per transazione e byte totali.
+Finché nella risposta c'è `next_offset`, si ripassa come `offset`, con la stessa `revision`.
 
-## 5. Prestazioni: che cosa misurare prima di dire "fatto"
+**Che cosa manca oggi:**
+- **Il filtro sullo stato va fatto dal consumatore.** Per ogni task bisogna leggere `ha_stato`, quindi una chiamata in più per ognuno. Oggi lo stato si può tenere solo come relazione, cioè proprio l'errore della sezione 2: va bene solo per poche centinaia di task.
+- **Le scritture insieme non sono atomiche.** Un task, un passo e una riga di registro sono tre import: se il secondo fallisce, il primo resta scritto.
+- **Il controllo «solo se non è cambiato» non è offerto da fuori.** Nel nucleo esiste per un documento alla volta (`import_document_if`).
 
-Nessuna cifra qui è promessa. La prova dall'ingresso vero (programma release, MCP e CLI) misura:
+## 4. Che cosa aggiunge la proposta
 
-1. transazione di 3 documenti (elemento, passo, registro) con `Buffer` e con `SyncData`: p50 e p95;
-2. domanda «progetto, affidato_a, stato» su 10.000 e 100.000 elementi, prima pagina e pagina 100, contro la stessa domanda composta oggi con `corpus_entity_relations` a pagine;
-3. costo aggiunto da 1, 2 e 4 indici su 10.000 import;
-4. costruzione di un indice su un vault con 100.000 documenti;
-5. due client che scrivono lo stesso elemento: esattamente uno vince, l'altro riceve il conflitto.
+### 4.1 Campi del documento (proposta)
 
-L'import massivo (la posta) non passa da qui e non deve rallentare: un vault senza `indexes` non scrive nessuna voce.
+Il documento dichiara l'entità che descrive (`subject`) e i suoi campi:
 
-## 6. Compatibilità
+```json
+"subject": {"kind": "task", "name": "E-042"},
+"fields": {"stato": "aperto", "priorita": 2, "scadenza": "2026-12-19"}
+```
 
-Tutto è aggiuntivo: campi facoltativi, indici facoltativi, chiamate nuove (`corpus_transaction`, `corpus_index_query`). Le chiamate di Ken e i vault esistenti restano come sono. `corpus_import` accetta in più `fields` ed `expected`.
+- **Valori:** testo, intero, booleano, `null`.
+- **Storia:** i campi fanno parte della versione. Cambiare lo stato vuol dire reimportare con `"stato": "fatto"`; la versione vecchia resta leggibile con `revision`.
+- **Entità:** i campi stanno sull'entità `subject`, la stessa che fa da capo alle relazioni. Così relazioni e campi si possono incrociare.
+- **Compatibilità:** un documento senza `subject` e `fields` funziona come oggi.
 
-## 7. Fuori da questa proposta
+### 4.2 Indice per valore (proposta)
 
-- Due processi sullo stesso vault: resta un solo proprietario; Ken e arco-plan si collegano allo stesso arco-graphd come servizio (HTTP o HTTPS).
-- Transazioni aperte su più chiamate: scartate per scelta del titolare (più lente e con stato da tenere).
-- Vincoli come «valore unico»: proponibili, non inclusi.
+Nella configurazione del vault si dichiara quali campi indicizzare:
 
-## 8. Domande aperte per il titolare
+```json
+"field_indexes": ["stato", "priorita", "tipo"]
+```
 
-1. Indici solo sulla testa dei rami (proposto) o anche nella storia?
-2. Rami: indici anche nei rami o solo su `main` nella prima versione?
-3. I campi bastano piatti (testo, intero, booleano) o servono liste (per esempio più persone affidate)?
-4. Ordine di lavoro rispetto al codificatore in Rust (v0.6.0): prima questo, prima quello, o insieme.
+- **Com'è fatto:** per ogni coppia campo-valore graph tiene una **bitmap** delle entità, per esempio `stato = aperto`. È lo stesso tipo di struttura che usa già per le relazioni, dove per ogni nodo e predicato c'è la bitmap di chi punta a quel nodo.
+- **Storia:** le bitmap si salvano per revisione con lo stesso meccanismo delle relazioni (differenze e checkpoint). Quindi si può chiedere anche com'era lo stato alla revisione N.
+- **Elenco dei valori:** le chiavi dell'indice sono già l'elenco dei valori distinti di un campo, con i conteggi. È l'equivalente della Distinct Value Cache di InfluxDB.
+- **Campi non dichiarati:** si salvano e si leggono, ma non si filtrano in fretta.
+
+### 4.3 Domanda per incrocio (proposta: `corpus_select`)
+
+«Task aperti affidati a Etzel nel progetto arco-ken»:
+
+```json
+{"vault": "plan", "kind": "task",
+ "where": {"all": [
+   {"field": "stato", "equals": "aperto"},
+   {"related": "affidato_a",   "to": {"kind": "persona",  "name": "Etzel"}},
+   {"related": "appartiene_a", "to": {"kind": "progetto", "name": "arco-ken"}}]},
+ "fields": ["stato", "priorita"], "limit": 200, "after": null}
+```
+
+- **Condizioni:** `all`, `any`, `not`. `related` con `to` segue la relazione in avanti, con `from` all'indietro.
+- **Calcolo:** ogni condizione è una bitmap, e graph le incrocia. È ciò che `graph_pattern_intersect` fa già con i suoi filtri, più due filtri nuovi: «relazione verso X» e «campo uguale a».
+- **Risposta:** entità, campi richiesti e fonte (chiave, documento, revisione). C'è `next_after` finché ci sono altre pagine. Il cursore è l'ultimo UID letto, quindi ogni pagina costa solo la pagina e le pagine non cambiano a parità di `revision`.
+- **Permessi:** l'incrocio parte già dalle sole entità che la sessione può vedere. Nessun conteggio rivela quelle nascoste.
+- **Ordinare per un campo o cercare per intervallo** («scadenza fra lunedì e venerdì, in ordine») non si fa con le bitmap. Sarebbe un secondo passo: un indice ordinato, solo per i campi che lo chiedono.
+
+### 4.4 Transazione in una chiamata (proposta: `corpus_transaction`)
+
+Chiudere un task scrivendo anche il passo e la riga di registro:
+
+```json
+{"vault": "plan", "operations": [
+  {"import": { "key": "plan/arco-ken/task/E-042", "fields": {"stato": "fatto"}, … }, "expected": "uid:917"},
+  {"import": { "key": "plan/arco-ken/passi/P-118", … },                                 "expected": "absent"}]}
+```
+
+- **Tutto o niente:** tutte le operazioni avvengono in un solo turno dello scrittore, un solo batch su disco e una sola revisione.
+- **`expected` per ogni documento**, come `_rev` in CouchDB:
+  - `uid:N`: la versione attiva deve essere ancora N;
+  - `absent`: la chiave non deve esistere;
+  - omesso: nessun controllo.
+
+  L'UID di versione arriva nella risposta di ogni import e di ogni lettura.
+- **Conflitto:** la risposta dice quale chiave è cambiata e la sua versione attuale, e non si scrive niente. Il consumatore rilegge e riprova.
+- **Nessuna transazione resta aperta:** niente lucchetti e niente scadenze. Due agenti che toccano documenti diversi non entrano mai in conflitto.
+- **Limiti:** il numero di operazioni e il totale dei byte sono limitati in `limits`, come gli altri tetti. `corpus_purge` resta una chiamata a parte, perché richiede `manage`.
+- **Durabilità:** per i dati di plan si consiglia `durability: SyncData`, perché ogni commit aspetta il disco.
+
+### 4.5 Il valore corrente (c'è)
+
+La vista corrente è già la testa del ramo: senza `revision`, ogni lettura dà l'ultimo valore. Una cache in memoria come la Last Value Cache di InfluxDB si aggiunge solo se le misure della sezione 7 la chiedono.
+
+## 5. Esempi d'uso completi (con la proposta)
+
+| Che cosa vuole arco-plan | Come |
+|---|---|
+| creare progetto e primo task | `corpus_transaction` con due import, `expected: "absent"` |
+| cambiare lo stato | `corpus_transaction` (o `corpus_import`) con `fields.stato` e `expected: "uid:N"` |
+| task aperti di Etzel | `corpus_select` con `stato = aperto` e `affidato_a → Etzel` |
+| tutti i valori di stato, con i conteggi | lettura dell'indice di `stato` (proposta) |
+| che cosa blocca E-042 | `corpus_entity_relations` su `task E-042`, `dipende_da`, oppure `corpus_traverse` per più salti (c'è) |
+| sottoalbero di E-001 | `corpus_traverse` su `figlio_di` al contrario (c'è) |
+| com'era il progetto venerdì | ogni chiamata con `revision` (c'è; per `corpus_select` è una proposta) |
+| togliere un task | `corpus_purge` con la chiave (c'è dalla v0.4.0, richiede `manage`) |
+
+## 6. Le righe di registro (da decidere)
+
+Le righe di registro si aggiungono e non si modificano: sono una serie nel tempo, come quelle per cui è fatto InfluxDB. Ci sono due possibilità:
+- **A. Documenti come gli altri.** Funziona subito, ma ogni riga è un'entità del grafo, e per «le righe di ieri» serve un campo data.
+- **B. Keyspace temporale (proposta).** Chiave ordinata (serie, tempo), lettura per intervallo di date, nessuna relazione. Le stesse idee di InfluxDB (buffer in memoria, scrittura in ordine di tempo) in Fjall, senza un altro server. Sarebbe una scheda a parte, se serve.
+
+## 7. Prestazioni: che cosa si misura prima di dire «fatto»
+
+Nessuna cifra è promessa. Le misure si fanno sul programma release, via MCP e via CLI:
+
+1. Transazione di 3 documenti, con `Buffer` e con `SyncData`: p50 e p95.
+2. «Task aperti di Etzel» su 10.000 e su 100.000 task: prima pagina e pagina 100. Confronto con la composizione di oggi (sezione 3).
+3. Costo aggiunto da 1 e da 3 campi indicizzati su 10.000 import.
+4. Costruzione degli indici su un vault che ha già 100.000 documenti.
+5. Due client che scrivono lo stesso task: uno solo vince, l'altro riceve il conflitto.
+6. Un vault senza `field_indexes` (per esempio la posta, o Ken) non rallenta.
+
+## 8. Compatibilità e vincoli
+
+- Tutto è aggiuntivo: campi facoltativi, indici facoltativi, chiamate nuove. Le chiamate di Ken e i vault esistenti restano come sono.
+- **Un vault ha un solo processo proprietario** (c'è). Perché Ken e arco-plan usino lo stesso vault, arco-graphd deve girare come servizio e i due si collegano via HTTP locale o HTTPS, ciascuno con la propria sessione e i propri scope. In alternativa si usano due vault separati.
+- Le relazioni scritte da un documento si tolgono reimportandolo senza quelle relazioni (c'è). Gli archi nativi (`graph_put_batch`) non si tolgono, quindi per arco-plan si usano i documenti.
+
+## 9. Domande aperte
+
+1. Servono campi con liste, per esempio più persone affidate? Proposta: no, perché più persone si esprimono con più relazioni `affidato_a`.
+2. Righe di registro: A o B della sezione 6?
+3. Ordine di lavoro rispetto al codificatore E5 in Rust (v0.6.0)?
+4. Lato Ken e arco-plan: chi scrive l'adattatore di `ISessione` verso graph, e serve prima una prova su un progetto finto, con le chiamate di oggi (sezione 3)?
