@@ -215,6 +215,37 @@ Se il controllo non passa, non si scrive niente e l'errore dice quale chiave è 
 - Al massimo `limits.transaction_operations` operazioni (predefinito 100). `corpus_purge` non entra in una transazione.
 - Il vault non cambia formato: la v0.5.0 lo riapre e legge anche i documenti scritti in transazione.
 
+### Documenti numerati: la sequenza (P01 pezzo 2, non ancora rilasciato)
+
+Un'operazione di `corpus_transaction` con `"sequence": "<nome>"` numera un documento nuovo con il numero successivo di quella sequenza. `{n}` nella chiave (obbligatorio) e nel titolo diventa il numero. I numeri partono da 1, seguono l'ordine delle operazioni e avanzano solo se la transazione entra: una transazione rifiutata non lascia buchi. Un documento numerato è sempre nuovo (`expected` può mancare o essere `"absent"`).
+
+```json
+{"vault":"plan","operations":[
+  {"document":{"key":"plan/registro/{n}","title":"riga {n}", …},"sequence":"registro/arco-ken"},
+  {"document":{"key":"plan/task/E-2", …}},
+  {"document":{"key":"plan/registro/{n}","title":"riga {n}", …},"sequence":"registro/arco-ken"}]}
+```
+```text
+{"documents":[{"key":"plan/registro/1","number":1,"sequence":"registro/arco-ken", …},
+              {"key":"plan/task/E-2", …},
+              {"key":"plan/registro/2","number":2,"sequence":"registro/arco-ken", …}], …}
+```
+
+`corpus_sequence` legge i documenti di una sequenza con un numero maggiore di `after` (predefinito 0), in ordine di numero, a pagine (`limit` fino a `limits.relations`, predefinito 100). Finché c'è `next_after`, si ripassa come `after` con la stessa `revision`. Ogni pagina legge solo i numeri che restituisce.
+
+```sh
+arco-graphd cli config.json plan call corpus_sequence '{"vault":"plan","sequence":"registro/arco-ken","after":1,"limit":1}'
+```
+```text
+{"documents":[{"document":4,"key":"plan/registro/2","number":2,"title":"riga 2","version_revision":2}],"next_after":2,"revision":3,"sequence":"registro/arco-ken"}
+```
+
+- **Solo su `main`.** In un altro ramo la richiesta è rifiutata: `sequences are only on the main branch`.
+- **Permessi e storia.** Un numero il cui documento la sessione non vede viene saltato; con `revision` si leggono i numeri dati fino ad allora.
+- **Cancellazione.** `corpus_purge` toglie anche il numero del documento; il numero resta usato e non torna.
+- **Export e restore.** Il pacchetto porta le sequenze (ultimo numero e numeri dei documenti esportati). Il restore le ricrea nel ramo di import, sotto lo stesso spazio dei nomi delle chiavi (la risposta di `restore` le elenca in `sequences`); dopo il merge la numerazione riprende dall'ultimo numero. Un pacchetto con sequenze non si ripristina con la v0.6.0 o precedenti (`unknown field sequences`); uno senza sequenze sì.
+- **Con la v0.6.0** il vault si riapre e i documenti numerati si leggono come gli altri; il programma nuovo continua la numerazione. Ma un `corpus_purge` fatto con la v0.6.0 non toglie il numero del documento: la chiave resta nella sequenza (non il contenuto) e la lettura la salta.
+
 ### Dalla domanda alla fonte di una decisione
 
 Dalla v0.2.0, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore. Per attivarlo, aggiungi alla voce del vault il campo seguente. I percorsi si risolvono rispetto al file di configurazione. Il modello si carica in un processo locale alla prima ricerca con passaggi disponibili. Il pilota usa Python 3.11 e il checkpoint multilingue E5-base. [Ambiente, versioni e impronte del modello](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)

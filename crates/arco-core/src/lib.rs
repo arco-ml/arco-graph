@@ -21,6 +21,7 @@ mod query;
 mod retention;
 mod scopes;
 mod search;
+mod sequence;
 mod storage;
 mod text;
 mod verify;
@@ -28,7 +29,7 @@ mod writer;
 
 pub use corpus::{
     Claim, CorpusDocument, CorpusInput, DocumentWrite, Entity, EntityRef, Expected, ResolvedClaim,
-    Segment, SourceLocation,
+    Segment, SourceLocation, Written,
 };
 pub use document_links::{
     DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,
@@ -44,6 +45,7 @@ pub use projection::{
 pub use purge::PurgeReport;
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
+pub use sequence::{NUMBER_PLACEHOLDER, SEQUENCE_NAME_BYTES, SequencePage};
 pub use text::canonical_label;
 pub use verify::{KeyspaceCheck, StorageCheck};
 

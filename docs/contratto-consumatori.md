@@ -34,6 +34,8 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
+**Nel ramo `claude/indici-e-transazioni` (P01 pezzo 2, non ancora rilasciato):** `"sequence"` nelle operazioni di `corpus_transaction`, la chiamata `corpus_sequence` e il campo `sequences` del pacchetto di export e della risposta di `restore`. Diventano stabili con la versione che li rilascia. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#documenti-numerati-la-sequenza-p01-pezzo-2-non-ancora-rilasciato).
+
 ## Novità della v0.6.0 · stabili
 
 Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.5.0 riceve le stesse risposte (provato, [nota di rilascio](rilascio-v0.6.0.md#per-ken-che-cosa-cambia)).

@@ -92,6 +92,19 @@ struct Pack {
     nodes: Vec<Node>,
     edges: Vec<Edge>,
     documents: Vec<Document>,
+    /// Sequences of numbered documents (from v0.7.0). Older programs refuse a pack that has them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sequences: Vec<Sequence>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sequence {
+    name: String,
+    /// The last number given, also when its document is gone: numbers are never reused.
+    last: u64,
+    /// Each number still held by an exported document, with that document's key.
+    entries: Vec<(u64, String)>,
 }
 
 #[derive(Debug, Serialize)]
@@ -101,6 +114,9 @@ pub struct PackImport {
     pub nodes: usize,
     pub edges: usize,
     pub quarantine: Vec<String>,
+    /// Restored sequences, under the pack's namespace like the document keys.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sequences: Vec<String>,
 }
 
 /// Exports one authorized snapshot, including native edges and document projections.
@@ -197,6 +213,20 @@ pub fn export_pack(
             claims: doc.claims,
         });
     }
+    let exported: BTreeSet<&str> = documents.iter().map(|doc| doc.key.as_str()).collect();
+    let mut sequences = Vec::new();
+    for name in view.sequence_names()? {
+        let (last, entries) = view.sequence_numbers(&name)?;
+        let entries = entries
+            .into_iter()
+            .filter(|(_, key)| exported.contains(key.as_str()))
+            .collect();
+        sequences.push(Sequence {
+            name,
+            last,
+            entries,
+        });
+    }
     let mut ring = selected.branch_ring;
     let mut required_scopes = BTreeSet::new();
     for branch in included_policies {
@@ -219,6 +249,7 @@ pub fn export_pack(
         nodes: nodes.into_values().collect(),
         edges,
         documents,
+        sequences,
     })?)
 }
 
@@ -259,6 +290,21 @@ fn validate(pack: &mut Pack) -> Result<()> {
         for claim in &doc.claims {
             check_projection_acl(nodes[&doc.uid], nodes[&claim.subject_uid])?;
             check_projection_acl(nodes[&doc.uid], nodes[&claim.object_uid])?;
+        }
+    }
+    let mut names = BTreeSet::new();
+    for sequence in &pack.sequences {
+        let mut numbers = BTreeSet::new();
+        if sequence.name.trim().is_empty()
+            || !names.insert(&sequence.name)
+            || sequence.entries.iter().any(|(number, key)| {
+                *number == 0
+                    || *number > sequence.last
+                    || !numbers.insert(*number)
+                    || !doc_keys.contains(key)
+            })
+        {
+            return Err("invalid sequence in arcopack".into());
         }
     }
     let mut edges = BTreeSet::new();
@@ -320,6 +366,7 @@ fn stage_graph(
         .map(|node| (node.uid, node))
         .collect::<BTreeMap<_, _>>();
     let scope = |node: &Node| scopes.get(&node.scope).copied().unwrap_or(0);
+    let sequences = std::mem::take(&mut pack.sequences);
     let mut remapped = BTreeMap::new();
     pack.documents.sort_by_key(|doc| doc.uid);
     for doc in pack.documents {
@@ -359,6 +406,21 @@ fn stage_graph(
             remap(&mut remapped, original.subject_uid, restored.subject_uid)?;
             remap(&mut remapped, original.object_uid, restored.object_uid)?;
         }
+    }
+
+    // Sequences follow the documents into the namespace, so their numbers continue after a merge.
+    for sequence in sequences {
+        let entries: Vec<(u64, String)> = sequence
+            .entries
+            .into_iter()
+            .map(|(number, key)| (number, format!("{namespace}/{key}")))
+            .collect();
+        vault.restore_sequence(
+            branch,
+            &format!("{namespace}/{}", sequence.name),
+            sequence.last,
+            &entries,
+        )?;
     }
 
     nodes.retain(|uid, _| !remapped.contains_key(uid));
@@ -516,6 +578,11 @@ pub fn import_pack(
         nodes: pack.nodes.len(),
         edges: pack.edges.len(),
         quarantine: quarantine.into_iter().collect(),
+        sequences: pack
+            .sequences
+            .iter()
+            .map(|sequence| format!("{namespace}/{}", sequence.name))
+            .collect(),
     };
     if let Err(error) = stage_graph(vault, branch, namespace, pack, &destinations) {
         vault.discard(branch, "Importazione interrotta")?;

@@ -224,6 +224,9 @@ pub struct DocumentWrite {
     pub expected: Option<Expected>,
     pub refs: Vec<EntityRef>,
     pub links: Option<DocumentLinkInput>,
+    /// Number this new document with the next value of the named sequence. Its key (and title)
+    /// must contain `{n}`, which is replaced by the number. Main branch only.
+    pub sequence: Option<String>,
 }
 
 impl DocumentWrite {
@@ -233,8 +236,19 @@ impl DocumentWrite {
             expected: None,
             refs: Vec::new(),
             links: None,
+            sequence: None,
         }
     }
+}
+
+/// One document of a committed transaction.
+#[derive(Debug)]
+pub struct Written {
+    pub document: CorpusDocument,
+    /// False when the document was identical to its active version.
+    pub written: bool,
+    /// The sequence and number given to a numbered document.
+    pub number: Option<(String, u64)>,
 }
 
 enum Planned {
@@ -344,6 +358,7 @@ impl Vault {
             expected: expected.map(|uid| uid.map_or(Expected::Absent, Expected::Version)),
             refs: refs.to_vec(),
             links,
+            sequence: None,
         };
         match self.transact(branch, vec![write]) {
             // The single-document API keeps its synchronization error.
@@ -352,6 +367,7 @@ impl Vault {
             )),
             result => result?
                 .pop()
+                .map(|item| (item.document, item.written))
                 .ok_or(Error::Corrupt("missing committed corpus document")),
         }
     }
@@ -361,18 +377,58 @@ impl Vault {
     /// Each write may name the active version it expects. A document identical to its active
     /// version is not written again; when no document changes, no revision is created. Entities
     /// named by several writes resolve to one node. A key may appear only once.
-    pub fn transact(
-        &self,
-        branch: BranchId,
-        writes: Vec<DocumentWrite>,
-    ) -> Result<Vec<(CorpusDocument, bool)>> {
+    pub fn transact(&self, branch: BranchId, writes: Vec<DocumentWrite>) -> Result<Vec<Written>> {
         if writes.is_empty() {
             return Err(Error::Invalid("a transaction needs at least one document"));
         }
+        for write in &writes {
+            check_input(&write.input)?;
+            if let Some(name) = &write.sequence {
+                crate::sequence::check_name(name)?;
+                if branch != crate::MAIN {
+                    return Err(Error::Invalid("sequences are only on the main branch"));
+                }
+                if !write
+                    .input
+                    .key
+                    .contains(crate::sequence::NUMBER_PLACEHOLDER)
+                {
+                    return Err(Error::Invalid("a numbered document key must contain {n}"));
+                }
+                if matches!(write.expected, Some(Expected::Version(_))) {
+                    return Err(Error::Invalid("a numbered document must be new"));
+                }
+            }
+        }
+        let _turn = self.writer.lock()?;
+        let base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
+        let record = branch_record(&base.inner, &self.keys, branch)?;
+        if record.state != BranchState::Active {
+            return Err(Error::Invalid("branch is closed"));
+        }
+        // Numbers follow the order of the operations; the counters move only on commit.
+        let mut counters = BTreeMap::<String, u64>::new();
+        let mut numbers = Vec::with_capacity(writes.len());
         let mut checked = Vec::with_capacity(writes.len());
         let mut keys = std::collections::BTreeSet::new();
         for mut write in writes {
-            check_input(&write.input)?;
+            let number = match write.sequence.take() {
+                Some(name) => {
+                    let last = match counters.get(&name) {
+                        Some(last) => *last,
+                        None => base.sequence_last(&name)?,
+                    };
+                    let number = last.checked_add(1).ok_or(Error::Exhausted("sequence"))?;
+                    counters.insert(name.clone(), number);
+                    let text = number.to_string();
+                    let placeholder = crate::sequence::NUMBER_PLACEHOLDER;
+                    write.input.key = write.input.key.replace(placeholder, &text);
+                    write.input.title = write.input.title.replace(placeholder, &text);
+                    write.expected = Some(Expected::Absent);
+                    Some((name, number))
+                }
+                None => None,
+            };
             if let Some(submitted) = &mut write.links {
                 submitted.prepare(&write.input)?;
             }
@@ -383,13 +439,8 @@ impl Vault {
                     "a document key appears twice in the transaction",
                 ));
             }
+            numbers.push(number);
             checked.push((write, digest, key_id));
-        }
-        let _turn = self.writer.lock()?;
-        let base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
-        let record = branch_record(&base.inner, &self.keys, branch)?;
-        if record.state != BranchState::Active {
-            return Err(Error::Invalid("branch is closed"));
         }
         let mut nodes = Vec::new();
         let mut created = BTreeMap::new();
@@ -408,8 +459,13 @@ impl Vault {
         if nodes.is_empty() {
             return planned
                 .into_iter()
-                .map(|plan| match plan {
-                    Planned::Unchanged(document) => Ok((document, false)),
+                .zip(numbers)
+                .map(|(plan, number)| match plan {
+                    Planned::Unchanged(document) => Ok(Written {
+                        document,
+                        written: false,
+                        number,
+                    }),
                     Planned::Write(_) => Err(Error::Corrupt("document write without a node")),
                 })
                 .collect();
@@ -431,14 +487,46 @@ impl Vault {
                         uid.to_be_bytes().to_vec(),
                     );
                 }
-                for plan in planned {
+                for (name, last) in &counters {
+                    batch.insert(
+                        &self.keys[CORPUS],
+                        revised(
+                            &crate::sequence::named(
+                                crate::sequence::SEQUENCE,
+                                branch,
+                                &crate::sequence::counter_id(name),
+                            ),
+                            commit.revision,
+                        ),
+                        crate::sequence::counter_value(*last, name),
+                    );
+                }
+                for (plan, number) in planned.into_iter().zip(numbers) {
                     let plan = match plan {
                         Planned::Unchanged(document) => {
-                            results.push((document, false));
+                            results.push(Written {
+                                document,
+                                written: false,
+                                number,
+                            });
                             continue;
                         }
                         Planned::Write(plan) => plan,
                     };
+                    if let Some((name, number)) = &number {
+                        batch.insert(
+                            &self.keys[CORPUS],
+                            revised(
+                                &crate::sequence::named(
+                                    crate::sequence::SEQUENCE_ENTRY,
+                                    branch,
+                                    &crate::sequence::entry_id(name, *number),
+                                ),
+                                commit.revision,
+                            ),
+                            plan.input.key.as_bytes().to_vec(),
+                        );
+                    }
                     let PlannedWrite {
                         input,
                         digest,
@@ -503,7 +591,11 @@ impl Vault {
                         &result,
                     )?;
                     crate::document_links::stage(batch, &self.keys, &result, links)?;
-                    results.push((result, true));
+                    results.push(Written {
+                        document: result,
+                        written: true,
+                        number,
+                    });
                 }
                 Ok(())
             },
@@ -529,6 +621,7 @@ impl Vault {
             expected,
             refs,
             links,
+            ..
         } = write;
         if !crate::acl::branch_accepts(record, input.ring, input.scope, self.main_branch_ring) {
             return Err(Error::AclBranchViolation);
@@ -879,7 +972,12 @@ pub(crate) fn merge_changes(
     context: &arco_proto::ReadContext,
 ) -> Result<Vec<CorpusChange>> {
     let mut changes = Vec::new();
-    for tag in [DOCUMENT, ENTITY] {
+    for tag in [
+        DOCUMENT,
+        ENTITY,
+        crate::sequence::SEQUENCE,
+        crate::sequence::SEQUENCE_ENTRY,
+    ] {
         let mut latest_local = BTreeMap::new();
         for entry in child
             .inner

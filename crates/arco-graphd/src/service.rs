@@ -342,6 +342,7 @@ impl Service {
             expected: operation.expected.map(Into::into),
             refs: operation.entity_refs,
             links,
+            sequence: operation.sequence,
         })
     }
 
@@ -698,12 +699,14 @@ impl Service {
                         document_format: p.document_format,
                         entity_refs: p.entity_refs,
                         expected: p.expected,
+                        sequence: None,
                     },
                 )?;
-                let (doc, written) = vault
+                let item = vault
                     .transact(p.view.branch, vec![write])?
                     .pop()
                     .ok_or("missing committed corpus document")?;
+                let (doc, written) = (item.document, item.written);
                 Ok(
                     json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
                 )
@@ -725,20 +728,49 @@ impl Service {
                     .map(|operation| self.document_write(&name, context, operation))
                     .collect::<Result<Vec<_>>>()?;
                 let documents = vault.transact(p.view.branch, writes)?;
-                let written = documents.iter().any(|(_, written)| *written);
+                let written = documents.iter().any(|item| item.written);
                 let revision = documents
                     .iter()
-                    .map(|(doc, _)| doc.revision)
+                    .map(|item| item.document.revision)
                     .max()
                     .unwrap_or_default();
                 let documents: Vec<_> = documents
                     .into_iter()
-                    .map(|(doc, written)| {
-                        json!({"key":doc.key,"document":doc.uid,"revision":doc.revision,
-                               "written":written,"claims":doc.claims.len()})
+                    .map(|item| {
+                        let doc = item.document;
+                        let mut reply = json!({"key":doc.key,"document":doc.uid,"revision":doc.revision,
+                               "written":item.written,"claims":doc.claims.len()});
+                        if let Some((sequence, number)) = item.number {
+                            reply["sequence"] = json!(sequence);
+                            reply["number"] = json!(number);
+                        }
+                        reply
                     })
                     .collect();
                 Ok(json!({"revision":revision,"written":written,"documents":documents}))
+            }
+            "corpus_sequence" => {
+                let p: SequenceQuery = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let max = self.config.limits.relations;
+                if p.limit == 0 || p.limit > max {
+                    return Err(format!("sequence limit must be between 1 and {max}").into());
+                }
+                let page = view.corpus_sequence(&p.sequence, p.after, p.limit)?;
+                let documents: Vec<_> = page
+                    .documents
+                    .into_iter()
+                    .map(|(number, doc)| {
+                        json!({"number":number,"key":doc.key,"document":doc.uid,"title":doc.title,
+                               "version_revision":doc.revision})
+                    })
+                    .collect();
+                let mut reply =
+                    json!({"sequence":p.sequence,"revision":view.revision(),"documents":documents});
+                if let Some(next) = page.next_after {
+                    reply["next_after"] = json!(next);
+                }
+                Ok(reply)
             }
             "corpus_document" => {
                 let p: DocumentByKey = serde_json::from_value(parameters)?;
@@ -1096,6 +1128,20 @@ struct Operation {
     entity_refs: Vec<EntityRef>,
     #[serde(default)]
     expected: Option<ExpectedVersion>,
+    /// Number this new document with the next value of the named sequence (`{n}` in its key).
+    #[serde(default)]
+    sequence: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct SequenceQuery {
+    #[serde(flatten)]
+    view: View,
+    sequence: String,
+    #[serde(default)]
+    after: u64,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
 }
 
 #[derive(Deserialize)]

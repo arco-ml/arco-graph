@@ -224,6 +224,12 @@ const TOOLS: &[Tool] = &[
         &["branch"],
     ),
     tool(
+        "corpus_sequence",
+        "Read the visible documents of a sequence with a number above after, in number order",
+        &["sequence"],
+        &["branch", "revision", "after", "limit"],
+    ),
+    tool(
         "corpus_document",
         "Read the visible active version of a document key, with its UID",
         &["key"],
@@ -282,8 +288,13 @@ fn field_schema(field: &str) -> Value {
         "operations" => {
             json!({"type":"array","minItems":1,"items":{"type":"object","required":["document"],"additionalProperties":false,
             "properties":{"document":field_schema("document"),"document_format":field_schema("document_format"),
-                "entity_refs":field_schema("entity_refs"),"expected":field_schema("expected")}}})
+                "entity_refs":field_schema("entity_refs"),"expected":field_schema("expected"),
+                "sequence":{"type":"string","minLength":1,"maxLength":256,
+                    "description":"Number this new document with the next value of this sequence (main branch only). {n} in the key and title becomes the number."}}}})
         }
+        "sequence" => json!({"type":"string","minLength":1,"maxLength":256}),
+        "after" => json!({"type":"integer","minimum":0,"default":0,
+            "description":"Return numbers above this one: pass next_after from the previous page, with the same revision."}),
         _ => json!({"type":"string"}),
     }
 }
@@ -377,6 +388,10 @@ pub(crate) fn tool_catalog(limits: &Limits) -> Value {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":limits.knowledge_hits,"default":5});
                     }
                     "branch_control" => schema = branch_schema(),
+                    "corpus_sequence" => {
+                        schema["properties"]["limit"] = json!({"type":"integer","minimum":1,
+                            "maximum":limits.relations,"default":100});
+                    }
                     "corpus_entity_relations" => {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,
                             "maximum":limits.relations,"default":100});

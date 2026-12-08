@@ -235,7 +235,16 @@ impl Vault {
         }
         report.rows += crate::change_log::scrub_nodes(&snapshot, &mut batch, &self.keys, &purged)?;
 
-        // 7. Passage vectors are keyed by model and text digest.
+        // 7. The sequence numbers the key took, in every branch: the number stays used.
+        for entry in snapshot.prefix(corpus, [crate::sequence::SEQUENCE_ENTRY]) {
+            let (row, value) = entry.into_inner()?;
+            if value.as_ref() == key.as_bytes() {
+                batch.remove(corpus, row.to_vec());
+                report.rows += 1;
+            }
+        }
+
+        // 8. Passage vectors are keyed by model and text digest.
         let vectors = self
             .db
             .keyspace_exists(VECTORS)

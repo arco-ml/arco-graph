@@ -360,3 +360,201 @@ fn mcp_lists_the_new_tools_and_a_second_writer_with_the_same_version_loses() {
     );
     mcp.close();
 }
+
+fn numbered(text: &str) -> Value {
+    json!({"document":{"key":"plan/registro/{n}","title":"riga {n}","ring":"Public","scope":0,
+        "original":text.as_bytes(),"segments":[],"claims":[]},"sequence":"registro/arco-ken"})
+}
+
+fn sequence_page(config: &Path, vault: &str, name: &str, after: u64, limit: u64) -> Value {
+    call(
+        config,
+        "plan",
+        "corpus_sequence",
+        json!({"vault":vault,"sequence":name,"after":after,"limit":limit}),
+    )
+}
+
+fn numbers(page: &Value) -> Vec<(u64, String)> {
+    page["documents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|doc| {
+            (
+                doc["number"].as_u64().unwrap(),
+                doc["key"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_sequence_numbers_log_rows_reads_after_n_and_survives_export_restore_and_merge() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true},
+                  "nuovo":{"path":"nuovo","durability":"buffer","create":true}},
+        "sessions":{"plan":{"vaults":{"m":{"manage":true,"write":true},"nuovo":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+
+    // A task and two numbered log rows in one transaction.
+    let first = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","operations":[
+            numbered("creato E-1"),
+            {"document":task("E-1","Etzel","Public")},
+            numbered("assegnato E-1")]}),
+    );
+    let docs = first["documents"].as_array().unwrap();
+    assert_eq!(docs[0]["key"], "plan/registro/1");
+    assert_eq!(docs[0]["number"], 1);
+    assert_eq!(docs[0]["sequence"], "registro/arco-ken");
+    assert!(docs[1].get("number").is_none());
+    assert_eq!(docs[2]["key"], "plan/registro/2");
+    assert_eq!(
+        document(&path, "plan", "plan/registro/2")["title"],
+        "riga 2"
+    );
+
+    // A refused transaction gives no number.
+    call_error(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","operations":[numbered("perso"),
+            {"document":task("E-1","Ken","Public"),"expected":"absent"}]}),
+    );
+    let third = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","operations":[numbered("spostato E-1")]}),
+    );
+    assert_eq!(third["documents"][0]["number"], 3);
+
+    // Rows after a number, in pages.
+    let page = sequence_page(&path, "m", "registro/arco-ken", 0, 2);
+    assert_eq!(
+        numbers(&page),
+        [(1, "plan/registro/1".into()), (2, "plan/registro/2".into())]
+    );
+    assert_eq!(page["next_after"], 2);
+    let page = sequence_page(&path, "m", "registro/arco-ken", 2, 2);
+    assert_eq!(numbers(&page), [(3, "plan/registro/3".into())]);
+    assert!(page.get("next_after").is_none());
+    // Older revision: only the rows numbered by then.
+    let old = call(
+        &path,
+        "plan",
+        "corpus_sequence",
+        json!({"vault":"m","sequence":"registro/arco-ken","revision":docs[0]["revision"]}),
+    );
+    assert_eq!(numbers(&old).len(), 2);
+
+    // Refusals.
+    let error = call_error(
+        &path,
+        "plan",
+        "corpus_sequence",
+        json!({"vault":"m","sequence":"registro/arco-ken","limit":0}),
+    );
+    assert_eq!(
+        error.trim(),
+        "Error: sequence limit must be between 1 and 1000"
+    );
+    let mut fixed = numbered("x");
+    fixed["document"]["key"] = json!("plan/registro/fisso");
+    let error = call_error(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","operations":[fixed]}),
+    );
+    assert!(error.contains("a numbered document key must contain {n}"));
+
+    // Export, restore in another vault, merge: the numbers continue in the namespace.
+    let pack = folder.path().join("m.arcopack");
+    let run = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&path)
+            .arg("plan")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    run(&["export", "m", "0", pack.to_str().unwrap(), "plan"]);
+    let mapping = folder.path().join("mappa.json");
+    std::fs::write(&mapping, r#"{"scopes":{}}"#).unwrap();
+    let restored = run(&[
+        "restore",
+        "nuovo",
+        "0",
+        pack.to_str().unwrap(),
+        mapping.to_str().unwrap(),
+    ]);
+    let name = restored["sequences"][0].as_str().unwrap().to_owned();
+    assert!(name.ends_with("/registro/arco-ken"), "{restored}");
+    let namespace = name.trim_end_matches("/registro/arco-ken").to_owned();
+    call(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"merge","branch":restored["branch"]}),
+    );
+    let page = sequence_page(&path, "nuovo", &name, 0, 10);
+    assert_eq!(
+        numbers(&page),
+        [1, 2, 3].map(|n| (n, format!("{namespace}/plan/registro/{n}")))
+    );
+    let mut next = numbered("dopo il ripristino");
+    next["sequence"] = json!(name);
+    next["document"]["key"] = json!(format!("{namespace}/plan/registro/{{n}}"));
+    let continued = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"nuovo","operations":[next]}),
+    );
+    assert_eq!(continued["documents"][0]["number"], 4);
+
+    // MCP lists the sequence call and the sequence field.
+    let mut mcp = Mcp::start(&path, "plan");
+    let tools = mcp.send(json!({"jsonrpc":"2.0","id":99,"method":"tools/list"}));
+    let tools = tools["result"]["tools"].as_array().unwrap();
+    let sequence = tools
+        .iter()
+        .find(|tool| tool["name"] == "corpus_sequence")
+        .unwrap();
+    assert_eq!(
+        sequence["inputSchema"]["required"],
+        json!(["vault", "sequence"])
+    );
+    let transaction = tools
+        .iter()
+        .find(|tool| tool["name"] == "corpus_transaction")
+        .unwrap();
+    assert!(
+        transaction["inputSchema"]["properties"]["operations"]["items"]["properties"]["sequence"]
+            .is_object()
+    );
+    let reply = mcp
+        .tool(
+            "corpus_sequence",
+            json!({"vault":"m","sequence":"registro/arco-ken","after":2}),
+        )
+        .unwrap();
+    assert_eq!(numbers(&reply), [(3, "plan/registro/3".into())]);
+    mcp.close();
+}

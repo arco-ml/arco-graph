@@ -143,6 +143,8 @@ impl Vault {
             2,
             crate::corpus::DOCUMENT_INDEX,
             crate::projection::ACTIVE_DOCUMENT,
+            crate::sequence::SEQUENCE,
+            crate::sequence::SEQUENCE_ENTRY,
         ] {
             deleted += prune_series(
                 &snapshot,

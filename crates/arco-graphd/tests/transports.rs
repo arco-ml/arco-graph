@@ -401,6 +401,7 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
                     | "corpus_search"
                     | "corpus_similar"
                     | "corpus_knowledge_path"
+                    | "corpus_sequence"
                     | "graph_federated_neighbors"
             ),
             "{name}"
