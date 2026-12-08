@@ -46,6 +46,10 @@ Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valo
 
 Vale anche `max_request_bytes`: una transazione è una sola richiesta.
 
+## Nel ramo P01 pezzo 3 (non ancora rilasciato)
+
+Nessun limite nuovo. `corpus_select` e `corpus_field_values` usano `limits.relations` come tetto di `limit`. Una condizione di `corpus_select` si annida al massimo per 32 livelli (fisso, contro le richieste che farebbero esaurire lo stack). Il numero di campi di un documento è limitato solo da `max_request_bytes`; un nome di campo ha da 1 a 256 byte.
+
 Esempio:
 
 ```json

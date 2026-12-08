@@ -248,6 +248,49 @@ arco-graphd cli config.json plan call corpus_sequence '{"vault":"plan","sequence
 - **Export e restore.** Il pacchetto porta le sequenze (ultimo numero e numeri dei documenti esportati). Il restore le ricrea nel ramo di import, sotto lo stesso spazio dei nomi delle chiavi (la risposta di `restore` le elenca in `sequences`); dopo il merge la numerazione riprende dall'ultimo numero. Un pacchetto con sequenze non si ripristina con la v0.6.0 o precedenti (`unknown field sequences`); uno senza sequenze sì.
 - **Con la v0.6.0** il vault si riapre e i documenti numerati si leggono come gli altri; il programma nuovo continua la numerazione. Ma un `corpus_purge` fatto con la v0.6.0 non toglie il numero del documento: la chiave resta nella sequenza (non il contenuto) e la lettura la salta.
 
+### Campi, indice per valore e `corpus_select` (P01 pezzo 3, non ancora rilasciato)
+
+Un documento può dire quale entità descrive (`subject`) e darle dei campi (`fields`): testo, intero, booleano o `null`. Sia `corpus_import` sia le operazioni di `corpus_transaction` li accettano nel `document`:
+
+```json
+{"key":"plan/arco-ken/task/E-42","title":"E-42", …,
+ "subject":{"kind":"task","name":"E-42"},
+ "fields":{"stato":"aperto","priorita":2,"bloccato":false}}
+```
+
+- I campi appartengono alla versione: cambiare lo stato vuol dire scrivere una versione nuova (anche con `expected`). Con `revision` si legge com'era. Un documento identico, campi compresi, non viene riscritto.
+- `fields` senza `subject` è rifiutato (`document fields need a subject`); un numero con la virgola anche. Il soggetto si risolve come le entità delle asserzioni (stesso anello e scope del documento).
+- In un documento numerato (`sequence`), un campo che vale esattamente `"{n}"` diventa il numero intero; `{n}` dentro un testo più lungo diventa le sue cifre.
+- `corpus_document` restituisce anche `subject` e `fields`, quando ci sono.
+
+**Indice.** Nella voce del vault, `"field_indexes": ["stato","priorita"]` dichiara i campi da indicizzare. Al montaggio arco-graphd costruisce l'indice dei campi dichiarati da poco, leggendo i documenti già scritti; poi lo tiene aggiornato a ogni scrittura. Un campo non dichiarato si filtra lo stesso, leggendo i documenti del tipo richiesto: la risposta è completa ma più lenta, e lo dice in `unindexed`.
+
+**`corpus_select`.** Le entità di un tipo (`kind`, obbligatorio: quelle che un documento visibile e attivo descrive come `subject`) che soddisfano una condizione, in ordine di UID, a pagine.
+
+```json
+{"vault":"plan","kind":"task",
+ "where":{"all":[{"field":"stato","equals":"aperto"},
+                 {"related":"affidato_a","to":{"kind":"persona","name":"Etzel"}},
+                 {"related":"appartiene_a","to":{"kind":"progetto","name":"arco-ken"}}]},
+ "fields":["stato","priorita"],"limit":200}
+```
+```text
+{"kind":"task","revision":12,"next_after":57,
+ "entities":[{"uid":41,"kind":"task","name":"E-42",
+   "sources":[{"key":"plan/arco-ken/task/E-42","document":40,"version_revision":9,"fields":{"priorita":2,"stato":"aperto"}}]}, …]}
+```
+
+- Condizioni: `all`, `any`, `not`; `{"field":…,"equals":…}`; `{"related":predicato,"to":entità}` (chi ha quella relazione verso l'entità) oppure `"from"` (l'altra direzione). `not` vale rispetto alle entità del tipo. Senza `where` si hanno tutte le entità del tipo.
+- `fields` sceglie i campi da restituire; senza, tutti. Ogni entità ha in `sources` i documenti attivi che la descrivono. Se sono più di uno, l'entità ha un valore quando almeno uno di loro lo dà.
+- Pagine: `limit` fino a `limits.relations` (predefinito 100); finché c'è `next_after`, lo si ripassa come `after` con la stessa `revision`.
+- Permessi: si contano solo i documenti e le entità che la sessione vede; un'entità nascosta non compare e non pesa sui conteggi.
+
+**`corpus_field_values`.** I valori di un campo con il numero di entità che hanno ciascuno, dal più frequente: `{"vault":"plan","field":"stato"}` risponde `{"field":"stato","indexed":true,"values":[{"value":"aperto","entities":2044}, …]}`. Con `kind` conta solo le entità di quel tipo; per un campo non indicizzato `kind` è obbligatorio.
+
+- **Rami, merge e cancellazione.** I campi seguono la versione del documento: in un ramo si vedono quelli del ramo, il merge li porta su `main`, `corpus_purge` li toglie con il documento (e toglie il soggetto se nessun altro lo nomina).
+- **Export e restore.** Il pacchetto porta soggetto e campi di ogni documento (campo `fields`). Un pacchetto con campi non si ripristina con la v0.7.0 o precedenti (`unknown field fields`).
+- **Con la v0.7.0** il vault si riapre e i documenti si leggono come prima, senza campi; la sua configurazione non deve avere `field_indexes`, che la v0.7.0 rifiuta (`unknown field field_indexes`). Due cose la v0.7.0 non le sa fare: un documento che cambia con la v0.7.0 ha una versione nuova senza campi (un reimport identico invece non scrive niente e i campi restano); un `corpus_purge` fatto con la v0.7.0 lascia sul disco soggetto e campi del documento (nessuna chiamata li restituisce, perché il documento non c'è più; si tolgono con export e restore in un vault nuovo).
+
 ### Dalla domanda alla fonte di una decisione
 
 Dalla v0.2.0, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore. Per attivarlo, aggiungi alla voce del vault il campo seguente. I percorsi si risolvono rispetto al file di configurazione. Il modello si carica in un processo locale alla prima ricerca con passaggi disponibili. Il pilota usa Python 3.11 e il checkpoint multilingue E5-base. [Ambiente, versioni e impronte del modello](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)

@@ -317,7 +317,8 @@ struct Reader<'s, 'a> {
     view: &'s GraphSnapshot<'a>,
     visible: RoaringTreemap,
     indexed: BTreeSet<String>,
-    active: BTreeMap<[u8; 32], Option<Uid>>,
+    /// Active document versions of the view, read once in key order on first use.
+    active: Option<RoaringTreemap>,
     unindexed: BTreeSet<String>,
 }
 
@@ -327,25 +328,25 @@ impl<'s, 'a> Reader<'s, 'a> {
             visible: view.read_visibility()?.bitmap.clone(),
             indexed: indexed(&view.inner, view.keys)?,
             view,
-            active: BTreeMap::new(),
+            active: None,
             unindexed: BTreeSet::new(),
         })
     }
 
     /// A row counts while its document is the visible active version of its key.
-    fn live(&mut self, subject: Uid, key_id: [u8; 32], document: Uid) -> Result<bool> {
+    /// One sequential read of the active-version pointers is far cheaper than one point
+    /// lookup per row: a pointer is a revisioned series, and a cold lookup reads every table.
+    fn live(&mut self, subject: Uid, _key_id: [u8; 32], document: Uid) -> Result<bool> {
         if !self.visible.contains(document) || !self.visible.contains(subject) {
             return Ok(false);
         }
-        let active = match self.active.get(&key_id) {
-            Some(active) => *active,
-            None => {
-                let active = self.view.active_document(&key_id)?;
-                self.active.insert(key_id, active);
-                active
-            }
-        };
-        Ok(active == Some(document))
+        if self.active.is_none() {
+            self.active = Some(self.view.active_documents()?);
+        }
+        Ok(self
+            .active
+            .as_ref()
+            .is_some_and(|active| active.contains(document)))
     }
 
     /// Live (subject, document) pairs of the rows under a prefix.
@@ -412,10 +413,37 @@ impl<'s, 'a> Reader<'s, 'a> {
         let predicate = crate::text::canonical_label(predicate);
         let mut result = RoaringTreemap::new();
         for uid in self.view.corpus_entity_uids(entity)? {
-            if self.visible.contains(uid) {
+            if !self.visible.contains(uid) {
+                continue;
+            }
+            if predicate == crate::DOCUMENT_LINK_PREDICATE {
                 result |=
                     self.view
                         .projected_neighbors(uid, &predicate, direction, &self.visible)?;
+                continue;
+            }
+            // Relation postings: tag, bound UID, predicate digest, other UID, key digest,
+            // document UID (see projection.rs). IN is bound to the object, OUT to the subject.
+            let tag = match direction {
+                Direction::Reverse => crate::projection::IN,
+                _ => crate::projection::OUT,
+            };
+            let prefix = [
+                &[tag][..],
+                &uid.to_be_bytes(),
+                blake3::hash(predicate.as_bytes()).as_bytes(),
+            ]
+            .concat();
+            for entry in self.view.inner.prefix(&self.view.keys[CORPUS], prefix) {
+                let key = entry.key()?;
+                if key.len() != 89 {
+                    return Err(Error::Corrupt("invalid relation posting"));
+                }
+                let other = Uid::from_be_bytes(number(&key[41..49])?);
+                let document = Uid::from_be_bytes(number(&key[81..89])?);
+                if !result.contains(other) && self.live(other, number(&key[49..81])?, document)? {
+                    result.insert(other);
+                }
             }
         }
         Ok(result)
@@ -539,6 +567,31 @@ fn check_condition(condition: &Condition, depth: usize) -> Result<()> {
 }
 
 impl GraphSnapshot<'_> {
+    /// The UIDs of the active document versions of this view, in one pass per branch.
+    pub(crate) fn active_documents(&self) -> Result<RoaringTreemap> {
+        let mut latest = std::collections::HashMap::<[u8; 32], Uid>::new();
+        for &(branch, at) in &self.lineage {
+            let prefix = [
+                &[crate::projection::ACTIVE_DOCUMENT][..],
+                &branch.to_be_bytes(),
+            ]
+            .concat();
+            // Ordered by key, then revision: the last one at or before `at` wins, and a later
+            // branch of the lineage overrides its ancestors.
+            for entry in self.inner.prefix(&self.keys[CORPUS], prefix) {
+                let (key, value) = entry.into_inner()?;
+                if key.len() != 49 {
+                    return Err(Error::Corrupt("invalid active document key"));
+                }
+                if RevSeq::from_be_bytes(number(&key[41..])?) > at {
+                    continue;
+                }
+                latest.insert(number(&key[9..41])?, Uid::from_be_bytes(number(&value)?));
+            }
+        }
+        Ok(latest.into_values().collect())
+    }
+
     /// Subject and fields of a visible document version, when it has them.
     pub fn document_fields(&self, document: Uid) -> Result<Option<DocumentFields>> {
         Ok(self.document_subject(document)?.map(|(_, fields)| fields))

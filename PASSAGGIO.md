@@ -96,7 +96,14 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - **Pubblicato:** tag v0.7.0 su b51a3ed, `main` e `dev` allo stesso commit (fast-forward), release https://github.com/arco-ml/arco-graph/releases/tag/v0.7.0, riscaricata: `sha256sum -c` ok, `serverInfo` 0.7.0. `ken-coordinatore` avvisato con la risposta sui due vault (id ad561f0b…, `pending` all'invio).
 - Log: `C:\_dev\_log\arco-ken\graph-rilascio-v070-20261208-225607`.
 
-### P01 pezzo 3 · progetto (dichiarato al titolare l'8 dicembre sera, nessun codice ancora)
+### P01 pezzo 3 · FATTO nel ramo, non rilasciato (commit 0bebe1c e seguenti; scheda P01-INDICI in verifica)
+- Codice: `crates/arco-core/src/fields.rs` (campi, righe 14/15/16, `corpus_select`, `corpus_field_values`, `index_fields`, `active_documents`), `corpus.rs` (soggetto e campi in `plan_document`/`transact`, `{n}` nei campi), `purge.rs`, `arco-doc/src/pack.rs` (`fields` nel pacchetto), servizio (`subject`/`fields` nel documento, `field_indexes`, `corpus_select`, `corpus_field_values`, `corpus_document` con i campi, catalogo MCP).
+- Prove: workspace 167/167 `--locked`, clippy e rustfmt puliti; nuove `crates/arco-core/tests/fields.rs` (8) e `crates/arco-graphd/tests/transports/fields.rs` (CLI, MCP, export/restore). Misure della sezione 7 dall'ingresso vero, esiti scritti nella proposta: su 100.000 task prima pagina 87 ms, tutti 1,4 s; tutte le risposte giuste. Correzione nata dalle misure (registro): una lettura della versione attiva per riga costava 13–53 s a freddo, ora un solo passaggio, 50–100 ms.
+- Con la v0.7.0 (`misure/prova_v070.py`): riapre il vault e legge i documenti senza campi; rifiuta `field_indexes` nella configurazione; un documento cambiato perde i campi, uno identico non viene riscritto; un suo `corpus_purge` lascia sul disco soggetto e campi; il suo restore rifiuta un pacchetto con campi. Scritto nella guida d'uso.
+- **Da approvare dal titolare** (segnalato l'8 dicembre): indice come righe per versione invece di bitmap per revisione; `kind` obbligatorio; «almeno un documento»; due controlli aggiunti (annidamento al massimo 32, nome di campo 1–256 byte). Poi, col suo via, rilascio v0.8.0 e messaggio a `ken-coordinatore`.
+- Log: cartella `graph-p01-campi-20261208-231035` in `C:/_dev/_log/arco-ken` (sottocartella `misure`).
+
+### P01 pezzo 3 · progetto (dichiarato al titolare l'8 dicembre sera)
 - **Indice come righe per versione di documento**, come le relazioni dei documenti (`projection.rs`: OUT/IN con l'UID del documento e la puntatore `ACTIVE_DOCUMENT`), non bitmap salvate per revisione: storia, merge, potatura e purge vengono gratis; le righe delle versioni vecchie si saltano in lettura (da misurare). Differenza dalla proposta, segnalata.
 - Tag corpus liberi da 14. Idea: 14 = riga campo-valore `[14][h(campo)][h(valore)][soggetto][key_id][doc]`, solo per i campi in `field_indexes` (configurazione del vault, costruzione degli indici al montaggio per i campi nuovi); 15 = campi della versione `[15][doc uid]` (JSON: chiave, soggetto, campi); 16 = soggetto per tipo `[16][h(kind)][soggetto][key_id][doc]`. `CorpusDocument` e `CorpusInput` sono rkyv: non si toccano (la v0.7.0 deve poter riaprire).
 - `corpus_select`: `kind` obbligatorio (insieme di partenza, anche per `not`); condizioni `all`/`any`/`not`, `field`+`equals`, `related`+`to`/`from`; cursore `after` sull'UID; un'entità con più documenti vale «almeno uno». Campi non indicizzati: filtrati leggendo i documenti del tipo. Elenco dei valori con conteggi.
@@ -113,7 +120,7 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 4. **E6 e domande reali di R11:** servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
 ### Prossimo passo
-Leggere la casella. REL-V070 è chiuso. Ora P01 pezzo 3 col progetto qui sopra, poi le misure della sezione 7. E5 dopo P01.
+Leggere la casella. REL-V070 è chiuso, P01 pezzo 3 e misure sono fatti nel ramo. Aspettare il via del titolare alle differenze del pezzo 3, poi rilascio v0.8.0 (come REL-V070) e messaggio a Ken. Poi E5 in Rust.
 
 ### Solo su questo PC (non va su GitHub)
 - `C:\_dev\_test-db`: vault di prova e la posta del titolare (dati privati).

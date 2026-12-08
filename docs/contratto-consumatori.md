@@ -34,6 +34,8 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
+**Nel ramo `claude/indici-e-transazioni` (P01 pezzo 3, non ancora rilasciato):** `subject` e `fields` nel documento di `corpus_import` e `corpus_transaction` (e in `corpus_document`), `field_indexes` nella voce del vault, le chiamate `corpus_select` e `corpus_field_values`, il campo `fields` dei documenti nel pacchetto di export. Diventano stabili con la versione che li rilascia. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#campi-indice-per-valore-e-corpus_select-p01-pezzo-3-non-ancora-rilasciato).
+
 ## Novità della v0.7.0 · stabili
 
 Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.6.0 riceve le stesse risposte (provato, [nota di rilascio](rilascio-v0.7.0.md#per-ken-che-cosa-cambia)).

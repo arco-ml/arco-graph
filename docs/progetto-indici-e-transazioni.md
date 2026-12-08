@@ -1,10 +1,16 @@
 # Proposta: arco-graph come archivio di arco-plan
 
-Stato: **proposta condivisa, nessun codice scritto**. Scheda P01-INDICI. Per il titolare, per Ken (arco-ken) e per chi adatta l'archivio di arco-plan (`ISessione`). Ogni cosa è segnata come **c'è (versione)** o **proposta**. Le proposte si fanno solo dopo il via del titolare e non hanno ancora una versione.
+Stato: **proposta condivisa; i pezzi 1, 2 e 3 sono scritti** (vedi «Avanzamento»). Scheda P01-INDICI. Per il titolare, per Ken (arco-ken) e per chi adatta l'archivio di arco-plan (`ISessione`). Ogni cosa è segnata come **c'è (versione)** o **proposta**. Le proposte si fanno solo dopo il via del titolare e non hanno ancora una versione.
 
 Scelta del titolare (8 dicembre): **la soluzione più veloce**.
 
-**Avanzamento.** Il titolare ha dato il via al codice nell'ordine proposto, prima del codificatore E5. **Pezzo 1 rilasciato nella v0.6.0** ([nota](rilascio-v0.6.0.md)): `corpus_transaction` con `expected`, `corpus_document` ed `expected` in `corpus_import`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060). **Pezzo 2 rilasciato nella v0.7.0** ([nota](rilascio-v0.7.0.md)): la sequenza (`"sequence"` nelle operazioni, `corpus_sequence`, export e restore con le sequenze, solo su `main`). Prossimo pezzo: campi, indice per valore e `corpus_select`.
+**Avanzamento.** Il titolare ha dato il via al codice nell'ordine proposto, prima del codificatore E5. **Pezzo 1 rilasciato nella v0.6.0** ([nota](rilascio-v0.6.0.md)): `corpus_transaction` con `expected`, `corpus_document` ed `expected` in `corpus_import`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060). **Pezzo 2 rilasciato nella v0.7.0** ([nota](rilascio-v0.7.0.md)): la sequenza (`"sequence"` nelle operazioni, `corpus_sequence`, export e restore con le sequenze, solo su `main`). **Pezzo 3 fatto** nel ramo, non ancora rilasciato: campi, indice per valore, `corpus_select` e `corpus_field_values`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#campi-indice-per-valore-e-corpus_select-p01-pezzo-3-non-ancora-rilasciato). Misure della sezione 7: [sezione 7](#7-prestazioni-che-cosa-si-misura-prima-di-dire-fatto).
+
+**Differenze dalla proposta nel pezzo 3** (segnalate al titolare l'8 dicembre):
+- l'indice non è una bitmap salvata per revisione: per ogni versione di documento c'è una riga per campo e valore, come per le relazioni dei documenti. Al momento della domanda le righe diventano bitmap e si incrociano. Storia, rami, merge e cancellazione vengono dalla versione del documento; le righe delle versioni vecchie si saltano in lettura;
+- `kind` è obbligatorio in `corpus_select`: si cercano le entità di quel tipo descritte da un documento (`subject`), che sono anche l'insieme per `not`;
+- un'entità descritta da più documenti ha un valore se almeno uno di loro lo dà;
+- in più: i campi viaggiano in export e restore; la chiamata dell'elenco dei valori si chiama `corpus_field_values`; senza `fields` `corpus_select` restituisce tutti i campi; un campo `"{n}"` di un documento numerato diventa il numero intero.
 
 ## 1. In breve
 
@@ -197,6 +203,26 @@ Nessuna cifra è promessa. Le misure si fanno sul programma release, via MCP e v
 4. Costruzione degli indici su un vault che ha già 100.000 documenti.
 5. Due client che scrivono lo stesso task: uno solo vince, l'altro riceve il conflitto.
 6. Un vault senza `field_indexes` (per esempio la posta, o Ken) non rallenta.
+
+### Esiti (8 dicembre 2026, programma release del ramo, MCP stdio e HTTP locale)
+
+Windows 11, un solo processo per misura, durabilità `Buffer` salvo dove detto. I task hanno 4 persone, 5 progetti, stato (aperto, in corso, fatto), priorità e tipo; un task su cinque ha poi cambiato stato, quindi l'indice ha anche righe di versioni vecchie da saltare. Ogni risposta è stata confrontata con la verità calcolata dallo script: tutte giuste. Script e log: cartella `graph-p01-campi-20261208-231035/misure` (`misure_p01.py`, `misure_p01.json`, `scomponi.py`).
+
+| Misura | Esito |
+|---|---|
+| 1. Transazione di 3 documenti, 200 volte | `Buffer` p50 0,33 ms, p95 0,46 ms; `SyncData` p50 3,15 ms, p95 4,11 ms (in un giro precedente 1,5 e 2,5 ms: dipende dal disco) |
+| 2. Task aperti di Etzel, 10.000 task (1.024 risultati) | prima pagina da 20: 8,4 ms; pagina 100: 5,1 ms; tutti, a pagine da 1.000: 27 ms |
+| 2. Task aperti di Etzel, 100.000 task (10.035 risultati) | prima pagina da 20: 87 ms; pagina 100: 71 ms; tutti: 1,4 s (11 pagine da 1.000). Con il processo appena avviato, una domanda: 50–100 ms |
+| 2. Confronto con le chiamate di oggi, 10.000 task | stato come relazione e filtro del consumatore: 2.490 chiamate, 180 ms per tutti, contro 27 ms e 2 chiamate con `corpus_select` |
+| 2. Valori di `stato` con i conteggi | 13 ms su 10.000 task, 156 ms su 100.000 |
+| 3. 10.000 import uno per volta | 0 campi indicizzati 0,204 ms per import; 1 campo 0,199 ms; 3 campi 0,202 ms: nessuna differenza misurabile |
+| 4. Due indici nuovi su 100.000 task già scritti | montaggio con la costruzione 4,1 s; i montaggi dopo 0,8 s, come senza indici nuovi |
+| 5. Due client HTTP, stessa versione attesa, 50 giri | in tutti i 50 giri uno vince e l'altro riceve il conflitto |
+| 6. Vault come quello di Ken, senza `field_indexes` | 1.000 import: 0,15 s con la v0.7.0, 0,19 s col programma nuovo (un giro, il secondo su un vault più grande); 500 letture: 0,62–0,64 s con tutti e due; risposte uguali |
+
+**Correzione nata dalle misure.** Nel primo giro, su 100.000 task, una pagina richiedeva 1,2 s a caldo e da 13 a 53 s con il processo appena avviato, perché per ogni riga si leggeva a parte la versione attiva del documento. Ora l'insieme delle versioni attive si legge una volta per domanda: 50–100 ms a freddo.
+
+**Che cosa resta lento.** Ogni pagina rifà l'incrocio intero: leggere tutti i 10.035 task a pagine da 1.000 costa 11 incroci. Le righe delle versioni vecchie si saltano a ogni domanda, quindi il costo cresce con la storia. Non misurati: più rami, campi con molti valori diversi, letture e scritture insieme.
 
 ## 8. Compatibilità e vincoli
 
