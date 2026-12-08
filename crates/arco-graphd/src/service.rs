@@ -314,6 +314,37 @@ impl Service {
             .unwrap_or(crate::transport::MAX_INPUT)
     }
 
+    /// Checks one document of `corpus_import` or `corpus_transaction` against the session and
+    /// prepares its explicit Markdown links.
+    fn document_write(
+        &self,
+        vault: &str,
+        context: &ReadContext,
+        operation: Operation,
+    ) -> Result<arco_core::DocumentWrite> {
+        let document = operation.document.into_input()?;
+        if document.ring > context.max_ring
+            || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
+        {
+            return Err("document classification is outside this context".into());
+        }
+        let links = if operation.document_format == Some(Format::Markdown) {
+            Some(markdown_document_links(
+                &document.key,
+                std::str::from_utf8(&document.original)?,
+                self.document_reference_profile(vault)?,
+            ))
+        } else {
+            None
+        };
+        Ok(arco_core::DocumentWrite {
+            input: document,
+            expected: operation.expected.map(Into::into),
+            refs: operation.entity_refs,
+            links,
+        })
+    }
+
     pub fn document_reference_profile(&self, vault: &str) -> Result<DocumentLinkProfile> {
         Ok(self
             .config
@@ -655,34 +686,69 @@ impl Service {
             "corpus_import" => {
                 must_write(permission)?;
                 let p: Document = serde_json::from_value(parameters)?;
-                let document = p.document.into_input()?;
                 p.view.open(vault, context)?;
                 if p.view.revision.is_some() {
                     return Err("mutations target the current branch".into());
                 }
-                if document.ring > context.max_ring
-                    || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
-                {
-                    return Err("document classification is outside this context".into());
-                }
-                let (doc, written) = if p.document_format == Some(Format::Markdown) {
-                    let links = markdown_document_links(
-                        &document.key,
-                        std::str::from_utf8(&document.original)?,
-                        self.document_reference_profile(&name)?,
-                    );
-                    vault.import_document_with_links(
-                        p.view.branch,
-                        document,
-                        &p.entity_refs,
-                        links,
-                    )?
-                } else {
-                    vault.import_document_with_refs(p.view.branch, document, &p.entity_refs)?
-                };
+                let write = self.document_write(
+                    &name,
+                    context,
+                    Operation {
+                        document: p.document,
+                        document_format: p.document_format,
+                        entity_refs: p.entity_refs,
+                        expected: p.expected,
+                    },
+                )?;
+                let (doc, written) = vault
+                    .transact(p.view.branch, vec![write])?
+                    .pop()
+                    .ok_or("missing committed corpus document")?;
                 Ok(
                     json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
                 )
+            }
+            "corpus_transaction" => {
+                must_write(permission)?;
+                let p: Transaction = serde_json::from_value(parameters)?;
+                p.view.open(vault, context)?;
+                if p.view.revision.is_some() {
+                    return Err("mutations target the current branch".into());
+                }
+                let max = self.config.limits.transaction_operations;
+                if p.operations.is_empty() || p.operations.len() > max {
+                    return Err(format!("operations must be between 1 and {max}").into());
+                }
+                let writes = p
+                    .operations
+                    .into_iter()
+                    .map(|operation| self.document_write(&name, context, operation))
+                    .collect::<Result<Vec<_>>>()?;
+                let documents = vault.transact(p.view.branch, writes)?;
+                let written = documents.iter().any(|(_, written)| *written);
+                let revision = documents
+                    .iter()
+                    .map(|(doc, _)| doc.revision)
+                    .max()
+                    .unwrap_or_default();
+                let documents: Vec<_> = documents
+                    .into_iter()
+                    .map(|(doc, written)| {
+                        json!({"key":doc.key,"document":doc.uid,"revision":doc.revision,
+                               "written":written,"claims":doc.claims.len()})
+                    })
+                    .collect();
+                Ok(json!({"revision":revision,"written":written,"documents":documents}))
+            }
+            "corpus_document" => {
+                let p: DocumentByKey = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                Ok(match view.corpus_document(&p.key)? {
+                    Some(doc) => json!({"key":doc.key,"document":doc.uid,"title":doc.title,
+                        "version_revision":doc.revision,"revision":view.revision(),
+                        "ring":doc.ring,"scope":doc.scope,"claims":doc.claims.len()}),
+                    None => json!({"key":p.key,"document":null,"revision":view.revision()}),
+                })
             }
             "corpus_document_links" => {
                 let p: DocumentLinks = serde_json::from_value(parameters)?;
@@ -1016,6 +1082,57 @@ struct Document {
     document_format: Option<Format>,
     #[serde(default)]
     entity_refs: Vec<EntityRef>,
+    #[serde(default)]
+    expected: Option<ExpectedVersion>,
+}
+
+/// One document of `corpus_transaction`, with the fields `corpus_import` takes.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Operation {
+    document: DocumentInput,
+    document_format: Option<Format>,
+    #[serde(default)]
+    entity_refs: Vec<EntityRef>,
+    #[serde(default)]
+    expected: Option<ExpectedVersion>,
+}
+
+#[derive(Deserialize)]
+struct Transaction {
+    #[serde(flatten)]
+    view: View,
+    operations: Vec<Operation>,
+}
+
+#[derive(Deserialize)]
+struct DocumentByKey {
+    #[serde(flatten)]
+    view: View,
+    key: String,
+}
+
+/// `expected`: the UID of the active version, or "absent" for a key with no active version.
+#[derive(Deserialize, Clone, Copy)]
+#[serde(untagged)]
+enum ExpectedVersion {
+    Version(Uid),
+    Word(ExpectedWord),
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+enum ExpectedWord {
+    Absent,
+}
+
+impl From<ExpectedVersion> for arco_core::Expected {
+    fn from(expected: ExpectedVersion) -> Self {
+        match expected {
+            ExpectedVersion::Version(uid) => Self::Version(uid),
+            ExpectedVersion::Word(ExpectedWord::Absent) => Self::Absent,
+        }
+    }
 }
 /// `corpus_import` document: the original travels either as a JSON list of bytes or, more
 /// compactly for large originals, as standard base64 in `original_base64`. Unknown fields are

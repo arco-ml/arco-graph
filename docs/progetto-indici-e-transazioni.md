@@ -4,6 +4,8 @@ Stato: **proposta condivisa, nessun codice scritto**. Scheda P01-INDICI. Per il 
 
 Scelta del titolare (8 dicembre): **la soluzione più veloce**.
 
+**Avanzamento.** Il titolare ha dato il via al codice nell'ordine proposto, prima del codificatore E5. **Pezzo 1 fatto** nel ramo `claude/indici-e-transazioni`, non ancora rilasciato: `corpus_transaction` con `expected`, `corpus_document` ed `expected` in `corpus_import`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-p01). Prossimi pezzi: la sequenza, poi i campi e `corpus_select`.
+
 ## 1. In breve
 
 - Graph non conosce arco-plan. I nomi di tipi, relazioni e campi li sceglie il consumatore; graph li tratta tutti allo stesso modo.
@@ -115,19 +117,19 @@ Nella configurazione del vault si dichiara quali campi indicizzare:
 - **Permessi:** l'incrocio parte già dalle sole entità che la sessione può vedere. Nessun conteggio rivela quelle nascoste.
 - **Ordinare per un campo o cercare per intervallo** («scadenza fra lunedì e venerdì, in ordine») non si fa con le bitmap. Sarebbe un secondo passo: un indice ordinato, solo per i campi che lo chiedono.
 
-### 4.4 Transazione in una chiamata (proposta: `corpus_transaction`)
+### 4.4 Transazione in una chiamata (`corpus_transaction`: fatta nel pezzo 1, campi esclusi)
 
 Chiudere un task scrivendo anche il passo e la riga di registro:
 
 ```json
 {"vault": "plan", "operations": [
-  {"import": { "key": "plan/arco-ken/task/E-042", "fields": {"stato": "fatto"}, … }, "expected": "uid:917"},
-  {"import": { "key": "plan/arco-ken/passi/P-118", … },                                 "expected": "absent"}]}
+  {"document": { "key": "plan/arco-ken/task/E-042", "fields": {"stato": "fatto"}, … }, "expected": 917},
+  {"document": { "key": "plan/arco-ken/passi/P-118", … },                                 "expected": "absent"}]}
 ```
 
 - **Tutto o niente:** tutte le operazioni avvengono in un solo turno dello scrittore, un solo batch su disco e una sola revisione.
 - **`expected` per ogni documento**, come `_rev` in CouchDB:
-  - `uid:N`: la versione attiva deve essere ancora N;
+  - un numero N: la versione attiva deve essere ancora l'UID N;
   - `absent`: la chiave non deve esistere;
   - omesso: nessun controllo.
 
@@ -159,7 +161,7 @@ Esempio di sequenza:
 ```json
 {"vault": "plan", "operations": [
   {"sequence": "registro/arco-ken", "as": "n"},
-  {"import": {"key": "plan/arco-ken/registro/{n}", "fields": {"numero": "{n}"}, … }, "expected": "absent"}]}
+  {"document": {"key": "plan/arco-ken/registro/{n}", "fields": {"numero": "{n}"}, … }, "expected": "absent"}]}
 ```
 
 ### 4.6 Il valore corrente (c'è)
@@ -171,7 +173,7 @@ La vista corrente è già la testa del ramo: senza `revision`, ogni lettura dà 
 | Che cosa vuole arco-plan | Come |
 |---|---|
 | creare progetto e primo task | `corpus_transaction` con due import, `expected: "absent"` |
-| cambiare lo stato | `corpus_transaction` (o `corpus_import`) con `fields.stato` e `expected: "uid:N"` |
+| cambiare lo stato | `corpus_transaction` (o `corpus_import`) con `fields.stato` e `expected: N` |
 | task aperti di Etzel | `corpus_select` con `stato = aperto` e `affidato_a → Etzel` |
 | tutti i valori di stato, con i conteggi | lettura dell'indice di `stato` (proposta) |
 | che cosa blocca E-042 | `corpus_entity_relations` su `task E-042`, `dipende_da`, oppure `corpus_traverse` per più salti (c'è) |

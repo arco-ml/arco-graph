@@ -213,9 +213,21 @@ const TOOLS: &[Tool] = &[
     ),
     tool(
         "corpus_import",
-        "Replace one document projection",
+        "Replace one document projection; with expected, only if its active version is still that one",
         &["document"],
-        &["branch", "entity_refs", "document_format"],
+        &["branch", "entity_refs", "document_format", "expected"],
+    ),
+    tool(
+        "corpus_transaction",
+        "Write several documents in one revision, all or none; each may name the active version it expects",
+        &["operations"],
+        &["branch"],
+    ),
+    tool(
+        "corpus_document",
+        "Read the visible active version of a document key, with its UID",
+        &["key"],
+        &["branch", "revision"],
     ),
 ];
 
@@ -263,6 +275,15 @@ fn field_schema(field: &str) -> Value {
             "ring":{"enum":["Public","Operational","Coordination","Secret"]},
             "scopes":{"type":"array","items":{"type":"integer","minimum":0,"maximum":u32::MAX}}
         }}),
+        "expected" => {
+            json!({"description":"The UID of the active version (from corpus_import or corpus_document), or \"absent\" for a key with no active version. On a mismatch nothing is written.",
+            "oneOf":[{"type":"integer","minimum":0},{"const":"absent"}]})
+        }
+        "operations" => {
+            json!({"type":"array","minItems":1,"items":{"type":"object","required":["document"],"additionalProperties":false,
+            "properties":{"document":field_schema("document"),"document_format":field_schema("document_format"),
+                "entity_refs":field_schema("entity_refs"),"expected":field_schema("expected")}}})
+        }
         _ => json!({"type":"string"}),
     }
 }
@@ -369,6 +390,10 @@ pub(crate) fn tool_catalog(limits: &Limits) -> Value {
                     }
                     "graph_update_node" => {
                         schema["anyOf"] = json!([{"required":["status"]},{"required":["horizon"]}])
+                    }
+                    "corpus_transaction" => {
+                        schema["properties"]["operations"]["maxItems"] =
+                            json!(limits.transaction_operations);
                     }
                     "graph_traverse" | "corpus_traverse" => {
                         schema["properties"]["hops"] =

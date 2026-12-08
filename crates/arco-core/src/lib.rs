@@ -27,7 +27,8 @@ mod verify;
 mod writer;
 
 pub use corpus::{
-    Claim, CorpusDocument, CorpusInput, Entity, EntityRef, ResolvedClaim, Segment, SourceLocation,
+    Claim, CorpusDocument, CorpusInput, DocumentWrite, Entity, EntityRef, Expected, ResolvedClaim,
+    Segment, SourceLocation,
 };
 pub use document_links::{
     DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,
@@ -102,6 +103,8 @@ pub enum Error {
     WriterPoisoned,
     #[error("{0} counter exhausted")]
     Exhausted(&'static str),
+    #[error("document {key} changed: active version is {}", active.map_or_else(|| "absent".to_owned(), |uid| uid.to_string()))]
+    DocumentChanged { key: String, active: Option<Uid> },
 }
 
 /// Time spent in each phase of a successful graph batch.

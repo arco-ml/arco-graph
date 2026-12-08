@@ -27,6 +27,8 @@ Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Son
 | Documenti | `corpus_import`, `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations`, `corpus_purge` (dalla v0.4.0, permesso di gestione) |
 | Comandi locali | `import`, `derive`, `sync`, `export`, `restore`, `reindex-search`, `hash-token`, `verify` (dalla v0.4.0) |
 
+**Nel ramo `claude/indici-e-transazioni` (P01, non ancora rilasciato):** `corpus_transaction`, `corpus_document` e il campo `expected` di `corpus_import`. Diventano stabili con la versione che li rilascia. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-p01).
+
 Sono stabili anche:
 - il formato della configurazione;
 - i permessi delle sessioni: `write`, `manage`, anelli e scope, `all_scopes`;

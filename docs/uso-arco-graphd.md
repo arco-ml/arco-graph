@@ -176,6 +176,45 @@ I predicati degli archi nativi e delle asserzioni documentali usano Unicode NFC.
 
 `corpus_search` accetta `"include_native":true`. In una sola risposta `hits` contiene i passaggi documentali correnti alla revisione richiesta e `node_uids` gli identificativi dei nodi visibili con testo normalizzato corrispondente. Quest’ultima ricerca comprende anche gli originali che esistono ancora come nodi nel grafo. Il limite si applica separatamente ai due elenchi. A parità di vista, gli UID corrispondono alla ricerca nativa con `Pattern::Text` sulla stringa privata degli spazi iniziali e finali, fino al limite richiesto.
 
+### Più documenti insieme e versione attesa (P01)
+
+Stato: nel ramo `claude/indici-e-transazioni`, non ancora rilasciato. Proposta completa: [progetto-indici-e-transazioni.md](progetto-indici-e-transazioni.md).
+
+`corpus_document` legge la versione attiva di una chiave, con il suo UID (`document`), il titolo, la revisione della versione (`version_revision`) e la revisione letta (`revision`). Accetta `branch`, `revision` e `context` come le altre letture. Una chiave assente, oppure fuori dagli anelli e dagli scope della sessione, risponde `"document": null`: le due cose non si distinguono.
+
+```sh
+arco-graphd cli config.json plan call corpus_document '{"vault":"plan","key":"plan/task/E-1"}'
+```
+```text
+{"claims":1,"document":1,"key":"plan/task/E-1","revision":3,"ring":"Public","scope":0,"title":"E-1","version_revision":1}
+```
+
+`expected`, in `corpus_import` e in ogni operazione di `corpus_transaction`:
+- un numero: la versione attiva deve essere ancora quell'UID (lo dà `corpus_import`, `corpus_transaction` o `corpus_document`);
+- `"absent"`: la chiave non deve avere una versione attiva;
+- omesso: nessun controllo, come prima.
+
+Se il controllo non passa, non si scrive niente e l'errore dice quale chiave è cambiata e che cosa c'è adesso: `document plan/task/E-1 changed: active version is 7` (oppure `is absent`). Si rilegge con `corpus_document` e si riprova.
+
+`corpus_transaction` scrive più documenti in **un turno, un batch, una revisione**: tutti o nessuno. Ogni operazione ha i campi di `corpus_import` (`document`, `document_format`, `entity_refs`, `expected`).
+
+```json
+{"vault":"plan","operations":[
+  {"document":{"key":"plan/task/E-1", … affidato_a Ken …},"expected":1},
+  {"document":{"key":"plan/registro/1", … "spostato" …},"expected":6}]}
+```
+```text
+{"documents":[{"claims":1,"document":7,"key":"plan/task/E-1","revision":4,"written":true},
+              {"claims":0,"document":9,"key":"plan/registro/1","revision":4,"written":true}],
+ "revision":4,"written":true}
+```
+
+- Le entità nuove nominate da più operazioni (per esempio la stessa persona) diventano un solo nodo.
+- Un documento identico alla sua versione attiva non viene riscritto (`written: false`, con la sua revisione). Se nessuno cambia, non nasce una revisione.
+- La stessa chiave due volte nella stessa transazione, un documento non valido, un anello o uno scope fuori dalla sessione: la transazione è rifiutata intera.
+- Al massimo `limits.transaction_operations` operazioni (predefinito 100). `corpus_purge` non entra in una transazione.
+- Il vault non cambia formato: la v0.5.0 lo riapre e legge anche i documenti scritti in transazione.
+
 ### Dalla domanda alla fonte di una decisione
 
 Dalla v0.2.0, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore. Per attivarlo, aggiungi alla voce del vault il campo seguente. I percorsi si risolvono rispetto al file di configurazione. Il modello si carica in un processo locale alla prima ricerca con passaggi disponibili. Il pilota usa Python 3.11 e il checkpoint multilingue E5-base. [Ambiente, versioni e impronte del modello](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)

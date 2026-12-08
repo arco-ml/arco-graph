@@ -26,6 +26,8 @@ pub(crate) struct Limits {
     pub(crate) traverse_hops: usize,
     /// Search indexes kept per vault, one per branch, revision and read context.
     pub(crate) search_indexes: usize,
+    /// Documents in one `corpus_transaction`.
+    pub(crate) transaction_operations: usize,
 }
 
 impl Default for Limits {
@@ -39,6 +41,7 @@ impl Default for Limits {
             knowledge_paths_per_hit: 16,
             traverse_hops: 32,
             search_indexes: 8,
+            transaction_operations: 100,
         }
     }
 }
@@ -76,6 +79,12 @@ impl Limits {
         )?;
         check("limits.traverse_hops", self.traverse_hops, 1, 1_024)?;
         check("limits.search_indexes", self.search_indexes, 1, 1_024)?;
+        check(
+            "limits.transaction_operations",
+            self.transaction_operations,
+            1,
+            10_000,
+        )?;
         Ok(())
     }
 }

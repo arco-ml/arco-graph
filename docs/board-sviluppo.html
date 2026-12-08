@@ -914,8 +914,10 @@
         tasks: [
           "Documento di progetto docs/progetto-indici-e-transazioni.md, letto e corretto dal titolare.",
           "Risposte del titolare alle domande aperte (storia, rami, liste, ordine rispetto al codificatore in Rust).",
-          "Codice: campi, indici dichiarati, corpus_index_query con cursore, corpus_transaction con expected, purge/restore/verify.",
-          "Misure dall'ingresso vero (sezione 5 del documento) e compatibilità con la v0.5.0."
+          "Pezzo 1: corpus_transaction con expected, corpus_document, expected in corpus_import; prove dall'ingresso vero (CLI e MCP col programma release) e riapertura con la v0.5.0.",
+          "Pezzo 2: sequenza dentro corpus_transaction.",
+          "Pezzo 3: campi del documento, indice per valore a bitmap, corpus_select con cursore; purge, restore e verify.",
+          "Misure dall'ingresso vero (sezione 7 del documento) e compatibilità con la v0.5.0."
         ],
         acceptance: "Il documento è approvato prima di scrivere codice; dopo, ogni misura della sezione 5 ha un esito scritto e un vault senza indici risponde come la v0.5.0."
       }
@@ -959,7 +961,7 @@
     verifiedItems["REL-V040"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["L01-LIMITI"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
     verifiedItems["REL-V050"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
-    verifiedItems["P01-INDICI"] = { stage: "doing", checked: [] };
+    verifiedItems["P01-INDICI"] = { stage: "doing", checked: [0, 2] };
     const state = readState();
     let activeId = null;
 

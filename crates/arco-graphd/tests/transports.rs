@@ -18,6 +18,8 @@ mod limits;
 mod originals;
 #[path = "transports/purge.rs"]
 mod purge;
+#[path = "transports/transaction.rs"]
+mod transaction;
 
 const TOKEN: &str = "test-fixture-only-64-byte-token-0123456789abcd";
 

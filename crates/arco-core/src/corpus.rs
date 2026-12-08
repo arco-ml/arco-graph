@@ -208,6 +208,76 @@ impl EntityNode {
     }
 }
 
+/// The active version a transaction expects for a document key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Expected {
+    /// The key has no active version.
+    Absent,
+    /// The active version is still this document UID.
+    Version(Uid),
+}
+
+/// One document of a corpus transaction.
+#[derive(Debug)]
+pub struct DocumentWrite {
+    pub input: CorpusInput,
+    pub expected: Option<Expected>,
+    pub refs: Vec<EntityRef>,
+    pub links: Option<DocumentLinkInput>,
+}
+
+impl DocumentWrite {
+    pub fn new(input: CorpusInput) -> Self {
+        Self {
+            input,
+            expected: None,
+            refs: Vec::new(),
+            links: None,
+        }
+    }
+}
+
+enum Planned {
+    Unchanged(CorpusDocument),
+    Write(Box<PlannedWrite>),
+}
+
+struct PlannedWrite {
+    input: CorpusInput,
+    digest: [u8; 32],
+    key_id: [u8; 32],
+    document: usize,
+    entities: BTreeMap<[u8; 32], EntityNode>,
+    links: DocumentLinkInput,
+}
+
+fn check_input(input: &CorpusInput) -> Result<()> {
+    if input.key.trim().is_empty() || input.title.trim().is_empty() {
+        return Err(Error::Invalid("document key and title are required"));
+    }
+    for segment in &input.segments {
+        if match &segment.location {
+            SourceLocation::Lines { first, last } => *first == 0 || last < first,
+            SourceLocation::Page(page) => *page == 0,
+            SourceLocation::SheetRow { sheet, row } => *row == 0 || sheet.trim().is_empty(),
+        } {
+            return Err(Error::Invalid("invalid source location"));
+        }
+    }
+    for claim in &input.claims {
+        if claim.segment as usize >= input.segments.len()
+            || normalized(&claim.subject.kind).is_empty()
+            || normalized(&claim.subject.name).is_empty()
+            || normalized(&claim.object.kind).is_empty()
+            || normalized(&claim.object.name).is_empty()
+            || claim.predicate.trim().is_empty()
+        {
+            return Err(Error::Invalid("invalid corpus claim"));
+        }
+    }
+    Ok(())
+}
+
 impl Vault {
     /// Atomically replaces the current claims for a document key in a branch.
     pub fn import_document(
@@ -267,62 +337,224 @@ impl Vault {
         input: CorpusInput,
         expected: Option<Option<Uid>>,
         refs: &[EntityRef],
-        mut links: Option<DocumentLinkInput>,
+        links: Option<DocumentLinkInput>,
     ) -> Result<(CorpusDocument, bool)> {
-        if input.key.trim().is_empty() || input.title.trim().is_empty() {
-            return Err(Error::Invalid("document key and title are required"));
+        let write = DocumentWrite {
+            input,
+            expected: expected.map(|uid| uid.map_or(Expected::Absent, Expected::Version)),
+            refs: refs.to_vec(),
+            links,
+        };
+        match self.transact(branch, vec![write]) {
+            // The single-document API keeps its synchronization error.
+            Err(Error::DocumentChanged { .. }) => Err(Error::MergeConflict(
+                "document changed during synchronization",
+            )),
+            result => result?
+                .pop()
+                .ok_or(Error::Corrupt("missing committed corpus document")),
         }
-        for segment in &input.segments {
-            if match &segment.location {
-                SourceLocation::Lines { first, last } => *first == 0 || last < first,
-                SourceLocation::Page(page) => *page == 0,
-                SourceLocation::SheetRow { sheet, row } => *row == 0 || sheet.trim().is_empty(),
-            } {
-                return Err(Error::Invalid("invalid source location"));
+    }
+
+    /// Writes several documents in one writer turn, one batch and one revision: all or none.
+    ///
+    /// Each write may name the active version it expects. A document identical to its active
+    /// version is not written again; when no document changes, no revision is created. Entities
+    /// named by several writes resolve to one node. A key may appear only once.
+    pub fn transact(
+        &self,
+        branch: BranchId,
+        writes: Vec<DocumentWrite>,
+    ) -> Result<Vec<(CorpusDocument, bool)>> {
+        if writes.is_empty() {
+            return Err(Error::Invalid("a transaction needs at least one document"));
+        }
+        let mut checked = Vec::with_capacity(writes.len());
+        let mut keys = std::collections::BTreeSet::new();
+        for mut write in writes {
+            check_input(&write.input)?;
+            if let Some(submitted) = &mut write.links {
+                submitted.prepare(&write.input)?;
             }
-        }
-        for claim in &input.claims {
-            if claim.segment as usize >= input.segments.len()
-                || normalized(&claim.subject.kind).is_empty()
-                || normalized(&claim.subject.name).is_empty()
-                || normalized(&claim.object.kind).is_empty()
-                || normalized(&claim.object.name).is_empty()
-                || claim.predicate.trim().is_empty()
-            {
-                return Err(Error::Invalid("invalid corpus claim"));
+            let digest = *blake3::hash(&rkyv::to_bytes::<ArchiveError>(&write.input)?).as_bytes();
+            let key_id = *blake3::hash(write.input.key.as_bytes()).as_bytes();
+            if !keys.insert(key_id) {
+                return Err(Error::Invalid(
+                    "a document key appears twice in the transaction",
+                ));
             }
+            checked.push((write, digest, key_id));
         }
-        if let Some(submitted) = &mut links {
-            submitted.prepare(&input)?;
-        }
-        let digest = *blake3::hash(&rkyv::to_bytes::<ArchiveError>(&input)?).as_bytes();
-        let key_id = blake3::hash(input.key.as_bytes());
         let _turn = self.writer.lock()?;
         let base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
         let record = branch_record(&base.inner, &self.keys, branch)?;
         if record.state != BranchState::Active {
             return Err(Error::Invalid("branch is closed"));
         }
-        if !crate::acl::branch_accepts(&record, input.ring, input.scope, self.main_branch_ring) {
+        let mut nodes = Vec::new();
+        let mut created = BTreeMap::new();
+        let mut planned = Vec::with_capacity(checked.len());
+        for (write, digest, key_id) in checked {
+            planned.push(self.plan_document(
+                &base,
+                &record,
+                write,
+                digest,
+                key_id,
+                &mut nodes,
+                &mut created,
+            )?);
+        }
+        if nodes.is_empty() {
+            return planned
+                .into_iter()
+                .map(|plan| match plan {
+                    Planned::Unchanged(document) => Ok((document, false)),
+                    Planned::Write(_) => Err(Error::Corrupt("document write without a node")),
+                })
+                .collect();
+        }
+        let mut results = Vec::with_capacity(planned.len());
+        self.apply_graph(
+            base,
+            GraphBatch {
+                nodes,
+                edges: vec![],
+            },
+            GraphWrite::default(),
+            |batch, commit| {
+                for (id, index) in &created {
+                    let uid = EntityNode::Pending(*index).uid(&commit.nodes)?;
+                    batch.insert(
+                        &self.keys[CORPUS],
+                        revised(&named(ENTITY, branch, id), commit.revision),
+                        uid.to_be_bytes().to_vec(),
+                    );
+                }
+                for plan in planned {
+                    let plan = match plan {
+                        Planned::Unchanged(document) => {
+                            results.push((document, false));
+                            continue;
+                        }
+                        Planned::Write(plan) => plan,
+                    };
+                    let PlannedWrite {
+                        input,
+                        digest,
+                        key_id,
+                        document,
+                        entities,
+                        links,
+                    } = *plan;
+                    let CorpusInput {
+                        key,
+                        title,
+                        ring,
+                        scope,
+                        segments,
+                        claims,
+                        ..
+                    } = input;
+                    let claims = claims
+                        .into_iter()
+                        .map(|claim| {
+                            let subject_uid = entities[&entity_id(&claim.subject, ring, scope)]
+                                .uid(&commit.nodes)?;
+                            let object_uid = entities[&entity_id(&claim.object, ring, scope)]
+                                .uid(&commit.nodes)?;
+                            Ok(ResolvedClaim {
+                                subject_uid,
+                                predicate: crate::text::canonical_label(&claim.predicate),
+                                object_uid,
+                                segment: claim.segment,
+                                subject: claim.subject,
+                                object: claim.object,
+                            })
+                        })
+                        .collect::<Result<Vec<_>>>()?;
+                    let result = CorpusDocument {
+                        key,
+                        title,
+                        uid: EntityNode::Pending(document).uid(&commit.nodes)?,
+                        branch,
+                        revision: commit.revision,
+                        ring,
+                        scope,
+                        segments,
+                        claims,
+                        digest,
+                    };
+                    let version_key = revised(&named(DOCUMENT, branch, &key_id), commit.revision);
+                    batch.insert(
+                        &self.keys[CORPUS],
+                        version_key.as_slice(),
+                        rkyv::to_bytes::<ArchiveError>(&result)?.to_vec(),
+                    );
+                    batch.insert(
+                        &self.keys[CORPUS],
+                        index_key(crate::number(&version_key)?),
+                        encode_index(&result)?,
+                    );
+                    crate::projection::stage_document(
+                        batch,
+                        &self.keys,
+                        &crate::number(&version_key)?,
+                        &result,
+                    )?;
+                    crate::document_links::stage(batch, &self.keys, &result, links)?;
+                    results.push((result, true));
+                }
+                Ok(())
+            },
+        )?;
+        Ok(results)
+    }
+
+    /// Resolves one document write against the base snapshot. New nodes are appended to
+    /// `nodes`; entities created by an earlier write of the same transaction are reused.
+    #[allow(clippy::too_many_arguments)]
+    fn plan_document(
+        &self,
+        base: &GraphSnapshot<'_>,
+        record: &arco_proto::BranchRecord,
+        write: DocumentWrite,
+        digest: [u8; 32],
+        key_id: [u8; 32],
+        nodes: &mut Vec<NewNode>,
+        created: &mut BTreeMap<[u8; 32], usize>,
+    ) -> Result<Planned> {
+        let DocumentWrite {
+            mut input,
+            expected,
+            refs,
+            links,
+        } = write;
+        if !crate::acl::branch_accepts(record, input.ring, input.scope, self.main_branch_ring) {
             return Err(Error::AclBranchViolation);
         }
         let previous = base
-            .corpus_version(DOCUMENT, key_id.as_bytes())?
+            .corpus_version(DOCUMENT, &key_id)?
             .map(|bytes| rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes)))
             .transpose()?;
-        let live_uid = match &previous {
-            Some(document) if base.node(document.uid)?.is_some() => Some(document.uid),
-            _ => None,
-        };
-        if expected.is_some_and(|uid| uid != live_uid) {
-            return Err(Error::MergeConflict(
-                "document changed during synchronization",
-            ));
-        }
         if let Some(previous) = &previous
             && (previous.ring != input.ring || previous.scope != input.scope)
         {
             return Err(Error::AclBranchViolation);
+        }
+        let live_uid = match &previous {
+            Some(document) if base.node(document.uid)?.is_some() => Some(document.uid),
+            _ => None,
+        };
+        let expected_uid = expected.map(|expected| match expected {
+            Expected::Absent => None,
+            Expected::Version(uid) => Some(uid),
+        });
+        if expected_uid.is_some_and(|uid| uid != live_uid) {
+            return Err(Error::DocumentChanged {
+                key: input.key,
+                active: live_uid,
+            });
         }
         let current = previous.as_ref().filter(|_| live_uid.is_some());
         let same_input = current
@@ -337,7 +569,9 @@ impl Vault {
         };
         let same_input = same_input && links.as_ref().is_none_or(|next| next == &previous_links);
         if same_input && refs.is_empty() {
-            return Ok((previous.expect("matching live document"), false));
+            return Ok(Planned::Unchanged(
+                previous.expect("matching live document"),
+            ));
         }
         let mut confirmed = BTreeMap::new();
         if let Some(doc) = current {
@@ -353,13 +587,15 @@ impl Vault {
             }
         }
         if !refs.is_empty() {
-            let specified = base.confirmed_entity_refs(&input, refs)?;
+            let specified = base.confirmed_entity_refs(&input, &refs)?;
             if same_input
                 && specified
                     .iter()
                     .all(|(id, uid)| confirmed.get(id) == Some(uid))
             {
-                return Ok((previous.expect("matching live document"), false));
+                return Ok(Planned::Unchanged(
+                    previous.expect("matching live document"),
+                ));
             }
             confirmed.extend(specified);
         }
@@ -377,29 +613,23 @@ impl Vault {
             }
             None => DocumentLinkInput::default(),
         };
-        let CorpusInput {
-            key,
-            title,
-            original,
-            ring,
-            scope,
-            segments,
-            claims,
-        } = input;
-        let mut nodes = vec![NewNode {
+        let document = nodes.len();
+        nodes.push(NewNode {
             status: Default::default(),
             horizon: 0,
             kind: "document".into(),
-            original,
-            access_ring: ring,
-            scope_id: scope,
-        }];
+            // The digest and the link check above already read the original.
+            original: std::mem::take(&mut input.original),
+            access_ring: input.ring,
+            scope_id: input.scope,
+        });
         let mut entities = BTreeMap::new();
-        for entity in claims
+        for entity in input
+            .claims
             .iter()
             .flat_map(|claim| [&claim.subject, &claim.object])
         {
-            let id = entity_id(entity, ring, scope);
+            let id = entity_id(entity, input.ring, input.scope);
             if entities.contains_key(&id) {
                 continue;
             }
@@ -426,94 +656,31 @@ impl Vault {
                 && base.node(uid)?.is_some()
             {
                 EntityNode::Existing(uid)
+            } else if let Some(&index) = created.get(&id) {
+                EntityNode::Pending(index)
             } else {
-                let item = EntityNode::Pending(nodes.len());
+                let index = nodes.len();
                 nodes.push(NewNode {
                     status: Default::default(),
                     horizon: 0,
                     kind: crate::text::canonical_label(&entity.kind),
                     original: entity.name.as_bytes().to_vec(),
-                    access_ring: ring,
-                    scope_id: scope,
+                    access_ring: input.ring,
+                    scope_id: input.scope,
                 });
-                item
+                created.insert(id, index);
+                EntityNode::Pending(index)
             };
             entities.insert(id, item);
         }
-        let document_key = named(DOCUMENT, branch, key_id.as_bytes());
-        let mut written = None;
-        self.apply_graph(
-            base,
-            GraphBatch {
-                nodes,
-                edges: vec![],
-            },
-            GraphWrite::default(),
-            |batch, commit| {
-                for (id, node) in &entities {
-                    if matches!(node, EntityNode::Pending(_)) {
-                        batch.insert(
-                            &self.keys[CORPUS],
-                            revised(&named(ENTITY, branch, id), commit.revision),
-                            node.uid(&commit.nodes)?.to_be_bytes().to_vec(),
-                        );
-                    }
-                }
-                let claims = claims
-                    .into_iter()
-                    .map(|claim| {
-                        let subject_uid =
-                            entities[&entity_id(&claim.subject, ring, scope)].uid(&commit.nodes)?;
-                        let object_uid =
-                            entities[&entity_id(&claim.object, ring, scope)].uid(&commit.nodes)?;
-                        Ok(ResolvedClaim {
-                            subject_uid,
-                            predicate: crate::text::canonical_label(&claim.predicate),
-                            object_uid,
-                            segment: claim.segment,
-                            subject: claim.subject,
-                            object: claim.object,
-                        })
-                    })
-                    .collect::<Result<Vec<_>>>()?;
-                let result = CorpusDocument {
-                    key,
-                    title,
-                    uid: commit.nodes[0],
-                    branch,
-                    revision: commit.revision,
-                    ring,
-                    scope,
-                    segments,
-                    claims,
-                    digest,
-                };
-                let version_key = revised(&document_key, commit.revision);
-                batch.insert(
-                    &self.keys[CORPUS],
-                    version_key.as_slice(),
-                    rkyv::to_bytes::<ArchiveError>(&result)?.to_vec(),
-                );
-                batch.insert(
-                    &self.keys[CORPUS],
-                    index_key(crate::number(&version_key)?),
-                    encode_index(&result)?,
-                );
-                crate::projection::stage_document(
-                    batch,
-                    &self.keys,
-                    &crate::number(&version_key)?,
-                    &result,
-                )?;
-                crate::document_links::stage(batch, &self.keys, &result, links)?;
-                written = Some(result);
-                Ok(())
-            },
-        )?;
-        Ok((
-            written.ok_or(Error::Corrupt("missing committed corpus document"))?,
-            true,
-        ))
+        Ok(Planned::Write(Box::new(PlannedWrite {
+            input,
+            digest,
+            key_id,
+            document,
+            entities,
+            links,
+        })))
     }
 }
 
@@ -677,6 +844,16 @@ impl GraphSnapshot<'_> {
         }
         documents.sort_by(|a, b| a.key.cmp(&b.key));
         Ok(documents)
+    }
+
+    /// The visible active version of a document key, if any.
+    pub fn corpus_document(&self, key: &str) -> Result<Option<CorpusDocument>> {
+        let Some(bytes) = self.corpus_version(DOCUMENT, blake3::hash(key.as_bytes()).as_bytes())?
+        else {
+            return Ok(None);
+        };
+        let document = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?;
+        Ok(self.node(document.uid)?.map(|_| document))
     }
 
     /// Resolve one logical document key to its visible active version and classification.

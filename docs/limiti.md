@@ -38,6 +38,14 @@ Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valo
 | `federation.limits.peer_response_bytes` | `federation` | risposta letta da un peer | 8.192 | 1 KiB – 64 MiB |
 | `federation.limits.peer_timeout_ms` | `federation` | tempo di una chiamata a un peer | 750 ms | 50 – 600.000 |
 
+## Nuovo nel ramo `claude/indici-e-transazioni` (P01, non ancora rilasciato)
+
+| Campo | Dove | Che cosa limita | Predefinito | Intervallo |
+|---|---|---|---|---|
+| `limits.transaction_operations` | radice | documenti in una `corpus_transaction` | 100 | 1 – 10.000 |
+
+Vale anche `max_request_bytes`: una transazione è una sola richiesta.
+
 Esempio:
 
 ```json
