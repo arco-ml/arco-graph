@@ -920,6 +920,19 @@
           "Misure dall'ingresso vero (sezione 7 del documento) e compatibilità con la v0.5.0."
         ],
         acceptance: "Il documento è approvato prima di scrivere codice; dopo, ogni misura della sezione 5 ha un esito scritto e un vault senza indici risponde come la v0.5.0."
+      },
+      {
+        id: "REL-V060", phase: "5", feature: "Consumatori", title: "Rilascio v0.6.0: corpus_transaction, expected, corpus_document",
+        story: "Come titolare, voglio pubblicare il pezzo 1 di P01 come v0.6.0 perché Ken e plan-01 possano lavorare subito, senza aspettare la sequenza: con le chiamate di oggi le risposte sono quelle della v0.5.0.",
+        depends: ["P01-INDICI"],
+        tasks: [
+          "Versione 0.6.0 nel workspace; nota docs/rilascio-v0.6.0.md; contratto, guida per la memoria, uso e limiti aggiornati.",
+          "Prove del workspace con --locked, clippy e rustfmt puliti; programma release compilato.",
+          "Compatibilità col programma della release v0.5.0 rifatta col programma finale.",
+          "main e dev portati al commit del rilascio, tag v0.6.0, release GitHub con arco-graphd.exe e sha256, scaricato di nuovo e verificato.",
+          "Ken avvisato."
+        ],
+        acceptance: "Il programma allegato dichiara 0.6.0 e il suo sha256 coincide; un vault v0.5.0 funziona con la v0.6.0 e viceversa; Ken ha il messaggio."
       }
     ];
 
@@ -962,6 +975,7 @@
     verifiedItems["L01-LIMITI"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
     verifiedItems["REL-V050"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["P01-INDICI"] = { stage: "doing", checked: [0, 2] };
+    verifiedItems["REL-V060"] = { stage: "doing", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 

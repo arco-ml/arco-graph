@@ -2,12 +2,12 @@
 
 Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo.
 
-[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.5.0](rilascio-v0.5.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.6.0](rilascio-v0.6.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.5.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.6.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -24,10 +24,8 @@ Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Son
 | Grafo | `graph_put_batch`, `graph_get_node`, `graph_get_edge`, `graph_update_node`, `graph_traverse`, `graph_pattern_intersect`, `graph_index_motif`, `graph_orthogonal_guard` |
 | Originali | `get_raw_blob` |
 | Rami | `branch_control` con `list`, `fork`, `merge`, `discard`, `pin`, `diff`; `prune` richiede il permesso di gestione e una finestra esplicita |
-| Documenti | `corpus_import`, `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations`, `corpus_purge` (dalla v0.4.0, permesso di gestione) |
+| Documenti | `corpus_import` (con `expected` dalla v0.6.0), `corpus_transaction` e `corpus_document` (dalla v0.6.0), `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations`, `corpus_purge` (dalla v0.4.0, permesso di gestione) |
 | Comandi locali | `import`, `derive`, `sync`, `export`, `restore`, `reindex-search`, `hash-token`, `verify` (dalla v0.4.0) |
-
-**Nel ramo `claude/indici-e-transazioni` (P01, non ancora rilasciato):** `corpus_transaction`, `corpus_document` e il campo `expected` di `corpus_import`. Diventano stabili con la versione che li rilascia. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-p01).
 
 Sono stabili anche:
 - il formato della configurazione;
@@ -35,6 +33,17 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## Novità della v0.6.0 · stabili
+
+Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.5.0 riceve le stesse risposte (provato, [nota di rilascio](rilascio-v0.6.0.md#per-ken-che-cosa-cambia)).
+
+- **`corpus_transaction`.** Più documenti in un turno, un batch e una revisione: tutti o nessuno. Ogni operazione ha i campi di `corpus_import`.
+- **`expected`** in `corpus_import` e in ogni operazione di `corpus_transaction`: l'UID della versione attiva, oppure `"absent"`. Se non corrisponde non si scrive niente e l'errore è `document <chiave> changed: active version is <uid>` (o `is absent`).
+- **`corpus_document`.** La versione attiva di una chiave, con il suo UID; `"document": null` se la chiave non c'è o la sessione non la vede.
+- **`limits.transaction_operations`** (100, da 1 a 10.000).
+
+Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060).
 
 ## Novità della v0.5.0 · stabili
 
@@ -117,7 +126,7 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 
 ## Limiti noti
 
-L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](rilascio-v0.3.0.md#limiti-noti), [v0.4.0](rilascio-v0.4.0.md#limiti-noti) e [v0.5.0](rilascio-v0.5.0.md#limiti-noti), e in [limiti.md](limiti.md). I più importanti:
+L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](rilascio-v0.3.0.md#limiti-noti), [v0.4.0](rilascio-v0.4.0.md#limiti-noti), [v0.5.0](rilascio-v0.5.0.md#limiti-noti) e [v0.6.0](rilascio-v0.6.0.md#limiti-noti), e in [limiti.md](limiti.md). I più importanti:
 
 | Limite | Ripiego per il consumatore |
 |---|---|

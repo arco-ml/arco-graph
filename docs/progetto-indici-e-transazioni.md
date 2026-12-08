@@ -4,7 +4,7 @@ Stato: **proposta condivisa, nessun codice scritto**. Scheda P01-INDICI. Per il 
 
 Scelta del titolare (8 dicembre): **la soluzione più veloce**.
 
-**Avanzamento.** Il titolare ha dato il via al codice nell'ordine proposto, prima del codificatore E5. **Pezzo 1 fatto** nel ramo `claude/indici-e-transazioni`, non ancora rilasciato: `corpus_transaction` con `expected`, `corpus_document` ed `expected` in `corpus_import`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-p01). Prossimi pezzi: la sequenza, poi i campi e `corpus_select`.
+**Avanzamento.** Il titolare ha dato il via al codice nell'ordine proposto, prima del codificatore E5. **Pezzo 1 rilasciato nella v0.6.0** ([nota](rilascio-v0.6.0.md)): `corpus_transaction` con `expected`, `corpus_document` ed `expected` in `corpus_import`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060). Prossimi pezzi: la sequenza, poi i campi e `corpus_select`.
 
 ## 1. In breve
 

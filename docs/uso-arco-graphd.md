@@ -176,9 +176,9 @@ I predicati degli archi nativi e delle asserzioni documentali usano Unicode NFC.
 
 `corpus_search` accetta `"include_native":true`. In una sola risposta `hits` contiene i passaggi documentali correnti alla revisione richiesta e `node_uids` gli identificativi dei nodi visibili con testo normalizzato corrispondente. Quest’ultima ricerca comprende anche gli originali che esistono ancora come nodi nel grafo. Il limite si applica separatamente ai due elenchi. A parità di vista, gli UID corrispondono alla ricerca nativa con `Pattern::Text` sulla stringa privata degli spazi iniziali e finali, fino al limite richiesto.
 
-### Più documenti insieme e versione attesa (P01)
+### Più documenti insieme e versione attesa (dalla v0.6.0)
 
-Stato: nel ramo `claude/indici-e-transazioni`, non ancora rilasciato. Proposta completa: [progetto-indici-e-transazioni.md](progetto-indici-e-transazioni.md).
+Stato: **dalla v0.6.0** ([nota di rilascio](rilascio-v0.6.0.md)), primo pezzo di P01. Proposta completa: [progetto-indici-e-transazioni.md](progetto-indici-e-transazioni.md).
 
 `corpus_document` legge la versione attiva di una chiave, con il suo UID (`document`), il titolo, la revisione della versione (`version_revision`) e la revisione letta (`revision`). Accetta `branch`, `revision` e `context` come le altre letture. Una chiave assente, oppure fuori dagli anelli e dagli scope della sessione, risponde `"document": null`: le due cose non si distinguono.
 

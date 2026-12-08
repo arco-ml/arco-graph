@@ -1,8 +1,8 @@
 # Arco Graph · Usarlo come memoria
 
-Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag **`v0.5.0`** (e per le `v0.4.0` e `v0.3.0`, tranne ciò che è segnato «dalla v0.4.0» o «dalla v0.5.0»).
+Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag **`v0.6.0`** (e per le `v0.5.0`, `v0.4.0` e `v0.3.0`, tranne ciò che è segnato «dalla v0.4.0», «dalla v0.5.0» o «dalla v0.6.0»).
 - Cosa è stabile e cosa no: [contratto per i consumatori](contratto-consumatori.md).
-- Misure, conferme e limiti: note di rilascio [v0.3.0](rilascio-v0.3.0.md), [v0.4.0](rilascio-v0.4.0.md) e [v0.5.0](rilascio-v0.5.0.md); tutti i limiti in [limiti.md](limiti.md).
+- Misure, conferme e limiti: note di rilascio [v0.3.0](rilascio-v0.3.0.md), [v0.4.0](rilascio-v0.4.0.md), [v0.5.0](rilascio-v0.5.0.md) e [v0.6.0](rilascio-v0.6.0.md); tutti i limiti in [limiti.md](limiti.md).
 - Tutti i parametri: [guida di arco-graphd](uso-arco-graphd.md).
 
 I comandi qui sotto sono stati eseguiti il 7 dicembre 2026 su Windows 11, con il programma della release, su un vault nuovo. Le risposte riportate sono quelle ottenute. Lo script che li esegue e le risposte complete sono nella cartella di log `graph-rilascio-ken-20261207-230034` (`guida_v030.py`, `guida-v030.json`).
@@ -42,7 +42,7 @@ I comandi qui sotto sono stati eseguiti il 7 dicembre 2026 su Windows 11, con il
 }
 ```
 
-Il programma è allegato alla release `v0.5.0` su GitHub (`arco-graphd.exe`, Windows x64, con il suo sha256), oppure si compila con `cargo build --locked --release -p arco-graphd`.
+Il programma è allegato alla release `v0.6.0` su GitHub (`arco-graphd.exe`, Windows x64, con il suo sha256), oppure si compila con `cargo build --locked --release -p arco-graphd`.
 
 ```sh
 arco-graphd cli config.json ken call vault_mount '{"vault":"ken"}'
@@ -203,6 +203,7 @@ In tutti i casi il consumatore continua con il proprio ripiego (per arco-ken, SQ
 ## Errori da non fare
 
 - **Non scrivere segreti.** Se succede, dalla v0.4.0 `corpus_purge` (`{"vault":"ken","key":"…"}`, sessione con `manage`) toglie la chiave da ogni ramo, revisione ed export. Nessuna chiamata la restituisce più, ma i byte possono restare per un po' sul disco: per non lasciarne nessuno, export e restore in un vault nuovo. Dettagli: [cancellazione.md](cancellazione.md). Con la v0.3.0 l'unica via è ricreare il vault reimportando le fonti senza quella nota.
+- **Non sovrascrivere senza controllo quando più agenti scrivono la stessa chiave.** Dalla v0.6.0: leggi la versione con `corpus_document`, poi scrivi con `"expected": <uid>` (o `"absent"` per una chiave nuova). Più scritture che devono entrare insieme (per esempio un elemento e la sua riga di registro) vanno in una sola `corpus_transaction`. Dettagli: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060).
 - **Non scrivere la stessa entità in scope diversi** se deve unire più agenti: l'identità di un'entità comprende la sua classificazione. Ciò che è comune va nello scope 0.
 - **Per avere tutto, segui le pagine.** Con un tetto (200 passaggi, 1.000 relazioni, o quello impostato in `limits`) la risposta dà `truncated: true` e, dalla v0.5.0, `next_offset`: ripassalo come `offset` con la stessa `revision` finché non manca. Con la v0.4.0 c'è solo `truncated`: restringi la domanda. Dettagli: [limiti.md](limiti.md).
 
