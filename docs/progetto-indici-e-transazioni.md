@@ -137,7 +137,32 @@ Chiudere un task scrivendo anche il passo e la riga di registro:
 - **Limiti:** il numero di operazioni e il totale dei byte sono limitati in `limits`, come gli altri tetti. `corpus_purge` resta una chiamata a parte, perché richiede `manage`.
 - **Durabilità:** per i dati di plan si consiglia `durability: SyncData`, perché ogni commit aspetta il disco.
 
-### 4.5 Il valore corrente (c'è)
+### 4.5 Richieste della prova di plan-01 (8 dicembre)
+
+La prova di plan-01 sulla v0.5.0 (arco-plan, ramo `lavoro/plan-01-prova-grafo` 844abef, `doc/prova_arco-graph-archivio.md`) ha dato tre risultati:
+- 46 metodi su 51 si fanno già;
+- uno spostamento che fallisce a metà resta a metà;
+- una scrittura senza controllo passa sopra una più nuova.
+
+Ken l'ha rifatta, con 14 controlli su 14. Ordine di lavoro confermato da Ken e plan-01: **prima `corpus_transaction` con `expected`**. Ne nascono quattro proposte e un punto non previsto.
+
+| Richiesta | Esito | Proposta |
+|---|---|---|
+| Documento corrente per chiave, con il suo uid | proposta | `corpus_document` con `key`: dà uid della versione attiva, titolo, campi e revisione. È la lettura che `import_document_if` fa già nel nucleo, e serve a `expected` |
+| `get_raw_blob` come testo o base64 | proposta | campo facoltativo `encoding` (`base64`, `utf8`); senza il campo, la risposta resta l'elenco di numeri di oggi |
+| Ordine di `corpus_entity_relations` all'indietro | ordine di inserimento: non previsto | Oggi, con un predicato dato, l'ordine segue l'UID dell'entità soggetto, che nasce la prima volta che l'entità viene nominata. Le pagine sono stabili alla stessa revisione. Proposta: scrivere questo ordine nel contratto. Per un ordine nel tempo si usano un campo o una sequenza |
+| Giornale preallocato di 64 MiB impostabile | non previsto | costante fissa di Fjall 3.1.13 (`PRE_ALLOCATED_BYTES`); da riconsiderare quando Fjall la renderà impostabile |
+| Contatore o sequenza dentro `corpus_transaction` | proposta | operazione `sequence` con un nome: dà il numero successivo nella stessa transazione, da usare nella chiave o in un campo. Il contatore sta nello stesso batch, quindi non ci sono buchi. «Dopo il numero N» si legge con un cursore |
+
+Esempio di sequenza:
+
+```json
+{"vault": "plan", "operations": [
+  {"sequence": "registro/arco-ken", "as": "n"},
+  {"import": {"key": "plan/arco-ken/registro/{n}", "fields": {"numero": "{n}"}, … }, "expected": "absent"}]}
+```
+
+### 4.6 Il valore corrente (c'è)
 
 La vista corrente è già la testa del ramo: senza `revision`, ogni lettura dà l'ultimo valore. Una cache in memoria come la Last Value Cache di InfluxDB si aggiunge solo se le misure della sezione 7 la chiedono.
 
@@ -181,5 +206,5 @@ Nessuna cifra è promessa. Le misure si fanno sul programma release, via MCP e v
 
 1. Servono campi con liste, per esempio più persone affidate? Proposta: no, perché più persone si esprimono con più relazioni `affidato_a`.
 2. Righe di registro: A o B della sezione 6?
-3. Ordine di lavoro rispetto al codificatore E5 in Rust (v0.6.0)?
+3. Ordine di lavoro rispetto al codificatore E5 in Rust (v0.6.0)? Lato arco-plan l'ordine è già chiaro: prima `corpus_transaction` con `expected` e `corpus_document`, poi la sequenza, poi campi e `corpus_select`.
 4. Lato Ken e arco-plan: chi scrive l'adattatore di `ISessione` verso graph, e serve prima una prova su un progetto finto, con le chiamate di oggi (sezione 3)?
