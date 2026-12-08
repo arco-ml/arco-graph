@@ -25,7 +25,7 @@
   - con `tee` usare `set -o pipefail`.
 
 ### Stato
-- **Rilascio v0.7.0 in corso** (REL-V070, sequenze), vedi sotto. **Pubblicato:** v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
+- **Pubblicato:** v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/indici-e-transazioni` (P01-INDICI), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
 ### In corso: P01-INDICI · indici sui campi e transazioni a una chiamata (ramo `claude/indici-e-transazioni`)
@@ -93,6 +93,7 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - Fatto: versione 0.7.0 (Cargo.lock senza rete), nota `docs/rilascio-v0.7.0.md`, contratto, memoria, uso, limiti e proposta aggiornati; scheda REL-V070 sulla board.
 - Prove: workspace 158/158 `--locked`, clippy e rustfmt puliti; programma finale sha256 `b697aca0…4be3`. Compatibilità con la release v0.6.0 (`compat/prova_compat.py`): una sola chiamata nuova, risposte uguali, la v0.6.0 riapre il vault, le due differenze provate (purge della v0.6.0 lascia il numero e la v0.7.0 lo salta; restore della v0.6.0 rifiuta `sequences`), `verify` sano.
 - Due vault in un processo (`due-vault/prova_due_vault.py`): sì. HTTP con `memoria` e `compiti`, due sessioni, due client insieme (200 import + 200 transazioni in 0,4 s, nessun errore), vault separati e permessi rispettati, 22,3 MiB; anche stdio. Da dire a Ken: l'HTTP locale serve una richiesta alla volta (visto nel codice di `transport.rs`, non misurato con chiamate lunghe), 64 MiB di giornale per vault.
+- **Pubblicato:** tag v0.7.0 su b51a3ed, `main` e `dev` allo stesso commit (fast-forward), release https://github.com/arco-ml/arco-graph/releases/tag/v0.7.0, riscaricata: `sha256sum -c` ok, `serverInfo` 0.7.0. `ken-coordinatore` avvisato con la risposta sui due vault (id ad561f0b…, `pending` all'invio).
 - Log: `C:\_dev\_log\arco-ken\graph-rilascio-v070-20261208-225607`.
 
 ### P01 pezzo 3 · progetto (dichiarato al titolare l'8 dicembre sera, nessun codice ancora)
@@ -112,7 +113,7 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 4. **E6 e domande reali di R11:** servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
 ### Prossimo passo
-Leggere la casella. Chiudere REL-V070 se non è finito (pubblicazione, messaggio a `ken-coordinatore`), poi P01 pezzo 3 col progetto qui sopra, poi le misure della sezione 7. E5 dopo P01.
+Leggere la casella. REL-V070 è chiuso. Ora P01 pezzo 3 col progetto qui sopra, poi le misure della sezione 7. E5 dopo P01.
 
 ### Solo su questo PC (non va su GitHub)
 - `C:\_dev\_test-db`: vault di prova e la posta del titolare (dati privati).
