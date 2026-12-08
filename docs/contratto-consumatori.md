@@ -2,12 +2,12 @@
 
 Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo.
 
-[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.6.0](rilascio-v0.6.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.7.0](rilascio-v0.7.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.6.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.7.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -24,7 +24,7 @@ Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Son
 | Grafo | `graph_put_batch`, `graph_get_node`, `graph_get_edge`, `graph_update_node`, `graph_traverse`, `graph_pattern_intersect`, `graph_index_motif`, `graph_orthogonal_guard` |
 | Originali | `get_raw_blob` |
 | Rami | `branch_control` con `list`, `fork`, `merge`, `discard`, `pin`, `diff`; `prune` richiede il permesso di gestione e una finestra esplicita |
-| Documenti | `corpus_import` (con `expected` dalla v0.6.0), `corpus_transaction` e `corpus_document` (dalla v0.6.0), `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations`, `corpus_purge` (dalla v0.4.0, permesso di gestione) |
+| Documenti | `corpus_import` (con `expected` dalla v0.6.0), `corpus_transaction` e `corpus_document` (dalla v0.6.0), `corpus_sequence` e `"sequence"` nelle operazioni (dalla v0.7.0), `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations`, `corpus_purge` (dalla v0.4.0, permesso di gestione) |
 | Comandi locali | `import`, `derive`, `sync`, `export`, `restore`, `reindex-search`, `hash-token`, `verify` (dalla v0.4.0) |
 
 Sono stabili anche:
@@ -34,7 +34,16 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
-**Nel ramo `claude/indici-e-transazioni` (P01 pezzo 2, non ancora rilasciato):** `"sequence"` nelle operazioni di `corpus_transaction`, la chiamata `corpus_sequence` e il campo `sequences` del pacchetto di export e della risposta di `restore`. Diventano stabili con la versione che li rilascia. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#documenti-numerati-la-sequenza-p01-pezzo-2-non-ancora-rilasciato).
+## Novità della v0.7.0 · stabili
+
+Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.6.0 riceve le stesse risposte (provato, [nota di rilascio](rilascio-v0.7.0.md#per-ken-che-cosa-cambia)).
+
+- **Sequenza.** Un'operazione di `corpus_transaction` con `"sequence": "<nome>"` numera un documento nuovo con il numero successivo, senza buchi; `{n}` nella chiave e nel titolo diventa il numero. Solo sul ramo `main`.
+- **`corpus_sequence`.** I documenti di una sequenza dopo il numero `after`, a pagine con `next_after`.
+- **Export e restore** portano le sequenze nel campo `sequences` del pacchetto; la risposta di `restore` le elenca.
+- **Due differenze con la v0.6.0:** un `corpus_purge` fatto con la v0.6.0 lascia nella sequenza la chiave del documento (non il contenuto); un pacchetto con sequenze non si ripristina con la v0.6.0.
+
+Uso: [uso-arco-graphd.md](uso-arco-graphd.md#documenti-numerati-la-sequenza-dalla-v070).
 
 ## Novità della v0.6.0 · stabili
 
@@ -128,7 +137,7 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 
 ## Limiti noti
 
-L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](rilascio-v0.3.0.md#limiti-noti), [v0.4.0](rilascio-v0.4.0.md#limiti-noti), [v0.5.0](rilascio-v0.5.0.md#limiti-noti) e [v0.6.0](rilascio-v0.6.0.md#limiti-noti), e in [limiti.md](limiti.md). I più importanti:
+L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](rilascio-v0.3.0.md#limiti-noti), [v0.4.0](rilascio-v0.4.0.md#limiti-noti), [v0.5.0](rilascio-v0.5.0.md#limiti-noti), [v0.6.0](rilascio-v0.6.0.md#limiti-noti) e [v0.7.0](rilascio-v0.7.0.md#limiti-noti), e in [limiti.md](limiti.md). I più importanti:
 
 | Limite | Ripiego per il consumatore |
 |---|---|

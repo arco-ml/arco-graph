@@ -4,7 +4,7 @@ Stato: **proposta condivisa, nessun codice scritto**. Scheda P01-INDICI. Per il 
 
 Scelta del titolare (8 dicembre): **la soluzione più veloce**.
 
-**Avanzamento.** Il titolare ha dato il via al codice nell'ordine proposto, prima del codificatore E5. **Pezzo 1 rilasciato nella v0.6.0** ([nota](rilascio-v0.6.0.md)): `corpus_transaction` con `expected`, `corpus_document` ed `expected` in `corpus_import`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060). **Pezzo 2 fatto** nel ramo, non ancora rilasciato: la sequenza (`"sequence"` nelle operazioni, `corpus_sequence`, export e restore con le sequenze, solo su `main`). Prossimo pezzo: campi, indice per valore e `corpus_select`.
+**Avanzamento.** Il titolare ha dato il via al codice nell'ordine proposto, prima del codificatore E5. **Pezzo 1 rilasciato nella v0.6.0** ([nota](rilascio-v0.6.0.md)): `corpus_transaction` con `expected`, `corpus_document` ed `expected` in `corpus_import`. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060). **Pezzo 2 rilasciato nella v0.7.0** ([nota](rilascio-v0.7.0.md)): la sequenza (`"sequence"` nelle operazioni, `corpus_sequence`, export e restore con le sequenze, solo su `main`). Prossimo pezzo: campi, indice per valore e `corpus_select`.
 
 ## 1. In breve
 

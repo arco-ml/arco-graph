@@ -215,7 +215,9 @@ Se il controllo non passa, non si scrive niente e l'errore dice quale chiave è 
 - Al massimo `limits.transaction_operations` operazioni (predefinito 100). `corpus_purge` non entra in una transazione.
 - Il vault non cambia formato: la v0.5.0 lo riapre e legge anche i documenti scritti in transazione.
 
-### Documenti numerati: la sequenza (P01 pezzo 2, non ancora rilasciato)
+### Documenti numerati: la sequenza (dalla v0.7.0)
+
+Stato: **dalla v0.7.0** ([nota di rilascio](rilascio-v0.7.0.md)), secondo pezzo di P01.
 
 Un'operazione di `corpus_transaction` con `"sequence": "<nome>"` numera un documento nuovo con il numero successivo di quella sequenza. `{n}` nella chiave (obbligatorio) e nel titolo diventa il numero. I numeri partono da 1, seguono l'ordine delle operazioni e avanzano solo se la transazione entra: una transazione rifiutata non lascia buchi. Un documento numerato è sempre nuovo (`expected` può mancare o essere `"absent"`).
 

@@ -933,6 +933,20 @@
           "Ken avvisato."
         ],
         acceptance: "Il programma allegato dichiara 0.6.0 e il suo sha256 coincide; un vault v0.5.0 funziona con la v0.6.0 e viceversa; Ken ha il messaggio."
+      },
+      {
+        id: "REL-V070", phase: "5", feature: "Consumatori", title: "Rilascio v0.7.0: sequenze per i documenti numerati",
+        story: "Come titolare, voglio pubblicare il pezzo 2 di P01 (sequenze) come v0.7.0, con le due differenze dalla v0.6.0 scritte nella nota, e sapere se un solo arco-graphd regge i due vault di Ken (memoria e compiti).",
+        depends: ["P01-INDICI", "REL-V060"],
+        tasks: [
+          "Versione 0.7.0 nel workspace; nota docs/rilascio-v0.7.0.md con le due differenze dalla v0.6.0; contratto, guida per la memoria, uso, limiti e proposta aggiornati.",
+          "Prove del workspace con --locked, clippy e rustfmt puliti; programma release compilato.",
+          "Compatibilità col programma della release v0.6.0 rifatta col programma finale, con le due differenze provate.",
+          "Prova di un solo processo con due vault (HTTP con due client insieme, e stdio).",
+          "main e dev portati al commit del rilascio, tag v0.7.0, release GitHub con arco-graphd.exe e sha256, scaricato di nuovo e verificato.",
+          "ken-coordinatore avvisato, con la risposta sui due vault."
+        ],
+        acceptance: "Il programma allegato dichiara 0.7.0 e il suo sha256 coincide; un vault v0.6.0 funziona con la v0.7.0 e viceversa; Ken ha il messaggio e la risposta sui due vault."
       }
     ];
 
@@ -976,6 +990,7 @@
     verifiedItems["REL-V050"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["P01-INDICI"] = { stage: "doing", checked: [0, 2, 3] };
     verifiedItems["REL-V060"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
+    verifiedItems["REL-V070"] = { stage: "doing", checked: [0, 1, 2, 3] };
     const state = readState();
     let activeId = null;
 
