@@ -849,7 +849,7 @@
         story: "Come titolare, voglio poter togliere davvero una nota o un documento da un vault (testo, originale, storia ed export), sapere da dove viene l'errore di checksum E14 e liberare il disco dai dati di prova non più necessari, perché Ken non possa ritrovare ciò che è stato cancellato e io sappia se i vault sono sani.",
         depends: ["V030-KEN"],
         tasks: [
-          "Cancellare i dati di prova di cui non c'è più bisogno (vault .eml e misure v0.3.0), lasciando la posta originale e il vault R11.",
+          "Cancellare i dati di prova di cui non c'è più bisogno (vault .eml, misure v0.3.0 e, finita E14, la prova degli allegati), lasciando la posta originale e il vault R11.",
           "Controllo completo di un vault (comando verify: ogni voce di ogni keyspace, originali ricontrollati) e prova sul vault degli allegati.",
           "Riprodurre E14 con il binario che lo aveva dato e trovarne la causa, oppure scrivere ciò che è escluso.",
           "Progetto della cancellazione vera: dove vive un documento, che cosa si toglie, che cosa resta, come si prova.",
@@ -892,7 +892,7 @@
     verifiedItems["R12-ZSTD"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["V030-KEN"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5, 6] };
     verifiedItems["K01-KEN"] = { stage: "done", checked: [0, 1, 2] };
-    verifiedItems["C01-PURGE"] = { stage: "doing", checked: [0, 1, 3, 4] };
+    verifiedItems["C01-PURGE"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     const state = readState();
     let activeId = null;
 

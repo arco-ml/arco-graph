@@ -26,31 +26,33 @@
 
 ### Stato
 - **Pubblicato:** v0.3.0, tag sul commit 133378c (`main` e `dev`). La release su GitHub contiene `arco-graphd.exe` e il suo sha256 (`4241af32…d4d2`). Nota di rilascio con le 7 voci di Ken, le 3 conferme, le misure e i limiti: `docs/rilascio-v0.3.0.md`.
-- **Ramo di lavoro:** `claude/rilascio-v0.3.0`, cioè v0.3.0 più gli aggiornamenti di board e passaggio.
+- **Ramo di lavoro:** `claude/cancellazione-e14` (C01-PURGE), nato da `claude/rilascio-v0.3.0` 89199e8.
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
 - **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: già contenuti in v0.3.0, non pubblicati come rami, si possono cancellare.
 
-### In corso: C01-PURGE (ramo `claude/cancellazione-e14`, da `claude/rilascio-v0.3.0` 89199e8)
+### Fatto: C01-PURGE (ramo `claude/cancellazione-e14`, da `claude/rilascio-v0.3.0` 89199e8)
 L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pulizia dei dati di prova.
 - **Fatto: dati di prova.** Cancellati `arco-graph-posta-eml` e `arco-graph-v030-misure` (13,6 GB; log `C:\_dev\_log\arco-ken\graph-pulizia-20261208-123121`). `arco-graph-posta-allegati` resta perché serve a E14: si cancella dopo.
 - **Fatto: `verify`.** Comando `arco-graphd cli CONFIG SESSIONE verify VAULT` (`crates/arco-core/src/verify.rs`): legge ogni voce di ogni keyspace e ricontrolla gli originali. Sul vault degli allegati: sano, 16 s.
 - **Fatto: `corpus_purge`.** Modulo `crates/arco-core/src/purge.rs`, chiamata nel servizio (solo gestione, senza contesto per chiamata). Toglie una chiave da tutti i rami, revisioni ed export. Prove: interna in `purge.rs` e dalla CLI in `crates/arco-graphd/tests/transports/purge.rs`. Documento: `docs/cancellazione.md`.
   - **Limite:** i byte restano nel giornale di Fjall (fino a ~64 MB di scritture nuove) e nei file blob degli originali compressi grandi. Si tolgono del tutto ricostruendo il vault con export e restore (provato).
-- **In corso: E14.** Si riproduce con il binario che lo aveva dato (`C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\arco-graphd-prova-completa.exe`) nella cartella `run-e14` sotto `C:\_dev\_test-db\arco-graph-posta-allegati`. Log in `C:\_dev\_log\arco-ken\graph-e14-20261208-123425`. Cause già viste nei difetti di Fjall/lsm-tree e non pertinenti: #300 (corretto in 3.1.6, noi usiamo 3.1.10) e #358 (solo al recupero del giornale).
-- **Prove del workspace:** 140 superate e 1 fallita, `direct_https_federation…`, sotto carico (E18): da sola passa 3 su 3. Probabile timeout di 6 s del client; da riprovare a macchina scarica.
-- Ancora da fare: messaggio a Ken su `corpus_purge`; push del ramo; un rilascio con `corpus_purge` solo con il via del titolare.
+- **Fatto: E14, non riproducibile.** Riprodotto con lo stesso binario e gli stessi dati: 83.950 originali, nessun errore, `verify` sano. Le cause escluse e quelle possibili sono nel registro, voce E14. Resta aperto come osservazione: se ricompare, lanciare subito `verify`.
+- **Fatto: pulizia.** Cancellato anche `arco-graph-posta-allegati` (11,7 GB con la riproduzione): in tutto 25,3 GB liberati.
+- **Prove del workspace:** 140 superate e 1 fallita a intermittenza, `direct_https_federation…` (E18).
+  - L'errore vero è `ConnectionAborted`: il server risponde 401 e chiude prima di aver letto la richiesta.
+  - C'era già in v0.3.0 (1 fallimento su 12 giri) e non dipende da `corpus_purge`.
+  - Correzione proposta, non fatta.
+- **Provato da MCP stdio** col programma release: `corpus_purge` nel catalogo, cancellazione, ricerca vuota dopo, seconda cancellazione rifiutata (log `mcp/prova_mcp.log`).
+- **Rilascio:** `corpus_purge` e `verify` sono solo sul ramo. Un rilascio (v0.4.0) va fatto solo con il via del titolare.
 
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
-1. ~~Cancellazione vera~~: fatta sul ramo, non rilasciata. Il rilascio (v0.4.0?) è una decisione del titolare.
-2. ~~E14~~: in indagine (sopra).
+1. Rilasciare `corpus_purge` e `verify` (v0.4.0 su main con tag e programma)?
+2. E18: far leggere al server la richiesta prima di rispondere 401?
 3. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
 4. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
 5. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.
 6. Punti R11 ancora aperti: vedi «Da fare (R11)» più sotto.
-7. Dati di prova su questo PC, da cancellare solo con il suo via:
-   - `C:\_dev\_test-db\arco-graph-posta-eml` (6,3 GB);
-   - `arco-graph-v030-misure` (6,5 GB, quasi tutto journal preallocato dei 100 vault di prova);
-   - `arco-graph-posta-allegati` (6,1 GB).
+7. Rami locali `claude/r12-originali-compressi` e `claude/conoscenza-ken`, già dentro v0.3.0: cancellarli?
 
 ### Prossimo passo
 Leggere la casella. Se non arriva nulla, non iniziare lavoro nuovo senza un compito: proporre al titolare uno dei punti sopra.

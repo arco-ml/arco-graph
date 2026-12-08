@@ -1023,10 +1023,11 @@ fn federated_roundtrip(use_https: bool) {
             )
             .is_err()
         );
-        assert!(matches!(
-            tls_rpc(&remote_addr, ca, LOCAL_DENIED, request),
-            Err(ureq::Error::StatusCode(401))
-        ));
+        let denied = tls_rpc(&remote_addr, ca, LOCAL_DENIED, request);
+        assert!(
+            matches!(denied, Err(ureq::Error::StatusCode(401))),
+            "a denied token must get 401, got {denied:?}"
+        );
         let unavailable = tls_rpc(&remote_addr, ca, REMOTE_PUBLIC,
             json!({"jsonrpc":"2.0","id":1,"method":"get_raw_blob","params":{"vault":"code","uid":1}})).unwrap();
         assert_eq!(unavailable["error"]["code"], -32601);
