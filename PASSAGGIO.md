@@ -25,10 +25,10 @@
   - con `tee` usare `set -o pipefail`.
 
 ### Stato
-- **Pubblicato:** v0.3.0, tag sul commit 133378c (`main` e `dev`). La release su GitHub contiene `arco-graphd.exe` e il suo sha256 (`4241af32…d4d2`). Nota di rilascio con le 7 voci di Ken, le 3 conferme, le misure e i limiti: `docs/rilascio-v0.3.0.md`.
+- **Pubblicato:** v0.4.0, tag sul commit 8af32d7 (`main` e `dev`), vedi REL-V040 più sotto. Prima: v0.3.0, tag sul commit 133378c. La release su GitHub contiene `arco-graphd.exe` e il suo sha256 (`4241af32…d4d2`). Nota di rilascio con le 7 voci di Ken, le 3 conferme, le misure e i limiti: `docs/rilascio-v0.3.0.md`.
 - **Ramo di lavoro:** `claude/cancellazione-e14` (C01-PURGE), nato da `claude/rilascio-v0.3.0` 89199e8.
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
-- **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: già contenuti in v0.3.0, non pubblicati come rami, si possono cancellare.
+- **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: cancellati l'8 dicembre.
 
 ### Fatto: C01-PURGE (ramo `claude/cancellazione-e14`, da `claude/rilascio-v0.3.0` 89199e8)
 L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pulizia dei dati di prova.
@@ -49,6 +49,12 @@ L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pu
   - `corpus_purge` e `verify` funzionano sullo stesso vault, e il v0.3.0 lo riapre anche dopo.
   - In uno dei primi giri le letture sono risultate diverse senza che lo script dicesse il campo; nei 4 giri successivi nessuna differenza.
 - Prove: workspace `--locked` 141/141, clippy e rustfmt puliti (log nella stessa cartella).
+- **Pubblicato:**
+  - tag v0.4.0 sul commit 8af32d7, con `main` e `dev` portati allo stesso commit;
+  - release GitHub con `arco-graphd.exe` (sha256 `8a740f9b…35b1`) e il file `.sha256`;
+  - il programma riscaricato supera `sha256sum -c` e dichiara 0.4.0 in `serverInfo` (log nella sottocartella `release` della cartella di log).
+- **Messaggio a Ken** inviato (id 23fe174b…), stato `pending` all'invio. Dice che può passare quando vuole.
+- **Rami locali cancellati:** `claude/r12-originali-compressi` (b2274f6) e `claude/conoscenza-ken` (2167314). Erano già dentro main e non erano su GitHub.
 
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
 1. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
