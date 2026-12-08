@@ -906,6 +906,18 @@
           "Ken avvisato."
         ],
         acceptance: "Il programma allegato dichiara 0.5.0 e il suo sha256 coincide; un vault v0.4.0 funziona con la v0.5.0 senza cambiare nulla; Ken ha il messaggio."
+      },
+      {
+        id: "P01-INDICI", phase: "5", feature: "Consumatori", title: "Indici sui campi e transazioni a una chiamata (archivio di arco-plan)",
+        story: "Come titolare, voglio che arco-graph possa fare da archivio ad arco-plan: documenti con campi, indici dichiarati letti per intervallo e a pagine, più scritture in una transazione con versione attesa, con la soluzione più veloce.",
+        depends: ["REL-V050"],
+        tasks: [
+          "Documento di progetto docs/progetto-indici-e-transazioni.md, letto e corretto dal titolare.",
+          "Risposte del titolare alle domande aperte (storia, rami, liste, ordine rispetto al codificatore in Rust).",
+          "Codice: campi, indici dichiarati, corpus_index_query con cursore, corpus_transaction con expected, purge/restore/verify.",
+          "Misure dall'ingresso vero (sezione 5 del documento) e compatibilità con la v0.5.0."
+        ],
+        acceptance: "Il documento è approvato prima di scrivere codice; dopo, ogni misura della sezione 5 ha un esito scritto e un vault senza indici risponde come la v0.5.0."
       }
     ];
 
@@ -947,6 +959,7 @@
     verifiedItems["REL-V040"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["L01-LIMITI"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
     verifiedItems["REL-V050"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
+    verifiedItems["P01-INDICI"] = { stage: "doing", checked: [] };
     const state = readState();
     let activeId = null;
 

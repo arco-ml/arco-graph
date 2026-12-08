@@ -26,7 +26,13 @@
 
 ### Stato
 - **Pubblicato:** v0.5.0, tag sul commit 311e2b9 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `73429e83…c387`), vedi REL-V050 più sotto. Prima: v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`, nota con le 7 voci di Ken: `docs/rilascio-v0.3.0.md`).
-- **Ramo di lavoro:** `claude/limiti-e-pagine` (L01-LIMITI), nato da `claude/cancellazione-e14` b3c43cf. Prima: `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
+- **Ramo di lavoro:** `claude/indici-e-transazioni` (P01-INDICI), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
+
+### In corso: P01-INDICI · indici sui campi e transazioni a una chiamata (ramo `claude/indici-e-transazioni`)
+- Origine: domande di Ken su arco-graph come archivio di arco-plan; il titolare ha proposto indici sui campi (come MongoDB/CouchDB) e transazioni, e ha scelto la soluzione più veloce (transazione in una chiamata).
+- Fatto: documento di progetto `docs/progetto-indici-e-transazioni.md` (proposta, nessun codice). Aspetta la lettura del titolare e le risposte alle 4 domande aperte della sezione 8.
+- E21: a Ken avevo scritto che la scrittura condizionata non c'è; nel nucleo c'è `import_document_if`, non esposta da arco-graphd. Correzione inviata a Ken (id 0e25e671…).
+- In attesa dal titolare anche: via al codificatore E5 in Rust (`candle`, `tokenizers`) al posto del worker Python.
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
 - **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: cancellati l'8 dicembre.
 
