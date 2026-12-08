@@ -265,6 +265,12 @@ Sul ramo `dev` un vault può conservare originali grandi, per esempio le mail `.
 
 Mentre gli originali vengono spostati, il disco occupa temporaneamente anche le copie LZ4 e il journal. Fjall le libera con le compattazioni successive. Se l'originale di un documento è un `.eml`, le righe citate dai passaggi si riferiscono al testo normalizzato inviato dal chiamante e non alle righe del file `.eml`. [Prova sulla casella del titolare](../crates/arco-bench/scripts/mail_originals.py)
 
+## Limiti, pagine successive ed errori (non ancora rilasciati)
+
+Sul ramo `claude/limiti-e-pagine`. Ogni limite operativo si imposta dalla configurazione, con i valori della v0.4.0 come predefiniti: blocco `limits` alla radice, `originals_compression.threads`, `semantic.timeout_secs`, campi di `https` e `federation.limits`. Le chiamate con un tetto accettano `offset` e rispondono con `next_offset` finché ci sono altri risultati. Elenco completo, intervalli e costo delle pagine: [limiti.md](limiti.md).
+
+La CLI stampa il messaggio dell'errore, lo stesso testo che riceve un chiamante MCP o JSON-RPC: per esempio `Error: graph mutation exceeds the branch access policy` invece di `Error: AclBranchViolation`, e `Error: vault not authorized` senza virgolette. Il codice di uscita resta 1.
+
 ## Cancellare un documento e controllare un vault
 
 `corpus_purge` (`{"vault","key"}`, solo con permesso di gestione) toglie una chiave di documento da ogni ramo, revisione ed export, con le entità nominate solo da lei. `arco-graphd cli CONFIG SESSIONE verify VAULT` legge ogni voce del vault e ricontrolla gli originali. Che cosa resta sul disco e come ricostruire il vault senza nessun byte: [cancellazione.md](cancellazione.md). Dalla v0.4.0.

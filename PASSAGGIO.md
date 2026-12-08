@@ -26,7 +26,7 @@
 
 ### Stato
 - **Pubblicato:** v0.4.0, tag sul commit 8af32d7 (`main` e `dev`), vedi REL-V040 più sotto. Prima: v0.3.0, tag sul commit 133378c. La release su GitHub contiene `arco-graphd.exe` e il suo sha256 (`4241af32…d4d2`). Nota di rilascio con le 7 voci di Ken, le 3 conferme, le misure e i limiti: `docs/rilascio-v0.3.0.md`.
-- **Ramo di lavoro:** `claude/cancellazione-e14` (C01-PURGE), nato da `claude/rilascio-v0.3.0` 89199e8.
+- **Ramo di lavoro:** `claude/limiti-e-pagine` (L01-LIMITI), nato da `claude/cancellazione-e14` b3c43cf. Prima: `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
 - **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: cancellati l'8 dicembre.
 
@@ -56,11 +56,21 @@ L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pu
 - **Messaggio a Ken** inviato (id 23fe174b…), stato `pending` all'invio. Dice che può passare quando vuole.
 - **Rami locali cancellati:** `claude/r12-originali-compressi` (b2274f6) e `claude/conoscenza-ken` (2167314). Erano già dentro main e non erano su GitHub.
 
+### L01-LIMITI · limiti, pagine, thread, errori, R11 (ramo `claude/limiti-e-pagine`, da `claude/cancellazione-e14` b3c43cf)
+Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? … hai il via per risolvere le altre cose segnalate».
+- **Fatto: pagine successive.** `offset` e `next_offset` in `corpus_search` (anche `node_uids`, con `node_uids_next_offset`), `corpus_similar`, `corpus_relations`, `corpus_entity_relations`, `corpus_document_links`, `corpus_paths` (`budget_exhausted` quando finisce il budget).
+- **Fatto: limiti impostabili.** `crates/arco-graphd/src/limits.rs` (blocco `limits`), `originals_compression.threads`, `semantic.timeout_secs`, campi di `https` e `federation.limits`. Predefiniti = valori della v0.4.0, intervalli controllati all'avvio, catalogo MCP con i massimi impostati. Inventario completo, anche di ciò che resta fisso e perché: `docs/limiti.md`.
+- **Fatto: compressione su più thread.** `Vault::pack_originals_on` (`crates/arco-core/src/packed.rs`): stessi byte e stessi giri con 1, 4 e 64 thread (prova interna). Sulla posta, brotli 11, 20.000 originali: 37,5 s con 1 thread, 6,8 s con 6; i due vault hanno le stesse voci e gli stessi byte, `verify` sano (log `thread/`).
+- **Fatto: errori della CLI leggibili.** `main` stampa il messaggio (`Error: vault not authorized`, `Error: graph mutation exceeds the branch access policy`), uscita 1.
+- **R11:** E1 chiuso, E4 chiuso, E5 fermo per una dipendenza (E20), E6 aspetta i preventivi noti del titolare: dettagli nel registro.
+- **Prove:** workspace 146/146, clippy e rustfmt puliti. Prova dall'ingresso vero `crates/arco-graphd/tests/transports/limits.rs` (CLI e MCP). Compatibilità col programma della release v0.4.0 (`compat/prova_compat.py`): stesse chiamate, schemi con il solo `offset` in più, stesse risposte salvo `next_offset` quando tagliate, la v0.4.0 riapre il vault dopo. Log in `C:\_dev\_log\arco-ken\graph-limiti-20261208-172714`.
+- **Non rilasciato.** Il programma dichiara ancora 0.4.0.
+- **Copia del vault della posta per E5:** `C:\_dev\_test-db\arco-graph-posta-e5` (vault 903 MB e modello E5 small), da cancellare se E5 non si fa.
+
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
-1. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
-2. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
-3. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.
-4. Punti R11 ancora aperti: vedi «Da fare (R11)» più sotto.
+1. Rilasciare L01-LIMITI come v0.5.0 (main, tag, programma)?
+2. E5 semantico sulla casella: installare `sentence-transformers` nel Python di pyenv 3.11.9 (dipendenza nuova fuori dal repository).
+3. E6 e domande reali di R11: servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
 ### Prossimo passo
 Leggere la casella. Se non arriva nulla, non iniziare lavoro nuovo senza un compito: proporre al titolare uno dei punti sopra.

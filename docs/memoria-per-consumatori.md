@@ -204,7 +204,7 @@ In tutti i casi il consumatore continua con il proprio ripiego (per arco-ken, SQ
 
 - **Non scrivere segreti.** Se succede, dalla v0.4.0 `corpus_purge` (`{"vault":"ken","key":"…"}`, sessione con `manage`) toglie la chiave da ogni ramo, revisione ed export. Nessuna chiamata la restituisce più, ma i byte possono restare per un po' sul disco: per non lasciarne nessuno, export e restore in un vault nuovo. Dettagli: [cancellazione.md](cancellazione.md). Con la v0.3.0 l'unica via è ricreare il vault reimportando le fonti senza quella nota.
 - **Non scrivere la stessa entità in scope diversi** se deve unire più agenti: l'identità di un'entità comprende la sua classificazione. Ciò che è comune va nello scope 0.
-- **Non contare su elenchi completi oltre i tetti** (200 passaggi, 1.000 relazioni): guarda `truncated` e restringi la domanda.
+- **Non contare su elenchi completi oltre i tetti** (200 passaggi, 1.000 relazioni): guarda `truncated` e restringi la domanda. La prossima versione aggiunge le pagine successive (`offset`, `next_offset`) e i tetti impostabili: [limiti.md](limiti.md), non ancora rilasciata.
 
 ## Esempio su dati reali
 

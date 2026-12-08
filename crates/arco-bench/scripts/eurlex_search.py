@@ -222,9 +222,9 @@ def main():
     if model_sha != EXPECTED_MODEL_SHA256:
         raise ValueError(f"model files differ from {MODEL_ID}@{MODEL_REVISION}")
     torch.set_num_threads(4)
-    raw = json.loads(p.articles.read_text())
+    raw = json.loads(p.articles.read_text(encoding="utf-8"))
     articles = sorted((a for a in raw if a["lang"] == "en"), key=lambda a: (a["act"], a["article"]))
-    questions = json.loads(p.queries.read_text())
+    questions = json.loads(p.queries.read_text(encoding="utf-8"))
     keys = {(a["act"], a["article"]) for a in articles}
     if len(keys) != len(articles) or not questions or len({q["id"] for q in questions}) != len(questions):
         raise ValueError("duplicate articles or invalid queries")
@@ -265,7 +265,7 @@ def main():
         "c1": "lexical + encoded Italian question", "c5": f"lexical + mean of top {SEEDS} lexical passage vectors",
         "latency": "warm independent end-to-end search, includes lexical MCP stdio/JSON, encoder for C1, ranking; excludes offline indexing",
         "repetitions": REPEATS, "groups": groups, "trials": trials}
-    p.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+    p.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(groups, indent=2))
 
 

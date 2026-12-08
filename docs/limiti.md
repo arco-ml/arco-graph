@@ -1,0 +1,78 @@
+# I limiti di arco-graph
+
+Stato: sul ramo `claude/limiti-e-pagine` (scheda L01-LIMITI), **non ancora rilasciato**. La v0.4.0 ha tutti questi limiti fissi, tranne quelli nella prima tabella.
+
+Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valore fisso della v0.4.0, quindi una configurazione senza i campi nuovi risponde come prima. Un valore fuori intervallo, o un nome sconosciuto, ferma il servizio all'avvio con un errore che nomina il campo, per esempio `Error: limits.search_hits must be between 1 and 100000`.
+
+## Impostabili già nella v0.4.0
+
+| Campo | Dove | Predefinito | Intervallo |
+|---|---|---|---|
+| `max_request_bytes` | radice | 2 MiB | 1 KiB – 1 GiB |
+| `forward_cache_bytes` | vault | 64 MiB | da 0 (spenta) in su |
+| `native_text_max_bytes` | vault | nessuna soglia | — |
+| `originals_compression.codec`, `.level` | vault | nessuna compressione | brotli 0–11, xz 0–9 |
+| `durability` | vault | obbligatorio | `buffer`, `sync_data`, `sync_all` |
+| `main_branch_ring` | vault | spento | un anello |
+| `semantic.persistent_cache` | vault | `true` | `true`, `false` |
+
+## Nuovi: impostabili da questo ramo
+
+| Campo | Dove | Che cosa limita | Predefinito | Intervallo |
+|---|---|---|---|---|
+| `limits.search_hits` | radice | pagina di `corpus_search` (passaggi e `node_uids`) e di `corpus_similar` | 200 | 1 – 100.000 |
+| `limits.relations` | radice | pagina di `corpus_relations`, `corpus_entity_relations`, `corpus_document_links` | 1.000 | 1 – 1.000.000 |
+| `limits.paths` | radice | pagina di `corpus_paths` e di ogni lista di `corpus_topic_context` | 100 | 1 – 100.000 |
+| `limits.path_edge_budget` | radice | relazioni visitate da una ricerca di percorsi | 4.096 | 1 – 10.000.000 |
+| `limits.knowledge_hits` | radice | `limit` di `corpus_knowledge_path` | 20 | 1 – 1.000 |
+| `limits.knowledge_paths_per_hit` | radice | percorsi per risultato di `corpus_knowledge_path` | 16 | 1 – 1.000 |
+| `limits.traverse_hops` | radice | `hops` di `graph_traverse` e `corpus_traverse` | 32 | 1 – 1.024 |
+| `limits.search_indexes` | radice | indici di ricerca tenuti per vault (uno per ramo, revisione e contesto) | 8 | 1 – 1.024 |
+| `originals_compression.threads` | vault | thread che comprimono gli originali | 1 | 1 – 64 |
+| `semantic.timeout_secs` | vault | tempo di una chiamata semantica, codifica compresa | 120 s | 1 – 86.400 s |
+| `https.io_timeout_ms` | `https` | handshake, intestazioni e corpo di una richiesta | 4.000 ms | 100 – 600.000 |
+| `https.connection_timeout_ms` | `https` | durata di una connessione | 12.000 ms | 100 – 3.600.000 |
+| `https.max_connections` | `https` | connessioni servite insieme | 32 | 1 – 10.000 |
+| `federation.limits.links_per_lookup` | `federation` | collegamenti con la stessa origine e lo stesso predicato | 8 | 1 – 1.000 |
+| `federation.limits.neighbors` | `federation` | pagina di `graph_federated_neighbors` | 100 | 1 – 100.000 |
+| `federation.limits.peer_response_bytes` | `federation` | risposta letta da un peer | 8.192 | 1 KiB – 64 MiB |
+| `federation.limits.peer_timeout_ms` | `federation` | tempo di una chiamata a un peer | 750 ms | 50 – 600.000 |
+
+Esempio:
+
+```json
+{
+  "limits": {"search_hits": 500, "relations": 5000},
+  "vaults": {"ken": {"path": "vault-ken", "durability": "buffer",
+                     "originals_compression": {"codec": "brotli", "level": 11, "threads": 4}}},
+  "sessions": {}
+}
+```
+
+Il catalogo MCP (`tools/list`) mostra i massimi impostati: per esempio `limit.maximum` di `corpus_entity_relations` è il valore di `limits.relations`.
+
+## Le pagine successive
+
+Un tetto ora limita **la pagina**, non quello che si può leggere. Le chiamate `corpus_search`, `corpus_similar`, `corpus_relations`, `corpus_entity_relations`, `corpus_document_links` e `corpus_paths` accettano `offset` (predefinito 0). Quando ci sono altri risultati, rispondono con `next_offset`.
+- Per leggere tutto si passa `next_offset` come `offset` e la stessa `revision` della prima risposta, finché `next_offset` non c'è più.
+- In `corpus_search` con `include_native`, i `node_uids` hanno la loro pagina: `node_uids_next_offset`.
+- `corpus_paths` risponde `budget_exhausted: true` quando ha finito il budget di relazioni visitate (`limits.path_edge_budget`). In quel caso non dà `next_offset`, perché ogni pagina si fermerebbe nello stesso punto: si alza il budget o si restringe la domanda.
+- **Costo:** ogni pagina rilegge i risultati dall'inizio fino a `offset`. Sulla casella di posta (390.091 passaggi) leggere tutti i 15.954 passaggi con «fattura», in 80 pagine da 200, richiede 4,3 s in tutto.
+- **Una differenza rispetto alla v0.4.0:** `corpus_entity_relations` con `direction: "Both"` conta una relazione di un'entità con sé stessa una volta sola. Prima la contava due volte nel `limit`, poi ne toglieva il doppione.
+
+## Restano fissi, e perché
+
+| Limite | Valore | Perché resta fisso |
+|---|---|---|
+| Lunghezza di un token di sessione | 32–1.024 byte | Sicurezza: un token più corto si indovina. |
+| Passi di `corpus_paths` | 1–4 predicati | Forma della domanda, non quantità; il costo si regola con `limits.path_edge_budget`. |
+| Corpo letto prima di rifiutare una richiesta HTTPS | 64 KiB | Difesa: chi non è autorizzato non deve far leggere di più al server (E18). |
+| Gruppo della compressione in background | 64 originali per thread, 64 MiB per scrittura, pausa 5 s quando ha finito, 30 s dopo un errore | Tengono brevi le attese di chi scrive e dello smontaggio. Si possono rendere impostabili se serve. |
+| Vettori semantici per scrittura | 256 passaggi, 4.096 componenti ciascuno | Formato della cache dei vettori nel vault. |
+| Strutture interne del motore | pagine dell'indice in avanti, checkpoint della storia, 8 viste di visibilità in memoria, pezzi del giornale delle modifiche | Fanno parte del formato su disco o sono messe a punto con le misure. Cambiarle non cambia che cosa si può leggere, solo la velocità. |
+| Giornale di Fjall | circa 64 MiB per vault aperto | Viene dalla libreria di archiviazione (vedi [cancellazione.md](cancellazione.md)). |
+
+## Non sono limiti di quantità
+
+- **Un vault ha un solo processo proprietario.** È il modo in cui il motore protegge i dati: un secondo processo riceve l'errore di vault occupato, con chi lo tiene.
+- **Un vault o una sessione che non sono nella configurazione richiedono il riavvio**: la configurazione si legge all'avvio. Il ripiego è dichiarare in anticipo i vault con `"create": true` e usare una sessione con `all_scopes`.

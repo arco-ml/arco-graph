@@ -114,7 +114,7 @@ L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](
 | Dopo `corpus_purge` nessuna chiamata restituisce la nota, ma i suoi byte possono restare per un po' nel giornale di Fjall e nei file blob degli originali compressi grandi. | Non scrivere mai segreti. Se succede, `corpus_purge`; per non lasciare nessun byte, export e restore in un vault nuovo ([cancellazione.md](cancellazione.md#che-cosa-resta-sul-disco-e-come-toglierlo)). |
 | Un vault può essere aperto da un solo processo. | Un solo processo arco-graphd proprietario, per esempio figlio di Ken; gli altri programmi passano da lui (stdio o HTTP locale). |
 | Un vault che non è nella configurazione richiede di riavviare il processo. | Dichiarare in anticipo i vault dei progetti con `"create": true`: si creano con `vault_mount` a processo acceso. |
-| `corpus_search` restituisce al massimo 200 passaggi e `corpus_entity_relations` al massimo 1.000 relazioni, senza pagine successive. | Usare `truncated` per sapere se manca qualcosa, e restringere la domanda (predicato, direzione, contesto). |
+| `corpus_search` restituisce al massimo 200 passaggi e `corpus_entity_relations` al massimo 1.000 relazioni, senza pagine successive. | Usare `truncated` per sapere se manca qualcosa, e restringere la domanda (predicato, direzione, contesto). La prossima versione aggiunge `offset`/`next_offset` e i limiti impostabili (ramo `claude/limiti-e-pagine`, non ancora rilasciata): [limiti.md](limiti.md). |
 | La ricerca lessicale richiede le parole nello stesso passaggio e non conosce sinonimi o lingue. | Riformulare con le parole del testo, oppure usare `corpus_knowledge_path` con E5 multilingue (sperimentale, non misurato sulla memoria di Ken). |
 
 ## Indisponibilità
