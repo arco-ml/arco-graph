@@ -2,12 +2,12 @@
 
 Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo.
 
-[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.3.0](rilascio-v0.3.0.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.4.0](rilascio-v0.4.0.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.3.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.4.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -24,8 +24,8 @@ Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Son
 | Grafo | `graph_put_batch`, `graph_get_node`, `graph_get_edge`, `graph_update_node`, `graph_traverse`, `graph_pattern_intersect`, `graph_index_motif`, `graph_orthogonal_guard` |
 | Originali | `get_raw_blob` |
 | Rami | `branch_control` con `list`, `fork`, `merge`, `discard`, `pin`, `diff`; `prune` richiede il permesso di gestione e una finestra esplicita |
-| Documenti | `corpus_import`, `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations` |
-| Comandi locali | `import`, `derive`, `sync`, `export`, `restore`, `reindex-search`, `hash-token` |
+| Documenti | `corpus_import`, `corpus_search`, `corpus_traverse`, `corpus_relations`, `corpus_entity_relations`, `corpus_purge` (dalla v0.4.0, permesso di gestione) |
+| Comandi locali | `import`, `derive`, `sync`, `export`, `restore`, `reindex-search`, `hash-token`, `verify` (dalla v0.4.0) |
 
 Sono stabili anche:
 - il formato della configurazione;
@@ -33,6 +33,14 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## Novità della v0.4.0 · stabili
+
+Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.3.0 funziona senza modifiche, e un vault scritto dalla v0.3.0 si apre con la v0.4.0 (provato, [nota di rilascio](rilascio-v0.4.0.md#per-ken-che-cosa-cambia)).
+
+- **`corpus_purge`** (`{"vault","key"}`, permesso di gestione, senza `context`). Toglie una chiave di documento da ogni ramo, revisione ed export, con le entità nominate solo da lei. Che cosa resta sul disco e come non lasciare nessun byte: [cancellazione.md](cancellazione.md).
+- **`verify`** (`arco-graphd cli CONFIG SESSIONE verify VAULT`, permesso di gestione). Legge ogni voce del vault e ricontrolla gli originali; esce con 1 se trova voci danneggiate.
+- **Federazione HTTPS.** Una richiesta rifiutata riceve sempre il suo codice (403, 404, 401), anche su Windows.
 
 ## Novità della v0.3.0 · stabili
 
@@ -99,11 +107,11 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 
 ## Limiti noti
 
-L'elenco completo, con le misure e le prove, è nella [nota di rilascio v0.3.0](rilascio-v0.3.0.md#limiti-noti). I più importanti:
+L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](rilascio-v0.3.0.md#limiti-noti) e [v0.4.0](rilascio-v0.4.0.md#limiti-noti). I più importanti:
 
 | Limite | Ripiego per il consumatore |
 |---|---|
-| In v0.3.0 una nota scritta non si può togliere: la vecchia versione resta leggibile per UID, nella ricerca `include_native` e nell'export. | Non scrivere mai segreti. Se succede, ricreare il vault reimportando le fonti senza quella nota. La prossima versione aggiunge `corpus_purge` (ramo `claude/cancellazione-e14`, non ancora rilasciata): vedi [cancellazione.md](cancellazione.md). |
+| Dopo `corpus_purge` nessuna chiamata restituisce la nota, ma i suoi byte possono restare per un po' nel giornale di Fjall e nei file blob degli originali compressi grandi. | Non scrivere mai segreti. Se succede, `corpus_purge`; per non lasciare nessun byte, export e restore in un vault nuovo ([cancellazione.md](cancellazione.md#che-cosa-resta-sul-disco-e-come-toglierlo)). |
 | Un vault può essere aperto da un solo processo. | Un solo processo arco-graphd proprietario, per esempio figlio di Ken; gli altri programmi passano da lui (stdio o HTTP locale). |
 | Un vault che non è nella configurazione richiede di riavviare il processo. | Dichiarare in anticipo i vault dei progetti con `"create": true`: si creano con `vault_mount` a processo acceso. |
 | `corpus_search` restituisce al massimo 200 passaggi e `corpus_entity_relations` al massimo 1.000 relazioni, senza pagine successive. | Usare `truncated` per sapere se manca qualcosa, e restringere la domanda (predicato, direzione, contesto). |

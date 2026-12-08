@@ -1,6 +1,6 @@
 # Cancellare davvero un documento: `corpus_purge`
 
-Stato: sul ramo `claude/cancellazione-e14`, **non ancora rilasciata** (la v0.3.0 non la contiene). Scheda C01-PURGE della board.
+Stato: **rilasciata nella v0.4.0** ([nota di rilascio](rilascio-v0.4.0.md)); la v0.3.0 non la contiene. Scheda C01-PURGE della board.
 
 ## A che cosa serve
 

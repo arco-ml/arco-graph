@@ -41,15 +41,20 @@ L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pu
 - **Prove del workspace:** 141 su 141 dopo la correzione di E18 (sotto).
 - **Fatto: E18 (scheda E18-HTTPS), per via del titolare.** L'errore era `ConnectionAborted`: il server rispondeva 401 e chiudeva prima di leggere la richiesta, e Windows interrompeva la connessione. Ora `crates/arco-graphd/src/https.rs` (funzione `refuse`) legge il corpo delle richieste rifiutate (403, 404, 401), al massimo 64 KiB e 4 s, poi risponde. Provato: la prova HTTPS 30 volte su 30, le prove dei trasporti intere 10 volte su 10, workspace 141/141, clippy e fmt puliti (log `C:\_dev\_log\arco-ken\graph-e18-20261208-150625`). Non toccato l'HTTP locale (tiny_http), dove il difetto non si è mai visto.
 - **Provato da MCP stdio** col programma release: `corpus_purge` nel catalogo, cancellazione, ricerca vuota dopo, seconda cancellazione rifiutata (log `mcp/prova_mcp.log`).
-- **Rilascio:** `corpus_purge` e `verify` sono solo sul ramo. Un rilascio (v0.4.0) va fatto solo con il via del titolare.
+### REL-V040 · rilascio v0.4.0 (via del titolare dell'8 dicembre: «sì» a rilascio e cancellazione dei rami)
+- Contenuto: `corpus_purge`, `verify`, correzione di E18. Versione 0.4.0 nel workspace. Nota: `docs/rilascio-v0.4.0.md`; contratto, guida per la memoria, uso e cancellazione aggiornati.
+- Richiesta del titolare: non bloccare Ken. Provato con i due programmi delle release (`prova_compat.py` e log nella cartella `C:\_dev\_log\arco-ken\graph-rilascio-v040-20261208-161338\compat`):
+  - un vault scritto dal v0.3.0 si apre con il v0.4.0;
+  - nessuna chiamata della v0.3.0 è sparita o ha cambiato schema, le letture rispondono uguali;
+  - `corpus_purge` e `verify` funzionano sullo stesso vault, e il v0.3.0 lo riapre anche dopo.
+  - In uno dei primi giri le letture sono risultate diverse senza che lo script dicesse il campo; nei 4 giri successivi nessuna differenza.
+- Prove: workspace `--locked` 141/141, clippy e rustfmt puliti (log nella stessa cartella).
 
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
-1. Rilasciare `corpus_purge` e `verify` (v0.4.0 su main con tag e programma)?
-2. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
-3. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
-4. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.
-5. Punti R11 ancora aperti: vedi «Da fare (R11)» più sotto.
-6. Rami locali `claude/r12-originali-compressi` e `claude/conoscenza-ken`, già dentro v0.3.0: cancellarli?
+1. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
+2. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
+3. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.
+4. Punti R11 ancora aperti: vedi «Da fare (R11)» più sotto.
 
 ### Prossimo passo
 Leggere la casella. Se non arriva nulla, non iniziare lavoro nuovo senza un compito: proporre al titolare uno dei punti sopra.

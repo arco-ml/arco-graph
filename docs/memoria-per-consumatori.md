@@ -1,8 +1,8 @@
 # Arco Graph · Usarlo come memoria
 
-Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag **`v0.3.0`**.
+Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag **`v0.4.0`** (e per la `v0.3.0`, tranne `corpus_purge`).
 - Cosa è stabile e cosa no: [contratto per i consumatori](contratto-consumatori.md).
-- Misure, conferme e limiti di questa versione: [nota di rilascio](rilascio-v0.3.0.md).
+- Misure, conferme e limiti: note di rilascio [v0.3.0](rilascio-v0.3.0.md) e [v0.4.0](rilascio-v0.4.0.md).
 - Tutti i parametri: [guida di arco-graphd](uso-arco-graphd.md).
 
 I comandi qui sotto sono stati eseguiti il 7 dicembre 2026 su Windows 11, con il programma della release, su un vault nuovo. Le risposte riportate sono quelle ottenute. Lo script che li esegue e le risposte complete sono nella cartella di log `graph-rilascio-ken-20261207-230034` (`guida_v030.py`, `guida-v030.json`).
@@ -42,7 +42,7 @@ I comandi qui sotto sono stati eseguiti il 7 dicembre 2026 su Windows 11, con il
 }
 ```
 
-Il programma è allegato alla release `v0.3.0` su GitHub (`arco-graphd.exe`, Windows x64, con il suo sha256), oppure si compila con `cargo build --locked --release -p arco-graphd`.
+Il programma è allegato alla release `v0.4.0` su GitHub (`arco-graphd.exe`, Windows x64, con il suo sha256), oppure si compila con `cargo build --locked --release -p arco-graphd`.
 
 ```sh
 arco-graphd cli config.json ken call vault_mount '{"vault":"ken"}'
@@ -202,7 +202,7 @@ In tutti i casi il consumatore continua con il proprio ripiego (per arco-ken, SQ
 
 ## Errori da non fare
 
-- **Non scrivere segreti.** Una nota scritta non si può togliere: la versione sbagliata resta leggibile per UID, nella ricerca `include_native` e nell'export. Se succede, l'unica via è ricreare il vault reimportando le fonti senza quella nota. Dettagli nella [nota di rilascio](rilascio-v0.3.0.md#conferma-3-togliere-una-nota-sbagliata). La prossima versione aggiunge `corpus_purge`, che toglie una chiave da ogni ramo, revisione ed export (non ancora rilasciata: [cancellazione.md](cancellazione.md)).
+- **Non scrivere segreti.** Se succede, dalla v0.4.0 `corpus_purge` (`{"vault":"ken","key":"…"}`, sessione con `manage`) toglie la chiave da ogni ramo, revisione ed export. Nessuna chiamata la restituisce più, ma i byte possono restare per un po' sul disco: per non lasciarne nessuno, export e restore in un vault nuovo. Dettagli: [cancellazione.md](cancellazione.md). Con la v0.3.0 l'unica via è ricreare il vault reimportando le fonti senza quella nota.
 - **Non scrivere la stessa entità in scope diversi** se deve unire più agenti: l'identità di un'entità comprende la sua classificazione. Ciò che è comune va nello scope 0.
 - **Non contare su elenchi completi oltre i tetti** (200 passaggi, 1.000 relazioni): guarda `truncated` e restringi la domanda.
 

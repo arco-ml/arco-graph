@@ -866,6 +866,19 @@
           "Prova di federazione HTTPS 30 volte di fila e prove dei trasporti intere 10 volte, tutte superate; workspace, clippy e fmt puliti."
         ],
         acceptance: "La prova direct_https_federation non fallisce più in 30 giri da sola e in 10 giri delle prove dei trasporti; il workspace passa tutto."
+      },
+      {
+        id: "REL-V040", phase: "5", feature: "Consumatori", title: "Rilascio v0.4.0: cancellazione, verify, E18",
+        story: "Come titolare, voglio pubblicare corpus_purge, verify e la correzione di E18 come v0.4.0, senza bloccare Ken: le sue chiamate e i suoi vault v0.3.0 devono continuare a funzionare con il programma nuovo, e lui passa quando vuole.",
+        depends: ["C01-PURGE", "E18-HTTPS"],
+        tasks: [
+          "Versione 0.4.0 nel workspace; nota di rilascio docs/rilascio-v0.4.0.md; contratto, guida per la memoria, uso e cancellazione aggiornati.",
+          "Prove del workspace, clippy e rustfmt puliti; programma release compilato.",
+          "Prova dall'ingresso vero: un vault scritto dal programma v0.3.0 della release si apre con il v0.4.0, le stesse chiamate rispondono, verify e corpus_purge funzionano; serverInfo dichiara 0.4.0.",
+          "main e dev portati al commit del rilascio, tag v0.4.0, release GitHub con arco-graphd.exe e sha256, scaricato di nuovo e verificato.",
+          "Ken avvisato; rami locali claude/r12-originali-compressi e claude/conoscenza-ken cancellati."
+        ],
+        acceptance: "Il programma allegato dichiara 0.4.0 e il suo sha256 coincide; un vault v0.3.0 funziona con il v0.4.0 senza cambiare nulla; Ken ha il messaggio."
       }
     ];
 
@@ -904,6 +917,7 @@
     verifiedItems["K01-KEN"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["C01-PURGE"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["E18-HTTPS"] = { stage: "done", checked: [0, 1] };
+    verifiedItems["REL-V040"] = { stage: "doing", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 
