@@ -25,7 +25,7 @@
   - con `tee` usare `set -o pipefail`.
 
 ### Stato
-- **Pubblicato:** v0.4.0, tag sul commit 8af32d7 (`main` e `dev`), vedi REL-V040 più sotto. Prima: v0.3.0, tag sul commit 133378c. La release su GitHub contiene `arco-graphd.exe` e il suo sha256 (`4241af32…d4d2`). Nota di rilascio con le 7 voci di Ken, le 3 conferme, le misure e i limiti: `docs/rilascio-v0.3.0.md`.
+- **Pubblicato:** v0.5.0, tag sul commit 311e2b9 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `73429e83…c387`), vedi REL-V050 più sotto. Prima: v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`, nota con le 7 voci di Ken: `docs/rilascio-v0.3.0.md`).
 - **Ramo di lavoro:** `claude/limiti-e-pagine` (L01-LIMITI), nato da `claude/cancellazione-e14` b3c43cf. Prima: `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
 - **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: cancellati l'8 dicembre.
@@ -70,6 +70,8 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 ### REL-V050 · rilascio v0.5.0 (via del titolare dell'8 dicembre sera: «1 sì»)
 - Contenuto: L01-LIMITI. Versione 0.5.0 nel workspace (Cargo.lock aggiornato senza rete: solo le versioni dei crate). Nota: `docs/rilascio-v0.5.0.md`; limiti, contratto, guida per la memoria e uso aggiornati.
 - Prove: workspace `--locked` 146/146, clippy e rustfmt puliti; compatibilità rifatta col programma finale (sha256 `73429e83…c387`) contro la release v0.4.0: stesse chiamate, solo `offset` in più, stesse risposte salvo `next_offset`, la v0.4.0 riapre il vault. Log `C:\_dev\_log\arco-ken\graph-rilascio-v050-20261208-181246`.
+- **Pubblicato:** tag v0.5.0 sul commit 311e2b9, `main` e `dev` allo stesso commit; release GitHub con `arco-graphd.exe` e `.sha256`; riscaricato: `sha256sum -c` ok, `serverInfo` 0.5.0 (sottocartella `release`).
+- **Messaggio a Ken** inviato (id 0958a1f3…), `pending` all'invio: può passare quando vuole.
 
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
 1. E5 semantico sulla casella: installare `sentence-transformers` nel Python di pyenv 3.11.9 (dipendenza nuova fuori dal repository).
