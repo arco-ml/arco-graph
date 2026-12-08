@@ -33,6 +33,9 @@ use crate::{
 const IO_TIMEOUT: Duration = Duration::from_secs(4);
 const CONNECTION_TIMEOUT: Duration = Duration::from_secs(12);
 const MAX_CONNECTIONS: usize = 32;
+/// A refused request still has its body read, up to this size, before the reply: closing a socket with unread
+/// bytes makes Windows reset the connection, and the client then sees an abort instead of the status code.
+const REFUSED_BODY_LIMIT: usize = 64 * 1024;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -148,22 +151,24 @@ async fn handle(state: Arc<PeerService>, request: Request<Incoming>) -> Response
                 .is_some_and(|name| host.eq_ignore_ascii_case(name))
     }) || request.headers().contains_key(header::ORIGIN)
     {
-        return empty(StatusCode::FORBIDDEN);
+        return refuse(request, StatusCode::FORBIDDEN).await;
     }
     if request.method() != Method::POST
         || request.uri().path_and_query().map(|p| p.as_str()) != Some("/rpc")
     {
-        return empty(StatusCode::NOT_FOUND);
+        return refuse(request, StatusCode::NOT_FOUND).await;
     }
     let token = request
         .headers()
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.strip_prefix("Bearer "));
-    let Some(token) = token.filter(|token| state.service.authenticate(token).is_some()) else {
-        return empty(StatusCode::UNAUTHORIZED);
+    let Some(authorization) = token
+        .filter(|token| state.service.authenticate(token).is_some())
+        .map(str::to_owned)
+    else {
+        return refuse(request, StatusCode::UNAUTHORIZED).await;
     };
-    let authorization = token.to_owned();
 
     let body = Limited::new(request.into_body(), transport::MAX_INPUT as usize);
     let data = match timeout(IO_TIMEOUT, body.collect()).await {
@@ -194,6 +199,12 @@ async fn handle(state: Arc<PeerService>, request: Request<Incoming>) -> Response
         Ok(None) => empty(StatusCode::NO_CONTENT),
         Err(_) => empty(StatusCode::INTERNAL_SERVER_ERROR),
     }
+}
+
+async fn refuse(request: Request<Incoming>, status: StatusCode) -> Response<Full<Bytes>> {
+    let body = Limited::new(request.into_body(), REFUSED_BODY_LIMIT);
+    let _ = timeout(IO_TIMEOUT, body.collect()).await;
+    empty(status)
 }
 
 fn empty(status: StatusCode) -> Response<Full<Bytes>> {

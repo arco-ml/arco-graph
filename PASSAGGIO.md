@@ -38,21 +38,18 @@ L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pu
   - **Limite:** i byte restano nel giornale di Fjall (fino a ~64 MB di scritture nuove) e nei file blob degli originali compressi grandi. Si tolgono del tutto ricostruendo il vault con export e restore (provato).
 - **Fatto: E14, non riproducibile.** Riprodotto con lo stesso binario e gli stessi dati: 83.950 originali, nessun errore, `verify` sano. Le cause escluse e quelle possibili sono nel registro, voce E14. Resta aperto come osservazione: se ricompare, lanciare subito `verify`.
 - **Fatto: pulizia.** Cancellato anche `arco-graph-posta-allegati` (11,7 GB con la riproduzione): in tutto 25,3 GB liberati.
-- **Prove del workspace:** 140 superate e 1 fallita a intermittenza, `direct_https_federation…` (E18).
-  - L'errore vero è `ConnectionAborted`: il server risponde 401 e chiude prima di aver letto la richiesta.
-  - C'era già in v0.3.0 (1 fallimento su 12 giri) e non dipende da `corpus_purge`.
-  - Correzione proposta, non fatta.
+- **Prove del workspace:** 141 su 141 dopo la correzione di E18 (sotto).
+- **Fatto: E18 (scheda E18-HTTPS), per via del titolare.** L'errore era `ConnectionAborted`: il server rispondeva 401 e chiudeva prima di leggere la richiesta, e Windows interrompeva la connessione. Ora `crates/arco-graphd/src/https.rs` (funzione `refuse`) legge il corpo delle richieste rifiutate (403, 404, 401), al massimo 64 KiB e 4 s, poi risponde. Provato: la prova HTTPS 30 volte su 30, le prove dei trasporti intere 10 volte su 10, workspace 141/141, clippy e fmt puliti (log `C:\_dev\_logrco-ken\graph-e18-20261208-150625`). Non toccato l'HTTP locale (tiny_http), dove il difetto non si è mai visto.
 - **Provato da MCP stdio** col programma release: `corpus_purge` nel catalogo, cancellazione, ricerca vuota dopo, seconda cancellazione rifiutata (log `mcp/prova_mcp.log`).
 - **Rilascio:** `corpus_purge` e `verify` sono solo sul ramo. Un rilascio (v0.4.0) va fatto solo con il via del titolare.
 
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
 1. Rilasciare `corpus_purge` e `verify` (v0.4.0 su main con tag e programma)?
-2. E18: far leggere al server la richiesta prima di rispondere 401?
-3. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
-4. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
-5. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.
-6. Punti R11 ancora aperti: vedi «Da fare (R11)» più sotto.
-7. Rami locali `claude/r12-originali-compressi` e `claude/conoscenza-ken`, già dentro v0.3.0: cancellarli?
+2. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
+3. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
+4. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.
+5. Punti R11 ancora aperti: vedi «Da fare (R11)» più sotto.
+6. Rami locali `claude/r12-originali-compressi` e `claude/conoscenza-ken`, già dentro v0.3.0: cancellarli?
 
 ### Prossimo passo
 Leggere la casella. Se non arriva nulla, non iniziare lavoro nuovo senza un compito: proporre al titolare uno dei punti sopra.

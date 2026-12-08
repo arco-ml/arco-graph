@@ -856,6 +856,16 @@
           "Realizzare la cancellazione con prove interne e dalla CLI/MCP, documentarla per Ken."
         ],
         acceptance: "Dopo la cancellazione nessuna chiamata, nessuna revisione storica e nessun export restituisce il testo o i byte del documento; verify dice ok; E14 ha una causa scritta o un elenco di cause escluse con le prove."
+      },
+      {
+        id: "E18-HTTPS", phase: "5", feature: "Federazione", title: "Il 401 HTTPS arriva sempre al client (E18)",
+        story: "Come titolare, voglio che un peer con un token negato riceva sempre il codice 401 e non una connessione interrotta, perché le prove siano tutte verdi prima del rilascio v0.4.0 e un peer sappia perché è stato rifiutato.",
+        depends: ["C01-PURGE"],
+        tasks: [
+          "Il server HTTPS legge il corpo di una richiesta rifiutata (403, 404, 401), al massimo 64 KiB e 4 s, prima di rispondere.",
+          "Prova di federazione HTTPS 30 volte di fila e prove dei trasporti intere 10 volte, tutte superate; workspace, clippy e fmt puliti."
+        ],
+        acceptance: "La prova direct_https_federation non fallisce più in 30 giri da sola e in 10 giri delle prove dei trasporti; il workspace passa tutto."
       }
     ];
 
@@ -893,6 +903,7 @@
     verifiedItems["V030-KEN"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5, 6] };
     verifiedItems["K01-KEN"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["C01-PURGE"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
+    verifiedItems["E18-HTTPS"] = { stage: "done", checked: [0, 1] };
     const state = readState();
     let activeId = null;
 
