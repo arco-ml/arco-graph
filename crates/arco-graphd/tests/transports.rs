@@ -14,6 +14,8 @@ mod corpus_paths;
 mod ken_release;
 #[path = "transports/originals.rs"]
 mod originals;
+#[path = "transports/purge.rs"]
+mod purge;
 
 const TOKEN: &str = "test-fixture-only-64-byte-token-0123456789abcd";
 

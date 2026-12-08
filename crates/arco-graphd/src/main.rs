@@ -293,6 +293,20 @@ fn cli(service: &Service, session: &Session, args: Vec<String>) -> Result<()> {
             print(json!({"indexed":true}));
             Ok(())
         }
+        ("verify", [name]) => {
+            // Read every entry of every keyspace; exit 1 if anything failed.
+            if !session.permission(name)?.manage {
+                return Err("storage verification requires management permission".into());
+            }
+            let report = service.vault(session, name)?.vault.verify_storage()?;
+            let ok = report.ok;
+            print(serde_json::to_value(report)?);
+            if ok {
+                Ok(())
+            } else {
+                Err("storage verification found damaged entries".into())
+            }
+        }
         ("import", args) => import_file(service, session, args),
         ("document-links", [vault, branch, revision @ ..]) => {
             let revision = match revision {
@@ -307,6 +321,6 @@ fn cli(service: &Service, session: &Session, args: Vec<String>) -> Result<()> {
         ("derive", args) => derive(service, session, args),
         ("export" | "restore", args) => local_pack(service, session, mode, args),
         ("sync", args) => sync(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, restore, sync or reindex-search".into()),
+        _ => Err("expected call, import, document-links, derive, export, restore, sync, reindex-search or verify".into()),
     }
 }

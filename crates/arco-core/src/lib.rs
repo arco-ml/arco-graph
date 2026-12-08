@@ -16,12 +16,14 @@ mod motif;
 mod packed;
 mod predicate_index;
 mod projection;
+mod purge;
 mod query;
 mod retention;
 mod scopes;
 mod search;
 mod storage;
 mod text;
+mod verify;
 mod writer;
 
 pub use corpus::{
@@ -38,9 +40,11 @@ pub use packed::PackReport;
 pub use projection::{
     CorpusCitation, CorpusPaths, CorpusRelation, ENTITY_RELATIONS_MAX, EntityRelations,
 };
+pub use purge::PurgeReport;
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
 pub use text::canonical_label;
+pub use verify::{KeyspaceCheck, StorageCheck};
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};

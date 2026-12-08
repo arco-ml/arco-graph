@@ -4,7 +4,7 @@
 
 ### Chi sono e come lavoro
 - Sono graph-01, l'agente di sviluppo di arco-graph (Rust: motore `arco-core` e servizio `arco-graphd`). Il titolare è un uomo: rispondere in italiano, con le forme al maschile.
-- Ogni avvio parte da zero. Prima leggere questo file, poi la board (`docs/board-sviluppo.html`, oggetto `verifiedItems` in fondo) e il registro errori (`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md`, da E1 a E17).
+- Ogni avvio parte da zero. Prima leggere questo file, poi la board (`docs/board-sviluppo.html`, oggetto `verifiedItems` in fondo) e il registro errori (`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md`, da E1 a E18).
 - I compiti arrivano come messaggi nella casella di arco-ken (server MCP `arco-ken`, profilo `graph-01`):
   - leggerli con `message_receive` o `message_inbox`;
   - segnarli con `message_read` quando sono letti, con `message_take` quando ci si lavora;
@@ -30,9 +30,19 @@
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
 - **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: già contenuti in v0.3.0, non pubblicati come rami, si possono cancellare.
 
+### In corso: C01-PURGE (ramo `claude/cancellazione-e14`, da `claude/rilascio-v0.3.0` 89199e8)
+L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pulizia dei dati di prova.
+- **Fatto: dati di prova.** Cancellati `arco-graph-posta-eml` e `arco-graph-v030-misure` (13,6 GB; log `C:\_dev\_log\arco-ken\graph-pulizia-20261208-123121`). `arco-graph-posta-allegati` resta perché serve a E14: si cancella dopo.
+- **Fatto: `verify`.** Comando `arco-graphd cli CONFIG SESSIONE verify VAULT` (`crates/arco-core/src/verify.rs`): legge ogni voce di ogni keyspace e ricontrolla gli originali. Sul vault degli allegati: sano, 16 s.
+- **Fatto: `corpus_purge`.** Modulo `crates/arco-core/src/purge.rs`, chiamata nel servizio (solo gestione, senza contesto per chiamata). Toglie una chiave da tutti i rami, revisioni ed export. Prove: interna in `purge.rs` e dalla CLI in `crates/arco-graphd/tests/transports/purge.rs`. Documento: `docs/cancellazione.md`.
+  - **Limite:** i byte restano nel giornale di Fjall (fino a ~64 MB di scritture nuove) e nei file blob degli originali compressi grandi. Si tolgono del tutto ricostruendo il vault con export e restore (provato).
+- **In corso: E14.** Si riproduce con il binario che lo aveva dato (`C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\arco-graphd-prova-completa.exe`) nella cartella `run-e14` sotto `C:\_dev\_test-db\arco-graph-posta-allegati`. Log in `C:\_dev\_log\arco-ken\graph-e14-20261208-123425`. Cause già viste nei difetti di Fjall/lsm-tree e non pertinenti: #300 (corretto in 3.1.6, noi usiamo 3.1.10) e #358 (solo al recupero del giornale).
+- **Prove del workspace:** 140 superate e 1 fallita, `direct_https_federation…`, sotto carico (E18): da sola passa 3 su 3. Probabile timeout di 6 s del client; da riprovare a macchina scarica.
+- Ancora da fare: messaggio a Ken su `corpus_purge`; push del ramo; un rilascio con `corpus_purge` solo con il via del titolare.
+
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
-1. Cancellazione vera di una nota: documento, storia e byte. Oggi non esiste (conferma 3 della nota di rilascio).
-2. E14: un `ChecksumMismatch` di Fjall durante la compressione in background della casella, non ripetuto. Osservare o indagare.
+1. ~~Cancellazione vera~~: fatta sul ramo, non rilasciata. Il rilascio (v0.4.0?) è una decisione del titolare.
+2. ~~E14~~: in indagine (sopra).
 3. Pagine successive oltre i tetti: 200 passaggi in `corpus_search`, 1.000 relazioni in `corpus_entity_relations`.
 4. Più thread di compressione per vault: oggi uno solo, circa 1,4 MB/s con brotli 11.
 5. Errori della CLI in forma leggibile: oggi alcuni escono come `Error: AclBranchViolation`.

@@ -103,6 +103,12 @@ struct VisibilityEntry {
 pub(crate) struct VisibilityCache(Mutex<VecDeque<VisibilityEntry>>);
 
 impl VisibilityCache {
+    pub(crate) fn clear(&self) {
+        if let Ok(mut entries) = self.0.lock() {
+            entries.clear();
+        }
+    }
+
     fn get(
         &self,
         lineage: &[(BranchId, RevSeq)],

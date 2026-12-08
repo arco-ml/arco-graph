@@ -265,6 +265,10 @@ Sul ramo `dev` un vault può conservare originali grandi, per esempio le mail `.
 
 Mentre gli originali vengono spostati, il disco occupa temporaneamente anche le copie LZ4 e il journal. Fjall le libera con le compattazioni successive. Se l'originale di un documento è un `.eml`, le righe citate dai passaggi si riferiscono al testo normalizzato inviato dal chiamante e non alle righe del file `.eml`. [Prova sulla casella del titolare](../crates/arco-bench/scripts/mail_originals.py)
 
+## Cancellare un documento e controllare un vault
+
+`corpus_purge` (`{"vault","key"}`, solo con permesso di gestione) toglie una chiave di documento da ogni ramo, revisione ed export, con le entità nominate solo da lei. `arco-graphd cli CONFIG SESSIONE verify VAULT` legge ogni voce del vault e ricontrolla gli originali. Che cosa resta sul disco e come ricostruire il vault senza nessun byte: [cancellazione.md](cancellazione.md). Non ancora rilasciati: sono sul ramo `claude/cancellazione-e14`.
+
 ## Sincronizzazione e portabilità
 
 ```sh

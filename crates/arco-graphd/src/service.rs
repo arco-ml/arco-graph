@@ -410,6 +410,7 @@ impl Service {
                     | "vault_mount"
                     | "vault_status"
                     | "vault_pack_originals"
+                    | "corpus_purge"
                     | "graph_federation_probe"
             )
         {
@@ -498,6 +499,17 @@ impl Service {
                     "raw_bytes": report.raw_bytes, "packed_bytes": report.packed_bytes,
                     "done": report.done, "compacted": report.compacted, "millis": report.millis,
                 }));
+            }
+            "corpus_purge" => {
+                // Removes the key from every branch and revision, whatever the session sees.
+                let p: PurgeDocument = serde_json::from_value(parameters)?;
+                must_manage(permission)?;
+                let mounted = self.vault(session, &name)?;
+                let report = mounted.vault.purge_document(&p.key)?;
+                if let Ok(mut cache) = mounted.search.lock() {
+                    cache.clear();
+                }
+                return Ok(serde_json::to_value(report)?);
             }
             _ => {}
         }
@@ -803,6 +815,14 @@ struct Scope {
     #[serde(rename = "vault")]
     _vault: String,
     name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PurgeDocument {
+    #[serde(rename = "vault")]
+    _vault: String,
+    key: String,
 }
 
 #[derive(Deserialize)]

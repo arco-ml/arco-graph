@@ -103,7 +103,7 @@ L'elenco completo, con le misure e le prove, è nella [nota di rilascio v0.3.0](
 
 | Limite | Ripiego per il consumatore |
 |---|---|
-| Una nota scritta non si può togliere: la vecchia versione resta leggibile per UID, nella ricerca `include_native` e nell'export. | Non scrivere mai segreti. Se succede, ricreare il vault reimportando le fonti senza quella nota. |
+| In v0.3.0 una nota scritta non si può togliere: la vecchia versione resta leggibile per UID, nella ricerca `include_native` e nell'export. | Non scrivere mai segreti. Se succede, ricreare il vault reimportando le fonti senza quella nota. La prossima versione aggiunge `corpus_purge` (ramo `claude/cancellazione-e14`, non ancora rilasciata): vedi [cancellazione.md](cancellazione.md). |
 | Un vault può essere aperto da un solo processo. | Un solo processo arco-graphd proprietario, per esempio figlio di Ken; gli altri programmi passano da lui (stdio o HTTP locale). |
 | Un vault che non è nella configurazione richiede di riavviare il processo. | Dichiarare in anticipo i vault dei progetti con `"create": true`: si creano con `vault_mount` a processo acceso. |
 | `corpus_search` restituisce al massimo 200 passaggi e `corpus_entity_relations` al massimo 1.000 relazioni, senza pagine successive. | Usare `truncated` per sapere se manca qualcosa, e restringere la domanda (predicato, direzione, contesto). |

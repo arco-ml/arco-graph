@@ -275,6 +275,37 @@ impl Candidates {
     }
 }
 
+/// Rewrite every node-change row of every branch without `uids`, as if they had never changed.
+pub(crate) fn scrub_nodes(
+    snapshot: &Snapshot,
+    batch: &mut OwnedWriteBatch,
+    keys: &Keyspaces,
+    uids: &BTreeSet<Uid>,
+) -> Result<u64> {
+    let mut rewritten = 0;
+    for entry in snapshot.prefix(&keys[META], LOG) {
+        let (key, value) = entry.into_inner()?;
+        if key.get(LOG.len() + 8) != Some(&NODES_CHANGED) {
+            continue;
+        }
+        let (rows, rest) = value.as_chunks::<8>();
+        if !rest.is_empty() {
+            return Err(Error::Corrupt("invalid node change journal"));
+        }
+        let kept: Vec<u8> = rows
+            .iter()
+            .filter(|row| !uids.contains(&Uid::from_be_bytes(**row)))
+            .flatten()
+            .copied()
+            .collect();
+        if kept.len() != value.len() {
+            batch.insert(&keys[META], key.to_vec(), kept);
+            rewritten += 1;
+        }
+    }
+    Ok(rewritten)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

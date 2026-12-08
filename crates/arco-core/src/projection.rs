@@ -18,9 +18,9 @@ pub use paths::{CorpusPaths, ENTITY_RELATIONS_MAX, EntityRelations};
 // Only ACTIVE_DOCUMENT is a branch-versioned series, suitable for retention pruning.
 // Posting keys contain globally unique document UIDs. They can span vault branches.
 pub(crate) const ACTIVE_DOCUMENT: u8 = 4;
-const OUT: u8 = 5;
-const IN: u8 = 6;
-const PREDICATE: u8 = 7;
+pub(crate) const OUT: u8 = 5;
+pub(crate) const IN: u8 = 6;
+pub(crate) const PREDICATE: u8 = 7;
 const LEGACY_INDEX_HEAD: &str = "corpus_projection_v1_head";
 pub(crate) const INDEX_HEAD: &str = "corpus_projection_v2_head";
 

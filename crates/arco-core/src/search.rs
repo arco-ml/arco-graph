@@ -29,6 +29,13 @@ pub(crate) struct DocumentIndex {
     offsets: Vec<u32>,
 }
 
+impl DocumentIndex {
+    /// The passage texts, for removing derived data keyed by their digest.
+    pub(crate) fn passage_texts(&self) -> impl Iterator<Item = &str> {
+        self.passages.iter().map(|passage| passage.text.as_str())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct SearchHit {
     pub key: String,

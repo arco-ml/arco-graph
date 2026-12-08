@@ -202,7 +202,7 @@ In tutti i casi il consumatore continua con il proprio ripiego (per arco-ken, SQ
 
 ## Errori da non fare
 
-- **Non scrivere segreti.** Una nota scritta non si può togliere: la versione sbagliata resta leggibile per UID, nella ricerca `include_native` e nell'export. Se succede, l'unica via è ricreare il vault reimportando le fonti senza quella nota. Dettagli nella [nota di rilascio](rilascio-v0.3.0.md#conferma-3-togliere-una-nota-sbagliata).
+- **Non scrivere segreti.** Una nota scritta non si può togliere: la versione sbagliata resta leggibile per UID, nella ricerca `include_native` e nell'export. Se succede, l'unica via è ricreare il vault reimportando le fonti senza quella nota. Dettagli nella [nota di rilascio](rilascio-v0.3.0.md#conferma-3-togliere-una-nota-sbagliata). La prossima versione aggiunge `corpus_purge`, che toglie una chiave da ogni ramo, revisione ed export (non ancora rilasciata: [cancellazione.md](cancellazione.md)).
 - **Non scrivere la stessa entità in scope diversi** se deve unire più agenti: l'identità di un'entità comprende la sua classificazione. Ciò che è comune va nello scope 0.
 - **Non contare su elenchi completi oltre i tetti** (200 passaggi, 1.000 relazioni): guarda `truncated` e restringi la domanda.
 

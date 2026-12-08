@@ -66,6 +66,12 @@ const TOOLS: &[Tool] = &[
         &["max"],
     ),
     tool(
+        "corpus_purge",
+        "Remove a document key for good from every branch, revision and export (management only)",
+        &["key"],
+        &[],
+    ),
+    tool(
         "graph_put_batch",
         "Commit a graph batch with cognitive node and edge metadata",
         &["batch"],
@@ -305,6 +311,7 @@ fn branch_schema() -> Value {
 
 /// Tools that act on the vault as a whole and so take no call context.
 const NO_CALL_CONTEXT: &[&str] = &[
+    "corpus_purge",
     "vault_mount",
     "vault_unmount",
     "vault_status",

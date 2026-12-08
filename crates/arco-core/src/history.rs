@@ -150,6 +150,12 @@ struct SeriesEntry {
 pub(crate) struct SeriesCache(Mutex<VecDeque<SeriesEntry>>);
 
 impl SeriesCache {
+    pub(crate) fn clear(&self) {
+        if let Ok(mut entries) = self.0.lock() {
+            entries.clear();
+        }
+    }
+
     pub(crate) fn get(&self, prefix: &[u8], revision: RevSeq) -> Option<Arc<Overlay>> {
         self.0.try_lock().ok()?.iter().rev().find_map(|entry| {
             (entry.revision == revision && entry.prefix == prefix)

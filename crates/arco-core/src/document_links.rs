@@ -15,10 +15,10 @@ use crate::{
 };
 
 pub const DOCUMENT_LINK_PREDICATE: &str = "references_document";
-const RECORD: u8 = 8; // immutable document UID -> metadata
-const ALIAS: u8 = 9; // alias digest -> logical document IDs which have declared it
-const MENTION: u8 = 10; // selector digest -> logical source IDs which have cited it
-const SOURCE: u8 = 11; // source UID in traversal order -> logical ID
+pub(crate) const RECORD: u8 = 8; // immutable document UID -> metadata
+pub(crate) const ALIAS: u8 = 9; // alias digest -> logical document IDs which have declared it
+pub(crate) const MENTION: u8 = 10; // selector digest -> logical source IDs which have cited it
+pub(crate) const SOURCE: u8 = 11; // source UID in traversal order -> logical ID
 pub(crate) const INDEX_HEAD: &str = "document_reference_v1_head";
 type Id = [u8; 32];
 

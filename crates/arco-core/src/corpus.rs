@@ -142,7 +142,7 @@ pub struct CorpusDocument {
 }
 
 pub(crate) const DOCUMENT: u8 = 1;
-const ENTITY: u8 = 2;
+pub(crate) const ENTITY: u8 = 2;
 // A new index format must use a new tag so old vaults can be backfilled.
 pub(crate) const DOCUMENT_INDEX: u8 = 3;
 
