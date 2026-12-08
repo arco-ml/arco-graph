@@ -11,8 +11,8 @@ use std::{
 use arco_core::codec::Codec;
 
 use arco_core::{
-    Claim, CorpusInput, Entity, EntityRef, PersistMode, Segment, SourceLocation, Vault,
-    VaultOptions, Windowed,
+    Claim, Condition, CorpusInput, DocumentFields, Entity, EntityRef, FieldValue, PersistMode,
+    Segment, SourceLocation, Vault, VaultOptions, Windowed,
 };
 use arco_doc::{
     DocumentLinkProfile, ExtractionProfile, Format, SearchIndex, markdown_document_links,
@@ -69,6 +69,9 @@ struct VaultConfig {
     /// The main branch holds documents of every scope up to this ring (one vault per
     /// project, one scope per agent). Off by default: the main branch keeps its own policy.
     main_branch_ring: Option<AccessRing>,
+    /// Fields of the documents indexed by value for `corpus_select` (from v0.8.0).
+    #[serde(default)]
+    field_indexes: Vec<String>,
     #[serde(skip)]
     codec: Option<Codec>,
     #[serde(skip)]
@@ -322,6 +325,8 @@ impl Service {
         context: &ReadContext,
         operation: Operation,
     ) -> Result<arco_core::DocumentWrite> {
+        let mut operation = operation;
+        let fields = operation.document.take_fields()?;
         let document = operation.document.into_input()?;
         if document.ring > context.max_ring
             || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
@@ -343,6 +348,7 @@ impl Service {
             refs: operation.entity_refs,
             links,
             sequence: operation.sequence,
+            fields,
         })
     }
 
@@ -401,6 +407,8 @@ impl Service {
             }
             opened => opened?,
         };
+        // Builds the index of a field declared since the last mount; no write when unchanged.
+        opened.index_fields(&config.field_indexes)?;
         owner::record(&config.path, self.background.load(Ordering::SeqCst));
         let vault = Arc::new(Mounted {
             vault: opened,
@@ -776,11 +784,55 @@ impl Service {
                 let p: DocumentByKey = serde_json::from_value(parameters)?;
                 let view = p.view.open(vault, context)?;
                 Ok(match view.corpus_document(&p.key)? {
-                    Some(doc) => json!({"key":doc.key,"document":doc.uid,"title":doc.title,
-                        "version_revision":doc.revision,"revision":view.revision(),
-                        "ring":doc.ring,"scope":doc.scope,"claims":doc.claims.len()}),
+                    Some(doc) => {
+                        let mut reply = json!({"key":doc.key,"document":doc.uid,"title":doc.title,
+                            "version_revision":doc.revision,"revision":view.revision(),
+                            "ring":doc.ring,"scope":doc.scope,"claims":doc.claims.len()});
+                        if let Some(fields) = view.document_fields(doc.uid)? {
+                            reply["subject"] = json!(fields.subject);
+                            reply["fields"] = json!(fields.fields);
+                        }
+                        reply
+                    }
                     None => json!({"key":p.key,"document":null,"revision":view.revision()}),
                 })
+            }
+            "corpus_select" => {
+                let p: SelectQuery = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let max = self.config.limits.relations;
+                if p.limit == 0 || p.limit > max {
+                    return Err(format!("select limit must be between 1 and {max}").into());
+                }
+                let page = view.corpus_select(&arco_core::Select {
+                    kind: p.kind.clone(),
+                    condition: p.condition,
+                    fields: p.fields,
+                    after: p.after,
+                    limit: p.limit,
+                })?;
+                let mut reply =
+                    json!({"kind":p.kind,"revision":view.revision(),"entities":page.rows});
+                if let Some(next) = page.next_after {
+                    reply["next_after"] = json!(next);
+                }
+                if !page.unindexed.is_empty() {
+                    reply["unindexed"] = json!(page.unindexed);
+                }
+                Ok(reply)
+            }
+            "corpus_field_values" => {
+                let p: FieldValuesQuery = serde_json::from_value(parameters)?;
+                let view = p.view.open(vault, context)?;
+                let max = self.config.limits.relations;
+                if p.limit == 0 || p.limit > max {
+                    return Err(format!("field values limit must be between 1 and {max}").into());
+                }
+                let (values, indexed) =
+                    view.corpus_field_values(&p.field, p.kind.as_deref(), p.limit)?;
+                Ok(
+                    json!({"field":p.field,"revision":view.revision(),"indexed":indexed,"values":values}),
+                )
             }
             "corpus_document_links" => {
                 let p: DocumentLinks = serde_json::from_value(parameters)?;
@@ -1145,6 +1197,29 @@ struct SequenceQuery {
 }
 
 #[derive(Deserialize)]
+struct SelectQuery {
+    #[serde(flatten)]
+    view: View,
+    kind: String,
+    #[serde(rename = "where")]
+    condition: Option<Condition>,
+    fields: Option<Vec<String>>,
+    after: Option<Uid>,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+struct FieldValuesQuery {
+    #[serde(flatten)]
+    view: View,
+    field: String,
+    kind: Option<String>,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
 struct Transaction {
     #[serde(flatten)]
     view: View,
@@ -1193,9 +1268,24 @@ struct DocumentInput {
     scope: ScopeId,
     segments: Vec<Segment>,
     claims: Vec<Claim>,
+    /// The entity this document describes (from v0.8.0).
+    subject: Option<Entity>,
+    /// Fields of the subject: text, integer, boolean or null (from v0.8.0).
+    fields: Option<BTreeMap<String, FieldValue>>,
 }
 
 impl DocumentInput {
+    fn take_fields(&mut self) -> Result<Option<DocumentFields>> {
+        match (self.subject.take(), self.fields.take()) {
+            (Some(subject), fields) => Ok(Some(DocumentFields {
+                subject,
+                fields: fields.unwrap_or_default(),
+            })),
+            (None, None) => Ok(None),
+            (None, Some(_)) => Err("document fields need a subject".into()),
+        }
+    }
+
     fn into_input(self) -> Result<CorpusInput> {
         let original = match (self.original, self.original_base64) {
             (Some(bytes), None) => bytes,

@@ -231,9 +231,21 @@ const TOOLS: &[Tool] = &[
     ),
     tool(
         "corpus_document",
-        "Read the visible active version of a document key, with its UID",
+        "Read the visible active version of a document key, with its UID, subject and fields",
         &["key"],
         &["branch", "revision"],
+    ),
+    tool(
+        "corpus_select",
+        "Entities of a kind described by visible active documents that satisfy a condition on fields and relations, in UID order, a page at a time",
+        &["kind"],
+        &["where", "fields", "after", "limit", "branch", "revision"],
+    ),
+    tool(
+        "corpus_field_values",
+        "The values of a document field with the number of visible entities that have each one, most frequent first",
+        &["field"],
+        &["kind", "limit", "branch", "revision"],
     ),
 ];
 
@@ -293,6 +305,13 @@ fn field_schema(field: &str) -> Value {
                     "description":"Number this new document with the next value of this sequence (main branch only). {n} in the key and title becomes the number."}}}})
         }
         "sequence" => json!({"type":"string","minLength":1,"maxLength":256}),
+        "kind" => json!({"type":"string","minLength":1,
+            "description":"Kind of the entities: those a document names as its subject."}),
+        "field" => json!({"type":"string","minLength":1,"maxLength":256}),
+        "fields" => json!({"type":"array","items":{"type":"string","minLength":1},
+            "description":"Fields to return for each entity; all of them when omitted."}),
+        "where" => json!({"type":"object",
+            "description":"A condition: {\"all\":[…]}, {\"any\":[…]}, {\"not\":{…}}, {\"field\":name,\"equals\":value} or {\"related\":predicate,\"to\":{kind,name}} (\"from\" for the other direction). Values are text, integers, booleans or null."}),
         "after" => json!({"type":"integer","minimum":0,"default":0,
             "description":"Return numbers above this one: pass next_after from the previous page, with the same revision."}),
         _ => json!({"type":"string"}),
@@ -388,9 +407,15 @@ pub(crate) fn tool_catalog(limits: &Limits) -> Value {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":limits.knowledge_hits,"default":5});
                     }
                     "branch_control" => schema = branch_schema(),
-                    "corpus_sequence" => {
+                    "corpus_sequence" | "corpus_field_values" => {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,
                             "maximum":limits.relations,"default":100});
+                    }
+                    "corpus_select" => {
+                        schema["properties"]["limit"] = json!({"type":"integer","minimum":1,
+                            "maximum":limits.relations,"default":100});
+                        schema["properties"]["after"] = json!({"type":"integer","minimum":0,
+                            "description":"Return entities with a UID above this one: pass next_after from the previous page, with the same revision."});
                     }
                     "corpus_entity_relations" => {
                         schema["properties"]["limit"] = json!({"type":"integer","minimum":1,

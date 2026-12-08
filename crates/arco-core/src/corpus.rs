@@ -227,6 +227,8 @@ pub struct DocumentWrite {
     /// Number this new document with the next value of the named sequence. Its key (and title)
     /// must contain `{n}`, which is replaced by the number. Main branch only.
     pub sequence: Option<String>,
+    /// The entity this document describes and its fields. `None` writes a version without them.
+    pub fields: Option<crate::fields::DocumentFields>,
 }
 
 impl DocumentWrite {
@@ -237,6 +239,7 @@ impl DocumentWrite {
             refs: Vec::new(),
             links: None,
             sequence: None,
+            fields: None,
         }
     }
 }
@@ -263,6 +266,7 @@ struct PlannedWrite {
     document: usize,
     entities: BTreeMap<[u8; 32], EntityNode>,
     links: DocumentLinkInput,
+    fields: Option<crate::fields::DocumentFields>,
 }
 
 fn check_input(input: &CorpusInput) -> Result<()> {
@@ -359,6 +363,7 @@ impl Vault {
             refs: refs.to_vec(),
             links,
             sequence: None,
+            fields: None,
         };
         match self.transact(branch, vec![write]) {
             // The single-document API keeps its synchronization error.
@@ -383,6 +388,9 @@ impl Vault {
         }
         for write in &writes {
             check_input(&write.input)?;
+            if let Some(fields) = &write.fields {
+                crate::fields::check(fields)?;
+            }
             if let Some(name) = &write.sequence {
                 crate::sequence::check_name(name)?;
                 if branch != crate::MAIN {
@@ -424,6 +432,9 @@ impl Vault {
                     let placeholder = crate::sequence::NUMBER_PLACEHOLDER;
                     write.input.key = write.input.key.replace(placeholder, &text);
                     write.input.title = write.input.title.replace(placeholder, &text);
+                    if let Some(fields) = &mut write.fields {
+                        crate::fields::number_fields(fields, number);
+                    }
                     write.expected = Some(Expected::Absent);
                     Some((name, number))
                 }
@@ -471,6 +482,7 @@ impl Vault {
                 .collect();
         }
         let mut results = Vec::with_capacity(planned.len());
+        let indexed = crate::fields::indexed(&base.inner, &self.keys)?;
         self.apply_graph(
             base,
             GraphBatch {
@@ -534,6 +546,7 @@ impl Vault {
                         document,
                         entities,
                         links,
+                        fields,
                     } = *plan;
                     let CorpusInput {
                         key,
@@ -591,6 +604,18 @@ impl Vault {
                         &result,
                     )?;
                     crate::document_links::stage(batch, &self.keys, &result, links)?;
+                    if let Some(fields) = fields {
+                        let subject_uid = entities[&entity_id(&fields.subject, ring, scope)]
+                            .uid(&commit.nodes)?;
+                        let record = crate::fields::FieldRecord {
+                            key: result.key.clone(),
+                            revision: commit.revision,
+                            subject: fields.subject,
+                            subject_uid,
+                            fields: fields.fields,
+                        };
+                        crate::fields::stage(batch, &self.keys, &indexed, result.uid, &record)?;
+                    }
                     results.push(Written {
                         document: result,
                         written: true,
@@ -621,6 +646,7 @@ impl Vault {
             expected,
             refs,
             links,
+            fields,
             ..
         } = write;
         if !crate::acl::branch_accepts(record, input.ring, input.scope, self.main_branch_ring) {
@@ -661,12 +687,27 @@ impl Vault {
             None => DocumentLinkInput::default(),
         };
         let same_input = same_input && links.as_ref().is_none_or(|next| next == &previous_links);
+        let previous_fields = match current {
+            Some(doc) => base.document_record(doc.uid)?,
+            None => None,
+        };
+        let same_input = same_input
+            && previous_fields
+                .as_ref()
+                .map(crate::fields::FieldRecord::input)
+                == fields;
         if same_input && refs.is_empty() {
             return Ok(Planned::Unchanged(
                 previous.expect("matching live document"),
             ));
         }
         let mut confirmed = BTreeMap::new();
+        if let Some(record) = &previous_fields {
+            confirmed.insert(
+                entity_id(&record.subject, input.ring, input.scope),
+                record.subject_uid,
+            );
+        }
         if let Some(doc) = current {
             for claim in &doc.claims {
                 confirmed.insert(
@@ -721,6 +762,7 @@ impl Vault {
             .claims
             .iter()
             .flat_map(|claim| [&claim.subject, &claim.object])
+            .chain(fields.as_ref().map(|fields| &fields.subject))
         {
             let id = entity_id(entity, input.ring, input.scope);
             if entities.contains_key(&id) {
@@ -773,6 +815,7 @@ impl Vault {
             document,
             entities,
             links,
+            fields,
         })))
     }
 }

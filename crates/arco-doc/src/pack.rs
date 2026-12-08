@@ -1,7 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use arco_core::{
-    Claim, CorpusInput, ResolvedClaim, Segment, Vault, canonical_label, validate_edge_properties,
+    Claim, CorpusInput, DocumentFields, DocumentWrite, Entity, FieldValue, ResolvedClaim, Segment,
+    Vault, canonical_label, validate_edge_properties,
 };
 use arco_proto::{
     AccessRing, BranchId, BranchPolicy, EdgeProperties, Endpoint, EpistemicStatus, GraphBatch,
@@ -48,6 +49,17 @@ struct Document {
     title: String,
     segments: Vec<Segment>,
     claims: Vec<ResolvedClaim>,
+    /// Subject and fields of the document (from v0.8.0). Older programs refuse a pack with them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    fields: Option<PackFields>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PackFields {
+    subject_uid: Uid,
+    subject: Entity,
+    fields: BTreeMap<String, FieldValue>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -204,6 +216,20 @@ pub fn export_pack(
                 check_projection_acl(owner, entity)?;
             }
         }
+        let fields = match view.document_subject(doc.uid)? {
+            Some((subject_uid, fields)) => {
+                let entity = nodes
+                    .get(&subject_uid)
+                    .ok_or("missing document subject in snapshot")?;
+                check_projection_acl(owner, entity)?;
+                Some(PackFields {
+                    subject_uid,
+                    subject: fields.subject,
+                    fields: fields.fields,
+                })
+            }
+            None => None,
+        };
         included_policies.insert(doc.branch);
         documents.push(Document {
             uid: doc.uid,
@@ -211,6 +237,7 @@ pub fn export_pack(
             title: doc.title,
             segments: doc.segments,
             claims: doc.claims,
+            fields,
         });
     }
     let exported: BTreeSet<&str> = documents.iter().map(|doc| doc.key.as_str()).collect();
@@ -389,19 +416,50 @@ fn stage_graph(
                 segment: source.segment,
             });
         }
-        let (saved, _) = vault.import_document(
-            branch,
-            CorpusInput {
-                key: format!("{namespace}/{}", doc.key),
-                title: doc.title,
-                original: row.original.clone(),
-                ring: row.ring,
-                scope: scope(row),
-                segments: doc.segments,
-                claims,
-            },
-        )?;
+        let fields = match &doc.fields {
+            Some(packed) => {
+                let mut subject = packed.subject.clone();
+                subject.name = String::from_utf8(
+                    nodes
+                        .get(&packed.subject_uid)
+                        .ok_or("missing document subject")?
+                        .original
+                        .clone(),
+                )?;
+                Some(DocumentFields {
+                    subject,
+                    fields: packed.fields.clone(),
+                })
+            }
+            None => None,
+        };
+        let saved = vault
+            .transact(
+                branch,
+                vec![DocumentWrite {
+                    fields,
+                    ..DocumentWrite::new(CorpusInput {
+                        key: format!("{namespace}/{}", doc.key),
+                        title: doc.title,
+                        original: row.original.clone(),
+                        ring: row.ring,
+                        scope: scope(row),
+                        segments: doc.segments,
+                        claims,
+                    })
+                }],
+            )?
+            .pop()
+            .ok_or("missing restored document")?
+            .document;
         remap(&mut remapped, doc.uid, saved.uid)?;
+        if let Some(packed) = &doc.fields {
+            let (subject, _) = vault
+                .snapshot_on(branch, None)?
+                .document_subject(saved.uid)?
+                .ok_or("missing restored subject")?;
+            remap(&mut remapped, packed.subject_uid, subject)?;
+        }
         for (original, restored) in doc.claims.into_iter().zip(saved.claims) {
             remap(&mut remapped, original.subject_uid, restored.subject_uid)?;
             remap(&mut remapped, original.object_uid, restored.object_uid)?;

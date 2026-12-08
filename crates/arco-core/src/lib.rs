@@ -9,6 +9,7 @@ mod document_links;
 mod embedding_cache;
 mod evidence;
 mod evidence_path;
+mod fields;
 mod forward_read;
 mod history;
 mod merge;
@@ -36,6 +37,10 @@ pub use document_links::{
 };
 pub use embedding_cache::{MAX_EMBEDDING_BATCH, MAX_EMBEDDING_BYTES, PassageEmbeddingCache};
 pub use evidence_path::{EvidenceEdge, EvidenceNative, EvidencePath, EvidenceSource, EvidenceView};
+pub use fields::{
+    Condition, DocumentFields, FIELD_NAME_BYTES, FieldCount, FieldValue, Select, SelectPage,
+    SelectRow, SelectSource,
+};
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
 pub use packed::PackReport;

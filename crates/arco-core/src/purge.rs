@@ -73,16 +73,19 @@ impl Vault {
         for entry in snapshot.prefix(corpus, [DOCUMENT]) {
             let (row, value) = entry.into_inner()?;
             let document = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&value))?;
+            let subject = crate::fields::subject(&snapshot, &self.keys, document.uid)?;
             if row.get(9..41) != Some(&key_id[..]) {
                 for claim in &document.claims {
                     others.extend([claim.subject_uid, claim.object_uid]);
                 }
+                others.extend(subject);
                 continue;
             }
             documents.insert(document.uid);
             for claim in &document.claims {
                 named.extend([claim.subject_uid, claim.object_uid]);
             }
+            named.extend(subject);
             for segment in &document.segments {
                 passages.insert(*blake3::hash(segment.text.as_bytes()).as_bytes());
             }
@@ -209,6 +212,12 @@ impl Vault {
                     report.rows += 1;
                 }
             }
+        }
+
+        // Subjects and fields of the key's versions.
+        for row in crate::fields::purge_rows(&snapshot, &self.keys, &documents)? {
+            batch.remove(corpus, row);
+            report.rows += 1;
         }
 
         // 6. Visibility series: the UIDs leave every patch and checkpoint of every revision.
