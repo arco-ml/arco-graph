@@ -893,6 +893,19 @@
           "Prove dall'ingresso vero (CLI e MCP col programma release), compatibilità con la v0.4.0, documenti aggiornati."
         ],
         acceptance: "Senza i parametri nuovi ogni chiamata risponde come la v0.4.0; con offset si legge tutto ciò che c'è; ogni limite operativo dichiarato si imposta ed è rifiutato fuori intervallo; la compressione con più thread dà gli stessi originali; E1, E4, E5 hanno un esito scritto; ciò che serve dal titolare (domande reali, preventivi noti per E6) è scritto come in attesa."
+      },
+      {
+        id: "REL-V050", phase: "5", feature: "Consumatori", title: "Rilascio v0.5.0: limiti impostabili, pagine successive, thread, errori leggibili",
+        story: "Come titolare, voglio pubblicare L01-LIMITI come v0.5.0 senza bloccare Ken: con la sua configurazione di oggi le chiamate rispondono come con la v0.4.0, e lui passa quando vuole.",
+        depends: ["L01-LIMITI"],
+        tasks: [
+          "Versione 0.5.0 nel workspace; nota docs/rilascio-v0.5.0.md; limiti, contratto, guida per la memoria e uso aggiornati.",
+          "Prove del workspace con --locked, clippy e rustfmt puliti; programma release compilato.",
+          "Compatibilità col programma della release v0.4.0 rifatta col programma finale.",
+          "main e dev portati al commit del rilascio, tag v0.5.0, release GitHub con arco-graphd.exe e sha256, scaricato di nuovo e verificato.",
+          "Ken avvisato."
+        ],
+        acceptance: "Il programma allegato dichiara 0.5.0 e il suo sha256 coincide; un vault v0.4.0 funziona con la v0.5.0 senza cambiare nulla; Ken ha il messaggio."
       }
     ];
 
@@ -933,6 +946,7 @@
     verifiedItems["E18-HTTPS"] = { stage: "done", checked: [0, 1] };
     verifiedItems["REL-V040"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["L01-LIMITI"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
+    verifiedItems["REL-V050"] = { stage: "doing", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 

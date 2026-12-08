@@ -67,10 +67,13 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - **Non rilasciato.** Il programma dichiara ancora 0.4.0.
 - **Copia del vault della posta per E5:** `C:\_dev\_test-db\arco-graph-posta-e5` (vault 903 MB e modello E5 small), da cancellare se E5 non si fa.
 
+### REL-V050 · rilascio v0.5.0 (via del titolare dell'8 dicembre sera: «1 sì»)
+- Contenuto: L01-LIMITI. Versione 0.5.0 nel workspace (Cargo.lock aggiornato senza rete: solo le versioni dei crate). Nota: `docs/rilascio-v0.5.0.md`; limiti, contratto, guida per la memoria e uso aggiornati.
+- Prove: workspace `--locked` 146/146, clippy e rustfmt puliti; compatibilità rifatta col programma finale (sha256 `73429e83…c387`) contro la release v0.4.0: stesse chiamate, solo `offset` in più, stesse risposte salvo `next_offset`, la v0.4.0 riapre il vault. Log `C:\_dev\_log\arco-ken\graph-rilascio-v050-20261208-181246`.
+
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
-1. Rilasciare L01-LIMITI come v0.5.0 (main, tag, programma)?
-2. E5 semantico sulla casella: installare `sentence-transformers` nel Python di pyenv 3.11.9 (dipendenza nuova fuori dal repository).
-3. E6 e domande reali di R11: servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
+1. E5 semantico sulla casella: installare `sentence-transformers` nel Python di pyenv 3.11.9 (dipendenza nuova fuori dal repository).
+2. E6 e domande reali di R11: servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
 ### Prossimo passo
 Leggere la casella. Se non arriva nulla, non iniziare lavoro nuovo senza un compito: proporre al titolare uno dei punti sopra.

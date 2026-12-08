@@ -1,6 +1,6 @@
 # I limiti di arco-graph
 
-Stato: sul ramo `claude/limiti-e-pagine` (scheda L01-LIMITI), **non ancora rilasciato**. La v0.4.0 ha tutti questi limiti fissi, tranne quelli nella prima tabella.
+Stato: **dalla v0.5.0** ([nota di rilascio](rilascio-v0.5.0.md)), scheda L01-LIMITI. Nella v0.4.0 erano fissi tutti, tranne quelli nella prima tabella.
 
 Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valore fisso della v0.4.0, quindi una configurazione senza i campi nuovi risponde come prima. Un valore fuori intervallo, o un nome sconosciuto, ferma il servizio all'avvio con un errore che nomina il campo, per esempio `Error: limits.search_hits must be between 1 and 100000`.
 
@@ -16,7 +16,7 @@ Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valo
 | `main_branch_ring` | vault | spento | un anello |
 | `semantic.persistent_cache` | vault | `true` | `true`, `false` |
 
-## Nuovi: impostabili da questo ramo
+## Nuovi nella v0.5.0
 
 | Campo | Dove | Che cosa limita | Predefinito | Intervallo |
 |---|---|---|---|---|

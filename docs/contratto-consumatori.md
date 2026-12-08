@@ -2,12 +2,12 @@
 
 Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo.
 
-[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.4.0](rilascio-v0.4.0.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.5.0](rilascio-v0.5.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.4.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.5.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -33,6 +33,14 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## Novità della v0.5.0 · stabili
+
+Nessuna chiamata tolta; negli schemi c'è solo il campo facoltativo `offset` in più. Con la configurazione di prima un adattatore scritto per la v0.4.0 riceve le stesse risposte, più `next_offset` quando una risposta è tagliata (provato, [nota di rilascio](rilascio-v0.5.0.md#per-ken-che-cosa-cambia)).
+
+- **Pagine successive.** `corpus_search`, `corpus_similar`, `corpus_relations`, `corpus_entity_relations`, `corpus_document_links` e `corpus_paths` accettano `offset` e rispondono con `next_offset` finché ci sono altri risultati; in `corpus_search` con `include_native` anche `node_uids_next_offset`. Per leggere tutto si ripassa `next_offset` con la stessa `revision`.
+- **Limiti impostabili.** Blocco `limits` alla radice, `originals_compression.threads`, `semantic.timeout_secs`, campi di `https` e `federation.limits`, con i valori della v0.4.0 come predefiniti: [limiti.md](limiti.md).
+- **Errori della CLI.** Il messaggio, senza la forma interna di Rust e senza virgolette: `Error: vault not authorized`.
 
 ## Novità della v0.4.0 · stabili
 
@@ -107,14 +115,14 @@ Queste parti esistono ma possono cambiare senza preavviso di versione. Un consum
 
 ## Limiti noti
 
-L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](rilascio-v0.3.0.md#limiti-noti) e [v0.4.0](rilascio-v0.4.0.md#limiti-noti). I più importanti:
+L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](rilascio-v0.3.0.md#limiti-noti), [v0.4.0](rilascio-v0.4.0.md#limiti-noti) e [v0.5.0](rilascio-v0.5.0.md#limiti-noti), e in [limiti.md](limiti.md). I più importanti:
 
 | Limite | Ripiego per il consumatore |
 |---|---|
 | Dopo `corpus_purge` nessuna chiamata restituisce la nota, ma i suoi byte possono restare per un po' nel giornale di Fjall e nei file blob degli originali compressi grandi. | Non scrivere mai segreti. Se succede, `corpus_purge`; per non lasciare nessun byte, export e restore in un vault nuovo ([cancellazione.md](cancellazione.md#che-cosa-resta-sul-disco-e-come-toglierlo)). |
 | Un vault può essere aperto da un solo processo. | Un solo processo arco-graphd proprietario, per esempio figlio di Ken; gli altri programmi passano da lui (stdio o HTTP locale). |
 | Un vault che non è nella configurazione richiede di riavviare il processo. | Dichiarare in anticipo i vault dei progetti con `"create": true`: si creano con `vault_mount` a processo acceso. |
-| `corpus_search` restituisce al massimo 200 passaggi e `corpus_entity_relations` al massimo 1.000 relazioni, senza pagine successive. | Usare `truncated` per sapere se manca qualcosa, e restringere la domanda (predicato, direzione, contesto). La prossima versione aggiunge `offset`/`next_offset` e i limiti impostabili (ramo `claude/limiti-e-pagine`, non ancora rilasciata): [limiti.md](limiti.md). |
+| Ogni pagina rilegge i risultati dall'inizio fino a `offset`. | Pagine grandi (fino a `limits.search_hits` e `limits.relations`) quando si legge tutto: sulla casella di posta 15.954 passaggi in 80 pagine richiedono 4,3 s. |
 | La ricerca lessicale richiede le parole nello stesso passaggio e non conosce sinonimi o lingue. | Riformulare con le parole del testo, oppure usare `corpus_knowledge_path` con E5 multilingue (sperimentale, non misurato sulla memoria di Ken). |
 
 ## Indisponibilità
