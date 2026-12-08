@@ -91,11 +91,15 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
 - **Risposta a Ken (arco-plan su arco-graph, 8 dicembre):** sei domande di prova, risposte inviate (id e9c2f56f…), solo fatti v0.3.0–v0.5.0, nessun codice. In sintesi: 1 c'è; 2 c'è per nodi e archi nuovi, non per lo stato esistente nello stesso batch; 3 non previsto; 4 non c'è come query unica, pagine dalla v0.5.0; 5 chiudere c'è, cancellare documenti dalla v0.4.0; 6 un solo processo, condivisione via HTTP o vault separati.
 
-1. E5 semantico sulla casella: installare `sentence-transformers` nel Python di pyenv 3.11.9 (dipendenza nuova fuori dal repository).
-2. E6 e domande reali di R11: servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
+(Il punto 3 di quella risposta era sbagliato: corretto con E21, messaggio 0e25e671….)
+
+1. **P01 pezzo 2, la sequenza** (via al codice già dato; due scelte proposte, aspettano un sì del titolare): sequenze solo su `main` nella prima versione (in un altro ramo: errore chiaro); l'export porta le sequenze (ultimo numero e numeri assegnati) e il restore le ricrea, con una prova che la numerazione riprende. Forma: operazione di `corpus_transaction` che dà il numero successivo e lo mette nella chiave; lettura nuova «dopo il numero N» a pagine con cursore.
+2. **P01 pezzo 3:** campi, indice per valore a bitmap, `corpus_select`; poi le misure della sezione 7 della proposta.
+3. **Codificatore E5 in Rust** (`candle`, `tokenizers`) al posto del worker Python: il titolare non vuole Python nel prodotto; viene dopo P01. Servono il via al piano e alle due dipendenze nuove. Non installare `sentence-transformers`.
+4. **E6 e domande reali di R11:** servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
 ### Prossimo passo
-Leggere la casella. Se non arriva nulla, non iniziare lavoro nuovo senza un compito: proporre al titolare uno dei punti sopra.
+Leggere la casella. Poi, con il sì del titolare alle due scelte del punto 1, fare la sequenza nel ramo `claude/indici-e-transazioni` (nato da main = v0.6.0). Blocco chiuso l'8 dicembre sera dopo il rilascio v0.6.0.
 
 ### Solo su questo PC (non va su GitHub)
 - `C:\_dev\_test-db`: vault di prova e la posta del titolare (dati privati).
