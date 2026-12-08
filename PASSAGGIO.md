@@ -74,6 +74,8 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - **Messaggio a Ken** inviato (id 0958a1f3…), `pending` all'invio: può passare quando vuole.
 
 ### Aspetta una decisione del titolare (proposte, nulla di iniziato)
+- **Risposta a Ken (arco-plan su arco-graph, 8 dicembre):** sei domande di prova, risposte inviate (id e9c2f56f…), solo fatti v0.3.0–v0.5.0, nessun codice. In sintesi: 1 c'è; 2 c'è per nodi e archi nuovi, non per lo stato esistente nello stesso batch; 3 non previsto; 4 non c'è come query unica, pagine dalla v0.5.0; 5 chiudere c'è, cancellare documenti dalla v0.4.0; 6 un solo processo, condivisione via HTTP o vault separati.
+
 1. E5 semantico sulla casella: installare `sentence-transformers` nel Python di pyenv 3.11.9 (dipendenza nuova fuori dal repository).
 2. E6 e domande reali di R11: servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
