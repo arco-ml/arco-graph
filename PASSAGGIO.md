@@ -25,7 +25,7 @@
   - con `tee` usare `set -o pipefail`.
 
 ### Stato
-- **Pubblicato:** v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
+- **Pubblicato:** v0.8.0 (campi, indici per valore, `corpus_select`), tag sul commit ff45c4a (`main` e `dev`), release con `arco-graphd.exe` (sha256 `77194b94…dedd`), vedi REL-V080. Prima: v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/indici-e-transazioni` (P01-INDICI), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
 ### In corso: P01-INDICI · indici sui campi e transazioni a una chiamata (ramo `claude/indici-e-transazioni`)
@@ -100,6 +100,7 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - Il via al rilascio vale anche come sì alle differenze del pezzo 3 (righe per versione, `kind` obbligatorio, «almeno un documento», i due controlli). Nota: `docs/rilascio-v0.8.0.md`, con misure, differenze dalla proposta, quattro differenze con la v0.7.0 e i passi per dichiarare i campi in un vault creato prima.
 - La prova di compatibilità (v0.7.0 release → v0.8.0 su `memoria` e `compiti` come quelli di Ken) ha trovato un difetto: il restore di un pacchetto con campi di documenti Operational falliva (`unknown branch`), perché rileggeva il soggetto con l'anello Public. Corretto: `Written.subject_uid` da `transact`; prova nuova `restore_keeps_fields_of_operational_documents` (fallisce senza la correzione). Annotato nel registro.
 - Prove: workspace 168/168 `--locked`, clippy e rustfmt puliti; `prova_compat.py` tutta verde col programma finale.
+- **Pubblicato:** tag v0.8.0 su ff45c4a, `main` e `dev` allo stesso commit (fast-forward), release https://github.com/arco-ml/arco-graph/releases/tag/v0.8.0 (il primo caricamento è caduto per una connessione chiusa da GitHub, nel registro; il secondo è riuscito), riscaricata: `sha256sum -c` ok, `serverInfo` 0.8.0. `ken-coordinatore` avvisato con versione, sha256 e i passi per dichiarare i campi in `memoria` e `compiti` (id 8b303a31…, `pending` all'invio).
 - Log: cartella `graph-rilascio-v080-20261209-014925` in `C:/_dev/_log/arco-ken` (`compat/`, `release/`).
 
 ### P01 pezzo 3 · rilasciato nella v0.8.0 (commit 0bebe1c e seguenti; scheda P01-INDICI fatta)
