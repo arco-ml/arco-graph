@@ -33,8 +33,21 @@
 - P01, campi con liste: **no**; le persone sono relazioni `affidato_a`.
 - Righe di registro: **B**, keyspace temporale. Scheda REG-01 nel backlog, da fare quando serve ad arco-plan.
 - L'adattatore di `ISessione` lo scrive **Ken**, dopo una prova su un progetto finto. Ken avvisato con `message_send` (sotto).
-- Fattura/invoice: **da rifare**. Scheda POSTA-FI, in corso.
-- E5 base: **sì al download**. Scheda E5-BASE, in corso.
+- Fattura/invoice: **rifatta** (scheda POSTA-FI). Casella intera, E5 small col connettore, programma v0.9.1, MCP; log `posta/`. Verità: 19.157 mail, 4.477 solo «fattura», 414 solo «invoice».
+  - **Inglese → italiano: debole, non sempre.** Domande in inglese, contando fra i primi 1.000 passaggi solo le mail che non dicono «invoice». La quota di quelle che dicono solo «fattura», contro il 24,6% per caso:
+    - «invoice»: 108 su 251, il 43%;
+    - «invoice to be paid»: 81 su 220, il 37%;
+    - «overdue invoice payment»: 122 su 476, il 26%, come per caso;
+    - «monthly invoice»: 90 su 492, il 18%, sotto il caso.
+
+    Fra i primi 100 l'unica sopra il caso è «invoice» (5 su 6); le altre stanno al 13–16%.
+  - **Italiano → inglese: no.** Domande in italiano, contando solo le mail senza «fattur»: 0, 0, 0 e 1 mail solo «invoice» fra le 80–159 dei primi 1.000. Per caso sarebbero il 2,9%, cioè 2–5 mail. Le mail raggiunte non dicono nessuna delle due parole.
+  - Con E5 small il passaggio di lingua sulla posta è debole: in inglese aiuta solo per le domande più semplici, in italiano non c'è. La prima domanda ha preso 70 s per leggere la cache; le altre 2,5–4,3 s.
+- E5 base: **scaricato e provato** (scheda E5-BASE). `intfloat/multilingual-e5-base`, snapshot `d128750`, nella cache di Hugging Face dell'utente (fuori dal repository, 1,1 GB). R08 col connettore, plugin `arco-e5` e programma v0.9.1, contro `base-c1.json`; log `e5base/`.
+  - Primi 10 identici 32/32. Primi 50 identici 30/32; stessi 50 in qualsiasi ordine 32/32.
+  - Le due differenze sono coppie vicine scambiate a pari merito: hg02 ai ranghi 13–14, punteggi 0,7635742 e 0,7635737 (Δ 5·10⁻⁷); ha15 ai ranghi 37–38, 0,8061408 e 0,8061402 (Δ 7·10⁻⁷). È arrotondamento fra candle e torch (`pari_merito.log`).
+  - Prima codifica dei 689 passaggi: 153 s (lo small 56 s), con `timeout_secs` 1800. Col timeout predefinito di 120 s la prima chiamata scade (E26). Dalla cache dopo il riavvio 1,46 s; a caldo p50 88 ms, p95 120 ms (lo small 36 e 41 ms).
+  - Da proporre: il messaggio di timeout dice ancora «local C1 encoder timed out», un nome dei tempi di Python. Cambiarlo cambia una risposta: serve il via del titolare.
 - Dividere `apply_graph`: **no** per ora (architettura.md, sezione 5).
 - Log: `C:/_dev/_log/arco-ken/graph-decisioni-20261209-185041`.
 
