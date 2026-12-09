@@ -2,12 +2,12 @@
 
 Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo.
 
-[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.7.0](rilascio-v0.7.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.8.0](rilascio-v0.8.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.7.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.8.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -34,7 +34,17 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
-**Nel ramo `claude/indici-e-transazioni` (P01 pezzo 3, non ancora rilasciato):** `subject` e `fields` nel documento di `corpus_import` e `corpus_transaction` (e in `corpus_document`), `field_indexes` nella voce del vault, le chiamate `corpus_select` e `corpus_field_values`, il campo `fields` dei documenti nel pacchetto di export. Diventano stabili con la versione che li rilascia. Uso: [uso-arco-graphd.md](uso-arco-graphd.md#campi-indice-per-valore-e-corpus_select-p01-pezzo-3-non-ancora-rilasciato).
+## Novità della v0.8.0 · stabili
+
+Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.7.0 riceve le stesse risposte (provato, [nota di rilascio](rilascio-v0.8.0.md#per-ken-che-cosa-cambia)).
+
+- **`subject` e `fields`** nel documento di `corpus_import` e delle operazioni di `corpus_transaction`: l'entità che il documento descrive e i suoi campi (testo, intero, booleano, `null`), legati alla versione. `corpus_document` li restituisce.
+- **`field_indexes`** nella voce del vault: i campi indicizzati; l'indice si costruisce al montaggio anche sui documenti già scritti.
+- **`corpus_select`**: le entità di un tipo (`kind`, obbligatorio) che soddisfano una condizione su campi e relazioni, a pagine con `after` e `next_after`. **`corpus_field_values`**: i valori di un campo con i conteggi.
+- **Export e restore** portano i campi nel campo `fields` dei documenti del pacchetto.
+- **Quattro differenze con la v0.7.0:** rifiuta `field_indexes` nella configurazione; un documento cambiato con lei perde i campi; un suo `corpus_purge` lascia sul disco soggetto e campi; non ripristina un pacchetto con campi.
+
+Uso: [uso-arco-graphd.md](uso-arco-graphd.md#campi-indice-per-valore-e-corpus_select-dalla-v080).
 
 ## Novità della v0.7.0 · stabili
 

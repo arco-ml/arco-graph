@@ -248,7 +248,9 @@ arco-graphd cli config.json plan call corpus_sequence '{"vault":"plan","sequence
 - **Export e restore.** Il pacchetto porta le sequenze (ultimo numero e numeri dei documenti esportati). Il restore le ricrea nel ramo di import, sotto lo stesso spazio dei nomi delle chiavi (la risposta di `restore` le elenca in `sequences`); dopo il merge la numerazione riprende dall'ultimo numero. Un pacchetto con sequenze non si ripristina con la v0.6.0 o precedenti (`unknown field sequences`); uno senza sequenze sì.
 - **Con la v0.6.0** il vault si riapre e i documenti numerati si leggono come gli altri; il programma nuovo continua la numerazione. Ma un `corpus_purge` fatto con la v0.6.0 non toglie il numero del documento: la chiave resta nella sequenza (non il contenuto) e la lettura la salta.
 
-### Campi, indice per valore e `corpus_select` (P01 pezzo 3, non ancora rilasciato)
+### Campi, indice per valore e `corpus_select` (dalla v0.8.0)
+
+Stato: **dalla v0.8.0** ([nota di rilascio](rilascio-v0.8.0.md)), terzo pezzo di P01.
 
 Un documento può dire quale entità descrive (`subject`) e darle dei campi (`fields`): testo, intero, booleano o `null`. Sia `corpus_import` sia le operazioni di `corpus_transaction` li accettano nel `document`:
 
@@ -264,6 +266,8 @@ Un documento può dire quale entità descrive (`subject`) e darle dei campi (`fi
 - `corpus_document` restituisce anche `subject` e `fields`, quando ci sono.
 
 **Indice.** Nella voce del vault, `"field_indexes": ["stato","priorita"]` dichiara i campi da indicizzare. Al montaggio arco-graphd costruisce l'indice dei campi dichiarati da poco, leggendo i documenti già scritti; poi lo tiene aggiornato a ogni scrittura. Un campo non dichiarato si filtra lo stesso, leggendo i documenti del tipo richiesto: la risposta è completa ma più lenta, e lo dice in `unindexed`.
+
+**In un vault creato prima** (per esempio con la v0.7.0): si aggiunge `field_indexes` alla sua voce e si riavvia; poi si scrive una versione nuova di ogni documento che deve avere campi, con la stessa chiave, `subject` e `fields`. I documenti scritti prima non hanno soggetto, quindi non compaiono in `corpus_select` finché non hanno una versione con `subject`. [Passi provati](rilascio-v0.8.0.md#dichiarare-i-campi-in-un-vault-creato-prima)
 
 **`corpus_select`.** Le entità di un tipo (`kind`, obbligatorio: quelle che un documento visibile e attivo descrive come `subject`) che soddisfano una condizione, in ordine di UID, a pagine.
 

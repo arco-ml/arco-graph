@@ -1,6 +1,6 @@
 # I limiti di arco-graph
 
-Stato: **dalla v0.5.0** ([nota di rilascio](rilascio-v0.5.0.md)), scheda L01-LIMITI; un limite in più dalla v0.6.0 ([nota](rilascio-v0.6.0.md)); dalla v0.7.0 `limits.relations` vale anche per le pagine di `corpus_sequence` ([nota](rilascio-v0.7.0.md)). Nella v0.4.0 erano fissi tutti, tranne quelli nella prima tabella.
+Stato: **dalla v0.5.0** ([nota di rilascio](rilascio-v0.5.0.md)), scheda L01-LIMITI; un limite in più dalla v0.6.0 ([nota](rilascio-v0.6.0.md)); dalla v0.7.0 `limits.relations` vale anche per le pagine di `corpus_sequence` ([nota](rilascio-v0.7.0.md)), dalla v0.8.0 per `corpus_select` e `corpus_field_values` ([nota](rilascio-v0.8.0.md)). Nella v0.4.0 erano fissi tutti, tranne quelli nella prima tabella.
 
 Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valore fisso della v0.4.0, quindi una configurazione senza i campi nuovi risponde come prima. Un valore fuori intervallo, o un nome sconosciuto, ferma il servizio all'avvio con un errore che nomina il campo, per esempio `Error: limits.search_hits must be between 1 and 100000`.
 
@@ -46,7 +46,7 @@ Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valo
 
 Vale anche `max_request_bytes`: una transazione è una sola richiesta.
 
-## Nel ramo P01 pezzo 3 (non ancora rilasciato)
+## Nuovo nella v0.8.0
 
 Nessun limite nuovo. `corpus_select` e `corpus_field_values` usano `limits.relations` come tetto di `limit`. Una condizione di `corpus_select` si annida al massimo per 32 livelli (fisso, contro le richieste che farebbero esaurire lo stack). Il numero di campi di un documento è limitato solo da `max_request_bytes`; un nome di campo ha da 1 a 256 byte.
 

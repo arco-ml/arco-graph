@@ -947,6 +947,20 @@
           "ken-coordinatore avvisato, con la risposta sui due vault."
         ],
         acceptance: "Il programma allegato dichiara 0.7.0 e il suo sha256 coincide; un vault v0.6.0 funziona con la v0.7.0 e viceversa; Ken ha il messaggio e la risposta sui due vault."
+      },
+      {
+        id: "REL-V080", phase: "5", feature: "Consumatori", title: "Rilascio v0.8.0: campi, indici per valore, corpus_select e corpus_field_values",
+        story: "Come titolare, voglio pubblicare il pezzo 3 di P01 come v0.8.0, con la nota di rilascio, le misure e le differenze con la v0.7.0, e che Ken sappia come dichiarare i campi nei vault che ha già.",
+        depends: ["P01-INDICI", "REL-V070"],
+        tasks: [
+          "Versione 0.8.0 nel workspace; nota docs/rilascio-v0.8.0.md con misure, differenze dalla proposta e le quattro differenze con la v0.7.0; contratto, guida per la memoria, uso, limiti e proposta aggiornati.",
+          "Prove del workspace con --locked, clippy e rustfmt puliti; programma release compilato.",
+          "Compatibilità col programma della release v0.7.0 su due vault come quelli di Ken, con i campi dichiarati dopo e le quattro differenze provate.",
+          "Correzione del restore con documenti Operational, trovata dalla prova di compatibilità, con una prova nuova.",
+          "main e dev portati al commit del rilascio, tag v0.8.0, release GitHub con arco-graphd.exe e sha256, scaricato di nuovo e verificato.",
+          "ken-coordinatore avvisato: versione, sha256 e come si dichiarano i campi in un vault creato prima."
+        ],
+        acceptance: "Il programma allegato dichiara 0.8.0 e il suo sha256 coincide; un vault v0.7.0 funziona con la v0.8.0 e viceversa (senza field_indexes); Ken ha il messaggio con i passi per i suoi vault."
       }
     ];
 
@@ -988,9 +1002,10 @@
     verifiedItems["REL-V040"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["L01-LIMITI"] = { stage: "doing", checked: [0, 1, 2, 3, 5] };
     verifiedItems["REL-V050"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
-    verifiedItems["P01-INDICI"] = { stage: "review", checked: [0, 2, 3, 4, 5] };
+    verifiedItems["P01-INDICI"] = { stage: "done", checked: [0, 2, 3, 4, 5] };
     verifiedItems["REL-V060"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["REL-V070"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
+    verifiedItems["REL-V080"] = { stage: "doing", checked: [0, 1, 2, 3] };
     const state = readState();
     let activeId = null;
 

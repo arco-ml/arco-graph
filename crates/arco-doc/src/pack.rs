@@ -433,7 +433,7 @@ fn stage_graph(
             }
             None => None,
         };
-        let saved = vault
+        let written = vault
             .transact(
                 branch,
                 vec![DocumentWrite {
@@ -450,14 +450,11 @@ fn stage_graph(
                 }],
             )?
             .pop()
-            .ok_or("missing restored document")?
-            .document;
+            .ok_or("missing restored document")?;
+        let saved = written.document;
         remap(&mut remapped, doc.uid, saved.uid)?;
         if let Some(packed) = &doc.fields {
-            let (subject, _) = vault
-                .snapshot_on(branch, None)?
-                .document_subject(saved.uid)?
-                .ok_or("missing restored subject")?;
+            let subject = written.subject_uid.ok_or("missing restored subject")?;
             remap(&mut remapped, packed.subject_uid, subject)?;
         }
         for (original, restored) in doc.claims.into_iter().zip(saved.claims) {

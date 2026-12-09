@@ -252,10 +252,12 @@ pub struct Written {
     pub written: bool,
     /// The sequence and number given to a numbered document.
     pub number: Option<(String, u64)>,
+    /// The entity the document describes with its fields, when it has them.
+    pub subject_uid: Option<Uid>,
 }
 
 enum Planned {
-    Unchanged(CorpusDocument),
+    Unchanged(CorpusDocument, Option<Uid>),
     Write(Box<PlannedWrite>),
 }
 
@@ -472,10 +474,11 @@ impl Vault {
                 .into_iter()
                 .zip(numbers)
                 .map(|(plan, number)| match plan {
-                    Planned::Unchanged(document) => Ok(Written {
+                    Planned::Unchanged(document, subject_uid) => Ok(Written {
                         document,
                         written: false,
                         number,
+                        subject_uid,
                     }),
                     Planned::Write(_) => Err(Error::Corrupt("document write without a node")),
                 })
@@ -515,11 +518,12 @@ impl Vault {
                 }
                 for (plan, number) in planned.into_iter().zip(numbers) {
                     let plan = match plan {
-                        Planned::Unchanged(document) => {
+                        Planned::Unchanged(document, subject_uid) => {
                             results.push(Written {
                                 document,
                                 written: false,
                                 number,
+                                subject_uid,
                             });
                             continue;
                         }
@@ -604,14 +608,16 @@ impl Vault {
                         &result,
                     )?;
                     crate::document_links::stage(batch, &self.keys, &result, links)?;
+                    let mut subject_uid = None;
                     if let Some(fields) = fields {
-                        let subject_uid = entities[&entity_id(&fields.subject, ring, scope)]
+                        let uid = entities[&entity_id(&fields.subject, ring, scope)]
                             .uid(&commit.nodes)?;
+                        subject_uid = Some(uid);
                         let record = crate::fields::FieldRecord {
                             key: result.key.clone(),
                             revision: commit.revision,
                             subject: fields.subject,
-                            subject_uid,
+                            subject_uid: uid,
                             fields: fields.fields,
                         };
                         crate::fields::stage(batch, &self.keys, &indexed, result.uid, &record)?;
@@ -620,6 +626,7 @@ impl Vault {
                         document: result,
                         written: true,
                         number,
+                        subject_uid,
                     });
                 }
                 Ok(())
@@ -699,6 +706,7 @@ impl Vault {
         if same_input && refs.is_empty() {
             return Ok(Planned::Unchanged(
                 previous.expect("matching live document"),
+                previous_fields.map(|record| record.subject_uid),
             ));
         }
         let mut confirmed = BTreeMap::new();
@@ -729,6 +737,7 @@ impl Vault {
             {
                 return Ok(Planned::Unchanged(
                     previous.expect("matching live document"),
+                    previous_fields.map(|record| record.subject_uid),
                 ));
             }
             confirmed.extend(specified);

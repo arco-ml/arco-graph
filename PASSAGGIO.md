@@ -96,11 +96,17 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - **Pubblicato:** tag v0.7.0 su b51a3ed, `main` e `dev` allo stesso commit (fast-forward), release https://github.com/arco-ml/arco-graph/releases/tag/v0.7.0, riscaricata: `sha256sum -c` ok, `serverInfo` 0.7.0. `ken-coordinatore` avvisato con la risposta sui due vault (id ad561f0b…, `pending` all'invio).
 - Log: `C:\_dev\_log\arco-ken\graph-rilascio-v070-20261208-225607`.
 
-### P01 pezzo 3 · FATTO nel ramo, non rilasciato (commit 0bebe1c e seguenti; scheda P01-INDICI in verifica)
+### REL-V080 · rilascio v0.8.0 (9 dicembre, via del titolare: «Rilascia il pezzo 3 di P01 come v0.8.0»)
+- Il via al rilascio vale anche come sì alle differenze del pezzo 3 (righe per versione, `kind` obbligatorio, «almeno un documento», i due controlli). Nota: `docs/rilascio-v0.8.0.md`, con misure, differenze dalla proposta, quattro differenze con la v0.7.0 e i passi per dichiarare i campi in un vault creato prima.
+- La prova di compatibilità (v0.7.0 release → v0.8.0 su `memoria` e `compiti` come quelli di Ken) ha trovato un difetto: il restore di un pacchetto con campi di documenti Operational falliva (`unknown branch`), perché rileggeva il soggetto con l'anello Public. Corretto: `Written.subject_uid` da `transact`; prova nuova `restore_keeps_fields_of_operational_documents` (fallisce senza la correzione). Annotato nel registro.
+- Prove: workspace 168/168 `--locked`, clippy e rustfmt puliti; `prova_compat.py` tutta verde col programma finale.
+- Log: cartella `graph-rilascio-v080-20261209-014925` in `C:/_dev/_log/arco-ken` (`compat/`, `release/`).
+
+### P01 pezzo 3 · rilasciato nella v0.8.0 (commit 0bebe1c e seguenti; scheda P01-INDICI fatta)
 - Codice: `crates/arco-core/src/fields.rs` (campi, righe 14/15/16, `corpus_select`, `corpus_field_values`, `index_fields`, `active_documents`), `corpus.rs` (soggetto e campi in `plan_document`/`transact`, `{n}` nei campi), `purge.rs`, `arco-doc/src/pack.rs` (`fields` nel pacchetto), servizio (`subject`/`fields` nel documento, `field_indexes`, `corpus_select`, `corpus_field_values`, `corpus_document` con i campi, catalogo MCP).
 - Prove: workspace 167/167 `--locked`, clippy e rustfmt puliti; nuove `crates/arco-core/tests/fields.rs` (8) e `crates/arco-graphd/tests/transports/fields.rs` (CLI, MCP, export/restore). Misure della sezione 7 dall'ingresso vero, esiti scritti nella proposta: su 100.000 task prima pagina 87 ms, tutti 1,4 s; tutte le risposte giuste. Correzione nata dalle misure (registro): una lettura della versione attiva per riga costava 13–53 s a freddo, ora un solo passaggio, 50–100 ms.
 - Con la v0.7.0 (`misure/prova_v070.py`): riapre il vault e legge i documenti senza campi; rifiuta `field_indexes` nella configurazione; un documento cambiato perde i campi, uno identico non viene riscritto; un suo `corpus_purge` lascia sul disco soggetto e campi; il suo restore rifiuta un pacchetto con campi. Scritto nella guida d'uso.
-- **Da approvare dal titolare** (segnalato l'8 dicembre): indice come righe per versione invece di bitmap per revisione; `kind` obbligatorio; «almeno un documento»; due controlli aggiunti (annidamento al massimo 32, nome di campo 1–256 byte). Poi, col suo via, rilascio v0.8.0 e messaggio a `ken-coordinatore`.
+- Differenze dalla proposta (indice come righe per versione invece di bitmap per revisione; `kind` obbligatorio; «almeno un documento»; due controlli aggiunti: annidamento al massimo 32, nome di campo 1–256 byte): accolte col rilascio v0.8.0.
 - Log: cartella `graph-p01-campi-20261208-231035` in `C:/_dev/_log/arco-ken` (sottocartella `misure`).
 
 ### P01 pezzo 3 · progetto (dichiarato al titolare l'8 dicembre sera)
@@ -115,12 +121,12 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 (Il punto 3 di quella risposta era sbagliato: corretto con E21, messaggio 0e25e671….)
 
 1. **P01 pezzo 2, la sequenza: rilasciato nella v0.7.0 (REL-V070)** (sì del titolare alle due scelte: solo `main`; export e restore portano le sequenze). Codice: `crates/arco-core/src/sequence.rs` (contatore tag 12 e voci tag 13 nel keyspace corpus, stesso schema ramo/revisione dei documenti: storia, potatura e merge come le altre serie), `Vault::transact` (numeri nell'ordine delle operazioni, `{n}` in chiave e titolo, contatore nello stesso batch), `corpus_purge` toglie le voci, `arco-doc` pack: campo `sequences` in export, controllo e restore (nome sotto lo spazio dei nomi), `PackImport.sequences`. Servizio: `"sequence"` nelle operazioni, `corpus_sequence` (pagine con `after`/`next_after`, tetto `limits.relations`). Prove: workspace 158/158 `--locked`, clippy e rustfmt puliti; dall'ingresso vero col programma release e con la v0.6.0 (`C:\_dev\_log\arco-ken\graph-p01-sequenza-20261208-222830\prova-ingresso`): numeri senza buchi, pagine dopo N, la v0.6.0 riapre il vault e il nuovo continua la numerazione, export → restore → merge riprende da 5, la v0.6.0 rifiuta un pacchetto con sequenze (`unknown field sequences`), `verify` sano. Differenze da dichiarare: un `corpus_purge` fatto con la v0.6.0 lascia la voce del numero (la chiave, non il contenuto); un pacchetto con sequenze non si ripristina con la v0.6.0.
-2. **P01 pezzo 3:** campi, indice per valore a bitmap, `corpus_select`; poi le misure della sezione 7 della proposta.
+2. **P01 pezzo 3: rilasciato nella v0.8.0 (REL-V080).** Campi, indice per valore (righe per versione), `corpus_select`, `corpus_field_values`; misure nella sezione 7 della proposta.
 3. **Codificatore E5 in Rust** (`candle`, `tokenizers`) al posto del worker Python: il titolare non vuole Python nel prodotto; viene dopo P01. Servono il via al piano e alle due dipendenze nuove. Non installare `sentence-transformers`.
 4. **E6 e domande reali di R11:** servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
 ### Prossimo passo
-Leggere la casella. REL-V070 è chiuso, P01 pezzo 3 e misure sono fatti nel ramo. Aspettare il via del titolare alle differenze del pezzo 3, poi rilascio v0.8.0 (come REL-V070) e messaggio a Ken. Poi E5 in Rust.
+Leggere la casella. P01 è chiuso con la v0.8.0 (REL-V080). Prossimo: E5 in Rust (`candle`, `tokenizers`): serve il via del titolare al piano e alle due dipendenze nuove.
 
 ### Solo su questo PC (non va su GitHub)
 - `C:\_dev\_test-db`: vault di prova e la posta del titolare (dati privati).

@@ -1,8 +1,8 @@
 # Arco Graph · Usarlo come memoria
 
-Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag **`v0.7.0`** (e per le `v0.6.0`, `v0.5.0`, `v0.4.0` e `v0.3.0`, tranne ciò che è segnato «dalla v0.4.0», «dalla v0.5.0», «dalla v0.6.0» o «dalla v0.7.0»).
+Questa pagina spiega a un prodotto come arco-ken come salvare e ritrovare ricordi in arco-graph. Vale per il tag **`v0.8.0`** (e per le `v0.7.0`, `v0.6.0`, `v0.5.0`, `v0.4.0` e `v0.3.0`, tranne ciò che è segnato «dalla v0.4.0», «dalla v0.5.0», «dalla v0.6.0», «dalla v0.7.0» o «dalla v0.8.0»).
 - Cosa è stabile e cosa no: [contratto per i consumatori](contratto-consumatori.md).
-- Misure, conferme e limiti: note di rilascio [v0.3.0](rilascio-v0.3.0.md), [v0.4.0](rilascio-v0.4.0.md), [v0.5.0](rilascio-v0.5.0.md), [v0.6.0](rilascio-v0.6.0.md) e [v0.7.0](rilascio-v0.7.0.md); tutti i limiti in [limiti.md](limiti.md).
+- Misure, conferme e limiti: note di rilascio [v0.3.0](rilascio-v0.3.0.md), [v0.4.0](rilascio-v0.4.0.md), [v0.5.0](rilascio-v0.5.0.md), [v0.6.0](rilascio-v0.6.0.md), [v0.7.0](rilascio-v0.7.0.md) e [v0.8.0](rilascio-v0.8.0.md); tutti i limiti in [limiti.md](limiti.md).
 - Tutti i parametri: [guida di arco-graphd](uso-arco-graphd.md).
 
 I comandi qui sotto sono stati eseguiti il 7 dicembre 2026 su Windows 11, con il programma della release, su un vault nuovo. Le risposte riportate sono quelle ottenute. Lo script che li esegue e le risposte complete sono nella cartella di log `graph-rilascio-ken-20261207-230034` (`guida_v030.py`, `guida-v030.json`).
@@ -42,7 +42,7 @@ I comandi qui sotto sono stati eseguiti il 7 dicembre 2026 su Windows 11, con il
 }
 ```
 
-Il programma è allegato alla release `v0.7.0` su GitHub (`arco-graphd.exe`, Windows x64, con il suo sha256), oppure si compila con `cargo build --locked --release -p arco-graphd`.
+Il programma è allegato alla release `v0.8.0` su GitHub (`arco-graphd.exe`, Windows x64, con il suo sha256), oppure si compila con `cargo build --locked --release -p arco-graphd`.
 
 ```sh
 arco-graphd cli config.json ken call vault_mount '{"vault":"ken"}'

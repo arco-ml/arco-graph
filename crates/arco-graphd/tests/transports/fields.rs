@@ -238,3 +238,67 @@ fn fields_are_written_selected_counted_and_exported() {
     assert_eq!(names(&reply), ["E-4"]);
     mcp.close();
 }
+
+#[test]
+fn restore_keeps_fields_of_operational_documents() {
+    // Ken's documents are Operational: the restore branch is too, and must still find each subject.
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let grant = json!({"manage":true,"write":true,"all_scopes":true,
+                       "context":{"max_ring":"Operational","allowed_scopes":[]}});
+    let vault = |name: &str| {
+        json!({"path":name,"durability":"buffer","create":true,"field_indexes":["stato"],
+               "main_branch_ring":"Operational"})
+    };
+    std::fs::write(
+        &path,
+        json!({"vaults":{"m":vault("m"),"copia":vault("copia")},
+               "sessions":{"ken":{"vaults":{"m":grant,"copia":grant}}}})
+        .to_string(),
+    )
+    .unwrap();
+    let mut doc = task("E-1", "Etzel", "aperto", 1);
+    doc["document"]["ring"] = json!("Operational");
+    doc["vault"] = json!("m");
+    call(&path, "ken", "corpus_import", doc);
+
+    let run = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&path)
+            .arg("ken")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    let pack = folder.path().join("m.arcopack");
+    run(&["export", "m", "0", pack.to_str().unwrap(), "ken"]);
+    let mapping = folder.path().join("mappa.json");
+    std::fs::write(&mapping, r#"{"scopes":{}}"#).unwrap();
+    let restored = run(&[
+        "restore",
+        "copia",
+        "0",
+        pack.to_str().unwrap(),
+        mapping.to_str().unwrap(),
+    ]);
+    call(
+        &path,
+        "ken",
+        "branch_control",
+        json!({"vault":"copia","action":"merge","branch":restored["branch"]}),
+    );
+    let copy = call(
+        &path,
+        "ken",
+        "corpus_select",
+        json!({"vault":"copia","kind":"task","where":open_of("Etzel")}),
+    );
+    assert_eq!(names(&copy), ["E-1"]);
+}
