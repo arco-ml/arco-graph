@@ -1,0 +1,2368 @@
+{
+  "tools": [
+    {
+      "description": "Mount an authorized configured vault",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault"
+        ],
+        "type": "object"
+      },
+      "name": "vault_mount"
+    },
+    {
+      "description": "Report vault status",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault"
+        ],
+        "type": "object"
+      },
+      "name": "vault_status"
+    },
+    {
+      "description": "Register a named scope for an authorized operator",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "scope_register"
+    },
+    {
+      "description": "Unmount a configured vault",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault"
+        ],
+        "type": "object"
+      },
+      "name": "vault_unmount"
+    },
+    {
+      "description": "Pack LZ4 originals with the vault's configured codec now",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault"
+        ],
+        "type": "object"
+      },
+      "name": "vault_pack_originals"
+    },
+    {
+      "description": "Remove a document key for good from every branch, revision and export (management only)",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_purge"
+    },
+    {
+      "description": "Commit a graph batch with cognitive node and edge metadata",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "batch": {
+            "properties": {
+              "edges": {
+                "description": "Each edge takes source, predicate, target, optional status, weight_cost, confidence (0–100) and attrs_json (JSON bytes). Endpoints use {New:index} or {Existing:uid}.",
+                "type": "array"
+              },
+              "nodes": {
+                "description": "Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255).",
+                "type": "array"
+              }
+            },
+            "required": [
+              "nodes",
+              "edges"
+            ],
+            "type": "object"
+          },
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "batch"
+        ],
+        "type": "object"
+      },
+      "name": "graph_put_batch"
+    },
+    {
+      "description": "Update the epistemic status or horizon of a visible node",
+      "inputSchema": {
+        "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "status"
+            ]
+          },
+          {
+            "required": [
+              "horizon"
+            ]
+          }
+        ],
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "horizon": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "Extracted",
+              "Inferred",
+              "Approved",
+              "DeadEnd",
+              "RolledBack"
+            ],
+            "type": "string"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "graph_update_node"
+    },
+    {
+      "description": "Read a visible node and its cognitive metadata",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "graph_get_node"
+    },
+    {
+      "description": "Read visible edge properties",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "target": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "source",
+          "predicate",
+          "target"
+        ],
+        "type": "object"
+      },
+      "name": "graph_get_edge"
+    },
+    {
+      "description": "Index a visible witness path",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "predicates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "vault": {
+            "type": "string"
+          },
+          "vertices": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "vault",
+          "vertices",
+          "predicates"
+        ],
+        "type": "object"
+      },
+      "name": "graph_index_motif"
+    },
+    {
+      "description": "Traverse by predicate",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "direction": {
+            "enum": [
+              "Forward",
+              "Reverse",
+              "Both"
+            ],
+            "type": "string"
+          },
+          "hops": {
+            "maximum": 32,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "uid",
+          "predicate",
+          "hops",
+          "direction"
+        ],
+        "type": "object"
+      },
+      "name": "graph_traverse"
+    },
+    {
+      "description": "Evaluate a boolean graph pattern",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "pattern": {
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "pattern"
+        ],
+        "type": "object"
+      },
+      "name": "graph_pattern_intersect"
+    },
+    {
+      "description": "Find visible trials for an anchor node",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "graph_orthogonal_guard"
+    },
+    {
+      "description": "List local and authorized remote outgoing neighbors",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "uid",
+          "predicate"
+        ],
+        "type": "object"
+      },
+      "name": "graph_federated_neighbors"
+    },
+    {
+      "description": "Confirm a visible node at a pinned revision",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "authority": {
+            "type": "string"
+          },
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "authority",
+          "branch",
+          "revision",
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "graph_federation_probe"
+    },
+    {
+      "description": "Return authorized original bytes",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "uid"
+        ],
+        "type": "object"
+      },
+      "name": "get_raw_blob"
+    },
+    {
+      "description": "List, fork, merge, discard, pin, diff or prune branches",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "list",
+                "type": "string"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+                "properties": {
+                  "allowed_scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "max_ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "vault": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vault",
+              "action"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "fork",
+                "type": "string"
+              },
+              "anchor_uid": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "branch": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+                "properties": {
+                  "allowed_scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "max_ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "name": {
+                "type": "string"
+              },
+              "policy": {
+                "properties": {
+                  "ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  },
+                  "scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "ring",
+                  "scopes"
+                ],
+                "type": "object"
+              },
+              "premise": {
+                "type": "string"
+              },
+              "vault": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vault",
+              "action",
+              "branch",
+              "name",
+              "premise"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "merge",
+                "type": "string"
+              },
+              "branch": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+                "properties": {
+                  "allowed_scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "max_ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "vault": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vault",
+              "action",
+              "branch"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "discard",
+                "type": "string"
+              },
+              "branch": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+                "properties": {
+                  "allowed_scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "max_ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "outcome": {
+                "type": "string"
+              },
+              "vault": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vault",
+              "action",
+              "branch",
+              "outcome"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "pin",
+                "type": "string"
+              },
+              "branch": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+                "properties": {
+                  "allowed_scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "max_ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "vault": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vault",
+              "action",
+              "branch",
+              "revision"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "diff",
+                "type": "string"
+              },
+              "against_branch": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "against_revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "branch": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+                "properties": {
+                  "allowed_scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "max_ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "revision": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "vault": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vault",
+              "action",
+              "branch",
+              "revision",
+              "against_branch"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "const": "prune",
+                "type": "string"
+              },
+              "branch": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+                "properties": {
+                  "allowed_scopes": {
+                    "items": {
+                      "maximum": 4294967295,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
+                  "max_ring": {
+                    "enum": [
+                      "Public",
+                      "Operational",
+                      "Coordination",
+                      "Secret"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "keep_duration_ms": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "keep_last_revs": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "vault": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vault",
+              "action",
+              "branch",
+              "keep_last_revs",
+              "keep_duration_ms"
+            ],
+            "type": "object"
+          }
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "fork",
+              "merge",
+              "discard",
+              "pin",
+              "diff",
+              "prune"
+            ],
+            "type": "string"
+          },
+          "against_branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "against_revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "anchor_uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "keep_duration_ms": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "keep_last_revs": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "policy": {
+            "properties": {
+              "ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              },
+              "scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "ring",
+              "scopes"
+            ],
+            "type": "object"
+          },
+          "premise": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "action"
+        ],
+        "type": "object"
+      },
+      "name": "branch_control"
+    },
+    {
+      "description": "Search indexed document passages",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "include_native": {
+            "description": "Also return matching native node UIDs in this view.",
+            "type": "boolean"
+          },
+          "limit": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Skip this many results: pass next_offset from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_search"
+    },
+    {
+      "description": "Rank visible passages with local C1 and follow documented relations to their sources",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "default": 5,
+            "maximum": 20,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_knowledge_path"
+    },
+    {
+      "description": "Rank authorized passages by lexical similarity",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Skip this many results: pass next_offset from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_similar"
+    },
+    {
+      "description": "Traverse the extracted graph with source citations",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "direction": {
+            "enum": [
+              "Forward",
+              "Reverse",
+              "Both"
+            ],
+            "type": "string"
+          },
+          "hops": {
+            "maximum": 32,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "uid": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "uid",
+          "hops",
+          "direction"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_traverse"
+    },
+    {
+      "description": "Query claims with source citations",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Skip this many results: pass next_offset from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "subject": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_relations"
+    },
+    {
+      "description": "Read visible document references with their original line, optionally filtered by source or target key",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Skip this many results: pass next_offset from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "source_key": {
+            "type": "string"
+          },
+          "target_key": {
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_document_links"
+    },
+    {
+      "description": "Find an entity by kind and name and return its visible documentary relations with sources; truncated says whether more exist",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "direction": {
+            "enum": [
+              "Forward",
+              "Reverse",
+              "Both"
+            ],
+            "type": "string"
+          },
+          "entity": {
+            "properties": {
+              "kind": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "limit": {
+            "default": 100,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Skip this many results: pass next_offset from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "predicate": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "entity"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_entity_relations"
+    },
+    {
+      "description": "Follow an ordered sequence of outgoing predicates from a named entity; return complete paths with visible sources for each edge",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Skip this many results: pass next_offset from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "steps": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          },
+          "topic": {
+            "properties": {
+              "kind": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "name"
+            ],
+            "type": "object"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "topic",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_paths"
+    },
+    {
+      "description": "From an argomento, follow motiva then produce to documents; return their cited propone and verifica paths. The latter predicate denotes a documented positive outcome.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "topic": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "topic"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_topic_context"
+    },
+    {
+      "description": "Replace one document projection; with expected, only if its active version is still that one",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "document": {
+            "type": "object"
+          },
+          "document_format": {
+            "enum": [
+              "markdown",
+              "text",
+              "pdf",
+              "spreadsheet"
+            ],
+            "type": "string"
+          },
+          "entity_refs": {
+            "items": {
+              "properties": {
+                "entity": {
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name"
+                  ],
+                  "type": "object"
+                },
+                "uid": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "entity",
+                "uid"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "expected": {
+            "description": "The UID of the active version (from corpus_import or corpus_document), or \"absent\" for a key with no active version. On a mismatch nothing is written.",
+            "oneOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "const": "absent"
+              }
+            ]
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "document"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_import"
+    },
+    {
+      "description": "Write several documents in one revision, all or none; each may name the active version it expects",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "operations": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "document": {
+                  "type": "object"
+                },
+                "document_format": {
+                  "enum": [
+                    "markdown",
+                    "text",
+                    "pdf",
+                    "spreadsheet"
+                  ],
+                  "type": "string"
+                },
+                "entity_refs": {
+                  "items": {
+                    "properties": {
+                      "entity": {
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "uid": {
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "entity",
+                      "uid"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "expected": {
+                  "description": "The UID of the active version (from corpus_import or corpus_document), or \"absent\" for a key with no active version. On a mismatch nothing is written.",
+                  "oneOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "const": "absent"
+                    }
+                  ]
+                },
+                "sequence": {
+                  "description": "Number this new document with the next value of this sequence (main branch only). {n} in the key and title becomes the number.",
+                  "maxLength": 256,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "document"
+              ],
+              "type": "object"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "operations"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_transaction"
+    },
+    {
+      "description": "Read the visible documents of a sequence with a number above after, in number order",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "after": {
+            "default": 0,
+            "description": "Return numbers above this one: pass next_after from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "limit": {
+            "default": 100,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sequence": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "sequence"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_sequence"
+    },
+    {
+      "description": "Read the visible active version of a document key, with its UID, subject and fields",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "key": {
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "key"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_document"
+    },
+    {
+      "description": "Entities of a kind described by visible active documents that satisfy a condition on fields and relations, in UID order, a page at a time",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "after": {
+            "description": "Return entities with a UID above this one: pass next_after from the previous page, with the same revision.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "fields": {
+            "description": "Fields to return for each entity; all of them when omitted.",
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "Kind of the entities: those a document names as its subject.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          },
+          "where": {
+            "description": "A condition: {\"all\":[…]}, {\"any\":[…]}, {\"not\":{…}}, {\"field\":name,\"equals\":value} or {\"related\":predicate,\"to\":{kind,name}} (\"from\" for the other direction). Values are text, integers, booleans or null.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "vault",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_select"
+    },
+    {
+      "description": "The values of a document field with the number of visible entities that have each one, most frequent first",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "field": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "Kind of the entities: those a document names as its subject.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "default": 100,
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "field"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_field_values"
+    }
+  ]
+}

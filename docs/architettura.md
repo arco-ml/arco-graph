@@ -1,6 +1,6 @@
 # Architettura del programma · proposta da approvare
 
-Stato: **proposta per il titolare**, 9 dicembre 2026. Prima della sua approvazione nessun codice cambia. Ramo `claude/architettura`, scheda ARCH-01.
+Stato: **approvata dal titolare il 9 dicembre 2026** (domande 1, 2 e 3 della sezione 6: sì, compreso il rilascio v0.9.1 di sola struttura alla fine). Ramo `claude/architettura`, scheda ARCH-01.
 
 Il titolare vuole un programma solido e ben strutturato, non cresciuto «a caso». Questo documento fa tre cose:
 - descrive com'è fatto oggi il programma, con i numeri;

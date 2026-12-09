@@ -20,6 +20,8 @@ mod limits;
 mod originals;
 #[path = "transports/purge.rs"]
 mod purge;
+#[path = "transports/registry.rs"]
+mod registry;
 #[path = "transports/transaction.rs"]
 mod transaction;
 
