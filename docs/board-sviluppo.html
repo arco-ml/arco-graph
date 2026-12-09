@@ -987,6 +987,19 @@
           "main e dev portati al commit del rilascio, tag v0.9.0, release GitHub con arco-graphd.exe, arco-e5.exe e i loro sha256, scaricati di nuovo e verificati."
         ],
         acceptance: "I due programmi allegati hanno lo sha256 della nota; arco-graphd dichiara 0.9.0; un vault v0.8.0 funziona con la v0.9.0 e viceversa; la configurazione con python è rifiutata con un messaggio che dice cosa fare."
+      },
+      {
+        id: "ARCH-01", phase: "5", feature: "Architettura", title: "Struttura del programma: registro delle chiamate, permessi in un punto, file con un compito",
+        story: "Come titolare, voglio un programma solido e ben strutturato, non cresciuto a caso: ogni modulo con un compito, una sola fonte per chiamate, permessi e catalogo, senza cambiare il comportamento.",
+        depends: ["REL-V090"],
+        tasks: [
+          "Proposta docs/architettura.md (com'è oggi, struttura obiettivo, passi) approvata dal titolare.",
+          "Passo 0: prova del catalogo tools/list salvato e prova dei permessi di ogni chiamata.",
+          "Passi 1-5: config.rs, registro delle chiamate con i permessi in execute, methods/ per famiglia, catalogo dal registro e transport/, cli/.",
+          "Passo 6: arco-core diviso (error, vault, graph_write, snapshot) con la stessa interfaccia.",
+          "Passo 7: dall'ingresso vero, R08 col connettore e compatibilità col programma della v0.9.0."
+        ],
+        acceptance: "Stesse risposte, stesso catalogo MCP byte per byte, stesso formato del vault; ogni chiamata dichiara il suo permesso in un punto solo; nessun file del programma oltre le 600 righe senza una ragione scritta."
       }
     ];
 
@@ -1034,6 +1047,7 @@
     verifiedItems["REL-V080"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["E5-RUST"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["REL-V090"] = { stage: "done", checked: [0, 1, 2, 3] };
+    verifiedItems["ARCH-01"] = { stage: "review", checked: [] };
     const state = readState();
     let activeId = null;
 

@@ -29,6 +29,10 @@
 - **Pubblicato:** v0.8.0 (campi, indici per valore, `corpus_select`), tag sul commit ff45c4a (`main` e `dev`), release con `arco-graphd.exe` (sha256 `77194b94…dedd`), vedi REL-V080. Prima: v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
+### In attesa del titolare: ARCH-01 · struttura del programma (ramo `claude/architettura`, da `claude/codificatore-e5` 12756ac)
+- Proposta `docs/architettura.md`: regole, com'è oggi (service.rs 1.575 righe con 33 chiamate in un `match`, 17 controlli dei permessi sparsi, catalogo MCP e lista delle chiamate senza contesto scritti due volte; lib.rs del nucleo 1.304 righe), struttura obiettivo (registro delle chiamate con i permessi dichiarati, `methods/` per famiglia, `transport/`, `cli/`, nucleo diviso) e 8 passi senza cambiare il comportamento, con prima una prova del catalogo e dei permessi.
+- Nessun codice prima dell'approvazione. Tre domande nella sezione 6.
+
 ### Fatto: REL-V090 · rilascio v0.9.0 (via del titolare il 9 dicembre: «procedi con il rilascio e con la progettazione successiva»)
 - Versione 0.9.0 (plugin `arco-e5` 0.1.0). Nota `docs/rilascio-v0.9.0.md`; contratto, limiti, uso e `docs/connettore.md` aggiornati.
 - Prove: graph 170/170 `--locked`, plugin 5/5 `--locked`, clippy e rustfmt puliti su entrambi.
