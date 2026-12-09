@@ -1,6 +1,6 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui (aggiornato l'8 dicembre 2026)
+## Riprendere da qui (aggiornato il 9 dicembre 2026)
 
 ### Chi sono e come lavoro
 - Sono graph-01, l'agente di sviluppo di arco-graph (Rust: motore `arco-core` e servizio `arco-graphd`). Il titolare è un uomo: rispondere in italiano, con le forme al maschile.
@@ -26,9 +26,17 @@
 
 ### Stato
 - **Pubblicato:** v0.8.0 (campi, indici per valore, `corpus_select`), tag sul commit ff45c4a (`main` e `dev`), release con `arco-graphd.exe` (sha256 `77194b94…dedd`), vedi REL-V080. Prima: v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
-- **Ramo di lavoro:** `claude/indici-e-transazioni` (P01-INDICI), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
+- **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
-### In corso: P01-INDICI · indici sui campi e transazioni a una chiamata (ramo `claude/indici-e-transazioni`)
+### In corso: E5-RUST · codificatore E5 in Rust (ramo `claude/codificatore-e5`)
+- Via del titolare il 9 dicembre («Procedi» dopo la richiesta del via al piano e a `candle`/`tokenizers`). Piano: `docs/progetto-codificatore-e5.md`.
+- Codice: `crates/arco-graphd/src/semantic_encoder/native.rs` (caricamento bert/xlm-roberta da byte letti, controllo di `modules.json`, pooling a media, tutti i core, timeout tra un passaggio e l'altro, cache del vault a blocchi di 256 con namespace dai byte del modello, versioni e istruzioni della CPU); `semantic_encoder.rs`: `python` facoltativo, senza `python` si usa il codificatore Rust. Dipendenze `candle-*` =0.9.1 (la 0.11.1 non compila con Rust 1.90, E22) e `tokenizers` =0.22.2 senza funzioni predefinite più `fancy-regex`.
+- Prove: workspace 172/172 `--locked`, clippy e rustfmt puliti; 4 prove nuove con un BERT minuscolo generato nella prova (classifica, cache e riuso dopo il ricaricamento, timeout, rifiuto di pooling e architetture), più la configurazione senza `python` in `transports.rs`.
+- Dall'ingresso vero (log `C:/_dev/_log/arco-ken/graph-e5-rust-20261209-080122`): `ingresso/` CLI e MCP uguali a torch (stesso ordine, punteggi entro 6·10⁻⁷); `r08/` 32/32 domande EUR-Lex con le prime 50 identiche alle classifiche congelate di sentence-transformers (E5 small 614241f), riavvio con la cache 0,68 s contro 30 s, a caldo p50 29 ms; `posta/`: casella intera, in corso.
+- Non provato: E5 base (va scaricato, 1,1 GB fuori dal repository: chiedere al titolare); il percorso con `python` su Windows (sentence-transformers non è installato, E20; il codice di quel percorso è cambiato solo per `python` facoltativo).
+- Proposte da fare al titolare: togliere il worker Python in un rilascio successivo; eventuale campo per limitare i core del codificatore.
+
+### Fatto: P01-INDICI · indici sui campi e transazioni a una chiamata (ramo `claude/indici-e-transazioni`, rilasciato fino alla v0.8.0)
 - Origine: domande di Ken su arco-graph come archivio di arco-plan; il titolare ha proposto indici sui campi (come MongoDB/CouchDB) e transazioni, e ha scelto la soluzione più veloce (transazione in una chiamata).
 - Fatto: documento di progetto `docs/progetto-indici-e-transazioni.md` (proposta, nessun codice), riscritto come proposta condivisa per Ken su richiesta del titolare: regola relazione/campo, uso con le chiamate di oggi (v0.5.0), campi con `subject`, indice per valore a bitmap (sostituisce l'indice composto della prima stesura), `corpus_select` con cursore, `corpus_transaction` con `expected`, registro A/B, misure. Aspetta le risposte alle 4 domande aperte della sezione 9.
 - Prova di plan-01 sulla v0.5.0 (rifatta da Ken, 14/14): 46 metodi su 51 già possibili. Risposte a Ken alle 5 domande (id d65266da…): documento per chiave, get_raw_blob base64 e sequenza = proposta; ordine di inserimento e giornale 64 MiB (costante di Fjall 3.1.13) = non previsto. Aggiunte al documento, sezione 4.5.
@@ -41,7 +49,7 @@
 - Un comando con `rm -f *` nella cartella di download è stato fermato dal controllo di sicurezza: non serviva, rifatto senza.
 - Idee prese da InfluxDB 3 Core (letta la documentazione l'8 dicembre): buffer in memoria e WAL, Last Value Cache, Distinct Value Cache, serie temporali; non usato come componente.
 - E21: a Ken avevo scritto che la scrittura condizionata non c'è; nel nucleo c'è `import_document_if`, non esposta da arco-graphd. Correzione inviata a Ken (id 0e25e671…).
-- In attesa dal titolare anche: via al codificatore E5 in Rust (`candle`, `tokenizers`) al posto del worker Python.
+- Via al codificatore E5 in Rust dato il 9 dicembre: vedi E5-RUST.
 - **Decisione del titolare:** Ken lavora da solo su v0.3.0 e ne trova i limiti; graph-01 è libero per altro e risponde ai messaggi di Ken.
 - **Rami locali** `claude/r12-originali-compressi` e `claude/conoscenza-ken`: cancellati l'8 dicembre.
 
@@ -127,7 +135,7 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 4. **E6 e domande reali di R11:** servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
 
 ### Prossimo passo
-Leggere la casella. P01 è chiuso con la v0.8.0 (REL-V080). Prossimo: E5 in Rust (`candle`, `tokenizers`): serve il via del titolare al piano e alle due dipendenze nuove.
+Leggere la casella. E5-RUST in corso nel ramo `claude/codificatore-e5`: chiudere la prova sulla casella (`posta/semantica.py`), chiedere il permesso di scaricare E5 base per provarlo, poi proporre il rilascio.
 
 ### Solo su questo PC (non va su GitHub)
 - `C:\_dev\_test-db`: vault di prova e la posta del titolare (dati privati).

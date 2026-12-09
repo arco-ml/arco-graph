@@ -297,6 +297,16 @@ Un documento può dire quale entità descrive (`subject`) e darle dei campi (`fi
 
 ### Dalla domanda alla fonte di una decisione
 
+**Senza Python** (ramo `claude/codificatore-e5`, non ancora rilasciato). Con `"semantic":{"model":"models/multilingual-e5-small"}`, cioè senza `python`, arco-graphd codifica da solo, nello stesso processo. La chiamata, le risposte e la cache sul disco sono quelle descritte qui sotto. [Piano e prove](progetto-codificatore-e5.md)
+
+- **La cartella del modello** è nel formato Hugging Face: `config.json`, `model.safetensors`, `tokenizer.json`. Architettura `bert` (E5 small) o `xlm-roberta` (E5 base). Se c'è `modules.json` di sentence-transformers, deve descrivere Transformer, Pooling a media e Normalize; altrimenti il modello è rifiutato.
+- **Prefissi e lunghezza:** `query: ` e `passage: `, testi troncati a `max_seq_length` (da `sentence_bert_config.json`, altrimenti 512 token).
+- **Velocità:** usa tutti i core per i passaggi; i vettori non cambiano col numero di thread. Il modello resta in memoria dopo il primo caricamento.
+- **Timeout:** `timeout_secs` si controlla tra un passaggio e l'altro. Allo scadere la chiamata risponde `local C1 encoder timed out`. I blocchi di vettori già calcolati restano nella cache, quindi la chiamata successiva riparte da lì.
+- **Cache:** ha uno spazio dei nomi proprio. I vettori calcolati dal processo Python non si riusano: alla prima ricerca senza `python` i passaggi si ricodificano.
+- **Con `python`** resta il processo Python di prima.
+- **Provato** con E5 small (revisione `614241f`), contro le classifiche congelate di sentence-transformers del pilota R08: 32 domande su 32 hanno le prime 50 risposte identiche. E5 base non è ancora provato.
+
 Dalla v0.2.0, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore. Per attivarlo, aggiungi alla voce del vault il campo seguente. I percorsi si risolvono rispetto al file di configurazione. Il modello si carica in un processo locale alla prima ricerca con passaggi disponibili. Il pilota usa Python 3.11 e il checkpoint multilingue E5-base. [Ambiente, versioni e impronte del modello](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)
 
 ```json
