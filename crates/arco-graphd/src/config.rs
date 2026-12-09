@@ -115,7 +115,7 @@ pub(crate) struct Config {
     pub(crate) vaults: BTreeMap<String, VaultConfig>,
     pub(crate) sessions: BTreeMap<String, Session>,
     pub(crate) federation: Option<Federation>,
-    pub(crate) https: Option<crate::https::Listener>,
+    pub(crate) https: Option<crate::transport::https::Listener>,
     #[serde(default)]
     pub(crate) limits: Limits,
     /// External tools, by name (protocol in docs/connettore.md).

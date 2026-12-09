@@ -111,7 +111,7 @@ impl Service {
         self.background.store(true, Ordering::SeqCst);
     }
 
-    pub(crate) fn https_listener(&self) -> Result<&crate::https::Listener> {
+    pub(crate) fn https_listener(&self) -> Result<&crate::transport::https::Listener> {
         Ok(self
             .config
             .https

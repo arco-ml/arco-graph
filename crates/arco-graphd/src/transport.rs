@@ -1,14 +1,15 @@
-use std::{
-    io::{BufRead, Read, Write},
-    net::SocketAddr,
-};
-
+//! JSON-RPC 2.0 and MCP, shared by every transport: parsing a request, the MCP session
+//! (initialize, tools/list from the registry, tools/call) and the replies. Each transport in
+//! `transport/` only moves bytes and authenticates; it calls [`dispatch`].
 use serde::Deserialize;
 use serde_json::{Value, json};
-use tiny_http::{Header, Method, Response, Server, StatusCode};
 
 use crate::methods;
 use crate::service::{Result, Service, Session};
+
+pub(crate) mod http;
+pub(crate) mod https;
+pub(crate) mod stdio;
 
 pub(crate) const MAX_INPUT: u64 = 2 * 1024 * 1024;
 const MCP_VERSION: &str = "2025-11-25";
@@ -29,7 +30,7 @@ fn response(id: Value, payload: Result<Value>) -> Value {
     }
 }
 
-fn error_response(id: Value, code: i32, message: &str) -> Value {
+pub(crate) fn error_response(id: Value, code: i32, message: &str) -> Value {
     json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}})
 }
 
@@ -126,121 +127,4 @@ pub(crate) fn dispatch(
             service.execute(session, &request.method, request.params),
         ))
     }
-}
-
-pub fn stdio(service: &Service, session: &Session) -> Result<()> {
-    let mut input = std::io::stdin().lock();
-    let mut output = std::io::stdout().lock();
-    let mut state = McpState::New;
-    let limit = service.max_request_bytes();
-    loop {
-        let mut line = Vec::new();
-        if (&mut input).take(limit + 1).read_until(b'\n', &mut line)? == 0 {
-            break;
-        }
-        if line.len() as u64 > limit {
-            // Skip the rest of the oversized line and keep serving the session.
-            if line.last() != Some(&b'\n') {
-                skip_line(&mut input)?;
-            }
-            serde_json::to_writer(
-                &mut output,
-                &error_response(Value::Null, -32600, "request exceeds max_request_bytes"),
-            )?;
-            writeln!(output)?;
-            output.flush()?;
-            continue;
-        }
-        if let Some(message) = dispatch(service, session, &line, Some(&mut state), false) {
-            serde_json::to_writer(&mut output, &message)?;
-            writeln!(output)?;
-            output.flush()?;
-        }
-    }
-    Ok(())
-}
-
-fn skip_line(input: &mut impl BufRead) -> Result<()> {
-    loop {
-        let buffer = input.fill_buf()?;
-        if buffer.is_empty() {
-            return Ok(());
-        }
-        if let Some(end) = buffer.iter().position(|&byte| byte == b'\n') {
-            input.consume(end + 1);
-            return Ok(());
-        }
-        let len = buffer.len();
-        input.consume(len);
-    }
-}
-
-pub fn http(service: &Service, addr: SocketAddr) -> Result<()> {
-    if !addr.ip().is_loopback() {
-        return Err("HTTP must bind to a loopback address".into());
-    }
-    let server = Server::http(addr)?;
-    let host = server
-        .server_addr()
-        .to_ip()
-        .ok_or("expected TCP listener")?;
-    eprintln!("Arco Graph JSON-RPC listening on {host}");
-    let allowed_hosts = [host.to_string(), format!("localhost:{}", host.port())];
-    let allowed_origins = allowed_hosts
-        .each_ref()
-        .map(|name| format!("http://{name}"));
-    for mut request in server.incoming_requests() {
-        let header = |name: &'static str| {
-            request
-                .headers()
-                .iter()
-                .find(|h| h.field.equiv(name))
-                .map(|h| h.value.as_str())
-        };
-        if !header("Host").is_some_and(|value| {
-            allowed_hosts
-                .iter()
-                .any(|host| host.eq_ignore_ascii_case(value))
-        }) || header("Origin")
-            .is_some_and(|value| !allowed_origins.iter().any(|origin| origin == value))
-        {
-            let _ = request.respond(Response::empty(StatusCode(403)));
-            continue;
-        }
-        let session = header("Authorization")
-            .and_then(|value| value.strip_prefix("Bearer "))
-            .and_then(|token| service.authenticate(token));
-        let Some(session) = session else {
-            let _ = request.respond(Response::empty(StatusCode(401)));
-            continue;
-        };
-        if request.url() != "/rpc" || request.method() != &Method::Post {
-            let _ = request.respond(Response::empty(StatusCode(404)));
-            continue;
-        }
-        let mut data = Vec::new();
-        let limit = service.max_request_bytes();
-        if request
-            .as_reader()
-            .take(limit + 1)
-            .read_to_end(&mut data)
-            .is_err()
-        {
-            let _ = request.respond(Response::empty(StatusCode(400)));
-            continue;
-        }
-        if data.len() as u64 > limit {
-            let _ = request.respond(Response::empty(StatusCode(413)));
-            continue;
-        }
-        if let Some(result) = dispatch(service, session, &data, None, false) {
-            let content = Header::from_bytes("Content-Type", "application/json")
-                .map_err(|_| "invalid response content type")?;
-            let _ = request
-                .respond(Response::from_data(serde_json::to_vec(&result)?).with_header(content));
-        } else {
-            let _ = request.respond(Response::empty(StatusCode(204)));
-        }
-    }
-    Ok(())
 }

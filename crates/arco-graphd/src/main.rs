@@ -3,7 +3,6 @@
 mod config;
 mod connector;
 mod federation;
-mod https;
 mod knowledge_path;
 mod limits;
 mod methods;
@@ -63,17 +62,17 @@ fn run() -> Result<()> {
     }
     if command == "https" {
         no_arguments(args)?;
-        return https::serve(service);
+        return transport::https::serve(service);
     }
     let selector = args.next().ok_or("missing session name or HTTP address")?;
     match command.as_str() {
         "stdio" => {
             no_arguments(args)?;
-            transport::stdio(&service, service.session(&selector)?)
+            transport::stdio::serve(&service, service.session(&selector)?)
         }
         "http" => {
             no_arguments(args)?;
-            transport::http(&service, selector.parse()?)
+            transport::http::serve(&service, selector.parse()?)
         }
         "cli" => cli(&service, service.session(&selector)?, args.collect()),
         _ => Err("unknown command".into()),

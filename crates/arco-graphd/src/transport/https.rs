@@ -1,3 +1,6 @@
+//! The HTTPS listener for federation peers: its configuration (`https` in the configuration
+//! file), TLS, connection limits and timeouts. It serves only the calls the registry marks for
+//! federation.
 use std::{
     convert::Infallible,
     fs::File,
