@@ -670,9 +670,31 @@ fn knowledge_path_requires_configured_encoder_and_bounded_query() {
         json!([])
     );
     assert_eq!(
+        call(&config, "visitor", "corpus_knowledge_path", q.clone())["hits"],
+        json!([])
+    );
+    // Without python the encoder runs in arco-graphd; a missing model fails only when there are passages.
+    settings["vaults"]["alpha"]["semantic"] = json!({"model":"offline"});
+    std::fs::write(&config, settings.to_string()).unwrap();
+    assert_eq!(
         call(&config, "visitor", "corpus_knowledge_path", q)["hits"],
         json!([])
     );
+    call(
+        &config,
+        "staff",
+        "corpus_import",
+        json!({"vault":"alpha","document":{"key":"note","title":"note","original":b"passage".as_slice(),
+            "ring":"Public","scope":0,"claims":[],
+            "segments":[{"text":"passage","location":{"Lines":{"first":1,"last":1}}}]}}),
+    );
+    let error = call_error(
+        &config,
+        "visitor",
+        "corpus_knowledge_path",
+        json!({"vault":"alpha","query":"passage"}),
+    );
+    assert!(error.contains("cannot load local C1 model"), "{error}");
 }
 
 #[cfg(unix)]

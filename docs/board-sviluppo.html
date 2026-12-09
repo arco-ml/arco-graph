@@ -961,6 +961,20 @@
           "ken-coordinatore avvisato: versione, sha256 e come si dichiarano i campi in un vault creato prima."
         ],
         acceptance: "Il programma allegato dichiara 0.8.0 e il suo sha256 coincide; un vault v0.7.0 funziona con la v0.8.0 e viceversa (senza field_indexes); Ken ha il messaggio con i passi per i suoi vault."
+      },
+      {
+        id: "E5-RUST", phase: "5", feature: "Ricerca semantica", title: "Codificatore E5 in Rust al posto del worker Python",
+        story: "Come titolare, voglio che corpus_knowledge_path codifichi con E5 dentro arco-graphd, senza Python, con le stesse risposte e la stessa cache.",
+        depends: ["REL-V080"],
+        tasks: [
+          "Piano docs/progetto-codificatore-e5.md e prova a parte: vettori uguali a torch e velocità.",
+          "Codificatore nel processo (candle, tokenizers): bert e xlm-roberta, pooling a media, cache dei vettori, timeout; python resta facoltativo.",
+          "Prove del workspace con --locked, clippy e rustfmt puliti.",
+          "Dall'ingresso vero col programma release: corpus_knowledge_path uguale a torch sulle domande R08, riavvio con la cache.",
+          "Casella di posta: «fattura» raggiunge le mail solo «invoice»; tempo su 390.091 segmenti.",
+          "Guida d'uso, limiti, board e PASSAGGIO aggiornati."
+        ],
+        acceptance: "Senza python nella configurazione la ricerca semantica funziona, con ranghi uguali a quelli di torch; una configurazione con python funziona come prima."
       }
     ];
 
@@ -1006,6 +1020,7 @@
     verifiedItems["REL-V060"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["REL-V070"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["REL-V080"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
+    verifiedItems["E5-RUST"] = { stage: "doing", checked: [0] };
     const state = readState();
     let activeId = null;
 

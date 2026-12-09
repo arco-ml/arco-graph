@@ -12,14 +12,18 @@ use serde::{Deserialize, Serialize};
 use crate::Result;
 
 mod cache;
+mod native;
 use cache::CacheExchange;
+use native::NativeEncoder;
 
 const WORKER: &str = include_str!("semantic_worker.py");
 
 #[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SemanticConfig {
-    python: PathBuf,
+    /// Optional since v0.9.0: without it arco-graphd encodes in its own process, without Python.
+    #[serde(default)]
+    python: Option<PathBuf>,
     model: PathBuf,
     #[serde(default = "cache_enabled")]
     persistent_cache: bool,
@@ -38,12 +42,17 @@ fn cache_enabled() -> bool {
 
 impl SemanticConfig {
     pub(crate) fn resolve(&mut self, root: &Path) -> Result<()> {
-        if self.python.as_os_str().is_empty() || self.model.as_os_str().is_empty() {
-            return Err("semantic configuration requires Python and model paths".into());
+        if self.model.as_os_str().is_empty()
+            || self
+                .python
+                .as_ref()
+                .is_some_and(|p| p.as_os_str().is_empty())
+        {
+            return Err("semantic configuration requires a model path (and a nonempty python path when given)".into());
         }
         crate::limits::check("semantic.timeout_secs", self.timeout_secs, 1, 86_400)?;
         // Canonicalizing a venv's python symlink would bypass its site-packages.
-        self.python = root.join(&self.python);
+        self.python = self.python.as_ref().map(|python| root.join(python));
         self.model = root.join(&self.model);
         Ok(())
     }
@@ -52,6 +61,7 @@ impl SemanticConfig {
 pub(crate) struct SemanticEncoder {
     config: SemanticConfig,
     worker: Mutex<Option<Worker>>,
+    native: Mutex<Option<NativeEncoder>>,
 }
 
 #[derive(Serialize)]
@@ -110,6 +120,61 @@ impl SemanticEncoder {
         Self {
             config,
             worker: Mutex::new(None),
+            native: Mutex::new(None),
+        }
+    }
+
+    /// Same contract as the Python worker: one request at a time per vault, the model loaded
+    /// at the first ranking with passages, and the vectors of the last view kept in memory.
+    fn rank_native(
+        &self,
+        vault: &Vault,
+        query: &str,
+        passages: &[&str],
+        limit: usize,
+    ) -> Result<Vec<(usize, f64)>> {
+        let deadline = Instant::now() + Duration::from_secs(self.config.timeout_secs);
+        let mut state = self
+            .native
+            .lock()
+            .map_err(|_| "local C1 encoder unavailable")?;
+        if state.is_none() {
+            if limit == 0 {
+                return Ok(Vec::new());
+            }
+            match NativeEncoder::load(&self.config.model) {
+                Ok(encoder) => *state = Some(encoder),
+                Err(error) => {
+                    eprintln!("local C1 model: {error}");
+                    return Err(
+                        "cannot load local C1 model; check the configured checkpoint".into(),
+                    );
+                }
+            }
+        }
+        let encoder = state.as_mut().expect("encoder loaded");
+        let result = encoder.rank(
+            self.config.persistent_cache.then_some(vault),
+            query,
+            passages,
+            limit,
+            deadline,
+        );
+        match result {
+            Ok(ranked) => Ok(ranked),
+            Err(error) => {
+                // The model stays loaded; the view is rebuilt from the cache at the next call.
+                encoder.clear();
+                if passages.is_empty() {
+                    return Ok(Vec::new());
+                }
+                let message = error.to_string();
+                Err(if message.contains("timed out") {
+                    "local C1 encoder timed out".into()
+                } else {
+                    "local C1 inference failed".into()
+                })
+            }
         }
     }
 
@@ -124,6 +189,9 @@ impl SemanticEncoder {
             return Err("semantic query must contain text".into());
         }
         let limit = limit.min(passages.len());
+        if self.config.python.is_none() {
+            return self.rank_native(vault, query, passages, limit);
+        }
         // One in-flight request per vault so that replies cannot cross reader contexts.
         let mut state = self
             .worker
@@ -169,12 +237,16 @@ struct Worker {
 
 impl Worker {
     fn start(config: &SemanticConfig) -> Result<Self> {
-        if !config.python.is_file() || !config.model.is_dir() {
+        let python = config
+            .python
+            .as_ref()
+            .ok_or("no Python worker configured")?;
+        if !python.is_file() || !config.model.is_dir() {
             return Err(
                 "local C1 requires an installed Python executable and model directory".into(),
             );
         }
-        let mut child = Command::new(&config.python)
+        let mut child = Command::new(python)
             .args(["-I", "-u", "-c", WORKER])
             .arg(&config.model)
             .env("HF_HUB_OFFLINE", "1")
@@ -301,7 +373,7 @@ mod tests {
         fs::write(&executable, format!("#!/bin/sh\n{script}")).unwrap();
         fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
         let mut config = SemanticConfig {
-            python: "test-interpreter".into(),
+            python: Some("test-interpreter".into()),
             model: ".".into(),
             persistent_cache: true,
             timeout_secs: 120,

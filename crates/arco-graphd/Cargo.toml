@@ -14,6 +14,12 @@ arco-core.workspace = true
 arco-proto.workspace = true
 arco-doc.workspace = true
 base64 = "0.23.1"
+# E5 in the process (v0.9.0). candle 0.11 needs a newer Rust than the workspace's 1.90.
+# The exact versions are part of the vector cache identity (semantic_encoder/native.rs, RUNTIME).
+candle-core = "=0.9.1"
+candle-nn = "=0.9.1"
+candle-transformers = "=0.9.1"
+tokenizers = { version = "=0.22.2", default-features = false, features = ["fancy-regex"] }
 blake3.workspace = true
 serde.workspace = true
 serde_json.workspace = true
