@@ -53,6 +53,7 @@
   - «semantic encoder failed» è provato solo nel workspace, con lo strumento finto: un vero `arco-e5` non dà vettori sbagliati.
 - Dividere `apply_graph`: **no** per ora (architettura.md, sezione 5).
 - Log: `C:/_dev/_log/arco-ken/graph-decisioni-20261209-185041`.
+- 9 dicembre, 22:25: secondo messaggio a Ken (id 780da18e…, `pending`). Gli ho detto che vado avanti senza aspettarlo e che ci allineiamo quando è pronto (titolare: «lasciagli un messaggio e vai per la tua strada»). Il messaggio parla dell'adattatore, di REG-01 e dei messaggi senza «local C1».
 
 ### Fatto: REL-V091 · rilascio v0.9.1 di sola struttura (approvato dal titolare con ARCH-01)
 - Versione 0.9.1 nel workspace (plugin `arco-e5` invariato, 0.1.0). Nota `docs/rilascio-v0.9.1.md`; contratto e limiti con la sezione della v0.9.1.
