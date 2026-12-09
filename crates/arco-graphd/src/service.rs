@@ -1,14 +1,11 @@
 use std::{
-    collections::{BTreeMap, BTreeSet, VecDeque},
-    fs,
-    path::{Path, PathBuf},
+    collections::{BTreeMap, VecDeque},
+    path::Path,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
 };
-
-use arco_core::codec::Codec;
 
 use arco_core::{
     Claim, Condition, CorpusInput, DocumentFields, Entity, EntityRef, FieldValue, PersistMode,
@@ -25,119 +22,15 @@ use base64::Engine;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::connector::ConnectorConfig;
-use crate::federation::{Federation, Neighbors, NodeRef};
-use crate::limits::{Limits, page};
+use crate::config::{Config, Durability};
+pub use crate::config::{Permission, Session};
+use crate::federation::{Neighbors, NodeRef};
+use crate::limits::page;
 use crate::owner;
 use crate::packer::Packer;
-use crate::semantic_encoder::{SemanticConfig, SemanticEncoder};
+use crate::semantic_encoder::SemanticEncoder;
 
 pub type Result<T> = arco_doc::Result<T>;
-
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Durability {
-    Buffer,
-    SyncData,
-    SyncAll,
-}
-
-impl From<Durability> for PersistMode {
-    fn from(durability: Durability) -> Self {
-        match durability {
-            Durability::Buffer => Self::Buffer,
-            Durability::SyncData => Self::SyncData,
-            Durability::SyncAll => Self::SyncAll,
-        }
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct VaultConfig {
-    path: PathBuf,
-    durability: Durability,
-    forward_cache_bytes: Option<usize>,
-    #[serde(default)]
-    extraction_profile: ExtractionProfile,
-    #[serde(default)]
-    document_reference_profile: DocumentLinkProfile,
-    semantic: Option<SemanticConfig>,
-    #[serde(default)]
-    create: bool,
-    originals_compression: Option<OriginalsCompression>,
-    native_text_max_bytes: Option<usize>,
-    /// The main branch holds documents of every scope up to this ring (one vault per
-    /// project, one scope per agent). Off by default: the main branch keeps its own policy.
-    main_branch_ring: Option<AccessRing>,
-    /// Fields of the documents indexed by value for `corpus_select` (from v0.8.0).
-    #[serde(default)]
-    field_indexes: Vec<String>,
-    #[serde(skip)]
-    codec: Option<Codec>,
-    #[serde(skip)]
-    pack_threads: usize,
-    /// The connector named by `semantic.connector`, resolved at load.
-    #[serde(skip)]
-    semantic_connector: Option<ConnectorConfig>,
-}
-
-/// Codec used to repack originals after ingestion, for example `{"codec":"brotli","level":11}`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct OriginalsCompression {
-    codec: String,
-    level: Option<u8>,
-    /// Threads that compress one group of originals together (1–64, default 1).
-    threads: Option<usize>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Permission {
-    #[serde(default)]
-    pub context: ReadContext,
-    /// See every scope registered in the vault, including those registered after startup.
-    #[serde(default)]
-    pub all_scopes: bool,
-    #[serde(default)]
-    pub write: bool,
-    #[serde(default)]
-    pub manage: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Session {
-    token_hash: Option<String>,
-    #[serde(default)]
-    peer_token_files: BTreeMap<String, PathBuf>,
-    vaults: BTreeMap<String, Permission>,
-}
-
-impl Session {
-    pub fn permission(&self, vault: &str) -> Result<&Permission> {
-        Ok(self.vaults.get(vault).ok_or("vault not authorized")?)
-    }
-}
-
-const MAX_REQUEST_CEILING: u64 = 1024 * 1024 * 1024;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Config {
-    /// Largest JSON-RPC request accepted on stdio and local HTTP, in bytes.
-    max_request_bytes: Option<u64>,
-    vaults: BTreeMap<String, VaultConfig>,
-    sessions: BTreeMap<String, Session>,
-    federation: Option<Federation>,
-    https: Option<crate::https::Listener>,
-    #[serde(default)]
-    limits: Limits,
-    /// External tools, by name (protocol in docs/connettore.md).
-    #[serde(default)]
-    connectors: BTreeMap<String, ConnectorConfig>,
-}
 
 struct SearchEntry {
     branch: BranchId,
@@ -201,85 +94,7 @@ pub struct Service {
 
 impl Service {
     pub fn load(path: &Path) -> Result<Self> {
-        let mut config: Config = serde_json::from_slice(&fs::read(path)?)?;
-        let root = path
-            .canonicalize()?
-            .parent()
-            .ok_or("configuration has no parent")?
-            .to_path_buf();
-        if config
-            .max_request_bytes
-            .is_some_and(|limit| !(1024..=MAX_REQUEST_CEILING).contains(&limit))
-        {
-            return Err("max_request_bytes must be between 1 KiB and 1 GiB".into());
-        }
-        config.limits.validate()?;
-        for connector in config.connectors.values_mut() {
-            connector.resolve(&root)?;
-        }
-        let mut paths = BTreeSet::new();
-        for vault in config.vaults.values_mut() {
-            vault.extraction_profile.validate()?;
-            if let Some(packing) = &vault.originals_compression {
-                vault.codec = Some(Codec::parse(&packing.codec, packing.level)?);
-                let threads = packing.threads.unwrap_or(1);
-                crate::limits::check("originals_compression.threads", threads, 1, 64)?;
-                vault.pack_threads = threads;
-            }
-            if let Some(semantic) = &vault.semantic {
-                let name = semantic.validate()?;
-                let connector = config.connectors.get(name).ok_or_else(|| {
-                    format!("semantic.connector names an unknown connector: {name}")
-                })?;
-                vault.semantic_connector = Some(connector.clone());
-            }
-            let candidate = root.join(&vault.path);
-            vault.path = if candidate.exists() {
-                candidate.canonicalize()?
-            } else {
-                let parent = candidate
-                    .parent()
-                    .ok_or("vault has no parent")?
-                    .canonicalize()?;
-                parent.join(candidate.file_name().ok_or("vault has no filename")?)
-            };
-            if !paths.insert(vault.path.clone()) {
-                return Err("configuration aliases the same vault more than once".into());
-            }
-        }
-        if let Some(federation) = &mut config.federation {
-            federation.validate(&root, |vault| config.vaults.contains_key(vault))?;
-        }
-        if let Some(listener) = &mut config.https {
-            listener.resolve(&root)?;
-        }
-        let mut tokens = Vec::new();
-        for (name, session) in &mut config.sessions {
-            for (vault, permission) in &mut session.vaults {
-                if !config.vaults.contains_key(vault) {
-                    return Err("session references an unknown vault".into());
-                }
-                permission.context.allowed_scopes.sort_unstable();
-                permission.context.allowed_scopes.dedup();
-            }
-            for (authority, path) in &mut session.peer_token_files {
-                if !config
-                    .federation
-                    .as_ref()
-                    .is_some_and(|federation| federation.has_peer(authority))
-                {
-                    return Err("session references an unknown federation peer".into());
-                }
-                *path = root.join(&*path);
-            }
-            if let Some(raw) = &session.token_hash {
-                let hash = blake3::Hash::from_hex(raw)?;
-                if tokens.iter().any(|(_, existing)| *existing == hash) {
-                    return Err("duplicate session token".into());
-                }
-                tokens.push((name.clone(), hash));
-            }
-        }
+        let (config, tokens) = Config::load(path)?;
         Ok(Self {
             config,
             tokens,
