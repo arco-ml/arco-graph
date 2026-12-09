@@ -963,18 +963,18 @@
         acceptance: "Il programma allegato dichiara 0.8.0 e il suo sha256 coincide; un vault v0.7.0 funziona con la v0.8.0 e viceversa (senza field_indexes); Ken ha il messaggio con i passi per i suoi vault."
       },
       {
-        id: "E5-RUST", phase: "5", feature: "Ricerca semantica", title: "Codificatore E5 in Rust al posto del worker Python",
-        story: "Come titolare, voglio che corpus_knowledge_path codifichi con E5 dentro arco-graphd, senza Python, con le stesse risposte e la stessa cache.",
+        id: "E5-RUST", phase: "5", feature: "Ricerca semantica", title: "Connettore per strumenti esterni e plugin arco-e5 (graph solo Rust)",
+        story: "Come titolare, voglio che graph resti solo Rust e usi gli strumenti esterni attraverso un connettore; il codificatore E5 diventa il plugin arco-e5 in plugins/, con le stesse risposte e la stessa cache.",
         depends: ["REL-V080"],
         tasks: [
-          "Piano docs/progetto-codificatore-e5.md e prova a parte: vettori uguali a torch e velocità.",
-          "Codificatore nel processo (candle, tokenizers): bert e xlm-roberta, pooling a media, cache dei vettori, timeout; python resta facoltativo.",
-          "Prove del workspace con --locked, clippy e rustfmt puliti.",
-          "Dall'ingresso vero col programma release: corpus_knowledge_path uguale a torch sulle domande R08, riavvio con la cache.",
-          "Casella di posta: «fattura» raggiunge le mail solo «invoice»; tempo su 390.091 segmenti.",
+          "Prova del codificatore E5 in Rust: vettori uguali a torch, R08 identico alle classifiche congelate, casella intera (fatto nel ramo, codice da spostare nel plugin).",
+          "Disegno del connettore docs/progetto-connettore.md approvato dal titolare.",
+          "Connettore in graph (connectors, semantic.connector, protocollo 1: apertura e encode), cache e classifica in graph; tolti worker Python e semantic.python.",
+          "Plugin plugins/arco-e5 col suo workspace (candle, tokenizers), stessa impronta della cache.",
+          "Prove dei due workspace con --locked, clippy e rustfmt puliti; dall'ingresso vero R08, casella con la cache, configurazione con python rifiutata.",
           "Guida d'uso, limiti, board e PASSAGGIO aggiornati."
         ],
-        acceptance: "Senza python nella configurazione la ricerca semantica funziona, con ranghi uguali a quelli di torch; una configurazione con python funziona come prima."
+        acceptance: "Nel codice di graph nessun file .py e nessuna dipendenza di machine learning; la ricerca semantica passa dal connettore con ranghi identici a quelli congelati di R08."
       }
     ];
 
@@ -1020,7 +1020,7 @@
     verifiedItems["REL-V060"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["REL-V070"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["REL-V080"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
-    verifiedItems["E5-RUST"] = { stage: "doing", checked: [0, 1, 2, 3] };
+    verifiedItems["E5-RUST"] = { stage: "doing", checked: [0] };
     const state = readState();
     let activeId = null;
 
