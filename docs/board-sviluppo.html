@@ -1051,6 +1051,17 @@
           "Dall'ingresso vero col programma release: timeout, connettore che non parte, catalogo."
         ],
         acceptance: "Nessun «C1» nelle risposte; cambio dichiarato come differenza nel prossimo rilascio."
+      },
+      {
+        id: "EST-MOD", phase: "5", feature: "Estrazione dal corpus", title: "Legami tra entità estratti da un modello locale, contro le regole",
+        story: "Come titolare, voglio sapere se un modello linguistico locale trova i legami tra le entità bene quanto le regole scritte a mano, senza regole per ogni dominio e senza che i documenti escano dal PC.",
+        depends: ["C03"],
+        tasks: [
+          "Documenti pubblici del campione annotato scaricati e controllati pagina per pagina (le regole rifanno 13/13).",
+          "Modelli locali con Ollama (qwen3:14b, gemma4:12b) su ogni pagina, con le definizioni dei quattro predicati del campione.",
+          "Precisione e recupero con la misura del campione; frasi citate controllate sulla pagina; tempi."
+        ],
+        acceptance: "Numeri confrontabili con le regole sugli stessi file; documenti esclusi dichiarati; nessun dato fuori dal PC."
       }
     ];
 
@@ -1104,6 +1115,7 @@
     verifiedItems["POSTA-FI"] = { stage: "done", checked: [0, 1] };
     verifiedItems["E5-BASE"] = { stage: "done", checked: [0, 1] };
     verifiedItems["MSG-01"] = { stage: "done", checked: [0, 1] };
+    verifiedItems["EST-MOD"] = { stage: "doing", checked: [0] };
     const state = readState();
     let activeId = null;
 

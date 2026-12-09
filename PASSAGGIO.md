@@ -29,6 +29,13 @@
 - **Pubblicato:** v0.8.0 (campi, indici per valore, `corpus_select`), tag sul commit ff45c4a (`main` e `dev`), release con `arco-graphd.exe` (sha256 `77194b94…dedd`), vedi REL-V080. Prima: v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
+### In corso: EST-MOD · legami estratti da un modello locale contro le regole (titolare, 9 dicembre notte)
+- Richiesta del titolare: provare «l'altro metodo» per i legami tra entità, l'estrazione con un modello. Documenti: «scarica i pubblici».
+- Log `C:/_dev/_log/arco-ken/graph-edge-modello-20261209-232849` (percorso fuori dal repository).
+- **7 documenti su 12** del campione `docs/campione-estrazione-multi-ambito.json`, 13 legami attesi su 23: arXiv, MAUI (v2 da GitHub dotnet-architecture), CBI-RIB-001 6.02, guida MCP, AZ003, AZ169, AZ134. Fuori: i due Markdown ESP32 (non pubblici), il corso AI per sviluppatori (non pubblico, 0 attesi), DHT11 in italiano ed «Errori frequenti RiBa CBI» (non trovati: erano due dei quattro documenti di verifica).
+- Controllo che siano i file annotati: le regole (profilo compatibility, estrattore del repository) rifanno 13/13 alle pagine annotate. sha256 in `scaricati.sha256`.
+- Modelli con Ollama su questo PC, una pagina alla volta, senza vedere le annotazioni: `qwen3:14b`, poi `gemma4:12b-it-qat`. Controllo ogni 10 minuti attivo.
+
 ### Decisioni del titolare (9 dicembre sera: «1 no, 2 b, 3 Ken, 4 si, 5 si, 6 no»)
 - P01, campi con liste: **no**; le persone sono relazioni `affidato_a`.
 - Righe di registro: **B**, keyspace temporale. Scheda REG-01 nel backlog, da fare quando serve ad arco-plan.
