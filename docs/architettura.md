@@ -1,6 +1,6 @@
-# Architettura del programma · proposta da approvare
+# Architettura del programma
 
-Stato: **approvata dal titolare il 9 dicembre 2026** (domande 1, 2 e 3 della sezione 6: sì, compreso il rilascio v0.9.1 di sola struttura alla fine). Ramo `claude/architettura`, scheda ARCH-01.
+Stato: **approvata dal titolare il 9 dicembre 2026** (domande 1, 2 e 3 della sezione 6: sì, compreso il rilascio v0.9.1 di sola struttura alla fine). Ramo `claude/architettura`, scheda ARCH-01. **Eseguita** il 9 dicembre 2026: com'è andata, con le differenze dalla proposta, è nella sezione 7.
 
 Il titolare vuole un programma solido e ben strutturato, non cresciuto «a caso». Questo documento fa tre cose:
 - descrive com'è fatto oggi il programma, con i numeri;
@@ -161,3 +161,62 @@ Stima: i passi da 0 a 6 sono circa 15 commit. Il passo più delicato è il 2, pe
 1. Va bene la struttura della sezione 3, in particolare il registro delle chiamate con i permessi dichiarati e controllati in un punto solo?
 2. Va bene l'ordine della sezione 4: rete di sicurezza, poi servizio, poi CLI, poi nucleo?
 3. Alla fine vuoi un rilascio v0.9.1 di sola struttura, o si aspetta la prossima funzione?
+
+## 7. Com'è andata (9 dicembre 2026)
+
+Eseguita in 6 commit invece dei 15 stimati: alcuni passi della tabella sono stati fatti insieme.
+
+| Commit | Passo della tabella |
+|---|---|
+| b676f66 | 0: catalogo congelato in `tests/fixtures/tools-list.json`; il permesso di ogni chiamata in `tests/transports/registry.rs` |
+| 2499589 | 1: `config.rs` |
+| a42e9e5 | 2, 3 e metà del 4: il registro, le chiamate in `methods/`, il catalogo dal registro, tolti `TOOLS`, `NO_CALL_CONTEXT` e i controlli sparsi |
+| cad9ebd | resto del 4: trasporti in `transport/` |
+| 2ec4190 | 5: CLI in `cli/` |
+| 36ecb14 | 6: `arco-core` diviso |
+
+Ogni commit ha lasciato verdi tutte le prove, clippy e rustfmt.
+
+### 7.1 Differenze dalla proposta
+
+- **Il tipo `Method`** è più preciso di quello della sezione 3.1:
+  - i parametri obbligatori e facoltativi sono due elenchi (`required`, `optional`);
+  - `schema` è un ritocco facoltativo per i limiti della configurazione (`fn(&mut Value, &Limits)`), invece di una funzione che costruisce tutto lo schema;
+  - `run` è di due tipi. `Run::View` vale per le chiamate su una vista: ricevono il vault montato e il contesto della sessione ristretto da `context`. `Run::Vault` vale per le chiamate sul vault intero, che non accettano `context`: con questo la lista `NO_CALL_CONTEXT` diventa inutile;
+  - un campo `federation` dice quali chiamate serve il canale HTTPS dei pari;
+  - `Access` ha un quarto caso, `PerAction`, per `branch_control`. Il permesso lì dipende dall'azione: la tabella è in `BranchAction::access()` e si controlla subito dopo la lettura dei parametri.
+- **Gli schemi dei parametri** stanno in una tabella sola con un nome, `field_schema` in `methods/catalog.rs`. La proposta li voleva accanto a ogni tipo. Molti campi però sono comuni a più chiamate (`branch`, `revision`, `limit`…); scritti accanto a ogni tipo, sarebbero stati ripetuti e avrebbero cambiato il catalogo.
+- **`corpus_sequence`** sta in `corpus_read.rs`, non in `corpus_write.rs`: legge.
+- **Trasporti:** il JSON-RPC e l'MCP comuni sono in `transport.rs`, e `transport/` contiene stdio, http e https. La proposta prevedeva un file in più, `transport/mcp.rs`.
+- **`graph_write.rs`** ha 629 righe, perché `apply_graph` da sola ne ha circa 380. Dividerla significa cambiare codice, non spostarlo: resta per dopo (sezione 5).
+
+### 7.2 Due differenze di comportamento, solo nei casi d'errore
+
+Le due differenze vengono dal controllo dei permessi, che ora si fa in un punto solo.
+
+- **Le quattro chiamate di gestione sul vault intero** (`vault_mount`, `vault_unmount`, `vault_pack_originals`, `corpus_purge`) controllano il permesso prima di leggere i parametri. Un utente senza permesso di gestione che manda parametri sbagliati riceve «management permission required» invece dell'errore sui parametri.
+- **Un metodo inesistente** riceve «unknown method» prima di montare il vault e di controllare il contesto. Questo vale per la CLI `call`; MCP lo rifiutava già prima, come strumento sconosciuto.
+
+Tutte e due sono provate dall'ingresso vero con l'exe della v0.9.0 e con quello nuovo (log sotto). Nessuna risposta riuscita è cambiata.
+
+### 7.3 Prove dall'ingresso vero (passo 7)
+
+Log in `C:/_dev/_log/arco-ken/graph-architettura-20261209-181743`.
+
+- **Compatibilità** (`compat/confronta.py`, via MCP stdio con tre sessioni: staff, lettore, ospite). La stessa sequenza di 76 chiamate copre le 33 chiamate più una inesistente; 28 di quelle 76 sono rifiuti attesi.
+  - Il catalogo `tools/list` è identico, anche con limiti diversi dai predefiniti.
+  - Le risposte sono identiche, 76 su 76, compresi gli errori.
+  - Ogni vault scritto da un programma dà le stesse risposte quando lo legge l'altro, nei due sensi.
+  - Le due differenze della 7.2 si vedono come previsto.
+- **R08 col connettore** (`r08/`).
+  - Le classifiche sono uguali a quelle congelate: primi 10 e primi 50 identici, 32 su 32.
+  - Dopo il riavvio la cache dà le stesse classifiche.
+  - Le domande successive richiedono 36 ms (p50) e 41 ms (p95).
+  - La prima codifica di 689 passaggi richiede 56 s, contro i 47–51 s misurati per la v0.9.0. Quella parte gira tutta nel plugin `arco-e5`, che non è cambiato: è una variazione della macchina, non del programma.
+- **Non provato:** HTTPS fra due pari con certificati veri (solo le prove interne del workspace) e la casella di posta (non toccata).
+
+### 7.4 Numeri dopo
+
+- `service.rs` passa da 1.575 righe (prima del passo 1) a 370, `main.rs` da 341 a 76 e `arco-core/src/lib.rs` da 1.304 a 221.
+- Le 33 chiamate stanno in 7 file di `methods/`, il più lungo dei quali è `corpus_read.rs` con 466 righe.
+

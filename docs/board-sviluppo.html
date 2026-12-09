@@ -1000,6 +1000,17 @@
           "Passo 7: dall'ingresso vero, R08 col connettore e compatibilità col programma della v0.9.0."
         ],
         acceptance: "Stesse risposte, stesso catalogo MCP byte per byte, stesso formato del vault; ogni chiamata dichiara il suo permesso in un punto solo; nessun file del programma oltre le 600 righe senza una ragione scritta."
+      },
+      {
+        id: "REL-V091", phase: "5", feature: "Architettura", title: "Rilascio v0.9.1: sola struttura, stessi comportamenti",
+        story: "Come titolare, voglio pubblicare il programma ristrutturato come v0.9.1, con la nota che dichiara le due differenze nei casi d'errore e le prove di compatibilità con la v0.9.0.",
+        depends: ["ARCH-01"],
+        tasks: [
+          "Versione 0.9.1 nel workspace; nota docs/rilascio-v0.9.1.md con le differenze e le prove; contratto e limiti aggiornati dove nominano la versione.",
+          "Prove del workspace con --locked, clippy e rustfmt puliti; programma release compilato.",
+          "main e dev portati al commit del rilascio, tag v0.9.1, release GitHub con arco-graphd.exe e arco-e5.exe (invariato) e i loro sha256, scaricati di nuovo e verificati."
+        ],
+        acceptance: "Il programma allegato ha lo sha256 della nota e dichiara 0.9.1; stesse risposte e stessi vault della v0.9.0 nei due sensi."
       }
     ];
 
@@ -1047,7 +1058,8 @@
     verifiedItems["REL-V080"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["E5-RUST"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["REL-V090"] = { stage: "done", checked: [0, 1, 2, 3] };
-    verifiedItems["ARCH-01"] = { stage: "doing", checked: [0] };
+    verifiedItems["ARCH-01"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
+    verifiedItems["REL-V091"] = { stage: "doing", checked: [] };
     const state = readState();
     let activeId = null;
 
