@@ -34,6 +34,7 @@
 - Prove: graph 170/170 `--locked`, plugin 5/5 `--locked`, clippy e rustfmt puliti su entrambi.
 - Compatibilità col programma della release v0.8.0 (log `C:/_dev/_log/arco-ken/graph-rilascio-v090-20261209-180117/compat`): vault come quello di Ken, stesso catalogo MCP e stesse risposte nei due sensi, connettore sullo stesso vault con la cache, `verify` sano con le due versioni, configurazione python rifiutata.
 - Ken non usa la ricerca semantica (la sua configurazione non ha `semantic`): per lui non cambia niente. Non l'ho avvisato, perché il titolare non l'ha chiesto.
+- Pubblicato: commit e143f1a su `main`, `dev` e tag v0.9.0; release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.0 con `arco-graphd.exe` (sha256 `d785bbf2…`) e `arco-e5.exe` (sha256 `b2236c75…`) e i loro `.sha256`. Riscaricati: `sha256sum -c` ok, `serverInfo` 0.9.0, `arco-e5` risponde all'apertura. Log `C:/_dev/_log/arco-ken/graph-rilascio-v090-20261209-180117/release`.
 - Prossimo: documento di architettura del programma (`docs/architettura.md`), da far approvare al titolare prima di toccare il codice.
 
 ### Fatto: E5-RUST · connettore e plugin arco-e5 (ramo `claude/codificatore-e5`, rilasciato nella v0.9.0)
