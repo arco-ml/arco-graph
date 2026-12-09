@@ -1,31 +1,24 @@
+//! The service: the vaults it has mounted, the sessions, and `execute`, which runs one call
+//! of the registry (`methods.rs`) for a session. Configuration is in `config.rs`; transports
+//! (MCP over stdio, HTTP, HTTPS) and the CLI only call `execute`.
 use std::{
     collections::{BTreeMap, VecDeque},
     path::Path,
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
 };
 
-use arco_core::{
-    Claim, Condition, CorpusInput, DocumentFields, Entity, EntityRef, FieldValue, PersistMode,
-    Segment, SourceLocation, Vault, VaultOptions, Windowed,
-};
-use arco_doc::{
-    DocumentLinkProfile, ExtractionProfile, Format, SearchIndex, markdown_document_links,
-};
-use arco_proto::{
-    AccessRing, BranchId, BranchPolicy, Direction, GraphBatch, Pattern, ReadContext, RevSeq,
-    ScopeId, Uid,
-};
-use base64::Engine;
+use arco_core::{PersistMode, Vault, VaultOptions};
+use arco_doc::{DocumentLinkProfile, ExtractionProfile, SearchIndex};
+use arco_proto::{AccessRing, BranchId, ReadContext, RevSeq};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::config::{Config, Durability};
+use crate::config::{Config, Durability, Tokens};
 pub use crate::config::{Permission, Session};
-use crate::federation::{Neighbors, NodeRef};
-use crate::limits::page;
+use crate::methods::{self, Call, Run, ViewCall};
 use crate::owner;
 use crate::packer::Packer;
 use crate::semantic_encoder::SemanticEncoder;
@@ -39,16 +32,25 @@ struct SearchEntry {
     index: Arc<SearchIndex>,
 }
 
+/// A vault opened by this process, with what the calls keep for it between requests.
 pub struct Mounted {
     pub vault: Vault,
     search: Mutex<VecDeque<SearchEntry>>,
     search_indexes: usize,
-    semantic: Option<SemanticEncoder>,
-    packer: Option<Packer>,
+    pub(crate) semantic: Option<SemanticEncoder>,
+    pub(crate) packer: Option<Packer>,
 }
 
 impl Mounted {
-    fn index(
+    /// Forgets the lexical indexes kept for past views (after a purge).
+    pub(crate) fn clear_search(&self) {
+        if let Ok(mut cache) = self.search.lock() {
+            cache.clear();
+        }
+    }
+
+    /// The lexical index of this view, kept for the last views asked.
+    pub(crate) fn index(
         &self,
         view: &arco_core::GraphSnapshot<'_>,
         context: &ReadContext,
@@ -84,8 +86,8 @@ impl Mounted {
 }
 
 pub struct Service {
-    config: Config,
-    tokens: Vec<(String, blake3::Hash)>,
+    pub(crate) config: Config,
+    tokens: Tokens,
     mounted: Mutex<BTreeMap<String, Arc<Mounted>>>,
     /// Set by long-running transports: mounted vaults then pack originals in the background.
     background: AtomicBool,
@@ -137,48 +139,13 @@ impl Service {
     /// The MCP tool list, built once with this configuration's limits.
     pub(crate) fn tool_catalog(&self) -> &Value {
         self.catalog
-            .get_or_init(|| crate::transport::tool_catalog(&self.config.limits))
+            .get_or_init(|| crate::methods::catalog::tool_catalog(&self.config.limits))
     }
 
     pub fn max_request_bytes(&self) -> u64 {
         self.config
             .max_request_bytes
             .unwrap_or(crate::transport::MAX_INPUT)
-    }
-
-    /// Checks one document of `corpus_import` or `corpus_transaction` against the session and
-    /// prepares its explicit Markdown links.
-    fn document_write(
-        &self,
-        vault: &str,
-        context: &ReadContext,
-        operation: Operation,
-    ) -> Result<arco_core::DocumentWrite> {
-        let mut operation = operation;
-        let fields = operation.document.take_fields()?;
-        let document = operation.document.into_input()?;
-        if document.ring > context.max_ring
-            || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
-        {
-            return Err("document classification is outside this context".into());
-        }
-        let links = if operation.document_format == Some(Format::Markdown) {
-            Some(markdown_document_links(
-                &document.key,
-                std::str::from_utf8(&document.original)?,
-                self.document_reference_profile(vault)?,
-            ))
-        } else {
-            None
-        };
-        Ok(arco_core::DocumentWrite {
-            input: document,
-            expected: operation.expected.map(Into::into),
-            refs: operation.entity_refs,
-            links,
-            sequence: operation.sequence,
-            fields,
-        })
     }
 
     pub fn document_reference_profile(&self, vault: &str) -> Result<DocumentLinkProfile> {
@@ -261,8 +228,8 @@ impl Service {
         Ok(vault)
     }
 
-    fn unmount(&self, session: &Session, name: &str) -> Result<bool> {
-        must_manage(session.permission(name)?)?;
+    /// Unmounts a vault nobody else is using; the caller has checked the permission.
+    pub(crate) fn unmount(&self, name: &str) -> Result<bool> {
         let mut mounted = self
             .mounted
             .lock()
@@ -288,6 +255,17 @@ impl Service {
         Ok(mounted.remove(name).is_some())
     }
 
+    /// The vaults this process has mounted, while the caller holds the lock.
+    pub(crate) fn mounts(&self) -> Result<MutexGuard<'_, BTreeMap<String, Arc<Mounted>>>> {
+        Ok(self
+            .mounted
+            .lock()
+            .map_err(|_| "vault manager unavailable")?)
+    }
+
+    /// Runs one call of the registry for a session: the vault must be granted, the call must
+    /// exist, its permission is checked before it runs, and a call on a view runs in the
+    /// session's context narrowed by the call's `context`.
     pub fn execute(&self, session: &Session, method: &str, mut parameters: Value) -> Result<Value> {
         let name = parameters
             .get("vault")
@@ -299,843 +277,48 @@ impl Service {
         let call_context = parameters
             .as_object_mut()
             .and_then(|fields| fields.remove("context"));
-        if call_context.is_some()
-            && matches!(
-                method,
-                "vault_unmount"
-                    | "vault_mount"
-                    | "vault_status"
-                    | "vault_pack_originals"
-                    | "corpus_purge"
-                    | "graph_federation_probe"
-            )
-        {
-            return Err("this tool does not take a call context".into());
-        }
-        match method {
-            "vault_unmount" => {
-                serde_json::from_value::<VaultParams>(parameters)?;
-                return Ok(json!({"unmounted":self.unmount(session,&name)?}));
-            }
-            "vault_mount" => {
-                serde_json::from_value::<VaultParams>(parameters)?;
-                must_manage(permission)?;
-                self.vault(session, &name)?;
-                return Ok(json!({"mounted":true}));
-            }
-            "graph_federation_probe" => {
-                let node: NodeRef = serde_json::from_value(parameters)?;
-                if permission.write
-                    || permission.manage
-                    || self
-                        .config
-                        .federation
-                        .as_ref()
-                        .is_none_or(|federation| federation.authority() != node.authority())
-                {
-                    return Ok(Value::Null);
+        let method = methods::find(method).ok_or("unknown method")?;
+        match method.run {
+            Run::Vault(run) => {
+                if call_context.is_some() {
+                    return Err("this tool does not take a call context".into());
                 }
-                let mounted = self.vault(session, &name)?;
-                return match mounted.vault.snapshot_for(
-                    node.branch(),
-                    Some(node.revision()),
-                    &permission.context,
-                ) {
-                    Ok(view) => node.probe(&view),
-                    Err(
-                        arco_core::Error::Invalid(_) | arco_core::Error::RevisionCompacted { .. },
-                    ) => Ok(Value::Null),
-                    Err(error) => Err(error.into()),
+                method.access.check(permission)?;
+                let call = Call {
+                    service: self,
+                    session,
+                    vault: &name,
+                    permission,
                 };
+                run(&call, parameters)
             }
-            "vault_status" => {
-                serde_json::from_value::<VaultParams>(parameters)?;
-                let mounts = self
-                    .mounted
-                    .lock()
-                    .map_err(|_| "vault manager unavailable")?;
-                let mounted = mounts.get(&name);
-                let disk_bytes = if permission.manage {
-                    mounted
-                        .map(|mounted| mounted.vault.disk_space())
-                        .transpose()?
+            Run::View(run) => {
+                let mounted = self.vault(session, &name)?;
+                let narrowed;
+                let permission = if permission.all_scopes || call_context.is_some() {
+                    narrowed = Permission {
+                        context: call_scope(&mounted.vault, permission, call_context)?,
+                        all_scopes: false,
+                        write: permission.write,
+                        manage: permission.manage,
+                    };
+                    &narrowed
                 } else {
-                    None
+                    permission
                 };
-                // The configured codec always; progress only while this process has it mounted.
-                let progress = mounted
-                    .and_then(|mounted| mounted.packer.as_ref())
-                    .map(Packer::snapshot);
-                let originals = self.config.vaults.get(&name).and_then(|vault| vault.codec).map(
-                    |codec| json!({"codec":codec.name(),"level":codec.level(),"progress":progress}),
-                );
-                return Ok(
-                    json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes,"originals":originals}),
-                );
-            }
-            "vault_pack_originals" => {
-                let p: PackOriginals = serde_json::from_value(parameters)?;
-                must_manage(permission)?;
-                let mounted = self.vault(session, &name)?;
-                let packer = mounted
-                    .packer
-                    .as_ref()
-                    .ok_or("originals_compression is not configured for this vault")?;
-                let report = mounted.vault.pack_originals_on(
-                    packer.codec,
-                    p.max.unwrap_or(u64::MAX),
-                    64 * 1024 * 1024,
-                    packer.threads,
-                )?;
-                if let Ok(mut progress) = packer.progress.lock() {
-                    progress.add(&report);
-                }
-                return Ok(json!({
-                    "codec": packer.codec.name(), "level": packer.codec.level(),
-                    "packed": report.packed, "stored": report.stored,
-                    "raw_bytes": report.raw_bytes, "packed_bytes": report.packed_bytes,
-                    "done": report.done, "compacted": report.compacted, "millis": report.millis,
-                }));
-            }
-            "corpus_purge" => {
-                // Removes the key from every branch and revision, whatever the session sees.
-                let p: PurgeDocument = serde_json::from_value(parameters)?;
-                must_manage(permission)?;
-                let mounted = self.vault(session, &name)?;
-                let report = mounted.vault.purge_document(&p.key)?;
-                if let Ok(mut cache) = mounted.search.lock() {
-                    cache.clear();
-                }
-                return Ok(serde_json::to_value(report)?);
-            }
-            _ => {}
-        }
-        let mounted = self.vault(session, &name)?;
-        let vault = &mounted.vault;
-        let narrowed;
-        let permission = if permission.all_scopes || call_context.is_some() {
-            narrowed = Permission {
-                context: call_scope(vault, permission, call_context)?,
-                all_scopes: false,
-                write: permission.write,
-                manage: permission.manage,
-            };
-            &narrowed
-        } else {
-            permission
-        };
-        let context = &permission.context;
-        match method {
-            "graph_put_batch" => {
-                must_write(permission)?;
-                let p: BatchParams = serde_json::from_value(parameters)?;
-                vault.snapshot_for(p.view.branch, p.view.revision, context)?;
-                if p.view.revision.is_some() {
-                    return Err("mutations target the current branch".into());
-                }
-                Ok(serde_json::to_value(
-                    vault.graph_put_batch_on(p.view.branch, p.batch)?,
-                )?)
-            }
-            "graph_traverse" => {
-                let p: Traverse = serde_json::from_value(parameters)?;
-                if p.hops > self.config.limits.traverse_hops {
-                    return Err("hop limit exceeded".into());
-                }
-                let view = p.view.open(vault, context)?;
-                let uids: Vec<_> = view
-                    .traverse(p.uid, &p.predicate, p.hops, p.direction)?
-                    .into_iter()
-                    .collect();
-                Ok(json!({"revision":view.revision(),"uids":uids}))
-            }
-            "graph_federated_neighbors" => {
-                let federation = self
-                    .config
-                    .federation
-                    .as_ref()
-                    .ok_or("federation is not configured")?;
-                let query: Neighbors = serde_json::from_value(parameters)?;
-                let view = vault.snapshot_for(query.branch, query.revision, context)?;
-                federation.neighbors(query, &view, context, &session.peer_token_files)
-            }
-            "get_raw_blob" => {
-                let p: Node = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                Ok(json!({"revision":view.revision(),"bytes":view.original(p.uid)?}))
-            }
-            "graph_pattern_intersect" => {
-                let p: Intersect = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                Ok(
-                    json!({"revision":view.revision(),"uids":view.pattern_intersect(&p.pattern)?.into_iter().collect::<Vec<_>>()}),
-                )
-            }
-            "graph_update_node" => {
-                must_write(permission)?;
-                let p: UpdateNode = serde_json::from_value(parameters)?;
-                if p.view.revision.is_some() {
-                    return Err("mutations target the current branch".into());
-                }
-                Ok(
-                    json!({"revision":vault.update_node_cognition(p.view.branch,p.uid,p.status,p.horizon,context)?}),
-                )
-            }
-            "graph_get_node" => {
-                let p: Node = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let node = view.node(p.uid)?.map(|n| json!({"kind":n.kind,"status":n.status,"horizon":n.horizon,"access_ring":n.access_ring,"scope_id":n.scope_id}));
-                Ok(json!({"node":node}))
-            }
-            "graph_get_edge" => {
-                let p: Edge = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let mut result =
-                    json!({"edge":view.edge_properties(p.source,&p.predicate,p.target)?});
-                let sources = view.corpus_edge_sources(p.source, &p.predicate, p.target)?;
-                if !sources.is_empty() {
-                    result["sources"] = serde_json::to_value(sources)?;
-                }
-                Ok(result)
-            }
-            "graph_index_motif" => {
-                must_write(permission)?;
-                let p: MotifPath = serde_json::from_value(parameters)?;
-                if p.view.revision.is_some() {
-                    return Err("mutations target the current branch".into());
-                }
-                let names = p.predicates.iter().map(String::as_str).collect::<Vec<_>>();
-                let hash = vault.index_motif_for(p.view.branch, &p.vertices, &names, context)?;
-                Ok(json!({"hash":hash}))
-            }
-            "graph_orthogonal_guard" => {
-                let p: Node = serde_json::from_value(parameters)?;
-                Ok(serde_json::to_value(vault.orthogonal_guard_for(
-                    p.view.branch,
-                    p.view.revision,
-                    p.uid,
-                    context,
-                )?)?)
-            }
-            "scope_register" => {
-                must_manage(permission)?;
-                let p: Scope = serde_json::from_value(parameters)?;
-                Ok(json!({"scope":vault.register_scope(&p.name)?}))
-            }
-            "branch_control" => {
-                branch_control(vault, permission, serde_json::from_value(parameters)?)
-            }
-            "corpus_import" => {
-                must_write(permission)?;
-                let p: Document = serde_json::from_value(parameters)?;
-                p.view.open(vault, context)?;
-                if p.view.revision.is_some() {
-                    return Err("mutations target the current branch".into());
-                }
-                let write = self.document_write(
-                    &name,
-                    context,
-                    Operation {
-                        document: p.document,
-                        document_format: p.document_format,
-                        entity_refs: p.entity_refs,
-                        expected: p.expected,
-                        sequence: None,
+                method.access.check(permission)?;
+                let call = ViewCall {
+                    call: Call {
+                        service: self,
+                        session,
+                        vault: &name,
+                        permission,
                     },
-                )?;
-                let item = vault
-                    .transact(p.view.branch, vec![write])?
-                    .pop()
-                    .ok_or("missing committed corpus document")?;
-                let (doc, written) = (item.document, item.written);
-                Ok(
-                    json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
-                )
-            }
-            "corpus_transaction" => {
-                must_write(permission)?;
-                let p: Transaction = serde_json::from_value(parameters)?;
-                p.view.open(vault, context)?;
-                if p.view.revision.is_some() {
-                    return Err("mutations target the current branch".into());
-                }
-                let max = self.config.limits.transaction_operations;
-                if p.operations.is_empty() || p.operations.len() > max {
-                    return Err(format!("operations must be between 1 and {max}").into());
-                }
-                let writes = p
-                    .operations
-                    .into_iter()
-                    .map(|operation| self.document_write(&name, context, operation))
-                    .collect::<Result<Vec<_>>>()?;
-                let documents = vault.transact(p.view.branch, writes)?;
-                let written = documents.iter().any(|item| item.written);
-                let revision = documents
-                    .iter()
-                    .map(|item| item.document.revision)
-                    .max()
-                    .unwrap_or_default();
-                let documents: Vec<_> = documents
-                    .into_iter()
-                    .map(|item| {
-                        let doc = item.document;
-                        let mut reply = json!({"key":doc.key,"document":doc.uid,"revision":doc.revision,
-                               "written":item.written,"claims":doc.claims.len()});
-                        if let Some((sequence, number)) = item.number {
-                            reply["sequence"] = json!(sequence);
-                            reply["number"] = json!(number);
-                        }
-                        reply
-                    })
-                    .collect();
-                Ok(json!({"revision":revision,"written":written,"documents":documents}))
-            }
-            "corpus_sequence" => {
-                let p: SequenceQuery = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let max = self.config.limits.relations;
-                if p.limit == 0 || p.limit > max {
-                    return Err(format!("sequence limit must be between 1 and {max}").into());
-                }
-                let page = view.corpus_sequence(&p.sequence, p.after, p.limit)?;
-                let documents: Vec<_> = page
-                    .documents
-                    .into_iter()
-                    .map(|(number, doc)| {
-                        json!({"number":number,"key":doc.key,"document":doc.uid,"title":doc.title,
-                               "version_revision":doc.revision})
-                    })
-                    .collect();
-                let mut reply =
-                    json!({"sequence":p.sequence,"revision":view.revision(),"documents":documents});
-                if let Some(next) = page.next_after {
-                    reply["next_after"] = json!(next);
-                }
-                Ok(reply)
-            }
-            "corpus_document" => {
-                let p: DocumentByKey = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                Ok(match view.corpus_document(&p.key)? {
-                    Some(doc) => {
-                        let mut reply = json!({"key":doc.key,"document":doc.uid,"title":doc.title,
-                            "version_revision":doc.revision,"revision":view.revision(),
-                            "ring":doc.ring,"scope":doc.scope,"claims":doc.claims.len()});
-                        if let Some(fields) = view.document_fields(doc.uid)? {
-                            reply["subject"] = json!(fields.subject);
-                            reply["fields"] = json!(fields.fields);
-                        }
-                        reply
-                    }
-                    None => json!({"key":p.key,"document":null,"revision":view.revision()}),
-                })
-            }
-            "corpus_select" => {
-                let p: SelectQuery = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let max = self.config.limits.relations;
-                if p.limit == 0 || p.limit > max {
-                    return Err(format!("select limit must be between 1 and {max}").into());
-                }
-                let page = view.corpus_select(&arco_core::Select {
-                    kind: p.kind.clone(),
-                    condition: p.condition,
-                    fields: p.fields,
-                    after: p.after,
-                    limit: p.limit,
-                })?;
-                let mut reply =
-                    json!({"kind":p.kind,"revision":view.revision(),"entities":page.rows});
-                if let Some(next) = page.next_after {
-                    reply["next_after"] = json!(next);
-                }
-                if !page.unindexed.is_empty() {
-                    reply["unindexed"] = json!(page.unindexed);
-                }
-                Ok(reply)
-            }
-            "corpus_field_values" => {
-                let p: FieldValuesQuery = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let max = self.config.limits.relations;
-                if p.limit == 0 || p.limit > max {
-                    return Err(format!("field values limit must be between 1 and {max}").into());
-                }
-                let (values, indexed) =
-                    view.corpus_field_values(&p.field, p.kind.as_deref(), p.limit)?;
-                Ok(
-                    json!({"field":p.field,"revision":view.revision(),"indexed":indexed,"values":values}),
-                )
-            }
-            "corpus_document_links" => {
-                let p: DocumentLinks = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let limit = p.limit.min(self.config.limits.relations);
-                let fetched = view.document_links(
-                    p.source_key.as_deref(),
-                    p.target_key.as_deref(),
-                    fetch(p.offset, limit)?,
-                )?;
-                let (relations, next) = page(fetched, p.offset, limit);
-                let mut links = Vec::new();
-                for relation in relations {
-                    for citation in &relation.sources {
-                        let SourceLocation::Lines { first, .. } = citation.location else {
-                            return Err("document reference has no physical line".into());
-                        };
-                        links.push(json!({"source_key":relation.subject.name,"target_key":relation.object.name,
-                            "line":first,"source_branch":citation.branch,"source_revision":citation.revision,
-                            "source_uid":citation.document,"target_uid":relation.object_uid}));
-                    }
-                }
-                let mut result = json!({"revision":view.revision(),"links":links});
-                next_offset(&mut result, "next_offset", next);
-                Ok(result)
-            }
-            "corpus_relations" => {
-                let p: Relations = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                // One row more than requested tells whether the answer was cut.
-                let limit = p.limit.min(self.config.limits.relations);
-                let fetched = view.corpus_relations(p.subject, fetch(p.offset, limit)?)?;
-                let (rows, next) = page(fetched, p.offset, limit);
-                let mut result =
-                    json!({"revision":view.revision(),"relations":rows,"truncated":next.is_some()});
-                next_offset(&mut result, "next_offset", next);
-                Ok(result)
-            }
-            "corpus_entity_relations" => {
-                let p: EntityRelationsQuery = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let max = self.config.limits.relations;
-                if !(1..=max).contains(&p.limit) {
-                    return Err(format!("relation limit must be between 1 and {max}").into());
-                }
-                let found = view.corpus_entity_relations_page(
-                    &p.entity,
-                    p.predicate.as_deref(),
-                    p.direction,
-                    p.offset,
-                    p.limit,
-                )?;
-                let mut result = json!({
-                    "revision": view.revision(), "entities": found.entities,
-                    "relations": found.relations, "truncated": found.truncated
-                });
-                let next = found.truncated.then(|| p.offset + p.limit);
-                next_offset(&mut result, "next_offset", next);
-                Ok(result)
-            }
-            "corpus_paths" => {
-                let p: Paths = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let limits = &self.config.limits;
-                if !(1..=limits.paths).contains(&p.limit) {
-                    return Err(format!("path limit must be between 1 and {}", limits.paths).into());
-                }
-                let found = view.corpus_paths_page(
-                    &p.topic,
-                    &p.steps,
-                    p.offset,
-                    p.limit,
-                    limits.path_edge_budget,
-                )?;
-                let mut result = json!({"revision":view.revision(),"paths":found.paths,"truncated":found.truncated});
-                if found.budget_exhausted {
-                    result["budget_exhausted"] = json!(true);
-                }
-                let next = (found.truncated && !found.budget_exhausted).then(|| p.offset + p.limit);
-                next_offset(&mut result, "next_offset", next);
-                Ok(result)
-            }
-            "corpus_topic_context" => {
-                let p: TopicContext = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let topic = Entity {
-                    kind: "argomento".into(),
-                    name: p.topic,
+                    mounted: &mounted,
                 };
-                let limits = &self.config.limits;
-                if !(1..=limits.paths).contains(&p.limit) {
-                    return Err(format!("path limit must be between 1 and {}", limits.paths).into());
-                }
-                let paths = |outcome: Option<&str>| {
-                    let mut steps = vec![("motiva", "attivita"), ("produce", "documento")];
-                    if let Some(predicate) = outcome {
-                        steps.push((predicate, "soluzione"));
-                    }
-                    view.corpus_typed_paths_page(&topic, &steps, p.limit, limits.path_edge_budget)
-                };
-                Ok(json!({
-                    "revision":view.revision(), "documents":paths(None)?,
-                    "proposed":paths(Some("propone"))?, "verified":paths(Some("verifica"))?
-                }))
+                run(&call, parameters)
             }
-            "corpus_traverse" => {
-                let p: CorpusTraverse = serde_json::from_value(parameters)?;
-                if p.hops > self.config.limits.traverse_hops {
-                    return Err("hop limit exceeded".into());
-                }
-                let view = p.view.open(vault, context)?;
-                let rows =
-                    view.corpus_traverse(p.uid, p.predicate.as_deref(), p.hops, p.direction)?;
-                Ok(json!({"revision": view.revision(), "relations": rows}))
-            }
-            "corpus_search" => {
-                let p: Search = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                let index = mounted.index(&view, context)?;
-                let limit = p.limit.min(self.config.limits.search_hits);
-                // One hit more than requested tells whether the answer was cut.
-                let wanted = fetch(p.offset, limit)?;
-                let (hits, next) = page(index.search(&p.query, wanted), p.offset, limit);
-                let mut results = json!({
-                    "revision": view.revision(),
-                    "hits": hits,
-                    "truncated": next.is_some()
-                });
-                next_offset(&mut results, "next_offset", next);
-                if p.include_native {
-                    let uids = view.search_node_text(&p.query, wanted)?;
-                    let (uids, next) = page(uids.into_iter().collect(), p.offset, limit);
-                    results["node_uids_truncated"] = json!(next.is_some());
-                    results["node_uids"] = json!(uids);
-                    next_offset(&mut results, "node_uids_next_offset", next);
-                }
-                Ok(results)
-            }
-            "corpus_knowledge_path" => {
-                let p: KnowledgeQuery = serde_json::from_value(parameters)?;
-                let view = p.view.open(vault, context)?;
-                if p.query.trim().is_empty()
-                    || !(1..=self.config.limits.knowledge_hits).contains(&p.limit)
-                {
-                    return Err(format!(
-                        "knowledge path requires a nonempty query and a limit between 1 and {}",
-                        self.config.limits.knowledge_hits
-                    )
-                    .into());
-                }
-                let encoder = mounted
-                    .semantic
-                    .as_ref()
-                    .ok_or("semantic retrieval is not configured for this vault")?;
-                let per_hit = self.config.limits.knowledge_paths_per_hit;
-                crate::knowledge_path::search(vault, &view, &p.query, p.limit, per_hit, encoder)
-            }
-            "corpus_similar" => {
-                let p: Search = serde_json::from_value(parameters)?;
-                if p.include_native {
-                    return Err("include_native is available for corpus_search".into());
-                }
-                let view = p.view.open(vault, context)?;
-                let index = mounted.index(&view, context)?;
-                let limit = p.limit.min(self.config.limits.search_hits);
-                let found = index.similar(&p.query, fetch(p.offset, limit)?);
-                let (hits, next) = page(found, p.offset, limit);
-                let mut result = json!({"revision":view.revision(),"hits":hits});
-                next_offset(&mut result, "next_offset", next);
-                Ok(result)
-            }
-            _ => Err("unknown method".into()),
         }
-    }
-}
-
-/// Items to read from the start for one page and the look-ahead item that says whether it goes on.
-fn fetch(offset: usize, limit: usize) -> Result<usize> {
-    Ok(offset
-        .checked_add(limit)
-        .and_then(|end| end.checked_add(1))
-        .ok_or("offset is too large")?)
-}
-
-/// Add the offset of the next page to a response when there is one.
-fn next_offset(result: &mut Value, field: &str, next: Option<usize>) {
-    if let Some(next) = next {
-        result[field] = json!(next);
-    }
-}
-
-fn must_manage(permission: &Permission) -> Result<()> {
-    if !permission.manage {
-        return Err("management permission required".into());
-    }
-    Ok(())
-}
-fn must_write(permission: &Permission) -> Result<()> {
-    if !permission.write {
-        return Err("write permission required".into());
-    }
-    Ok(())
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Scope {
-    #[serde(rename = "vault")]
-    _vault: String,
-    name: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PurgeDocument {
-    #[serde(rename = "vault")]
-    _vault: String,
-    key: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PackOriginals {
-    #[serde(rename = "vault")]
-    _vault: String,
-    max: Option<u64>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct VaultParams {
-    #[serde(rename = "vault")]
-    _vault: String,
-}
-
-#[derive(Deserialize)]
-struct View {
-    #[serde(rename = "vault")]
-    _vault: String,
-    #[serde(default)]
-    branch: BranchId,
-    revision: Option<RevSeq>,
-}
-
-impl View {
-    fn open<'a>(
-        &self,
-        vault: &'a Vault,
-        context: &ReadContext,
-    ) -> Result<arco_core::GraphSnapshot<'a>> {
-        Ok(vault.snapshot_for(self.branch, self.revision, context)?)
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Traverse {
-    #[serde(flatten)]
-    view: View,
-    uid: Uid,
-    predicate: String,
-    hops: usize,
-    direction: Direction,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct CorpusTraverse {
-    #[serde(flatten)]
-    view: View,
-    uid: Uid,
-    predicate: Option<String>,
-    hops: usize,
-    direction: Direction,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Node {
-    #[serde(flatten)]
-    view: View,
-    uid: Uid,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct UpdateNode {
-    #[serde(flatten)]
-    view: View,
-    uid: Uid,
-    status: Option<arco_proto::EpistemicStatus>,
-    horizon: Option<u8>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Edge {
-    #[serde(flatten)]
-    view: View,
-    source: Uid,
-    predicate: String,
-    target: Uid,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MotifPath {
-    #[serde(flatten)]
-    view: View,
-    vertices: Vec<Uid>,
-    predicates: Vec<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Intersect {
-    #[serde(flatten)]
-    view: View,
-    pattern: Pattern,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BatchParams {
-    #[serde(flatten)]
-    view: View,
-    batch: GraphBatch,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Document {
-    #[serde(flatten)]
-    view: View,
-    document: DocumentInput,
-    document_format: Option<Format>,
-    #[serde(default)]
-    entity_refs: Vec<EntityRef>,
-    #[serde(default)]
-    expected: Option<ExpectedVersion>,
-}
-
-/// One document of `corpus_transaction`, with the fields `corpus_import` takes.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Operation {
-    document: DocumentInput,
-    document_format: Option<Format>,
-    #[serde(default)]
-    entity_refs: Vec<EntityRef>,
-    #[serde(default)]
-    expected: Option<ExpectedVersion>,
-    /// Number this new document with the next value of the named sequence (`{n}` in its key).
-    #[serde(default)]
-    sequence: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct SequenceQuery {
-    #[serde(flatten)]
-    view: View,
-    sequence: String,
-    #[serde(default)]
-    after: u64,
-    #[serde(default = "default_entity_limit")]
-    limit: usize,
-}
-
-#[derive(Deserialize)]
-struct SelectQuery {
-    #[serde(flatten)]
-    view: View,
-    kind: String,
-    #[serde(rename = "where")]
-    condition: Option<Condition>,
-    fields: Option<Vec<String>>,
-    after: Option<Uid>,
-    #[serde(default = "default_entity_limit")]
-    limit: usize,
-}
-
-#[derive(Deserialize)]
-struct FieldValuesQuery {
-    #[serde(flatten)]
-    view: View,
-    field: String,
-    kind: Option<String>,
-    #[serde(default = "default_entity_limit")]
-    limit: usize,
-}
-
-#[derive(Deserialize)]
-struct Transaction {
-    #[serde(flatten)]
-    view: View,
-    operations: Vec<Operation>,
-}
-
-#[derive(Deserialize)]
-struct DocumentByKey {
-    #[serde(flatten)]
-    view: View,
-    key: String,
-}
-
-/// `expected`: the UID of the active version, or "absent" for a key with no active version.
-#[derive(Deserialize, Clone, Copy)]
-#[serde(untagged)]
-enum ExpectedVersion {
-    Version(Uid),
-    Word(ExpectedWord),
-}
-
-#[derive(Deserialize, Clone, Copy)]
-#[serde(rename_all = "lowercase")]
-enum ExpectedWord {
-    Absent,
-}
-
-impl From<ExpectedVersion> for arco_core::Expected {
-    fn from(expected: ExpectedVersion) -> Self {
-        match expected {
-            ExpectedVersion::Version(uid) => Self::Version(uid),
-            ExpectedVersion::Word(ExpectedWord::Absent) => Self::Absent,
-        }
-    }
-}
-/// `corpus_import` document: the original travels either as a JSON list of bytes or, more
-/// compactly for large originals, as standard base64 in `original_base64`. Unknown fields are
-/// ignored, as they were when this was a plain `CorpusInput`.
-#[derive(Deserialize)]
-struct DocumentInput {
-    key: String,
-    title: String,
-    original: Option<Vec<u8>>,
-    original_base64: Option<String>,
-    ring: AccessRing,
-    scope: ScopeId,
-    segments: Vec<Segment>,
-    claims: Vec<Claim>,
-    /// The entity this document describes (from v0.8.0).
-    subject: Option<Entity>,
-    /// Fields of the subject: text, integer, boolean or null (from v0.8.0).
-    fields: Option<BTreeMap<String, FieldValue>>,
-}
-
-impl DocumentInput {
-    fn take_fields(&mut self) -> Result<Option<DocumentFields>> {
-        match (self.subject.take(), self.fields.take()) {
-            (Some(subject), fields) => Ok(Some(DocumentFields {
-                subject,
-                fields: fields.unwrap_or_default(),
-            })),
-            (None, None) => Ok(None),
-            (None, Some(_)) => Err("document fields need a subject".into()),
-        }
-    }
-
-    fn into_input(self) -> Result<CorpusInput> {
-        let original = match (self.original, self.original_base64) {
-            (Some(bytes), None) => bytes,
-            (None, Some(text)) => base64::engine::general_purpose::STANDARD
-                .decode(text)
-                .map_err(|_| "original_base64 is not valid base64")?,
-            _ => return Err("document needs exactly one of original and original_base64".into()),
-        };
-        Ok(CorpusInput {
-            key: self.key,
-            title: self.title,
-            original,
-            ring: self.ring,
-            scope: self.scope,
-            segments: self.segments,
-            claims: self.claims,
-        })
     }
 }
 
@@ -1184,207 +367,4 @@ fn call_scope(vault: &Vault, permission: &Permission, call: Option<Value>) -> Re
         context.allowed_scopes = scopes;
     }
     Ok(context)
-}
-
-fn default_limit() -> usize {
-    50
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Search {
-    #[serde(flatten)]
-    view: View,
-    query: String,
-    #[serde(default = "default_limit")]
-    limit: usize,
-    #[serde(default)]
-    offset: usize,
-    #[serde(default)]
-    include_native: bool,
-}
-fn default_knowledge_limit() -> usize {
-    5
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct KnowledgeQuery {
-    #[serde(flatten)]
-    view: View,
-    query: String,
-    #[serde(default = "default_knowledge_limit")]
-    limit: usize,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Relations {
-    #[serde(flatten)]
-    view: View,
-    subject: Option<Uid>,
-    #[serde(default = "default_limit")]
-    limit: usize,
-    #[serde(default)]
-    offset: usize,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct DocumentLinks {
-    #[serde(flatten)]
-    view: View,
-    source_key: Option<String>,
-    target_key: Option<String>,
-    #[serde(default = "default_limit")]
-    limit: usize,
-    #[serde(default)]
-    offset: usize,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Paths {
-    #[serde(flatten)]
-    view: View,
-    topic: Entity,
-    steps: Vec<String>,
-    #[serde(default = "default_limit")]
-    limit: usize,
-    #[serde(default)]
-    offset: usize,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EntityRelationsQuery {
-    #[serde(flatten)]
-    view: View,
-    entity: Entity,
-    predicate: Option<String>,
-    #[serde(default = "forward")]
-    direction: Direction,
-    #[serde(default = "default_entity_limit")]
-    limit: usize,
-    #[serde(default)]
-    offset: usize,
-}
-
-fn forward() -> Direction {
-    Direction::Forward
-}
-
-fn default_entity_limit() -> usize {
-    100
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TopicContext {
-    #[serde(flatten)]
-    view: View,
-    topic: String,
-    #[serde(default = "default_limit")]
-    limit: usize,
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "action", rename_all = "snake_case")]
-enum BranchAction {
-    List,
-    Fork {
-        branch: BranchId,
-        name: String,
-        premise: String,
-        anchor_uid: Option<Uid>,
-        policy: Option<BranchPolicy>,
-    },
-    Merge {
-        branch: BranchId,
-    },
-    Discard {
-        branch: BranchId,
-        outcome: String,
-    },
-    Pin {
-        branch: BranchId,
-        revision: RevSeq,
-    },
-    Diff {
-        branch: BranchId,
-        revision: RevSeq,
-        against_branch: BranchId,
-        against_revision: Option<RevSeq>,
-    },
-    Prune {
-        branch: BranchId,
-        keep_last_revs: u64,
-        keep_duration_ms: u64,
-    },
-}
-
-fn branch_control(vault: &Vault, permission: &Permission, action: BranchAction) -> Result<Value> {
-    let context = &permission.context;
-    match action {
-        BranchAction::List => Ok(serde_json::to_value(vault.branches_for(context)?)?),
-        BranchAction::Fork {
-            branch,
-            name,
-            premise,
-            anchor_uid,
-            policy,
-        } => {
-            must_write(permission)?;
-            let record =
-                vault.fork_for_session(branch, &name, &premise, anchor_uid, policy, context)?;
-            Ok(serde_json::to_value(record)?)
-        }
-        BranchAction::Merge { branch } => {
-            must_write(permission)?;
-            let record = vault
-                .branches_for(context)?
-                .into_iter()
-                .find(|r| r.branch_id == branch)
-                .ok_or("unknown branch")?;
-            vault.snapshot_for(record.parent_branch, None, context)?;
-            Ok(json!({"revision":vault.merge(branch)?}))
-        }
-        BranchAction::Discard { branch, outcome } => {
-            must_write(permission)?;
-            vault.snapshot_for(branch, None, context)?;
-            Ok(json!({"revision":vault.discard(branch,&outcome)?}))
-        }
-        BranchAction::Pin { branch, revision } => {
-            must_write(permission)?;
-            vault.snapshot_for(branch, Some(revision), context)?;
-            vault.pin_rev(branch, revision)?;
-            Ok(json!({"revision":revision}))
-        }
-        BranchAction::Prune {
-            branch,
-            keep_last_revs,
-            keep_duration_ms,
-        } => {
-            must_manage(permission)?;
-            vault.snapshot_for(branch, None, context)?;
-            let result = vault.prune_window(
-                branch,
-                Windowed {
-                    keep_last_revs,
-                    keep_duration_ms,
-                },
-            )?;
-            Ok(
-                json!({"min_available":result.min_available,"removed_versions":result.removed_versions}),
-            )
-        }
-        BranchAction::Diff {
-            branch,
-            revision,
-            against_branch,
-            against_revision,
-        } => {
-            let a = vault.snapshot_for(branch, Some(revision), context)?;
-            let b = vault.snapshot_for(against_branch, against_revision, context)?;
-            Ok(serde_json::to_value(a.diff(&b)?)?)
-        }
-    }
 }

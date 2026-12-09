@@ -6,6 +6,7 @@ mod federation;
 mod https;
 mod knowledge_path;
 mod limits;
+mod methods;
 mod owner;
 mod packer;
 mod semantic_encoder;

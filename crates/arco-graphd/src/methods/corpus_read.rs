@@ -1,0 +1,466 @@
+//! Reading documents and what they say: a document by key, numbered sequences, entities by
+//! fields and relations, document links, claims, typed paths and traversal with citations.
+use arco_core::{Condition, Entity, SourceLocation};
+use arco_proto::{Direction, Uid};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::{
+    Access, Method, Run, View, ViewCall, default_entity_limit, default_limit, fetch, limit_schema,
+    next_offset,
+};
+use crate::Result;
+use crate::limits::{Limits, page};
+
+#[derive(Deserialize)]
+struct SequenceQuery {
+    #[serde(flatten)]
+    view: View,
+    sequence: String,
+    #[serde(default)]
+    after: u64,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+struct DocumentByKey {
+    #[serde(flatten)]
+    view: View,
+    key: String,
+}
+
+#[derive(Deserialize)]
+struct SelectQuery {
+    #[serde(flatten)]
+    view: View,
+    kind: String,
+    #[serde(rename = "where")]
+    condition: Option<Condition>,
+    fields: Option<Vec<String>>,
+    after: Option<Uid>,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+struct FieldValuesQuery {
+    #[serde(flatten)]
+    view: View,
+    field: String,
+    kind: Option<String>,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DocumentLinks {
+    #[serde(flatten)]
+    view: View,
+    source_key: Option<String>,
+    target_key: Option<String>,
+    #[serde(default = "default_limit")]
+    limit: usize,
+    #[serde(default)]
+    offset: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Relations {
+    #[serde(flatten)]
+    view: View,
+    subject: Option<Uid>,
+    #[serde(default = "default_limit")]
+    limit: usize,
+    #[serde(default)]
+    offset: usize,
+}
+
+fn forward() -> Direction {
+    Direction::Forward
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EntityRelationsQuery {
+    #[serde(flatten)]
+    view: View,
+    entity: Entity,
+    predicate: Option<String>,
+    #[serde(default = "forward")]
+    direction: Direction,
+    #[serde(default = "default_entity_limit")]
+    limit: usize,
+    #[serde(default)]
+    offset: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Paths {
+    #[serde(flatten)]
+    view: View,
+    topic: Entity,
+    steps: Vec<String>,
+    #[serde(default = "default_limit")]
+    limit: usize,
+    #[serde(default)]
+    offset: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TopicContext {
+    #[serde(flatten)]
+    view: View,
+    topic: String,
+    #[serde(default = "default_limit")]
+    limit: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CorpusTraverse {
+    #[serde(flatten)]
+    view: View,
+    uid: Uid,
+    predicate: Option<String>,
+    hops: usize,
+    direction: Direction,
+}
+
+/// `limit` up to `limits.relations`, default 100.
+fn relations_limit(schema: &mut Value, limits: &Limits) {
+    schema["properties"]["limit"] = limit_schema(limits.relations, 100);
+}
+
+/// `limit` up to `limits.paths`, default 50.
+fn paths_limit(schema: &mut Value, limits: &Limits) {
+    schema["properties"]["limit"] = limit_schema(limits.paths, 50);
+}
+
+fn check_limit(limit: usize, max: usize, what: &str) -> Result<()> {
+    if limit == 0 || limit > max {
+        return Err(format!("{what} limit must be between 1 and {max}").into());
+    }
+    Ok(())
+}
+
+pub(super) const TRAVERSE: Method = Method {
+    name: "corpus_traverse",
+    description: "Traverse the extracted graph with source citations",
+    access: Access::Read,
+    required: &["uid", "hops", "direction"],
+    optional: &["branch", "revision", "predicate"],
+    schema: Some(super::graph::hops_schema),
+    federation: false,
+    run: Run::View(traverse),
+};
+
+fn traverse(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: CorpusTraverse = serde_json::from_value(parameters)?;
+    if p.hops > call.limits().traverse_hops {
+        return Err("hop limit exceeded".into());
+    }
+    let view = p.view.open(call.vault(), call.context())?;
+    let rows = view.corpus_traverse(p.uid, p.predicate.as_deref(), p.hops, p.direction)?;
+    Ok(json!({"revision": view.revision(), "relations": rows}))
+}
+
+pub(super) const RELATIONS: Method = Method {
+    name: "corpus_relations",
+    description: "Query claims with source citations",
+    access: Access::Read,
+    required: &[],
+    optional: &["branch", "revision", "subject", "limit", "offset"],
+    schema: None,
+    federation: false,
+    run: Run::View(relations),
+};
+
+fn relations(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: Relations = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    // One row more than requested tells whether the answer was cut.
+    let limit = p.limit.min(call.limits().relations);
+    let fetched = view.corpus_relations(p.subject, fetch(p.offset, limit)?)?;
+    let (rows, next) = page(fetched, p.offset, limit);
+    let mut result =
+        json!({"revision":view.revision(),"relations":rows,"truncated":next.is_some()});
+    next_offset(&mut result, "next_offset", next);
+    Ok(result)
+}
+
+pub(super) const DOCUMENT_LINKS: Method = Method {
+    name: "corpus_document_links",
+    description: "Read visible document references with their original line, optionally filtered by source or target key",
+    access: Access::Read,
+    required: &[],
+    optional: &[
+        "branch",
+        "revision",
+        "source_key",
+        "target_key",
+        "limit",
+        "offset",
+    ],
+    schema: None,
+    federation: false,
+    run: Run::View(document_links),
+};
+
+fn document_links(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: DocumentLinks = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    let limit = p.limit.min(call.limits().relations);
+    let fetched = view.document_links(
+        p.source_key.as_deref(),
+        p.target_key.as_deref(),
+        fetch(p.offset, limit)?,
+    )?;
+    let (relations, next) = page(fetched, p.offset, limit);
+    let mut links = Vec::new();
+    for relation in relations {
+        for citation in &relation.sources {
+            let SourceLocation::Lines { first, .. } = citation.location else {
+                return Err("document reference has no physical line".into());
+            };
+            links.push(
+                json!({"source_key":relation.subject.name,"target_key":relation.object.name,
+                "line":first,"source_branch":citation.branch,"source_revision":citation.revision,
+                "source_uid":citation.document,"target_uid":relation.object_uid}),
+            );
+        }
+    }
+    let mut result = json!({"revision":view.revision(),"links":links});
+    next_offset(&mut result, "next_offset", next);
+    Ok(result)
+}
+
+pub(super) const ENTITY_RELATIONS: Method = Method {
+    name: "corpus_entity_relations",
+    description: "Find an entity by kind and name and return its visible documentary relations with sources; truncated says whether more exist",
+    access: Access::Read,
+    required: &["entity"],
+    optional: &[
+        "branch",
+        "revision",
+        "predicate",
+        "direction",
+        "limit",
+        "offset",
+    ],
+    schema: Some(relations_limit),
+    federation: false,
+    run: Run::View(entity_relations),
+};
+
+fn entity_relations(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: EntityRelationsQuery = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    check_limit(p.limit, call.limits().relations, "relation")?;
+    let found = view.corpus_entity_relations_page(
+        &p.entity,
+        p.predicate.as_deref(),
+        p.direction,
+        p.offset,
+        p.limit,
+    )?;
+    let mut result = json!({
+        "revision": view.revision(), "entities": found.entities,
+        "relations": found.relations, "truncated": found.truncated
+    });
+    let next = found.truncated.then(|| p.offset + p.limit);
+    next_offset(&mut result, "next_offset", next);
+    Ok(result)
+}
+
+pub(super) const PATHS: Method = Method {
+    name: "corpus_paths",
+    description: "Follow an ordered sequence of outgoing predicates from a named entity; return complete paths with visible sources for each edge",
+    access: Access::Read,
+    required: &["topic", "steps"],
+    optional: &["branch", "revision", "limit", "offset"],
+    schema: Some(paths_limit),
+    federation: false,
+    run: Run::View(paths),
+};
+
+fn paths(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: Paths = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    let limits = call.limits();
+    check_limit(p.limit, limits.paths, "path")?;
+    let found = view.corpus_paths_page(
+        &p.topic,
+        &p.steps,
+        p.offset,
+        p.limit,
+        limits.path_edge_budget,
+    )?;
+    let mut result =
+        json!({"revision":view.revision(),"paths":found.paths,"truncated":found.truncated});
+    if found.budget_exhausted {
+        result["budget_exhausted"] = json!(true);
+    }
+    let next = (found.truncated && !found.budget_exhausted).then(|| p.offset + p.limit);
+    next_offset(&mut result, "next_offset", next);
+    Ok(result)
+}
+
+pub(super) const TOPIC_CONTEXT: Method = Method {
+    name: "corpus_topic_context",
+    description: "From an argomento, follow motiva then produce to documents; return their cited propone and verifica paths. The latter predicate denotes a documented positive outcome.",
+    access: Access::Read,
+    required: &["topic"],
+    optional: &["branch", "revision", "limit"],
+    schema: Some(topic_context_schema),
+    federation: false,
+    run: Run::View(topic_context),
+};
+
+fn topic_context_schema(schema: &mut Value, limits: &Limits) {
+    paths_limit(schema, limits);
+    schema["properties"]["topic"] = json!({"type":"string","minLength":1});
+}
+
+fn topic_context(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: TopicContext = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    let topic = Entity {
+        kind: "argomento".into(),
+        name: p.topic,
+    };
+    let limits = call.limits();
+    check_limit(p.limit, limits.paths, "path")?;
+    let paths = |outcome: Option<&str>| {
+        let mut steps = vec![("motiva", "attivita"), ("produce", "documento")];
+        if let Some(predicate) = outcome {
+            steps.push((predicate, "soluzione"));
+        }
+        view.corpus_typed_paths_page(&topic, &steps, p.limit, limits.path_edge_budget)
+    };
+    Ok(json!({
+        "revision":view.revision(), "documents":paths(None)?,
+        "proposed":paths(Some("propone"))?, "verified":paths(Some("verifica"))?
+    }))
+}
+
+pub(super) const SEQUENCE: Method = Method {
+    name: "corpus_sequence",
+    description: "Read the visible documents of a sequence with a number above after, in number order",
+    access: Access::Read,
+    required: &["sequence"],
+    optional: &["branch", "revision", "after", "limit"],
+    schema: Some(relations_limit),
+    federation: false,
+    run: Run::View(sequence),
+};
+
+fn sequence(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: SequenceQuery = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    check_limit(p.limit, call.limits().relations, "sequence")?;
+    let page = view.corpus_sequence(&p.sequence, p.after, p.limit)?;
+    let documents: Vec<_> = page
+        .documents
+        .into_iter()
+        .map(|(number, doc)| {
+            json!({"number":number,"key":doc.key,"document":doc.uid,"title":doc.title,
+                   "version_revision":doc.revision})
+        })
+        .collect();
+    let mut reply = json!({"sequence":p.sequence,"revision":view.revision(),"documents":documents});
+    if let Some(next) = page.next_after {
+        reply["next_after"] = json!(next);
+    }
+    Ok(reply)
+}
+
+pub(super) const DOCUMENT: Method = Method {
+    name: "corpus_document",
+    description: "Read the visible active version of a document key, with its UID, subject and fields",
+    access: Access::Read,
+    required: &["key"],
+    optional: &["branch", "revision"],
+    schema: None,
+    federation: false,
+    run: Run::View(document),
+};
+
+fn document(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: DocumentByKey = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    Ok(match view.corpus_document(&p.key)? {
+        Some(doc) => {
+            let mut reply = json!({"key":doc.key,"document":doc.uid,"title":doc.title,
+                "version_revision":doc.revision,"revision":view.revision(),
+                "ring":doc.ring,"scope":doc.scope,"claims":doc.claims.len()});
+            if let Some(fields) = view.document_fields(doc.uid)? {
+                reply["subject"] = json!(fields.subject);
+                reply["fields"] = json!(fields.fields);
+            }
+            reply
+        }
+        None => json!({"key":p.key,"document":null,"revision":view.revision()}),
+    })
+}
+
+pub(super) const SELECT: Method = Method {
+    name: "corpus_select",
+    description: "Entities of a kind described by visible active documents that satisfy a condition on fields and relations, in UID order, a page at a time",
+    access: Access::Read,
+    required: &["kind"],
+    optional: &["where", "fields", "after", "limit", "branch", "revision"],
+    schema: Some(select_schema),
+    federation: false,
+    run: Run::View(select),
+};
+
+fn select_schema(schema: &mut Value, limits: &Limits) {
+    relations_limit(schema, limits);
+    schema["properties"]["after"] = json!({"type":"integer","minimum":0,
+        "description":"Return entities with a UID above this one: pass next_after from the previous page, with the same revision."});
+}
+
+fn select(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: SelectQuery = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    check_limit(p.limit, call.limits().relations, "select")?;
+    let page = view.corpus_select(&arco_core::Select {
+        kind: p.kind.clone(),
+        condition: p.condition,
+        fields: p.fields,
+        after: p.after,
+        limit: p.limit,
+    })?;
+    let mut reply = json!({"kind":p.kind,"revision":view.revision(),"entities":page.rows});
+    if let Some(next) = page.next_after {
+        reply["next_after"] = json!(next);
+    }
+    if !page.unindexed.is_empty() {
+        reply["unindexed"] = json!(page.unindexed);
+    }
+    Ok(reply)
+}
+
+pub(super) const FIELD_VALUES: Method = Method {
+    name: "corpus_field_values",
+    description: "The values of a document field with the number of visible entities that have each one, most frequent first",
+    access: Access::Read,
+    required: &["field"],
+    optional: &["kind", "limit", "branch", "revision"],
+    schema: Some(relations_limit),
+    federation: false,
+    run: Run::View(field_values),
+};
+
+fn field_values(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: FieldValuesQuery = serde_json::from_value(parameters)?;
+    let view = p.view.open(call.vault(), call.context())?;
+    check_limit(p.limit, call.limits().relations, "field values")?;
+    let (values, indexed) = view.corpus_field_values(&p.field, p.kind.as_deref(), p.limit)?;
+    Ok(json!({"field":p.field,"revision":view.revision(),"indexed":indexed,"values":values}))
+}

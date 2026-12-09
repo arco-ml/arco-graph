@@ -1,0 +1,255 @@
+//! Writing documents: one with `corpus_import`, several in one revision with
+//! `corpus_transaction`. Each document is checked against the call's context, may carry its
+//! subject and fields, and may name the active version it expects.
+use std::collections::BTreeMap;
+
+use arco_core::{Claim, CorpusInput, DocumentFields, Entity, EntityRef, FieldValue, Segment};
+use arco_doc::{Format, markdown_document_links};
+use arco_proto::{AccessRing, ReadContext, ScopeId, Uid};
+use base64::Engine;
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use super::{Access, Method, Run, View, ViewCall};
+use crate::Result;
+use crate::limits::Limits;
+use crate::service::Service;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Document {
+    #[serde(flatten)]
+    view: View,
+    document: DocumentInput,
+    document_format: Option<Format>,
+    #[serde(default)]
+    entity_refs: Vec<EntityRef>,
+    #[serde(default)]
+    expected: Option<ExpectedVersion>,
+}
+
+/// One document of `corpus_transaction`, with the fields `corpus_import` takes.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Operation {
+    document: DocumentInput,
+    document_format: Option<Format>,
+    #[serde(default)]
+    entity_refs: Vec<EntityRef>,
+    #[serde(default)]
+    expected: Option<ExpectedVersion>,
+    /// Number this new document with the next value of the named sequence (`{n}` in its key).
+    #[serde(default)]
+    sequence: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Transaction {
+    #[serde(flatten)]
+    view: View,
+    operations: Vec<Operation>,
+}
+
+/// `expected`: the UID of the active version, or "absent" for a key with no active version.
+#[derive(Deserialize, Clone, Copy)]
+#[serde(untagged)]
+enum ExpectedVersion {
+    Version(Uid),
+    Word(ExpectedWord),
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "lowercase")]
+enum ExpectedWord {
+    Absent,
+}
+
+impl From<ExpectedVersion> for arco_core::Expected {
+    fn from(expected: ExpectedVersion) -> Self {
+        match expected {
+            ExpectedVersion::Version(uid) => Self::Version(uid),
+            ExpectedVersion::Word(ExpectedWord::Absent) => Self::Absent,
+        }
+    }
+}
+
+/// `corpus_import` document: the original travels either as a JSON list of bytes or, more
+/// compactly for large originals, as standard base64 in `original_base64`. Unknown fields are
+/// ignored, as they were when this was a plain `CorpusInput`.
+#[derive(Deserialize)]
+struct DocumentInput {
+    key: String,
+    title: String,
+    original: Option<Vec<u8>>,
+    original_base64: Option<String>,
+    ring: AccessRing,
+    scope: ScopeId,
+    segments: Vec<Segment>,
+    claims: Vec<Claim>,
+    /// The entity this document describes (from v0.8.0).
+    subject: Option<Entity>,
+    /// Fields of the subject: text, integer, boolean or null (from v0.8.0).
+    fields: Option<BTreeMap<String, FieldValue>>,
+}
+
+impl DocumentInput {
+    fn take_fields(&mut self) -> Result<Option<DocumentFields>> {
+        match (self.subject.take(), self.fields.take()) {
+            (Some(subject), fields) => Ok(Some(DocumentFields {
+                subject,
+                fields: fields.unwrap_or_default(),
+            })),
+            (None, None) => Ok(None),
+            (None, Some(_)) => Err("document fields need a subject".into()),
+        }
+    }
+
+    fn into_input(self) -> Result<CorpusInput> {
+        let original = match (self.original, self.original_base64) {
+            (Some(bytes), None) => bytes,
+            (None, Some(text)) => base64::engine::general_purpose::STANDARD
+                .decode(text)
+                .map_err(|_| "original_base64 is not valid base64")?,
+            _ => return Err("document needs exactly one of original and original_base64".into()),
+        };
+        Ok(CorpusInput {
+            key: self.key,
+            title: self.title,
+            original,
+            ring: self.ring,
+            scope: self.scope,
+            segments: self.segments,
+            claims: self.claims,
+        })
+    }
+}
+
+/// Checks one document against the call's context and prepares its explicit Markdown links.
+fn document_write(
+    service: &Service,
+    vault: &str,
+    context: &ReadContext,
+    mut operation: Operation,
+) -> Result<arco_core::DocumentWrite> {
+    let fields = operation.document.take_fields()?;
+    let document = operation.document.into_input()?;
+    if document.ring > context.max_ring
+        || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
+    {
+        return Err("document classification is outside this context".into());
+    }
+    let links = if operation.document_format == Some(Format::Markdown) {
+        Some(markdown_document_links(
+            &document.key,
+            std::str::from_utf8(&document.original)?,
+            service.document_reference_profile(vault)?,
+        ))
+    } else {
+        None
+    };
+    Ok(arco_core::DocumentWrite {
+        input: document,
+        expected: operation.expected.map(Into::into),
+        refs: operation.entity_refs,
+        links,
+        sequence: operation.sequence,
+        fields,
+    })
+}
+
+pub(super) const IMPORT: Method = Method {
+    name: "corpus_import",
+    description: "Replace one document projection; with expected, only if its active version is still that one",
+    access: Access::Write,
+    required: &["document"],
+    optional: &["branch", "entity_refs", "document_format", "expected"],
+    schema: None,
+    federation: false,
+    run: Run::View(import),
+};
+
+fn import(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: Document = serde_json::from_value(parameters)?;
+    let vault = call.vault();
+    p.view.open(vault, call.context())?;
+    p.view.current()?;
+    let write = document_write(
+        call.call.service,
+        call.call.vault,
+        call.context(),
+        Operation {
+            document: p.document,
+            document_format: p.document_format,
+            entity_refs: p.entity_refs,
+            expected: p.expected,
+            sequence: None,
+        },
+    )?;
+    let item = vault
+        .transact(p.view.branch, vec![write])?
+        .pop()
+        .ok_or("missing committed corpus document")?;
+    let (doc, written) = (item.document, item.written);
+    Ok(
+        json!({"document":doc.uid,"revision":doc.revision,"written":written,"claims":doc.claims.len()}),
+    )
+}
+
+pub(super) const TRANSACTION: Method = Method {
+    name: "corpus_transaction",
+    description: "Write several documents in one revision, all or none; each may name the active version it expects",
+    access: Access::Write,
+    required: &["operations"],
+    optional: &["branch"],
+    schema: Some(operations_limit),
+    federation: false,
+    run: Run::View(transaction),
+};
+
+fn operations_limit(schema: &mut Value, limits: &Limits) {
+    schema["properties"]["operations"]["maxItems"] = json!(limits.transaction_operations);
+}
+
+fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    let p: Transaction = serde_json::from_value(parameters)?;
+    let vault = call.vault();
+    p.view.open(vault, call.context())?;
+    p.view.current()?;
+    let max = call.limits().transaction_operations;
+    if p.operations.is_empty() || p.operations.len() > max {
+        return Err(format!("operations must be between 1 and {max}").into());
+    }
+    let writes = p
+        .operations
+        .into_iter()
+        .map(|operation| {
+            document_write(
+                call.call.service,
+                call.call.vault,
+                call.context(),
+                operation,
+            )
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let documents = vault.transact(p.view.branch, writes)?;
+    let written = documents.iter().any(|item| item.written);
+    let revision = documents
+        .iter()
+        .map(|item| item.document.revision)
+        .max()
+        .unwrap_or_default();
+    let documents: Vec<_> = documents
+        .into_iter()
+        .map(|item| {
+            let doc = item.document;
+            let mut reply = json!({"key":doc.key,"document":doc.uid,"revision":doc.revision,
+                   "written":item.written,"claims":doc.claims.len()});
+            if let Some((sequence, number)) = item.number {
+                reply["sequence"] = json!(sequence);
+                reply["number"] = json!(number);
+            }
+            reply
+        })
+        .collect();
+    Ok(json!({"revision":revision,"written":written,"documents":documents}))
+}
