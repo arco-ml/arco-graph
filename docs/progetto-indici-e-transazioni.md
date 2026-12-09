@@ -230,7 +230,15 @@ Windows 11, un solo processo per misura, durabilità `Buffer` salvo dove detto. 
 - **Un vault ha un solo processo proprietario** (c'è). Perché Ken e arco-plan usino lo stesso vault, arco-graphd deve girare come servizio e i due si collegano via HTTP locale o HTTPS, ciascuno con la propria sessione e i propri scope. In alternativa si usano due vault separati.
 - Le relazioni scritte da un documento si tolgono reimportandolo senza quelle relazioni (c'è). Gli archi nativi (`graph_put_batch`) non si tolgono, quindi per arco-plan si usano i documenti.
 
-## 9. Domande aperte
+## 9. Domande aperte · risposte del titolare (9 dicembre 2026)
+
+- **1. Campi con liste: no.** Più persone si scrivono con più relazioni `affidato_a`.
+- **2. Righe di registro: B,** un keyspace temporale. Va in una scheda a parte (REG-01) e si fa quando arco-plan ne ha bisogno, dopo la sua proposta.
+- **3. Non serve più:** il codificatore E5 è fatto, è il plugin `arco-e5` della v0.9.0.
+- **4. L'adattatore di `ISessione` verso graph lo scrive Ken.** Prima fa una prova su un progetto finto con le chiamate di oggi. graph gli dà gli esempi delle chiamate.
+
+Le domande, com'erano:
+
 
 1. Servono campi con liste, per esempio più persone affidate? Proposta: no, perché più persone si esprimono con più relazioni `affidato_a`.
 2. Righe di registro: A o B della sezione 6?

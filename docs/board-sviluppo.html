@@ -1011,6 +1011,36 @@
           "main e dev portati al commit del rilascio, tag v0.9.1, release GitHub con arco-graphd.exe e arco-e5.exe (invariato) e i loro sha256, scaricati di nuovo e verificati."
         ],
         acceptance: "Il programma allegato ha lo sha256 della nota e dichiara 0.9.1; stesse risposte e stessi vault della v0.9.0 nei due sensi."
+      },
+      {
+        id: "REG-01", phase: "6", feature: "Righe di registro", title: "Keyspace temporale per le righe di registro (scelta B di P01)",
+        story: "Come arco-plan, voglio scrivere righe di registro che non si modificano e leggerle per intervallo di date, senza farne entità del grafo.",
+        depends: ["P01-INDICI"],
+        tasks: [
+          "Proposta: chiave (serie, tempo), scrittura, lettura per intervallo, permessi, rami, export e restore; da far approvare al titolare.",
+          "Codice e prove, poi misure dall'ingresso vero."
+        ],
+        acceptance: "Si fa quando arco-plan ne ha bisogno: scelta B del titolare del 9 dicembre (P01 sezione 9)."
+      },
+      {
+        id: "POSTA-FI", phase: "5", feature: "Ricerca semantica", title: "Fattura/invoice sulla casella, rifatta con domande ben poste",
+        story: "Come titolare, voglio sapere se la ricerca semantica passa da una lingua all'altra sulla mia posta: le domande in inglese trovano le mail che dicono solo «fattura», e quelle in italiano le mail che dicono solo «invoice»?",
+        depends: ["REL-V091"],
+        tasks: [
+          "Domande in inglese: mail solo «fattura» fra i primi 10, 100 e 1.000.",
+          "Domande in italiano contando solo le mail senza «fattur»: quota di mail solo «invoice», contro la quota per caso."
+        ],
+        acceptance: "Numeri dall'ingresso vero (MCP, programma v0.9.1); nel log nessun contenuto delle mail."
+      },
+      {
+        id: "E5-BASE", phase: "5", feature: "Ricerca semantica", title: "E5 base col plugin arco-e5: R08 contro le classifiche congelate",
+        story: "Come titolare, voglio sapere se E5 base, più grande, con il plugin dà le stesse classifiche di riferimento e quanto costa rispetto allo small.",
+        depends: ["REL-V091"],
+        tasks: [
+          "Scaricare intfloat/multilingual-e5-base (1,1 GB, via del titolare).",
+          "R08 col connettore contro base-c1.json: primi 10 e 50 identici, tempi."
+        ],
+        acceptance: "Numeri dall'ingresso vero; differenze rispetto alle classifiche congelate spiegate."
       }
     ];
 
@@ -1060,6 +1090,9 @@
     verifiedItems["REL-V090"] = { stage: "done", checked: [0, 1, 2, 3] };
     verifiedItems["ARCH-01"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["REL-V091"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["REG-01"] = { stage: "backlog", checked: [] };
+    verifiedItems["POSTA-FI"] = { stage: "doing", checked: [] };
+    verifiedItems["E5-BASE"] = { stage: "doing", checked: [] };
     const state = readState();
     let activeId = null;
 

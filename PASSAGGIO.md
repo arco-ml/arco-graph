@@ -29,12 +29,21 @@
 - **Pubblicato:** v0.8.0 (campi, indici per valore, `corpus_select`), tag sul commit ff45c4a (`main` e `dev`), release con `arco-graphd.exe` (sha256 `77194b94…dedd`), vedi REL-V080. Prima: v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
+### Decisioni del titolare (9 dicembre sera: «1 no, 2 b, 3 Ken, 4 si, 5 si, 6 no»)
+- P01, campi con liste: **no**; le persone sono relazioni `affidato_a`.
+- Righe di registro: **B**, keyspace temporale. Scheda REG-01 nel backlog, da fare quando serve ad arco-plan.
+- L'adattatore di `ISessione` lo scrive **Ken**, dopo una prova su un progetto finto. Ken avvisato con `message_send` (sotto).
+- Fattura/invoice: **da rifare**. Scheda POSTA-FI, in corso.
+- E5 base: **sì al download**. Scheda E5-BASE, in corso.
+- Dividere `apply_graph`: **no** per ora (architettura.md, sezione 5).
+- Log: `C:/_dev/_log/arco-ken/graph-decisioni-20261209-185041`.
+
 ### Fatto: REL-V091 · rilascio v0.9.1 di sola struttura (approvato dal titolare con ARCH-01)
 - Versione 0.9.1 nel workspace (plugin `arco-e5` invariato, 0.1.0). Nota `docs/rilascio-v0.9.1.md`; contratto e limiti con la sezione della v0.9.1.
 - Prove: workspace 173/173 `--locked`, clippy e rustfmt puliti; `arco-graphd.exe` release sha256 `f8001d94…`, lo stesso provato nel confronto con la v0.9.0 e in R08; dichiara 0.9.1.
 - Pubblicato: commit 07f6d85 su `main`, `dev` e tag v0.9.1; release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.1 con `arco-graphd.exe` (sha256 `f8001d94…`) e `arco-e5.exe` invariato (sha256 `b2236c75…`) e i loro `.sha256`. Riscaricati: `sha256sum -c` ok, `serverInfo` 0.9.1, `arco-e5` risponde. Log `C:/_dev/_log/arco-ken/graph-architettura-20261209-181743/release`.
 - Ken non è stato avvisato: per lui non cambia niente.
-- Prossimo, da decidere col titolare: le domande aperte di P01 sezione 9, la prova fattura/invoice da rifare, il download di E5 base (1,1 GB), la divisione di `apply_graph` (architettura.md sezione 5).
+- Prossimo: decisioni del titolare qui sopra.
 
 ### Fatto: ARCH-01 · struttura del programma (ramo `claude/architettura`, approvata dal titolare il 9 dicembre: 1, 2, 3 sì)
 - 6 commit, b676f66..36ecb14. Prima la rete di sicurezza (catalogo MCP congelato in `tests/fixtures/tools-list.json`, permesso di ogni chiamata in `tests/transports/registry.rs`), poi `config.rs`, il registro delle chiamate `methods.rs` con le 7 famiglie in `methods/` e il permesso controllato in un punto (`Service::execute`), i trasporti in `transport/`, la CLI in `cli/`, `arco-core` diviso (`error`, `vault`, `graph_write`, `snapshot`).
