@@ -72,7 +72,7 @@ fn search(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
 
 pub(super) const KNOWLEDGE_PATH: Method = Method {
     name: "corpus_knowledge_path",
-    description: "Rank visible passages with local C1 and follow documented relations to their sources",
+    description: "Rank visible passages by semantic similarity and follow documented relations to their sources",
     access: Access::Read,
     required: &["query"],
     optional: &["branch", "revision", "limit"],

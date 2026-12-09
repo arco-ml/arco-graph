@@ -47,7 +47,10 @@
   - Primi 10 identici 32/32. Primi 50 identici 30/32; stessi 50 in qualsiasi ordine 32/32.
   - Le due differenze sono coppie vicine scambiate a pari merito: hg02 ai ranghi 13–14, punteggi 0,7635742 e 0,7635737 (Δ 5·10⁻⁷); ha15 ai ranghi 37–38, 0,8061408 e 0,8061402 (Δ 7·10⁻⁷). È arrotondamento fra candle e torch (`pari_merito.log`).
   - Prima codifica dei 689 passaggi: 153 s (lo small 56 s), con `timeout_secs` 1800. Col timeout predefinito di 120 s la prima chiamata scade (E26). Dalla cache dopo il riavvio 1,46 s; a caldo p50 88 ms, p95 120 ms (lo small 36 e 41 ms).
-  - Da proporre: il messaggio di timeout dice ancora «local C1 encoder timed out», un nome dei tempi di Python. Cambiarlo cambia una risposta: serve il via del titolare.
+- **MSG-01, fatto** (via del titolare: «ok puoi proseguire» alla proposta del messaggio di timeout). Tolto «local C1» anche dagli altri tre messaggi, dalle tre righe su stderr e dalla descrizione di `corpus_knowledge_path` nel catalogo. Sono più del singolo messaggio approvato: dichiarato al titolare. Tabella in `docs/contratto-consumatori.md`, «Dopo la v0.9.1»: va nella nota del prossimo rilascio.
+  - Prove: workspace 173/173 `--locked`, clippy e rustfmt puliti; il catalogo congelato è aggiornato.
+  - Dall'ingresso vero col programma release, MCP (log `messaggi/`): «semantic encoder timed out» (E5 base con timeout 1 s), «cannot start the semantic encoder connector; check its configuration» (comando inesistente), descrizione nuova nel catalogo, nessun «C1».
+  - «semantic encoder failed» è provato solo nel workspace, con lo strumento finto: un vero `arco-e5` non dà vettori sbagliati.
 - Dividere `apply_graph`: **no** per ora (architettura.md, sezione 5).
 - Log: `C:/_dev/_log/arco-ken/graph-decisioni-20261209-185041`.
 

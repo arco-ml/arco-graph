@@ -1332,7 +1332,7 @@
       "name": "corpus_search"
     },
     {
-      "description": "Rank visible passages with local C1 and follow documented relations to their sources",
+      "description": "Rank visible passages by semantic similarity and follow documented relations to their sources",
       "inputSchema": {
         "additionalProperties": false,
         "oneOf": null,

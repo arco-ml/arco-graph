@@ -82,7 +82,7 @@ impl Encode for RemoteEncoder {
             let reply = self.tool.request(&request, max_reply, deadline)?;
             // The tool's words are not passed to clients: they could quote the texts.
             if reply.get("error").is_some() {
-                return Err("local C1 inference failed".into());
+                return Err("semantic encoder failed".into());
             }
             let encoded = serde_json::from_value::<Vectors>(reply)
                 .map_err(|_| "connector tool answered encode with an unexpected frame")?

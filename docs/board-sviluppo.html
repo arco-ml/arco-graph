@@ -1041,6 +1041,16 @@
           "R08 col connettore contro base-c1.json: primi 10 e 50 identici, tempi."
         ],
         acceptance: "Numeri dall'ingresso vero; differenze rispetto alle classifiche congelate spiegate."
+      },
+      {
+        id: "MSG-01", phase: "5", feature: "Ricerca semantica", title: "Messaggi della ricerca semantica senza il nome «local C1» dei tempi di Python",
+        story: "Come titolare, voglio che i messaggi dicano cosa è successo con nomi di oggi: il codificatore è uno strumento collegato col connettore, non più «local C1».",
+        depends: ["E5-BASE"],
+        tasks: [
+          "Messaggi d'errore, righe su stderr e descrizione di corpus_knowledge_path nel catalogo, con le prove e il catalogo congelato aggiornati.",
+          "Dall'ingresso vero col programma release: timeout, connettore che non parte, catalogo."
+        ],
+        acceptance: "Nessun «C1» nelle risposte; cambio dichiarato come differenza nel prossimo rilascio."
       }
     ];
 
@@ -1093,6 +1103,7 @@
     verifiedItems["REG-01"] = { stage: "backlog", checked: [] };
     verifiedItems["POSTA-FI"] = { stage: "done", checked: [0, 1] };
     verifiedItems["E5-BASE"] = { stage: "done", checked: [0, 1] };
+    verifiedItems["MSG-01"] = { stage: "done", checked: [0, 1] };
     const state = readState();
     let activeId = null;
 

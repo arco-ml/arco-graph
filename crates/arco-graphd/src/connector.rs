@@ -126,13 +126,13 @@ impl Tool {
     ) -> Result<Value> {
         let timeout = deadline
             .checked_duration_since(Instant::now())
-            .ok_or("local C1 encoder timed out")?;
+            .ok_or("semantic encoder timed out")?;
         self.requests
             .send((serde_json::to_vec(request)?, max_reply))
             .map_err(|_| "connector program stopped")?;
         let line = match self.replies.recv_timeout(timeout) {
             Ok(reply) => reply.map_err(|e| format!("connector program stopped: {e}"))?,
-            Err(mpsc::RecvTimeoutError::Timeout) => return Err("local C1 encoder timed out".into()),
+            Err(mpsc::RecvTimeoutError::Timeout) => return Err("semantic encoder timed out".into()),
             Err(mpsc::RecvTimeoutError::Disconnected) => {
                 return Err("connector program stopped".into());
             }

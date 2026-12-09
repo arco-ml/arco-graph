@@ -74,7 +74,7 @@ fn to_bytes(vector: &[f32]) -> Vec<u8> {
 
 fn storage_failed() {
     // The authorized passages can still be ranked from their text.
-    eprintln!("local C1 vector storage unavailable; serving this request from memory");
+    eprintln!("semantic vector storage unavailable; serving this request from memory");
 }
 
 impl View {
@@ -284,7 +284,7 @@ mod tests {
             deadline: Instant,
         ) -> Result<Vec<Vec<f32>>> {
             if Instant::now() >= deadline {
-                return Err("local C1 encoder timed out".into());
+                return Err("semantic encoder timed out".into());
             }
             if kind == Kind::Passage {
                 self.encoded.extend(texts.iter().map(|t| t.to_string()));

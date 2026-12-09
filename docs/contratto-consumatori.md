@@ -34,6 +34,19 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
+## Dopo la v0.9.1 · non ancora rilasciato
+
+Nella ricerca semantica cambia il testo di quattro messaggi d'errore: tolto «local C1», il nome di quando il codificatore era in Python. Le chiamate e le risposte riuscite non cambiano.
+
+| Prima | Ora |
+|---|---|
+| `local C1 encoder timed out` | `semantic encoder timed out` |
+| `local C1 inference failed` | `semantic encoder failed` |
+| `local C1 encoder unavailable` | `semantic encoder unavailable` |
+| `cannot start the local C1 connector; check its configuration` | `cannot start the semantic encoder connector; check its configuration` |
+
+Cambia anche la descrizione di `corpus_knowledge_path` nel catalogo MCP: ora è «Rank visible passages by semantic similarity and follow documented relations to their sources». Chi riconosce gli errori dal testo deve aggiornare le stringhe.
+
 ## Novità della v0.9.1 · stabili
 
 Solo struttura: stesse chiamate, stesse risposte, stesso catalogo MCP, stesso formato del vault e stessa configurazione (provati col programma della v0.9.0, [nota di rilascio](rilascio-v0.9.1.md)). Cambia l'ordine di due controlli, e quindi il messaggio, solo in due casi d'errore:

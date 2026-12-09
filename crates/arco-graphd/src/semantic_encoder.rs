@@ -92,7 +92,7 @@ impl SemanticEncoder {
         let mut state = self
             .state
             .lock()
-            .map_err(|_| "local C1 encoder unavailable")?;
+            .map_err(|_| "semantic encoder unavailable")?;
         let State { encoder, view } = &mut *state;
         if passages.is_empty() || limit == 0 {
             view.clear();
@@ -102,11 +102,12 @@ impl SemanticEncoder {
             match RemoteEncoder::start(&self.connector, deadline) {
                 Ok(started) => *encoder = Some(started),
                 Err(error) => {
-                    eprintln!("local C1 connector: {error}");
+                    eprintln!("semantic encoder connector: {error}");
                     return Err(if error.to_string().contains("timed out") {
-                        "local C1 encoder timed out".into()
+                        "semantic encoder timed out".into()
                     } else {
-                        "cannot start the local C1 connector; check its configuration".into()
+                        "cannot start the semantic encoder connector; check its configuration"
+                            .into()
                     });
                 }
             }
@@ -121,11 +122,11 @@ impl SemanticEncoder {
                 *encoder = None;
                 view.clear();
                 let message = error.to_string();
-                eprintln!("local C1 ranking: {message}");
+                eprintln!("semantic ranking: {message}");
                 Err(if message.contains("timed out") {
-                    "local C1 encoder timed out".into()
+                    "semantic encoder timed out".into()
                 } else {
-                    "local C1 inference failed".into()
+                    "semantic encoder failed".into()
                 })
             }
         }

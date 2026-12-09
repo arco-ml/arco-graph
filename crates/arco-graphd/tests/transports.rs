@@ -710,18 +710,21 @@ fn knowledge_path_requires_configured_encoder_and_bounded_query() {
     import_note(&config, "note", "passage");
     let error = call_error(&config, "visitor", "corpus_knowledge_path", q.clone());
     assert!(
-        error.contains("cannot start the local C1 connector"),
+        error.contains("cannot start the semantic encoder connector"),
         "{error}"
     );
     // A tool that answers is checked: protocol, capability, frames, counts and vectors.
     for (mode, expected) in [
-        ("old-protocol", "cannot start the local C1 connector"),
-        ("no-encode", "cannot start the local C1 connector"),
-        ("error", "local C1 inference failed"),
-        ("garbage", "local C1 inference failed"),
-        ("not-unit", "local C1 inference failed"),
-        ("short", "local C1 inference failed"),
-        ("exit", "local C1 inference failed"),
+        (
+            "old-protocol",
+            "cannot start the semantic encoder connector",
+        ),
+        ("no-encode", "cannot start the semantic encoder connector"),
+        ("error", "semantic encoder failed"),
+        ("garbage", "semantic encoder failed"),
+        ("not-unit", "semantic encoder failed"),
+        ("short", "semantic encoder failed"),
+        ("exit", "semantic encoder failed"),
     ] {
         connect_fake(&config, &["--mode", mode], 30);
         let error = call_error(&config, "visitor", "corpus_knowledge_path", q.clone());
@@ -731,7 +734,7 @@ fn knowledge_path_requires_configured_encoder_and_bounded_query() {
     let started = std::time::Instant::now();
     connect_fake(&config, &["--mode", "slow"], 1);
     let error = call_error(&config, "visitor", "corpus_knowledge_path", q.clone());
-    assert!(error.contains("local C1 encoder timed out"), "{error}");
+    assert!(error.contains("semantic encoder timed out"), "{error}");
     assert!(started.elapsed() < std::time::Duration::from_secs(4));
     connect_fake(&config, &[], 30);
     let hits = call(&config, "visitor", "corpus_knowledge_path", q)["hits"].clone();
