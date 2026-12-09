@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Measure the complete offline question-to-citation flow against a frozen bilingual fixture.
 
-python3 r08_knowledge_path.py ARCO_GRAPHD --python VENV_PYTHON --model LOCAL_E5_DIR
+python3 r08_knowledge_path.py ARCO_GRAPHD --encoder ARCO_E5 --model LOCAL_E5_DIR
+The encoder is the arco-e5 plugin, connected as an external tool (docs/connettore.md).
 The fixture runs in a temporary Fjall vault. stdout is JSON; a failed judgment exits nonzero.
 """
 import argparse
@@ -259,10 +260,11 @@ def run(binary, config, tokens, fixture):
             "rss_note": "POSIX process-table samples after requests. Summed RSS can count shared pages twice."}
 
 
-def semantic_configuration(directory, binary, python, model):
+def semantic_configuration(directory, binary, encoder, model):
     cfg = configuration(directory)
     data = json.loads(cfg.read_text())
-    data["vaults"]["v"]["semantic"] = {"python": str(python.absolute()), "model": str(model.resolve())}
+    data["connectors"] = {"e5": {"command": str(encoder.resolve()), "args": ["--model", str(model.resolve())]}}
+    data["vaults"]["v"]["semantic"] = {"connector": "e5"}
     tokens = {session: secrets.token_urlsafe(32) for session in data["sessions"]}
     for name, token in tokens.items():
         data["sessions"][name]["token_hash"] = subprocess.check_output(
@@ -274,17 +276,18 @@ def semantic_configuration(directory, binary, python, model):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument("--python", type=Path, required=True)
+    parser.add_argument("--encoder", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     args = parser.parse_args()
     fixture_bytes = FIXTURE.read_text(encoding="utf-8").encode("utf-8")  # Canonical LF on Windows.
     fixture = json.loads(fixture_bytes)
     require(fixture["retrieval_k"] == 1, "frozen top-1 protocol")
     with tempfile.TemporaryDirectory(prefix="arco-path-") as directory:
-        cfg, tokens = semantic_configuration(directory, args.binary, args.python, args.model)
+        cfg, tokens = semantic_configuration(directory, args.binary, args.encoder, args.model)
         report = run(args.binary, cfg, tokens, fixture)
     report["fixture_sha256"] = hashlib.sha256(fixture_bytes).hexdigest()
     report["server_sha256"] = file_hash(args.binary)
+    report["encoder_sha256"] = file_hash(args.encoder)
     report["model_files_sha256"] = {p.relative_to(args.model).as_posix(): file_hash(p)
                                     for p in sorted(args.model.rglob("*")) if p.is_file()}
     print(json.dumps(report, ensure_ascii=False, indent=2))

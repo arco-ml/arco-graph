@@ -1,5 +1,7 @@
 # R08-PERSIST · Prima domanda dopo la riapertura di un vault
 
+> **Storico.** Queste misure sono state fatte con il worker Python di E5, rimosso nella v0.9.0 (oggi E5 è il plugin `arco-e5`, collegato con il [connettore](connettore.md)). Gli script di misura che usavano il worker (`r08_manual_encoder.py`, `r08_persistent_identity.py`, `r08_persistent_reopen.py`) sono nella storia git fino al commit `c13bd27`. Il riuso della cache per passaggio è provato oggi dalle prove di `arco-graphd` (`semantic_encoder::view`, `knowledge_path_only_encodes_visible_segments_and_preserves_cited_source`).
+
 Il riferimento è `8087e9d`, che riusava in RAM gli embedding dei passaggi presenti nell’ultima vista. Il candidato `21aa40a` usa il keyspace Fjall `ks_passage_vectors_v1` dello stesso vault. Il criterio di accettazione è zero codifiche documentali alla prima domanda dopo una riapertura con testi e modello già presenti, conservando classifica, punteggi, coordinate e percorsi autorizzati.
 
 **In tutte e tre le riaperture, la sonda ha contato zero passaggi ricodificati su entrambi i banchi.** Sui 30 manuali la mediana della prima domanda passa da 19,28 a 4,29 s. Su AI Act e GDPR passa da 46,02 a 4,40 s. Il riuso elimina l’inferenza documentale dalla riapertura. Il worker deve ancora inizializzare il runtime, caricare e identificare il modello, leggere la matrice e codificare la domanda.

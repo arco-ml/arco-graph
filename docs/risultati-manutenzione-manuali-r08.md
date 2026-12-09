@@ -1,5 +1,7 @@
 # R08 · Costo incrementale di un corpus di manuali
 
+> **Storico.** Queste misure sono state fatte con il worker Python di E5, rimosso nella v0.9.0 (oggi E5 è il plugin `arco-e5`, collegato con il [connettore](connettore.md)). Gli script di misura che usavano il worker (`r08_manual_encoder.py`, `r08_persistent_identity.py`, `r08_persistent_reopen.py`) sono nella storia git fino al commit `c13bd27`. Il riuso della cache per passaggio è provato oggi dalle prove di `arco-graphd` (`semantic_encoder::view`, `knowledge_path_only_encodes_visible_segments_and_preserves_cited_source`).
+
 **Sul grafo il lavoro è già in gran parte incrementale. Il costo ripetuto maggiore è nella ricerca semantica.** Su questo banco l’inserimento dei 20 documenti con rinvii già estratti ha richiesto 13,05 ms via MCP. Il reimport identico ha prodotto zero nuove revisioni. Modificare una riga ha richiesto una sola scrittura documentale, ma alla prima domanda E5 ha ricalcolato anche i 663 passaggi invariati. Con i PDF completi, il reimport identico ha inoltre ripetuto il percorso di estrazione prima del controllo di identità.
 
 ## Domanda e protocollo
@@ -73,7 +75,7 @@ Entrambi i reimport hanno restituito lo stesso UID e la stessa revisione con `wr
 
 L’import CLI legge il file, estrae segmenti e asserzioni e chiama il motore. Il motore calcola l’impronta dell’input completo e, se coincide con la versione attiva per quella chiave, restituisce la versione esistente. Quando cambia la fonte, conserva gli UID delle entità ancora valide e scrive una nuova versione del documento, compresi l’indice testuale e le asserzioni di quella fonte. Le versioni precedenti consentono le letture storiche. Quindi un reimport identico ha un costo di lettura e confronto, mentre una modifica comporta anche lavoro sulle parti invariate di quel documento. [Import CLI](../crates/arco-graphd/src/main.rs) · [Scrittura documentale](../crates/arco-core/src/corpus.rs) · [Proiezione degli archi](../crates/arco-core/src/projection.rs)
 
-E5 usa pesi locali già addestrati. Alla domanda, il worker confronta l’impronta dell’intera sequenza dei testi visibili con quella dell’ultima matrice in memoria. Se l’impronta cambia, una sola chiamata a `encode` può contenere tutti i passaggi del vault visibili a quel lettore. Per questo la prova conteggia i passaggi effettivamente inviati al modello e quelli già presenti alla lettura precedente. [Worker C1](../crates/arco-graphd/src/semantic_worker.py) · [Collaudo precedente dei percorsi con fonti](risultati-percorso-conoscenza-r08.md)
+E5 usa pesi locali già addestrati. Alla domanda, il worker confronta l’impronta dell’intera sequenza dei testi visibili con quella dell’ultima matrice in memoria. Se l’impronta cambia, una sola chiamata a `encode` può contenere tutti i passaggi del vault visibili a quel lettore. Per questo la prova conteggia i passaggi effettivamente inviati al modello e quelli già presenti alla lettura precedente. Worker C1 (`semantic_worker.py`, rimosso nella v0.9.0; nella storia git fino a `c13bd27`) · [Collaudo precedente dei percorsi con fonti](risultati-percorso-conoscenza-r08.md)
 
 ## Prossima ottimizzazione da verificare
 

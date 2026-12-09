@@ -1,5 +1,7 @@
 # R08-INC · Riuso degli embedding per passaggio
 
+> **Storico.** Queste misure sono state fatte con il worker Python di E5, rimosso nella v0.9.0 (oggi E5 è il plugin `arco-e5`, collegato con il [connettore](connettore.md)). Gli script di misura che usavano il worker (`r08_manual_encoder.py`, `r08_persistent_identity.py`, `r08_persistent_reopen.py`) sono nella storia git fino al commit `c13bd27`. Il riuso della cache per passaggio è provato oggi dalle prove di `arco-graphd` (`semantic_encoder::view`, `knowledge_path_only_encodes_visible_segments_and_preserves_cited_source`).
+
 **Dopo la modifica di una riga, il modello codifica un solo passaggio su 664.** La prima domanda successiva è passata da 5,59 s a 53,77 ms sul banco dei 30 manuali. Durante l’import il modello resta inattivo. Il codice e i test sono nel commit `e1bc7dd`. [Banco e misura precedente](risultati-manutenzione-manuali-r08.md) · [Misura con riuso](misure-r08-riuso/encoder.json)
 
 ## Confronto sui manuali
@@ -20,7 +22,7 @@ Il p95 delle otto domande successive alla modifica è stato 24,86 ms, contro 23,
 
 ## Comportamento del worker
 
-Il worker mantiene in RAM una riga di matrice per ogni testo distinto dell’ultima vista. Calcola SHA-256 sui byte UTF-8 esatti e riusa il vettore quando il testo è ancora visibile. Il modello, il tokenizer e il prefisso E5 restano quelli della stessa istanza. La mappa dalle occorrenze ai vettori viene ricostruita sulla vista corrente. Due documenti con la stessa frase condividono il calcolo e conservano i propri UID, estratti, posizioni, fonti e ACL. Il servizio ricava i percorsi dal grafo nella revisione richiesta. [Worker E5](../crates/arco-graphd/src/semantic_worker.py) · [Ricerca sullo snapshot](../crates/arco-graphd/src/knowledge_path.rs)
+Il worker mantiene in RAM una riga di matrice per ogni testo distinto dell’ultima vista. Calcola SHA-256 sui byte UTF-8 esatti e riusa il vettore quando il testo è ancora visibile. Il modello, il tokenizer e il prefisso E5 restano quelli della stessa istanza. La mappa dalle occorrenze ai vettori viene ricostruita sulla vista corrente. Due documenti con la stessa frase condividono il calcolo e conservano i propri UID, estratti, posizioni, fonti e ACL. Il servizio ricava i percorsi dal grafo nella revisione richiesta. Worker E5 (`semantic_worker.py`, rimosso nella v0.9.0; nella storia git fino a `c13bd27`) · [Ricerca sullo snapshot](../crates/arco-graphd/src/knowledge_path.rs)
 
 Il worker codifica ciascun testo nuovo con un batch di dimensione uno. Questo mantiene uguali il padding e la forma degli input, sia quando il passaggio arriva da solo sia quando una nuova vista lo presenta insieme ad altri documenti. Le risposte risultano riproducibili anche dopo aver interrogato una vista privilegiata o riaperto il processo. La scelta riduce il throughput rispetto alla precedente inferenza in batch quando molti testi sono nuovi insieme. I tempi di avvio, aggiunta in blocco e riapertura in tabella includono questo costo.
 

@@ -974,7 +974,7 @@
           "Prove dei due workspace con --locked, clippy e rustfmt puliti; dall'ingresso vero R08, casella con la cache, configurazione con python rifiutata.",
           "Guida d'uso, limiti, board e PASSAGGIO aggiornati."
         ],
-        acceptance: "Nel codice di graph nessun file .py e nessuna dipendenza di machine learning; la ricerca semantica passa dal connettore con ranghi identici a quelli congelati di R08."
+        acceptance: "Nel programma (arco-graphd e nucleo) nessun file .py e nessuna dipendenza di machine learning (gli strumenti di misura possono essere in qualsiasi linguaggio, decisione del titolare); la ricerca semantica passa dal connettore con ranghi identici a quelli congelati di R08 e la cache della casella si riusa."
       }
     ];
 
@@ -1020,7 +1020,7 @@
     verifiedItems["REL-V060"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["REL-V070"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["REL-V080"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
-    verifiedItems["E5-RUST"] = { stage: "doing", checked: [0, 1] };
+    verifiedItems["E5-RUST"] = { stage: "review", checked: [0, 1, 2, 3, 4, 5] };
     const state = readState();
     let activeId = null;
 

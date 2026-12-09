@@ -1,13 +1,11 @@
-//! E5 inside arco-graphd: tokenizer, transformer, mean pooling and normalization in Rust,
-//! with the same prompts, ranking and vector cache as the Python worker.
+//! The E5 model: loading a Hugging Face directory (BERT or XLM-RoBERTa), the identity of
+//! everything that determines the vectors, and mean-pooled, normalized vectors on every core.
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
-use std::time::Instant;
 
-use arco_core::{MAX_EMBEDDING_BATCH, MAX_EMBEDDING_BYTES, PassageEmbeddingCache, Vault};
 use candle_core::{DType, Device, Tensor};
 use candle_nn::VarBuilder;
 use candle_transformers::models::{bert, xlm_roberta};
@@ -16,13 +14,15 @@ use tokenizers::{Tokenizer, TruncationParams};
 
 use crate::Result;
 
-const PASSAGE_PROMPT: &str = "passage: ";
-const QUERY_PROMPT: &str = "query: ";
+pub const PASSAGE_PROMPT: &str = "passage: ";
+pub const QUERY_PROMPT: &str = "query: ";
 /// Bump when tokenization, pooling, precision or normalization changes.
 const CACHE_FORMAT: &str = "arco-e5-passage/f32le-native-v1";
-/// Keep equal to the exact versions pinned in arco-graphd/Cargo.toml: they are part of the cache identity.
+/// Keep equal to the exact versions pinned in Cargo.toml: they are part of the cache identity.
 const RUNTIME: [&str; 2] = ["candle 0.9.1", "tokenizers 0.22.2"];
 const DEFAULT_MAX_TOKENS: usize = 512;
+/// The largest vector arco-graphd accepts (4 bytes per component, 16 KiB).
+const MAX_DIMENSION: usize = 4096;
 /// Files that shape the vectors. Weights and tokenizer are required; the others are read when present.
 const IDENTITY_FILES: [&str; 8] = [
     "config.json",
@@ -39,17 +39,12 @@ enum Network {
     Bert(bert::BertModel),
     XlmRoberta(xlm_roberta::XLMRobertaModel),
 }
-
-pub(super) struct NativeEncoder {
+pub struct Model {
     network: Network,
     tokenizer: Tokenizer,
-    dimension: usize,
-    namespace: [u8; 32],
-    // The view ranked last: one row per distinct passage text, and the row of every position.
-    keys: Vec<[u8; 32]>,
-    rows: HashMap<[u8; 32], usize>,
-    vectors: Vec<f32>,
-    occurrences: Vec<usize>,
+    pub dimension: usize,
+    /// Identity of the model bytes, tokenizer, prompts, length, libraries and CPU features.
+    pub namespace: [u8; 32],
 }
 
 fn read_json(path: &Path) -> Result<Value> {
@@ -114,9 +109,8 @@ fn cpu_features() -> Vec<&'static str> {
     }
     features
 }
-
-impl NativeEncoder {
-    pub(super) fn load(root: &Path) -> Result<Self> {
+impl Model {
+    pub fn load(root: &Path) -> Result<Self> {
         check_pipeline(root)?;
         for required in ["config.json", "model.safetensors", "tokenizer.json"] {
             if !root.join(required).is_file() {
@@ -155,7 +149,7 @@ impl NativeEncoder {
         let dimension = config["hidden_size"]
             .as_u64()
             .and_then(|d| usize::try_from(d).ok())
-            .filter(|d| (1..=MAX_EMBEDDING_BYTES / 4).contains(d))
+            .filter(|d| (1..=MAX_DIMENSION).contains(d))
             .ok_or("invalid hidden_size")?;
         let positions = config["max_position_embeddings"].as_u64().unwrap_or(512) as usize;
         // XLM-RoBERTa positions start after the padding index.
@@ -199,20 +193,8 @@ impl NativeEncoder {
             tokenizer,
             dimension,
             namespace: *identity.finalize().as_bytes(),
-            keys: Vec::new(),
-            rows: HashMap::new(),
-            vectors: Vec::new(),
-            occurrences: Vec::new(),
         })
     }
-
-    pub(super) fn clear(&mut self) {
-        self.keys.clear();
-        self.rows.clear();
-        self.vectors.clear();
-        self.occurrences.clear();
-    }
-
     fn encode(&self, text: &str) -> Result<Vec<f32>> {
         let device = Device::Cpu;
         let encoding = self.tokenizer.encode(text, true)?;
@@ -236,8 +218,9 @@ impl NativeEncoder {
         Ok(vector)
     }
 
-    /// Encodes on every core, one passage per task. Vectors do not depend on the number of threads.
-    fn encode_all(&self, texts: &[String], deadline: Instant) -> Result<Vec<Vec<f32>>> {
+    /// Encodes every text on every core, one text per task. The vectors do not depend on the
+    /// number of threads. The prompt is added here: it belongs to the model.
+    pub fn encode_all(&self, prompt: &str, texts: &[String]) -> Result<Vec<Vec<f32>>> {
         let next = AtomicUsize::new(0);
         let stop = AtomicBool::new(false);
         let results = Mutex::new(vec![Vec::new(); texts.len()]);
@@ -251,15 +234,10 @@ impl NativeEncoder {
                     while !stop.load(Ordering::Relaxed) {
                         let index = next.fetch_add(1, Ordering::Relaxed);
                         let Some(text) = texts.get(index) else { break };
-                        let outcome = if Instant::now() >= deadline {
-                            Err("local C1 encoder timed out".into())
-                        } else {
-                            self.encode(text)
-                        };
-                        match outcome {
+                        match self.encode(&format!("{prompt}{text}")) {
                             Ok(vector) => {
                                 results.lock().unwrap_or_else(PoisonError::into_inner)[index] =
-                                    vector
+                                    vector;
                             }
                             Err(error) => {
                                 stop.store(true, Ordering::Relaxed);
@@ -278,145 +256,6 @@ impl NativeEncoder {
         }
         Ok(results.into_inner().unwrap_or_else(PoisonError::into_inner))
     }
-
-    /// Vectors of the distinct texts not in the last view: from the vault cache when allowed, else encoded.
-    /// Each block is stored as soon as it is encoded, so a timeout keeps the work already done.
-    fn restore(
-        &self,
-        missing: &[(usize, [u8; 32])],
-        passages: &[&str],
-        vault: Option<&Vault>,
-        deadline: Instant,
-    ) -> Result<HashMap<[u8; 32], Vec<f32>>> {
-        let mut cache: Option<PassageEmbeddingCache> = None;
-        let mut unavailable = vault.is_none();
-        let mut restored = HashMap::with_capacity(missing.len());
-        for block in missing.chunks(MAX_EMBEDDING_BATCH) {
-            let keys: Vec<[u8; 32]> = block.iter().map(|(_, key)| *key).collect();
-            if cache.is_none() && !unavailable {
-                match vault.expect("vault available").passage_embedding_cache() {
-                    Ok(handle) => cache = Some(handle),
-                    Err(_) => unavailable = storage_failed(),
-                }
-            }
-            let mut rows = match &cache {
-                Some(handle) => handle.get(&self.namespace, &keys).unwrap_or_else(|_| {
-                    unavailable = storage_failed();
-                    vec![None; keys.len()]
-                }),
-                None => vec![None; keys.len()],
-            };
-            if unavailable {
-                cache = None;
-            }
-            let mut fresh = Vec::new();
-            for (slot, &(position, key)) in rows.iter_mut().zip(block) {
-                match slot.take().and_then(|bytes| self.decode(&bytes)) {
-                    Some(vector) => {
-                        restored.insert(key, vector);
-                    }
-                    None => fresh.push((position, key)),
-                }
-            }
-            if fresh.is_empty() {
-                continue;
-            }
-            let texts: Vec<String> = fresh
-                .iter()
-                .map(|(position, _)| format!("{PASSAGE_PROMPT}{}", passages[*position]))
-                .collect();
-            let vectors = self.encode_all(&texts, deadline)?;
-            let entries: Vec<([u8; 32], Vec<u8>)> = fresh
-                .iter()
-                .zip(&vectors)
-                .map(|((_, key), vector)| {
-                    (*key, vector.iter().flat_map(|x| x.to_le_bytes()).collect())
-                })
-                .collect();
-            if let Some(handle) = &cache
-                && handle.put(&self.namespace, &entries).is_err()
-            {
-                storage_failed();
-                cache = None;
-                unavailable = true;
-            }
-            for ((_, key), vector) in fresh.into_iter().zip(vectors) {
-                restored.insert(key, vector);
-            }
-        }
-        Ok(restored)
-    }
-
-    fn decode(&self, bytes: &[u8]) -> Option<Vec<f32>> {
-        if bytes.len() != self.dimension * 4 {
-            return None;
-        }
-        let vector: Vec<f32> = bytes
-            .chunks_exact(4)
-            .map(|p| f32::from_le_bytes(p.try_into().expect("four bytes")))
-            .collect();
-        normalized(&vector).then_some(vector)
-    }
-
-    pub(super) fn rank(
-        &mut self,
-        vault: Option<&Vault>,
-        query: &str,
-        passages: &[&str],
-        limit: usize,
-        deadline: Instant,
-    ) -> Result<Vec<(usize, f64)>> {
-        if passages.is_empty() {
-            self.clear();
-            return Ok(Vec::new());
-        }
-        let keys: Vec<[u8; 32]> = passages
-            .iter()
-            .map(|p| *blake3::hash(p.as_bytes()).as_bytes())
-            .collect();
-        if keys != self.keys {
-            let mut first = Vec::new();
-            let mut order = HashMap::new();
-            for (position, key) in keys.iter().enumerate() {
-                if !order.contains_key(key) {
-                    order.insert(*key, first.len());
-                    first.push((position, *key));
-                }
-            }
-            let missing: Vec<(usize, [u8; 32])> = first
-                .iter()
-                .filter(|(_, key)| !self.rows.contains_key(key))
-                .copied()
-                .collect();
-            let restored = self.restore(&missing, passages, vault, deadline)?;
-            let mut vectors = Vec::with_capacity(first.len() * self.dimension);
-            for (_, key) in &first {
-                match self.rows.get(key) {
-                    Some(&row) => vectors
-                        .extend_from_slice(&self.vectors[row * self.dimension..][..self.dimension]),
-                    None => vectors.extend_from_slice(&restored[key]),
-                }
-            }
-            self.occurrences = keys.iter().map(|key| order[key]).collect();
-            self.rows = order;
-            self.vectors = vectors;
-            self.keys = keys;
-        }
-        let question = self.encode(&format!("{QUERY_PROMPT}{query}"))?;
-        let mut scores = Vec::with_capacity(passages.len());
-        for (position, &row) in self.occurrences.iter().enumerate() {
-            let vector = &self.vectors[row * self.dimension..][..self.dimension];
-            let score: f32 = vector.iter().zip(&question).map(|(a, b)| a * b).sum();
-            if !score.is_finite() {
-                return Err("nonfinite cosine".into());
-            }
-            scores.push((position, f64::from(score.clamp(-1.0, 1.0))));
-        }
-        // Stable: equal scores keep the order of the passages.
-        scores.sort_by(|a, b| b.1.total_cmp(&a.1));
-        scores.truncate(limit);
-        Ok(scores)
-    }
 }
 
 fn normalized(vector: &[f32]) -> bool {
@@ -424,25 +263,18 @@ fn normalized(vector: &[f32]) -> bool {
     (norm - 1.0).abs() <= 0.001
 }
 
-fn storage_failed() -> bool {
-    // The authorized passages can still be ranked from the original text.
-    eprintln!("local C1 vector storage unavailable; serving this request from memory");
-    true
-}
-
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
-    use std::time::Duration;
 
     /// A tiny random BERT with a word-level tokenizer, written like a Hugging Face directory.
-    fn tiny_model(root: &Path) {
+    pub(crate) fn tiny_model(root: &Path) {
         use candle_nn::VarMap;
         use tokenizers::models::wordlevel::WordLevel;
         use tokenizers::pre_tokenizers::whitespace::Whitespace;
 
         let words = [
-            "[UNK]", "[CLS]", "[SEP]", "query:", "passage:", "invoice", "fattura", "archive",
+            "[UNK]", "[CLS]", "[SEP]", "query", "passage", ":", "invoice", "fattura", "archive",
             "dry", "storage", "meeting", "thursday", "payment",
         ];
         let config = json!({
@@ -472,108 +304,40 @@ mod tests {
         tokenizer.save(root.join("tokenizer.json"), false).unwrap();
     }
 
-    fn later() -> Instant {
-        Instant::now() + Duration::from_secs(60)
+    fn texts(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| s.to_string()).collect()
     }
 
     #[test]
-    fn ranks_like_a_cosine_and_repeated_text_shares_its_vector() {
+    fn vectors_are_unit_length_and_repeatable_and_the_prompt_matters() {
         let dir = tempfile::tempdir().unwrap();
         tiny_model(dir.path());
-        let mut encoder = NativeEncoder::load(dir.path()).unwrap();
-        let passages = [
-            "invoice payment",
-            "archive dry storage",
-            "meeting thursday",
-            "invoice payment",
-        ];
-        let ranked = encoder
-            .rank(None, "fattura", &passages, 4, later())
-            .unwrap();
-        assert_eq!(ranked.len(), 4);
-        assert!(ranked.windows(2).all(|p| p[0].1 >= p[1].1));
-        let score = |i| ranked.iter().find(|(p, _)| *p == i).unwrap().1;
-        assert_eq!(score(0), score(3));
-        // The view is kept: one row per distinct text.
-        assert_eq!(encoder.rows.len(), 3);
-        assert_eq!(encoder.occurrences, [0, 1, 2, 0]);
-        // A smaller limit is the head of the same ranking; an empty view clears the state.
-        assert_eq!(
-            encoder
-                .rank(None, "fattura", &passages, 2, later())
-                .unwrap(),
-            ranked[..2]
-        );
+        let model = Model::load(dir.path()).unwrap();
+        let input = texts(&["invoice payment", "archive dry storage", "invoice payment"]);
+        let vectors = model.encode_all(PASSAGE_PROMPT, &input).unwrap();
+        assert_eq!(vectors.len(), 3);
         assert!(
-            encoder
-                .rank(None, "fattura", &[], 2, later())
-                .unwrap()
-                .is_empty()
-        );
-        assert!(encoder.rows.is_empty());
-    }
-
-    #[test]
-    fn vectors_come_back_from_the_vault_cache_under_the_same_model_identity() {
-        let dir = tempfile::tempdir().unwrap();
-        let model = dir.path().join("model");
-        fs::create_dir(&model).unwrap();
-        tiny_model(&model);
-        let vault = Vault::open(dir.path().join("vault"), arco_core::PersistMode::Buffer).unwrap();
-        let passages = ["invoice payment", "archive dry storage"];
-        let mut first = NativeEncoder::load(&model).unwrap();
-        let ranked = first
-            .rank(Some(&vault), "fattura", &passages, 2, later())
-            .unwrap();
-        let cache = vault.passage_embedding_cache().unwrap();
-        let keys: Vec<[u8; 32]> = passages
-            .iter()
-            .map(|p| *blake3::hash(p.as_bytes()).as_bytes())
-            .collect();
-        assert!(
-            cache
-                .get(&first.namespace, &keys)
-                .unwrap()
+            vectors
                 .iter()
-                .all(Option::is_some)
+                .all(|v| v.len() == model.dimension && normalized(v))
         );
-
-        // A reload has the same identity and reads the stored rows instead of encoding:
-        // a planted unit vector shows up in the scores.
-        let mut second = NativeEncoder::load(&model).unwrap();
-        assert_eq!(second.namespace, first.namespace);
-        assert_eq!(
-            second
-                .rank(Some(&vault), "fattura", &passages, 2, later())
-                .unwrap(),
-            ranked
-        );
-        let question = second.encode("query: fattura").unwrap();
-        let planted: Vec<u8> = question.iter().flat_map(|x| x.to_le_bytes()).collect();
-        cache.put(&second.namespace, &[(keys[1], planted)]).unwrap();
-        let mut third = NativeEncoder::load(&model).unwrap();
-        let ranked = third
-            .rank(Some(&vault), "fattura", &passages, 2, later())
-            .unwrap();
-        assert_eq!(ranked[0].0, 1);
-        assert!((ranked[0].1 - 1.0).abs() < 1e-5);
-
-        // Other weights are another model: nothing is reused.
-        tiny_model(&model);
-        let other = NativeEncoder::load(&model).unwrap();
-        assert_ne!(other.namespace, first.namespace);
-        assert_eq!(vault.snapshot().unwrap().revision(), 0);
+        assert_eq!(vectors[0], vectors[2]);
+        assert_ne!(vectors[0], vectors[1]);
+        assert_eq!(model.encode_all(PASSAGE_PROMPT, &input).unwrap(), vectors);
+        let query = model.encode_all(QUERY_PROMPT, &input[..1]).unwrap();
+        assert_ne!(query[0], vectors[0]);
+        assert!(model.encode_all(PASSAGE_PROMPT, &[]).unwrap().is_empty());
     }
 
     #[test]
-    fn a_past_deadline_stops_encoding_with_a_timeout() {
+    fn the_namespace_follows_the_model_bytes() {
         let dir = tempfile::tempdir().unwrap();
         tiny_model(dir.path());
-        let mut encoder = NativeEncoder::load(dir.path()).unwrap();
-        let error = encoder
-            .rank(None, "fattura", &["invoice payment"], 1, Instant::now())
-            .unwrap_err();
-        assert!(error.to_string().contains("timed out"), "{error}");
+        let first = Model::load(dir.path()).unwrap();
+        assert_eq!(Model::load(dir.path()).unwrap().namespace, first.namespace);
+        // New random weights are another model.
+        tiny_model(dir.path());
+        assert_ne!(Model::load(dir.path()).unwrap().namespace, first.namespace);
     }
 
     #[test]
@@ -597,24 +361,24 @@ mod tests {
             .unwrap();
         };
         pooling(false, true);
-        assert!(NativeEncoder::load(dir.path()).is_ok());
+        assert!(Model::load(dir.path()).is_ok());
         pooling(true, false);
-        let error = NativeEncoder::load(dir.path()).err().unwrap();
+        let error = Model::load(dir.path()).err().unwrap();
         assert!(error.to_string().contains("mean"), "{error}");
         pooling(false, true);
         let mut dense = modules.clone();
         dense[2]["type"] = json!("sentence_transformers.models.Dense");
         fs::write(dir.path().join("modules.json"), dense.to_string()).unwrap();
-        assert!(NativeEncoder::load(dir.path()).is_err());
+        assert!(Model::load(dir.path()).is_err());
         fs::remove_file(dir.path().join("modules.json")).unwrap();
         let mut config: Value = read_json(&dir.path().join("config.json")).unwrap();
         config["model_type"] = json!("gpt2");
         fs::write(dir.path().join("config.json"), config.to_string()).unwrap();
-        let error = NativeEncoder::load(dir.path()).err().unwrap();
+        let error = Model::load(dir.path()).err().unwrap();
         assert!(error.to_string().contains("bert"), "{error}");
         fs::remove_file(dir.path().join("tokenizer.json")).unwrap();
         assert!(
-            NativeEncoder::load(dir.path())
+            Model::load(dir.path())
                 .err()
                 .unwrap()
                 .to_string()

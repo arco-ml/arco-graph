@@ -1,6 +1,8 @@
 [workspace]
 members = ["crates/arco-proto", "crates/arco-core", "crates/arco-bench", "crates/arco-doc", "crates/arco-extract-profiles", "crates/arco-graphd"]
 resolver = "3"
+# Plugins are separate programs with their own workspace; they talk to graph only through the connector.
+exclude = ["plugins"]
 
 [workspace.package]
 edition = "2024"

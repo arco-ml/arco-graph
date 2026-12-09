@@ -1,0 +1,32 @@
+# arco-e5: the E5 encoder as an external tool of arco-graphd (connector protocol 1).
+# A program of its own: its own workspace and lock file, outside graph's workspace.
+[package]
+name = "arco-e5"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+base64 = "0.23.1"
+blake3 = { version = "1.8", features = ["pure", "no_neon"] }
+# candle 0.11 needs a newer Rust than 1.90. The exact versions are part of the cache identity (model.rs).
+candle-core = "=0.9.1"
+candle-nn = "=0.9.1"
+candle-transformers = "=0.9.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokenizers = { version = "=0.22.2", default-features = false, features = ["fancy-regex"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"

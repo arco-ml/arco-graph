@@ -25,6 +25,7 @@ use base64::Engine;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::connector::ConnectorConfig;
 use crate::federation::{Federation, Neighbors, NodeRef};
 use crate::limits::{Limits, page};
 use crate::owner;
@@ -76,6 +77,9 @@ struct VaultConfig {
     codec: Option<Codec>,
     #[serde(skip)]
     pack_threads: usize,
+    /// The connector named by `semantic.connector`, resolved at load.
+    #[serde(skip)]
+    semantic_connector: Option<ConnectorConfig>,
 }
 
 /// Codec used to repack originals after ingestion, for example `{"codec":"brotli","level":11}`.
@@ -130,6 +134,9 @@ struct Config {
     https: Option<crate::https::Listener>,
     #[serde(default)]
     limits: Limits,
+    /// External tools, by name (protocol in docs/connettore.md).
+    #[serde(default)]
+    connectors: BTreeMap<String, ConnectorConfig>,
 }
 
 struct SearchEntry {
@@ -207,6 +214,9 @@ impl Service {
             return Err("max_request_bytes must be between 1 KiB and 1 GiB".into());
         }
         config.limits.validate()?;
+        for connector in config.connectors.values_mut() {
+            connector.resolve(&root)?;
+        }
         let mut paths = BTreeSet::new();
         for vault in config.vaults.values_mut() {
             vault.extraction_profile.validate()?;
@@ -216,8 +226,12 @@ impl Service {
                 crate::limits::check("originals_compression.threads", threads, 1, 64)?;
                 vault.pack_threads = threads;
             }
-            if let Some(semantic) = &mut vault.semantic {
-                semantic.resolve(&root)?;
+            if let Some(semantic) = &vault.semantic {
+                let name = semantic.validate()?;
+                let connector = config.connectors.get(name).ok_or_else(|| {
+                    format!("semantic.connector names an unknown connector: {name}")
+                })?;
+                vault.semantic_connector = Some(connector.clone());
             }
             let candidate = root.join(&vault.path);
             vault.path = if candidate.exists() {
@@ -414,7 +428,11 @@ impl Service {
             vault: opened,
             search: Mutex::new(VecDeque::new()),
             search_indexes: self.config.limits.search_indexes,
-            semantic: config.semantic.clone().map(SemanticEncoder::new),
+            semantic: config
+                .semantic
+                .clone()
+                .zip(config.semantic_connector.clone())
+                .map(|(semantic, connector)| SemanticEncoder::new(semantic, connector)),
             packer: config
                 .codec
                 .map(|codec| Packer::new(codec, config.pack_threads)),

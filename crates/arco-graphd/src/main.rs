@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod connector;
 mod federation;
 mod https;
 mod knowledge_path;

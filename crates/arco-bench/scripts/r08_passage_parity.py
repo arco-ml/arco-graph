@@ -139,14 +139,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reference", type=Path)
     parser.add_argument("candidate", type=Path)
-    parser.add_argument("--python", type=Path, required=True)
+    parser.add_argument("--encoder", type=Path, required=True, help="arco-e5 plugin program")
     parser.add_argument("--model", type=Path, required=True)
     args = parser.parse_args()
     fixture = json.loads(FIXTURE.read_text())
     logs = []
     for binary in (args.reference, args.candidate):
         with tempfile.TemporaryDirectory(prefix="arco-passage-parity-") as directory:
-            cfg, tokens = semantic_configuration(directory, binary, args.python, args.model)
+            cfg, tokens = semantic_configuration(directory, binary, args.encoder, args.model)
             logs.append(scenario(binary, cfg, tokens, fixture))
     print(json.dumps({"reference_sha256": file_hash(args.reference), "candidate_sha256": file_hash(args.candidate),
         "fixture_sha256": file_hash(FIXTURE), "model_weights_sha256": file_hash(args.model / "model.safetensors"),

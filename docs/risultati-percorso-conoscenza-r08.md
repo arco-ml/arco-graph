@@ -52,12 +52,13 @@ I manifest Cargo e il lockfile sono quelli del checkpoint precedente. La dipende
 
 Su macOS arm64 sono passati tutti i **104 test Rust** di `cargo test --locked --workspace --release` e i **78 test Python** di `python3 -m unittest discover -s crates/arco-bench/scripts -p 'test_r08*.py'`. Verificati anche la formattazione, Clippy con warning trattati come errori e la compilazione di `arco-graphd` con `--no-default-features`.
 
-Usare l’ambiente Python e il checkpoint locale con le versioni e le impronte del banco EUR-Lex. I due comandi creano vault Fjall temporanei, importano rispettivamente la fixture sintetica e i passaggi pubblici e scrivono il rapporto JSON su stdout. Il primo apre una porta assegnata dal sistema sul loopback, il secondo interroga MCP su stdio. [Preparazione dell’ambiente](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)
+Usare il plugin `arco-e5` (dalla v0.9.0; prima si indicava l’interprete Python con `--python`) e il checkpoint locale con le impronte del banco EUR-Lex. I due comandi creano vault Fjall temporanei, importano rispettivamente la fixture sintetica e i passaggi pubblici e scrivono il rapporto JSON su stdout. Il primo apre una porta assegnata dal sistema sul loopback, il secondo interroga MCP su stdio. [Preparazione dell’ambiente](../crates/arco-bench/fixtures/r08-recupero-eurlex/README.md#replica-dalla-radice-del-clone)
 
 ```sh
 cargo build --locked --release -p arco-graphd
+(cd plugins/arco-e5 && cargo build --locked --release)
 python3 crates/arco-bench/scripts/r08_knowledge_path.py target/release/arco-graphd \
-  --python /percorso/venv/bin/python --model /percorso/e5-base
+  --encoder plugins/arco-e5/target/release/arco-e5 --model /percorso/e5-base
 python3 crates/arco-bench/scripts/r08_knowledge_eurlex.py target/release/arco-graphd \
-  --python /percorso/venv/bin/python --model /percorso/e5-base
+  --encoder plugins/arco-e5/target/release/arco-e5 --model /percorso/e5-base
 ```

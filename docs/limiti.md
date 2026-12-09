@@ -46,9 +46,9 @@ Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valo
 
 Vale anche `max_request_bytes`: una transazione è una sola richiesta.
 
-## Nel ramo del codificatore E5 (non ancora rilasciato)
+## Nel ramo del connettore (v0.9.0, non ancora rilasciata)
 
-Nessun limite nuovo. Senza `semantic.python` il codificatore lavora dentro arco-graphd, e `semantic.timeout_secs` si controlla tra un passaggio e l'altro: allo scadere la chiamata finisce dopo il passaggio in corso, e i vettori già calcolati restano nella cache. Il codificatore usa tutti i core della macchina; non c'è un campo per limitarli.
+Nessun limite configurabile nuovo. Il codificatore è lo strumento esterno `arco-e5`, collegato col [connettore](connettore.md). `semantic.timeout_secs` (1–86.400, predefinito 120) vale per tutta la chiamata: arco-graphd manda i testi allo strumento a blocchi di 64 (fisso) e controlla il tempo a ogni blocco; allo scadere chiude lo strumento, e i vettori dei blocchi finiti restano nella cache. Fissi anche: 64 KiB per la risposta di apertura di uno strumento, dimensione dei vettori da 1 a 4.096. `arco-e5` usa tutti i core della macchina; non c'è un campo per limitarli.
 
 ## Nuovo nella v0.8.0
 

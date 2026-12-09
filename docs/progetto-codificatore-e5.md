@@ -1,6 +1,6 @@
 # Codificatore E5 in Rust · piano
 
-Stato: **superato dalla decisione del titolare del 9 dicembre**: graph resta solo Rust e il codificatore non vive dentro graph. Diventa uno strumento esterno (`arco-e5`), collegato a graph con un connettore. Il codice di questo ramo (`native.rs`) e le prove restano come riferimento per lo strumento esterno. Scheda E5-RUST. Via del titolare il 9 dicembre 2026 («Procedi», dopo la richiesta del via al piano e alle dipendenze `candle` e `tokenizers`).
+Stato: **superato dalla decisione del titolare del 9 dicembre**: graph resta solo Rust e il codificatore non vive dentro graph. Diventa uno strumento esterno (`arco-e5`), collegato a graph con un connettore. Il codice di questo ramo (`native.rs`) è diventato `plugins/arco-e5/src/model.rs`; vista, cache e classifica sono rimaste in graph (`semantic_encoder/view.rs`). Scheda E5-RUST. Via del titolare il 9 dicembre 2026 («Procedi», dopo la richiesta del via al piano e alle dipendenze `candle` e `tokenizers`).
 
 ## Perché
 

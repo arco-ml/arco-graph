@@ -638,6 +638,26 @@ fn search_responses_stay_equal_for_a_reader_after_private_import_and_restart() {
     assert_eq!(allowed["hits"][1]["key"], "public");
 }
 
+/// Declares the fake external tool as connector `e5` of vault alpha, with extra arguments.
+fn connect_fake(config: &Path, args: &[&str], timeout_secs: u64) {
+    let mut settings: Value = serde_json::from_slice(&std::fs::read(config).unwrap()).unwrap();
+    settings["connectors"] = json!({"e5":{
+        "command": env!("CARGO_BIN_EXE_arco-connector-fake"), "args": args}});
+    settings["vaults"]["alpha"]["semantic"] = json!({"connector":"e5","timeout_secs":timeout_secs});
+    std::fs::write(config, settings.to_string()).unwrap();
+}
+
+fn import_note(config: &Path, key: &str, text: &str) {
+    call(
+        config,
+        "staff",
+        "corpus_import",
+        json!({"vault":"alpha","document":{"key":key,"title":key,"original":text.as_bytes(),
+            "ring":"Public","scope":0,"claims":[],
+            "segments":[{"text":text,"location":{"Lines":{"first":1,"last":1}}}]}}),
+    );
+}
+
 #[test]
 fn knowledge_path_requires_configured_encoder_and_bounded_query() {
     let temp = tempfile::tempdir().unwrap();
@@ -660,11 +680,23 @@ fn knowledge_path_requires_configured_encoder_and_bounded_query() {
             .contains(error)
         );
     }
-    // A missing installation affects only calls that actually need that model.
-    let mut settings: Value = serde_json::from_slice(&std::fs::read(&config).unwrap()).unwrap();
-    settings["vaults"]["alpha"]["semantic"] = json!({"python":"missing/python","model":"offline"});
-    std::fs::write(&config, settings.to_string()).unwrap();
     let q = json!({"vault":"alpha","query":"passage"});
+    // The Python worker is gone: its keys stop the service with a word on what to do.
+    let mut settings: Value = serde_json::from_slice(&std::fs::read(&config).unwrap()).unwrap();
+    settings["vaults"]["alpha"]["semantic"] = json!({"python":"python","model":"offline"});
+    std::fs::write(&config, settings.to_string()).unwrap();
+    let error = call_error(&config, "visitor", "corpus_search", q.clone());
+    assert!(
+        error.contains("semantic.python and semantic.model are no longer supported"),
+        "{error}"
+    );
+    settings["vaults"]["alpha"]["semantic"] = json!({"connector":"e5"});
+    std::fs::write(&config, settings.to_string()).unwrap();
+    let error = call_error(&config, "visitor", "corpus_search", q.clone());
+    assert!(error.contains("unknown connector: e5"), "{error}");
+    // A missing program affects only calls that actually need to encode.
+    settings["connectors"] = json!({"e5":{"command":"missing/arco-e5"}});
+    std::fs::write(&config, settings.to_string()).unwrap();
     assert_eq!(
         call(&config, "visitor", "corpus_search", q.clone())["hits"],
         json!([])
@@ -673,52 +705,45 @@ fn knowledge_path_requires_configured_encoder_and_bounded_query() {
         call(&config, "visitor", "corpus_knowledge_path", q.clone())["hits"],
         json!([])
     );
-    // Without python the encoder runs in arco-graphd; a missing model fails only when there are passages.
-    settings["vaults"]["alpha"]["semantic"] = json!({"model":"offline"});
-    std::fs::write(&config, settings.to_string()).unwrap();
-    assert_eq!(
-        call(&config, "visitor", "corpus_knowledge_path", q)["hits"],
-        json!([])
+    import_note(&config, "note", "passage");
+    let error = call_error(&config, "visitor", "corpus_knowledge_path", q.clone());
+    assert!(
+        error.contains("cannot start the local C1 connector"),
+        "{error}"
     );
-    call(
-        &config,
-        "staff",
-        "corpus_import",
-        json!({"vault":"alpha","document":{"key":"note","title":"note","original":b"passage".as_slice(),
-            "ring":"Public","scope":0,"claims":[],
-            "segments":[{"text":"passage","location":{"Lines":{"first":1,"last":1}}}]}}),
-    );
-    let error = call_error(
-        &config,
-        "visitor",
-        "corpus_knowledge_path",
-        json!({"vault":"alpha","query":"passage"}),
-    );
-    assert!(error.contains("cannot load local C1 model"), "{error}");
+    // A tool that answers is checked: protocol, capability, frames, counts and vectors.
+    for (mode, expected) in [
+        ("old-protocol", "cannot start the local C1 connector"),
+        ("no-encode", "cannot start the local C1 connector"),
+        ("error", "local C1 inference failed"),
+        ("garbage", "local C1 inference failed"),
+        ("not-unit", "local C1 inference failed"),
+        ("short", "local C1 inference failed"),
+        ("exit", "local C1 inference failed"),
+    ] {
+        connect_fake(&config, &["--mode", mode], 30);
+        let error = call_error(&config, "visitor", "corpus_knowledge_path", q.clone());
+        assert!(error.contains(expected), "{mode}: {error}");
+        assert!(!error.contains("tool detail"), "{mode}: {error}");
+    }
+    let started = std::time::Instant::now();
+    connect_fake(&config, &["--mode", "slow"], 1);
+    let error = call_error(&config, "visitor", "corpus_knowledge_path", q.clone());
+    assert!(error.contains("local C1 encoder timed out"), "{error}");
+    assert!(started.elapsed() < std::time::Duration::from_secs(4));
+    connect_fake(&config, &[], 30);
+    let hits = call(&config, "visitor", "corpus_knowledge_path", q)["hits"].clone();
+    assert_eq!(hits.as_array().unwrap().len(), 1, "{hits}");
 }
 
-#[cfg(unix)]
 #[test]
 fn knowledge_path_only_encodes_visible_segments_and_preserves_cited_source() {
-    use std::{fs, os::unix::fs::PermissionsExt};
+    use std::fs;
     let temp = tempfile::tempdir().unwrap();
     let config = temp.path().join("server.json");
     fixture(&config);
-    let mut settings: Value = serde_json::from_slice(&fs::read(&config).unwrap()).unwrap();
-    settings["vaults"]["alpha"]["semantic"] = json!({"python":"rank-one","model":"."});
-    fs::write(&config, settings.to_string()).unwrap();
-    let executable = temp.path().join("rank-one");
-    fs::write(
-        &executable,
-        r#"#!/bin/sh
-while IFS= read -r line; do
-    printf '%s\n' "$line" >> "$5/seen"
-    printf '{"ranked":[[0,0.75]]}\n'
-done
-"#,
-    )
-    .unwrap();
-    fs::set_permissions(executable, fs::Permissions::from_mode(0o700)).unwrap();
+    let seen = temp.path().join("seen");
+    connect_fake(&config, &["--log", seen.to_str().unwrap()], 30);
     let source = "The archive board chose dry storage.";
     let import = |branch: u64, key: &str, text: &str, ring: &str, scope: u32, claims: Value| {
         call(
@@ -763,15 +788,24 @@ done
     call(&config, "staff", "corpus_knowledge_path", scoped);
     let after = call(&config, "visitor", "corpus_knowledge_path", q);
     assert_eq!(before, after);
-    let seen: Vec<Value> = fs::read_to_string(temp.path().join("seen"))
+    // What the tool received: each passage once (then the vault cache), and the private one
+    // only in the call of the session that may read it.
+    let seen: Vec<Value> = fs::read_to_string(&seen)
         .unwrap()
         .lines()
         .map(|line| serde_json::from_str(line).unwrap())
         .collect();
-    assert_eq!(seen.len(), 3);
-    assert_eq!(seen[0]["passages"], json!([source]));
-    assert_eq!(seen[1]["passages"], json!([source, private]));
-    assert_eq!(seen[2]["passages"], json!([source]));
+    let question = json!({"kind":"query","texts":["What happened?"]});
+    assert_eq!(
+        seen,
+        [
+            json!({"kind":"passage","texts":[source]}),
+            question.clone(),
+            json!({"kind":"passage","texts":[private]}),
+            question.clone(),
+            question,
+        ]
+    );
 }
 
 struct TestSigningKey {

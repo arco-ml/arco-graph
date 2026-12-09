@@ -1,6 +1,6 @@
 # Connettore per strumenti esterni e plugin `arco-e5` · proposta
 
-Stato: **approvata dal titolare il 9 dicembre** (domande 1 e 2 della sezione 8: sì; `semantic.python` si toglie del tutto). Domanda 3 aperta. Ramo `claude/codificatore-e5`, scheda E5-RUST.
+Stato: **approvata dal titolare il 9 dicembre** (domande 1 e 2 della sezione 8: sì; `semantic.python` si toglie del tutto) e **realizzata** nel ramo; contratto in [connettore.md](connettore.md). Domanda 3: gli strumenti di prova e di misura possono essere in qualsiasi linguaggio, purché facciano il loro lavoro; il programma è solo Rust. Ramo `claude/codificatore-e5`, scheda E5-RUST.
 
 ## Decisioni del titolare (9 dicembre 2026)
 

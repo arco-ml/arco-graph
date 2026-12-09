@@ -1,6 +1,7 @@
 """Replay the frozen public EUR-Lex C1 bank through arco-graphd over MCP stdio.
 
-python3 r08_knowledge_eurlex.py /path/to/arco-graphd --python /venv/bin/python --model /local/e5-base
+python3 r08_knowledge_eurlex.py /path/to/arco-graphd --encoder /path/to/arco-e5 --model /local/e5-base
+The encoder is the arco-e5 plugin, connected as an external tool (docs/connettore.md).
 Writes JSON to stdout. Only the disposable Fjall vault is modified.
 """
 import argparse
@@ -92,11 +93,11 @@ def quality(questions, ranked, reference, k):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument("--python", type=Path, required=True, help="local model interpreter")
+    parser.add_argument("--encoder", type=Path, required=True, help="arco-e5 plugin program")
     parser.add_argument("--model", type=Path, required=True, help="frozen local E5-base checkpoint")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
-    python = args.python.absolute()  # A venv interpreter can be a symlink.
+    encoder = args.encoder.resolve(strict=True)
     model = args.model.resolve(strict=True)
     protocol = load(BANK / "protocol.json")
     checkpoint = protocol["models"]["base"]
@@ -116,7 +117,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="arco-eurlex-knowledge-") as directory:
         config = configuration(directory)
         settings = load(config)
-        settings["vaults"]["v"]["semantic"] = {"python": str(python), "model": str(model)}
+        settings["connectors"] = {"e5": {"command": str(encoder), "args": ["--model", str(model)]}}
+        settings["vaults"]["v"]["semantic"] = {"connector": "e5"}
         config.write_text(json.dumps(settings), encoding="utf-8")
         with Server(binary, config) as writer:
             start = perf_counter_ns()
@@ -137,23 +139,17 @@ def main():
     for row in questions:
         groups["all"].extend(times[row["id"]])
         groups[row["class"]].extend(times[row["id"]])
-    versions = subprocess.check_output([
-        python, "-I", "-c",
-        "import json,platform; from importlib.metadata import version; "
-        "print(json.dumps({'python':platform.python_version(), **{p:version(p) for p in "
-        "('torch','sentence-transformers','transformers','numpy')}}))"
-    ], text=True)
     print(json.dumps({
         "system": "arco-graphd corpus_knowledge_path, C1 E5-base, MCP stdio",
         "utc": datetime.now(timezone.utc).isoformat(), "platform": platform.platform(),
-        "versions": json.loads(versions), "binary_sha256": sha256(binary),
+        "binary_sha256": sha256(binary), "encoder_sha256": sha256(encoder),
         "model": checkpoint, "reference_sha256": sha256(REFERENCE),
         "passages_sha256": protocol["passages_sha256"], "questions_sha256": protocol["questions_sha256"],
         "fixture": {"passages": len(passages), "articles": protocol["articles"], "claims": 0,
                     "scope": 0, "ring": "Public", "branch": 0, "durability": "buffer",
                     "expected_paths_per_hit": 0, "verbatim_segment_per_document": True},
         "timing_scope": "MCP client through parsed reply, one reader. Cold is the first call in a "
-                        "fresh server (vault opening, worker, model and embeddings); OS caches unmanaged. "
+                        "fresh server (vault opening, encoder tool, model and embeddings); OS caches unmanaged. "
                         "Warm uses the same server and unchanged visible documents, four passes in "
                         "frozen question order. Import measured separately.",
         "import_ms": import_ms, "cold": {"question": first["id"], "ms": cold_ms},
