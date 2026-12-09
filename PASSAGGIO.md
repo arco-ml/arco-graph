@@ -47,6 +47,7 @@
   - «Errato» significa «non nel campione annotato». Alcuni sono plausibilmente giusti ma non annotati (OAuth 2.0, OpenID Connect come protocolli nel libro MAUI). Altri sono sbagliati: codici dei record di dettaglio (10, 14, 70) presi per testata o coda nel CBI, funzioni dei pin su un manuale che non le dichiara, «stdio» in un manuale di elettronica.
   - Non provato: la revisione a mano dei 18 errati di gemma, e documenti di domini per cui le regole non esistono.
 - Controllo dei 10 minuti: attivo durante le due estrazioni, cancellato alla fine.
+- **Fermo per scelta del titolare** (10 dicembre, notte: «forse meglio che ti fermi e ne riparliamo dopo»). Da riprendere solo dopo averne parlato con lui. Proposta in sospeso: riguardare i 18 errati di gemma e provarlo su un dominio senza regole.
 
 ### Decisioni del titolare (9 dicembre sera: «1 no, 2 b, 3 Ken, 4 si, 5 si, 6 no»)
 - P01, campi con liste: **no**; le persone sono relazioni `affidato_a`.
