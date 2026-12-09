@@ -18,6 +18,7 @@
   - un lavoro è fatto solo se provato dall'ingresso vero (CLI, MCP stdio, HTTP), dichiarando cosa è provato e cosa no;
   - nessun controllo o blocco non richiesto: si propone;
   - i dati privati del titolare (la casella di posta) non escono mai da questo PC.
+  - **graph è solo Rust (decisione del 9 dicembre, sicura al 100%).** Nessun altro linguaggio nel progetto graph: uno strumento in un altro linguaggio si usa da fuori, attraverso un connettore definito da graph. Il codificatore E5 diventa uno strumento esterno (`arco-e5`). Dettagli in `CLAUDE.local.md` (memoria locale, non nel repository).
 - Insidie di Windows:
   - i percorsi con barre rovesciate scritti da script Python diventano caratteri di controllo (E8, E9, E12, E13, E17): scriverli solo con l'editor;
   - lo shim di pyenv rompe `python -c` su più righe: usare file di script;
@@ -29,6 +30,7 @@
 - **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
 ### In corso: E5-RUST · codificatore E5 in Rust (ramo `claude/codificatore-e5`)
+- **Cambio di rotta del titolare (9 dicembre):** il codificatore non resta dentro graph. Esce come strumento esterno `arco-e5`, collegato col connettore; da graph escono anche il worker Python e `native.rs`. Il ramo resta fermo finché non è deciso dove vive `arco-e5`.
 - Via del titolare il 9 dicembre («Procedi» dopo la richiesta del via al piano e a `candle`/`tokenizers`). Piano: `docs/progetto-codificatore-e5.md`.
 - Codice: `crates/arco-graphd/src/semantic_encoder/native.rs` (caricamento bert/xlm-roberta da byte letti, controllo di `modules.json`, pooling a media, tutti i core, timeout tra un passaggio e l'altro, cache del vault a blocchi di 256 con namespace dai byte del modello, versioni e istruzioni della CPU); `semantic_encoder.rs`: `python` facoltativo, senza `python` si usa il codificatore Rust. Dipendenze `candle-*` =0.9.1 (la 0.11.1 non compila con Rust 1.90, E22) e `tokenizers` =0.22.2 senza funzioni predefinite più `fancy-regex`.
 - Prove: workspace 172/172 `--locked`, clippy e rustfmt puliti; 4 prove nuove con un BERT minuscolo generato nella prova (classifica, cache e riuso dopo il ricaricamento, timeout, rifiuto di pooling e architetture), più la configurazione senza `python` in `transports.rs`.
