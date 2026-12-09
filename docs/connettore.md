@@ -1,6 +1,6 @@
 # Connettore per strumenti esterni (protocollo 1)
 
-graph è solo Rust. Ogni altro strumento, in qualsiasi linguaggio, si collega attraverso questo connettore: un programma che arco-graphd avvia e con cui parla su stdin e stdout. Il primo strumento è il plugin [`arco-e5`](../plugins/arco-e5/README.md). Il disegno approvato è in [progetto-connettore.md](progetto-connettore.md).
+graph è solo Rust. Ogni altro strumento, in qualsiasi linguaggio, si collega attraverso questo connettore: un programma che arco-graphd avvia e con cui parla su stdin e stdout. Il primo strumento è il plugin [`arco-e5`](../plugins/arco-e5/README.md). Il disegno approvato è in [progetto-connettore.md](progetto-connettore.md). Dalla v0.9.0 ([nota di rilascio](rilascio-v0.9.0.md)).
 
 ## Configurazione
 

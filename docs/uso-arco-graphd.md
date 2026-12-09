@@ -299,7 +299,7 @@ Un documento può dire quale entità descrive (`subject`) e darle dei campi (`fi
 
 Dalla v0.2.0, il metodo sperimentale `corpus_knowledge_path` cerca i passaggi con E5 locale e segue le relazioni documentali attive nella vista del lettore.
 
-**Dalla v0.9.0 E5 è uno strumento esterno**, il plugin `arco-e5`, collegato con il [connettore](connettore.md). graph resta solo Rust e non avvia più Python. Lo strumento si dichiara una volta in `connectors`, alla radice della configurazione; il vault lo nomina in `semantic.connector`. I percorsi relativi si risolvono rispetto al file di configurazione.
+**Dalla v0.9.0 E5 è uno strumento esterno** ([nota di rilascio](rilascio-v0.9.0.md)), il plugin `arco-e5`, collegato con il [connettore](connettore.md). graph resta solo Rust e non avvia più Python. Lo strumento si dichiara una volta in `connectors`, alla radice della configurazione; il vault lo nomina in `semantic.connector`. I percorsi relativi si risolvono rispetto al file di configurazione.
 
 ```json
 {

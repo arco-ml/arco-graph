@@ -34,6 +34,14 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
+## Novità della v0.9.0 · stabili
+
+Nessuna chiamata tolta o cambiata; formato del vault invariato (provato con la v0.8.0, [nota di rilascio](rilascio-v0.9.0.md#compatibilità-con-la-v080)). Cambia solo la configurazione della ricerca semantica:
+
+- **`connectors`** alla radice: gli strumenti esterni (programma e argomenti), collegati col [connettore](connettore.md), protocollo 1.
+- **`semantic.connector`** nella voce del vault: lo strumento che codifica, per esempio il plugin `arco-e5`.
+- **Tolti `semantic.python` e `semantic.model`:** una configurazione che li ha non si avvia. [Come si passa](rilascio-v0.9.0.md#passare-dalla-v080)
+
 ## Novità della v0.8.0 · stabili
 
 Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.7.0 riceve le stesse risposte (provato, [nota di rilascio](rilascio-v0.8.0.md#per-ken-che-cosa-cambia)).

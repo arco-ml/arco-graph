@@ -29,7 +29,14 @@
 - **Pubblicato:** v0.8.0 (campi, indici per valore, `corpus_select`), tag sul commit ff45c4a (`main` e `dev`), release con `arco-graphd.exe` (sha256 `77194b94…dedd`), vedi REL-V080. Prima: v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
-### In verifica: E5-RUST · connettore e plugin arco-e5 (ramo `claude/codificatore-e5`, non rilasciato)
+### Fatto: REL-V090 · rilascio v0.9.0 (via del titolare il 9 dicembre: «procedi con il rilascio e con la progettazione successiva»)
+- Versione 0.9.0 (plugin `arco-e5` 0.1.0). Nota `docs/rilascio-v0.9.0.md`; contratto, limiti, uso e `docs/connettore.md` aggiornati.
+- Prove: graph 170/170 `--locked`, plugin 5/5 `--locked`, clippy e rustfmt puliti su entrambi.
+- Compatibilità col programma della release v0.8.0 (log `C:/_dev/_log/arco-ken/graph-rilascio-v090-20261209-180117/compat`): vault come quello di Ken, stesso catalogo MCP e stesse risposte nei due sensi, connettore sullo stesso vault con la cache, `verify` sano con le due versioni, configurazione python rifiutata.
+- Ken non usa la ricerca semantica (la sua configurazione non ha `semantic`): per lui non cambia niente. Non l'ho avvisato, perché il titolare non l'ha chiesto.
+- Prossimo: documento di architettura del programma (`docs/architettura.md`), da far approvare al titolare prima di toccare il codice.
+
+### Fatto: E5-RUST · connettore e plugin arco-e5 (ramo `claude/codificatore-e5`, rilasciato nella v0.9.0)
 - **Decisioni del titolare (9 dicembre, nella memoria locale `CLAUDE.local.md`):** graph è solo Rust; ogni altro strumento passa da un connettore. E5 è il plugin `plugins/arco-e5`, con il suo workspace e il suo Cargo.lock, fuori dal workspace di graph. Disegno `docs/progetto-connettore.md` approvato: lo strumento fa solo testo → vettore, mentre cache, classifica, permessi e timeout restano a graph. `semantic.python` è tolto del tutto, senza transizione («togli tutto, non voglio vedere abomini»). Gli strumenti di prova e di misura possono essere in qualsiasi linguaggio; il programma deve essere solido e ben strutturato: disegno approvato prima del codice, moduli con una responsabilità sola.
 - **Codice in graph:**
   - `connector.rs`: processo, apertura, una richiesta per volta con scadenza, tetto ai byte; non sa cosa significano le richieste.

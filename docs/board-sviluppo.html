@@ -975,6 +975,18 @@
           "Guida d'uso, limiti, board e PASSAGGIO aggiornati."
         ],
         acceptance: "Nel programma (arco-graphd e nucleo) nessun file .py e nessuna dipendenza di machine learning (gli strumenti di misura possono essere in qualsiasi linguaggio, decisione del titolare); la ricerca semantica passa dal connettore con ranghi identici a quelli congelati di R08 e la cache della casella si riusa."
+      },
+      {
+        id: "REL-V090", phase: "5", feature: "Ricerca semantica", title: "Rilascio v0.9.0: connettore per strumenti esterni e plugin arco-e5",
+        story: "Come titolare, voglio pubblicare graph solo Rust con il connettore e il plugin arco-e5 come due programmi separati, ciascuno col suo sha256, con la nota, le misure e come si passa dalla v0.8.0.",
+        depends: ["E5-RUST"],
+        tasks: [
+          "Versione 0.9.0 nel workspace (plugin 0.1.0); nota docs/rilascio-v0.9.0.md con misure, passaggio dalla v0.8.0 e limiti; contratto, limiti, uso e contratto del connettore aggiornati.",
+          "Prove dei due workspace con --locked, clippy e rustfmt puliti; due programmi release compilati.",
+          "Compatibilità col programma della release v0.8.0: vault come quello di Ken nei due sensi, connettore sullo stesso vault, verify, configurazione python rifiutata.",
+          "main e dev portati al commit del rilascio, tag v0.9.0, release GitHub con arco-graphd.exe, arco-e5.exe e i loro sha256, scaricati di nuovo e verificati."
+        ],
+        acceptance: "I due programmi allegati hanno lo sha256 della nota; arco-graphd dichiara 0.9.0; un vault v0.8.0 funziona con la v0.9.0 e viceversa; la configurazione con python è rifiutata con un messaggio che dice cosa fare."
       }
     ];
 
@@ -1021,6 +1033,7 @@
     verifiedItems["REL-V070"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["REL-V080"] = { stage: "done", checked: [0, 1, 2, 3, 4, 5] };
     verifiedItems["E5-RUST"] = { stage: "review", checked: [0, 1, 2, 3, 4, 5] };
+    verifiedItems["REL-V090"] = { stage: "doing", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 
