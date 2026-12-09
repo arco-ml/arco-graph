@@ -34,6 +34,13 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
+## Novità della v0.9.1 · stabili
+
+Solo struttura: stesse chiamate, stesse risposte, stesso catalogo MCP, stesso formato del vault e stessa configurazione (provati col programma della v0.9.0, [nota di rilascio](rilascio-v0.9.1.md)). Cambia l'ordine di due controlli, e quindi il messaggio, solo in due casi d'errore:
+
+- `vault_mount`, `vault_unmount`, `vault_pack_originals` e `corpus_purge` senza permesso di gestione rispondono «management permission required» anche quando i parametri sono sbagliati.
+- Un metodo inesistente chiamato con la CLI `call` risponde «unknown method» prima di ogni altro controllo.
+
 ## Novità della v0.9.0 · stabili
 
 Nessuna chiamata tolta o cambiata; formato del vault invariato (provato con la v0.8.0, [nota di rilascio](rilascio-v0.9.0.md#compatibilità-con-la-v080)). Cambia solo la configurazione della ricerca semantica:

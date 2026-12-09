@@ -30,7 +30,9 @@
 - **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 
 ### In corso: REL-V091 · rilascio v0.9.1 di sola struttura (approvato dal titolare con ARCH-01)
-- Versione 0.9.1 nel workspace (plugin `arco-e5` invariato, 0.1.0). Da fare: nota, prove `--locked`, release.
+- Versione 0.9.1 nel workspace (plugin `arco-e5` invariato, 0.1.0). Nota `docs/rilascio-v0.9.1.md`; contratto e limiti con la sezione della v0.9.1.
+- Prove: workspace 173/173 `--locked`, clippy e rustfmt puliti; `arco-graphd.exe` release sha256 `f8001d94…`, lo stesso provato nel confronto con la v0.9.0 e in R08; dichiara 0.9.1.
+- Da fare: main e dev al commit del rilascio, tag v0.9.1, release GitHub, riscaricare e verificare.
 
 ### Fatto: ARCH-01 · struttura del programma (ramo `claude/architettura`, approvata dal titolare il 9 dicembre: 1, 2, 3 sì)
 - 6 commit, b676f66..36ecb14. Prima la rete di sicurezza (catalogo MCP congelato in `tests/fixtures/tools-list.json`, permesso di ogni chiamata in `tests/transports/registry.rs`), poi `config.rs`, il registro delle chiamate `methods.rs` con le 7 famiglie in `methods/` e il permesso controllato in un punto (`Service::execute`), i trasporti in `transport/`, la CLI in `cli/`, `arco-core` diviso (`error`, `vault`, `graph_write`, `snapshot`).
