@@ -4,12 +4,11 @@ use arco_proto::{AccessRing, BranchId, BranchState, GraphBatch, NewNode, RevSeq,
 use fjall::Readable;
 use rkyv::{Archive, Deserialize, Serialize};
 
+use crate::graph_write::GraphWrite;
 use crate::history::branch_record;
 use crate::search::DocumentIndex;
 use crate::storage::{CORPUS, latest, revised};
-use crate::{
-    ArchiveError, DocumentLinkInput, Error, GraphSnapshot, GraphWrite, Result, Vault, aligned,
-};
+use crate::{ArchiveError, DocumentLinkInput, Error, GraphSnapshot, Result, Vault, aligned};
 
 #[derive(
     Archive,

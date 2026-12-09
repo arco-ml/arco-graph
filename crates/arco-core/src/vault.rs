@@ -1,0 +1,337 @@
+//! Opening a vault with its options, its branches and their policies, the snapshots it
+//! reads from, and publishing a branch's new head.
+use std::path::Path;
+
+use arco_proto::{
+    AccessRing, BranchId, BranchPolicy, BranchRecord, BranchState, ReadContext, RevSeq, Uid,
+};
+use fjall::{Database, PersistMode, Readable};
+use rkyv::rancor::Error as ArchiveError;
+
+use crate::storage::{BRANCHES, META, open_keyspaces};
+use crate::{
+    Error, GraphSnapshot, HEAD, MAIN, NEXT_BRANCH, NEXT_PRED, NEXT_UID, Result, Vault, acl,
+    aligned, change_log, counter, forward_read, history, main_branch, next_revision,
+    predicate_index, projection, retention, writer,
+};
+
+/// Storage and in-memory read policies for a single vault.
+#[derive(Debug, Clone, Copy)]
+pub struct VaultOptions {
+    /// Applies when creating a vault's blob keyspace.
+    pub compress_blobs: bool,
+    /// Total bytes of forward read pages retained by this vault. Zero disables caching.
+    pub forward_cache_bytes: usize,
+    /// Originals longer than this get no normalized text copy, so native text search
+    /// (`Pattern::Text`) does not see them. `None` keeps a copy of every UTF-8 original.
+    pub native_text_max_bytes: Option<usize>,
+    /// Let the main branch hold documents of every scope up to this ring. `None` keeps the
+    /// main branch to its own policy (public, global scope only).
+    pub main_branch_ring: Option<AccessRing>,
+}
+
+impl Default for VaultOptions {
+    fn default() -> Self {
+        Self {
+            compress_blobs: true,
+            forward_cache_bytes: 64 * 1024 * 1024,
+            native_text_max_bytes: None,
+            main_branch_ring: None,
+        }
+    }
+}
+
+impl Vault {
+    pub fn open(path: impl AsRef<Path>, durability: PersistMode) -> Result<Self> {
+        Self::open_with_options(path, durability, VaultOptions::default())
+    }
+
+    /// The policy is applied when the blob keyspace is first created.
+    pub fn open_with_blob_compression(
+        path: impl AsRef<Path>,
+        durability: PersistMode,
+        compress_blobs: bool,
+    ) -> Result<Self> {
+        Self::open_with_options(
+            path,
+            durability,
+            VaultOptions {
+                compress_blobs,
+                ..VaultOptions::default()
+            },
+        )
+    }
+
+    pub fn open_with_options(
+        path: impl AsRef<Path>,
+        durability: PersistMode,
+        options: VaultOptions,
+    ) -> Result<Self> {
+        let path = path.as_ref();
+        let db = Database::builder(path).open()?;
+        let path = path.canonicalize()?;
+        let keys = open_keyspaces(&db, options.compress_blobs)?;
+        if db.snapshot().get(&keys[META], HEAD)?.is_none() {
+            let mut batch = db.batch().durability(Some(durability));
+            batch.insert(&keys[META], HEAD, 0_u64.to_be_bytes().to_vec());
+            batch.insert(
+                &keys[META],
+                predicate_index::INDEX_HEAD,
+                0_u64.to_be_bytes().to_vec(),
+            );
+            batch.insert(
+                &keys[META],
+                predicate_index::TOUCH_HEAD,
+                0_u64.to_be_bytes().to_vec(),
+            );
+            batch.insert(&keys[META], acl::EPOCH_HEAD, 0_u64.to_be_bytes().to_vec());
+            batch.insert(&keys[META], NEXT_UID, 1_u64.to_be_bytes().to_vec());
+            batch.insert(&keys[META], NEXT_PRED, 1_u32.to_be_bytes().to_vec());
+            batch.insert(&keys[META], NEXT_BRANCH, 1_u64.to_be_bytes().to_vec());
+            batch.insert(&keys[META], "next_scope", 1_u32.to_be_bytes().to_vec());
+            batch.insert(
+                &keys[META],
+                "min_queryable_rev",
+                0_u64.to_be_bytes().to_vec(),
+            );
+            batch.insert(
+                &keys[BRANCHES],
+                MAIN.to_be_bytes().to_vec(),
+                rkyv::to_bytes::<ArchiveError>(&main_branch(0))?.to_vec(),
+            );
+            batch.commit()?;
+        }
+        change_log::prepare(&db, &keys, durability)?;
+        projection::prepare(&db, &keys, durability)?;
+        let snapshot = db.snapshot();
+        let posting_touches =
+            predicate_index::aligned_head(&snapshot, &keys, predicate_index::TOUCH_HEAD)?;
+        let predicate_index = predicate_index::ready(&snapshot, &keys)?;
+        let acl_epochs = predicate_index::aligned_head(&snapshot, &keys, acl::EPOCH_HEAD)?;
+        let mut forward_cache = forward_read::ForwardCache::new(options.forward_cache_bytes);
+        if posting_touches {
+            forward_cache.seed(&snapshot, &keys)?;
+        }
+        drop(snapshot);
+        Ok(Self {
+            predicate_index,
+            path,
+            posting_touches,
+            acl_epochs,
+            db,
+            keys,
+            writer: writer::Writer::default(),
+            visibility: acl::VisibilityCache::default(),
+            series: history::SeriesCache::default(),
+            forward_cache,
+            durability,
+            native_text_max_bytes: options.native_text_max_bytes,
+            pack_state: std::sync::Mutex::default(),
+            main_branch_ring: options.main_branch_ring,
+        })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn disk_space(&self) -> Result<u64> {
+        Ok(self.db.disk_space()?)
+    }
+
+    pub fn branches_for(&self, context: &ReadContext) -> Result<Vec<BranchRecord>> {
+        let mut branches = Vec::new();
+        for entry in self.db.snapshot().iter(&self.keys[BRANCHES]) {
+            let record = rkyv::from_bytes::<BranchRecord, ArchiveError>(&aligned(&entry.value()?))?;
+            if acl::branch_visible(&record, context) {
+                branches.push(record);
+            }
+        }
+        Ok(branches)
+    }
+
+    pub fn flush(&self) -> Result<()> {
+        let _turn = self.writer.lock()?;
+        if self.posting_touches {
+            forward_read::refresh(self)?;
+        }
+        for keyspace in self.keys.values() {
+            keyspace.rotate_memtable_and_wait()?;
+        }
+        self.db.persist(PersistMode::SyncAll)?;
+        Ok(())
+    }
+
+    pub fn snapshot(&self) -> Result<GraphSnapshot<'_>> {
+        self.snapshot_on(MAIN, None)
+    }
+
+    pub fn snapshot_on(
+        &self,
+        branch: BranchId,
+        revision: Option<RevSeq>,
+    ) -> Result<GraphSnapshot<'_>> {
+        self.snapshot_for(branch, revision, &ReadContext::default())
+    }
+
+    pub fn snapshot_for(
+        &self,
+        branch: BranchId,
+        revision: Option<RevSeq>,
+        context: &ReadContext,
+    ) -> Result<GraphSnapshot<'_>> {
+        let inner = self.db.snapshot();
+        let record = history::branch_record(&inner, &self.keys, branch)?;
+        if !acl::branch_visible(&record, context) {
+            return Err(Error::Invalid("unknown branch"));
+        }
+        let mut snapshot = GraphSnapshot::open(inner, &self.keys, branch, revision)?;
+        snapshot.context = Some(context.clone());
+        snapshot.visibility = Some(&self.visibility);
+        snapshot.series = Some(&self.series);
+        snapshot.forward_cache = Some(&self.forward_cache);
+        snapshot.full_branch_access = self.posting_touches;
+        snapshot.acl_epochs = self.acl_epochs;
+        Ok(snapshot)
+    }
+
+    pub fn fork(&self, parent: BranchId, name: &str, premise: &str) -> Result<BranchRecord> {
+        self.fork_with_policy(parent, name, premise, None)
+    }
+
+    pub fn fork_with_policy(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        policy: Option<BranchPolicy>,
+    ) -> Result<BranchRecord> {
+        self.create_branch(parent, name, premise, None, policy, None)
+    }
+
+    pub fn fork_for_node(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        anchor: Uid,
+        policy: Option<BranchPolicy>,
+    ) -> Result<BranchRecord> {
+        self.create_branch(parent, name, premise, Some(anchor), policy, None)
+    }
+
+    /// Authorizes the parent, anchor and child policy under the same writer turn as the fork.
+    pub fn fork_for_session(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        anchor_uid: Option<Uid>,
+        policy: Option<BranchPolicy>,
+        context: &ReadContext,
+    ) -> Result<BranchRecord> {
+        self.create_branch(parent, name, premise, anchor_uid, policy, Some(context))
+    }
+
+    pub(crate) fn create_branch(
+        &self,
+        parent: BranchId,
+        name: &str,
+        premise: &str,
+        anchor_uid: Option<Uid>,
+        policy: Option<BranchPolicy>,
+        context: Option<&ReadContext>,
+    ) -> Result<BranchRecord> {
+        let _turn = self.writer.lock()?;
+        if name.trim().is_empty() || premise.trim().is_empty() {
+            return Err(Error::Invalid("fork requires a name and premise"));
+        }
+        let snapshot = self.db.snapshot();
+        let parent = history::branch_record(&snapshot, &self.keys, parent)?;
+        if context.is_some_and(|c| !acl::branch_visible(&parent, c)) {
+            return Err(Error::Invalid("unknown branch"));
+        }
+        if let Some(uid) = anchor_uid {
+            let mut view =
+                GraphSnapshot::open(snapshot.clone(), &self.keys, parent.branch_id, None)?;
+            view.context = context.cloned();
+            if view.node(uid)?.is_none() {
+                return Err(Error::Invalid("unknown fork anchor"));
+            }
+        }
+        let branch_id = u64::from_be_bytes(counter(&snapshot, &self.keys, NEXT_BRANCH)?);
+        let next_branch = branch_id
+            .checked_add(1)
+            .ok_or(Error::Exhausted(NEXT_BRANCH))?;
+        let revision = next_revision(&snapshot, &self.keys)?;
+        let policy = acl::fork_policy(&parent, policy)?;
+        let record = BranchRecord {
+            branch_id,
+            parent_branch: parent.branch_id,
+            fork_rev: parent.head_rev,
+            head_rev: revision,
+            min_queryable_rev: revision,
+            merged_into_rev: None,
+            name: name.to_owned(),
+            premise: premise.to_owned(),
+            anchor_uid,
+            outcome_note: String::new(),
+            state: BranchState::Active,
+            branch_ring: policy.ring,
+            required_scopes: policy.scopes,
+        };
+        if context.is_some_and(|c| !acl::branch_visible(&record, c)) {
+            return Err(Error::AclBranchViolation);
+        }
+        let mut batch = self.db.batch().durability(Some(self.durability));
+        batch.insert(
+            &self.keys[META],
+            NEXT_BRANCH,
+            next_branch.to_be_bytes().to_vec(),
+        );
+        self.publish(&mut batch, &record)?;
+        batch.commit()?;
+        Ok(record)
+    }
+}
+
+impl Vault {
+    pub(crate) fn publish(
+        &self,
+        batch: &mut fjall::OwnedWriteBatch,
+        branch: &BranchRecord,
+    ) -> Result<()> {
+        let keys = &self.keys;
+        if self.predicate_index {
+            batch.insert(
+                &keys[META],
+                predicate_index::INDEX_HEAD,
+                branch.head_rev.to_be_bytes().to_vec(),
+            );
+        }
+        if self.posting_touches {
+            batch.insert(
+                &keys[META],
+                predicate_index::TOUCH_HEAD,
+                branch.head_rev.to_be_bytes().to_vec(),
+            );
+        }
+        if self.acl_epochs {
+            batch.insert(&keys[META], acl::EPOCH_HEAD, branch.head_rev.to_be_bytes());
+        }
+        batch.insert(
+            &keys[META],
+            change_log::LOG_HEAD,
+            branch.head_rev.to_be_bytes(),
+        );
+        projection::publish_head(batch, keys, branch.head_rev);
+        batch.insert(&keys[META], HEAD, branch.head_rev.to_be_bytes().to_vec());
+        retention::stage_time(batch, keys, branch.head_rev);
+        batch.insert(
+            &keys[BRANCHES],
+            branch.branch_id.to_be_bytes().to_vec(),
+            rkyv::to_bytes::<ArchiveError>(branch)?.to_vec(),
+        );
+        Ok(())
+    }
+}
