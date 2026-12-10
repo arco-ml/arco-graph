@@ -1073,6 +1073,16 @@
           "Rami già tutti in main cancellati (remoti e locali); risposta a ken-coordinatore."
         ],
         acceptance: "Numeri e log dichiarati a Ken; differenze con la v0.8.0 elencate; il lavoro non rilasciato resta su claude/architettura."
+      },
+      {
+        id: "E7-PARERE", phase: "5", feature: "Memoria", title: "Parere su E7: memoria del prodotto fra arco-graph e arco-plan",
+        story: "Come Ken e come titolare, voglio sapere da graph-01 che cosa della memoria di un prodotto sta in arco-graph e che cosa nella verità di arco-plan, perché sopravviva agli agenti.",
+        depends: ["ECO-V010"],
+        tasks: [
+          "Documento docs/parere-e7_memoria-del-prodotto.md: che cosa va dove, legami, chiusura di un agente, che cosa c'è in arco-graph, domande aperte.",
+          "Avviso a ken-coordinatore col percorso del documento."
+        ],
+        acceptance: "Proposta senza cambi al codice; decide il titolare dopo la risposta di arco-plan."
       }
     ];
 
@@ -1128,6 +1138,7 @@
     verifiedItems["MSG-01"] = { stage: "done", checked: [0, 1] };
     verifiedItems["EST-MOD"] = { stage: "doing", checked: [0, 1, 2] };
     verifiedItems["ECO-V010"] = { stage: "done", checked: [0, 1, 2] };
+    verifiedItems["E7-PARERE"] = { stage: "review", checked: [0, 1] };
     const state = readState();
     let activeId = null;
 
