@@ -48,6 +48,7 @@
   - Non provato: la revisione a mano dei 18 errati di gemma, e documenti di domini per cui le regole non esistono.
 - Controllo dei 10 minuti: attivo durante le due estrazioni, cancellato alla fine.
 - **Fermo per scelta del titolare** (10 dicembre, notte: «forse meglio che ti fermi e ne riparliamo dopo»). Da riprendere solo dopo averne parlato con lui. Proposta in sospeso: riguardare i 18 errati di gemma e provarlo su un dominio senza regole.
+- Osservazione del titolare: usare i modelli così costa troppo, in tempo e in risorse della macchina. Numeri: 1,5 s a pagina sulla scheda video, circa 160 ore per la casella intera; le regole fanno le 323 pagine in meno di un secondo. Se si riprende: modello solo sulle pagine candidate scelte da un filtro veloce, una volta sola all'import, oppure solo su richiesta per poche pagine.
 
 ### Decisioni del titolare (9 dicembre sera: «1 no, 2 b, 3 Ken, 4 si, 5 si, 6 no»)
 - P01, campi con liste: **no**; le persone sono relazioni `affidato_a`.
