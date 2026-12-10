@@ -36,6 +36,7 @@
 - Rami cancellati (0 commit avanti a `main`): remoti e locali `claude/cancellazione-e14`, `codificatore-e5`, `indici-e-transazioni`, `limiti-e-pagine`; solo locali `claude/r11-posta-reale`, `claude/rilascio-v0.3.0`. `main` e `dev` locali portati a 07f6d85.
 - Log `C:/_dev/_log/arco-ken/graph-conferma-v091-20261210-115341` (`main/`, `compat/`, `release/`, `rami.log`).
 - **Fatto dopo:** E7-PARERE, parere su E7 della richiesta di Ken ad arco-plan in `docs/parere-e7_memoria-del-prodotto.md` (lo stato sta in arco-plan, il perché in arco-graph; memoria per prodotto con promozione alla chiusura dell'agente; tre domande aperte). Ken avvisato.
+- **Richiesta del titolare (10 dicembre):** lavori in sospeso nelle mail di Elmar degli ultimi sei mesi, dalla copia della casella. Risultato e script solo nel log `C:/_dev/_log/arco-ken/graph-posta-elmar-20261210-144745` (dati privati: niente nel repository). Errore E27 nel registro.
 - **Prossimo:** nel piano c'è ISS-028 · L4 (E-3fb611947bc0: tracing JSON di arco-graphd in `ARCOML_LOG_DIR`, micro-piano `_docs/micropiano_log-applicazioni.md` di arco-ken), «da fare», non iniziato. È una dipendenza nuova (`tracing`): chiedere il via al titolare prima. EST-MOD resta fermo finché il titolare non ne parla.
 
 ### Storia dello stato precedente
