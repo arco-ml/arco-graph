@@ -25,7 +25,19 @@
   - la riga di comando ha un massimo di 32 KB;
   - con `tee` usare `set -o pipefail`.
 
-### Stato
+### Stato (10 dicembre)
+- **Pubblicato:** v0.9.1 (sola struttura), tag sul commit 07f6d85, `main` e `dev` allo stesso commit; prima v0.9.0 (e143f1a, connettore e `arco-e5`). Vedi REL-V091 e REL-V090.
+- **Ramo di lavoro:** `claude/architettura` (9 commit oltre `main`: MSG-01 con i messaggi senza «local C1», da dichiarare nel prossimo rilascio; EST-MOD fermo; note). Gli altri rami `claude/…` erano tutti in `main` e sono stati cancellati il 10 dicembre (ECO-V010). Resta `codex/licenza-apache-2-20261203` (1 commit, non mio: non toccato).
+
+### Fatto: ECO-V010 · rilascio dell'ecosistema del 10 dicembre (messaggio di Ken 9b8a1157…, via del titolare «Procedi»)
+- Per graph Ken chiedeva solo la conferma che la v0.9.1 va bene per chi usa la 0.8.0 (Ken e arco-plan). Niente da unire: `main` = `dev` = tag v0.9.1 = 07f6d85.
+- Copia fresca di `main` clonata da GitHub: workspace 173/173 `--locked`, clippy `-D warnings` e rustfmt puliti, plugin `arco-e5` 5/5.
+- Compatibilità coi programmi delle release v0.8.0 e v0.9.1 riscaricati (`sha256sum -c` ok), script `compat/prova_compat.py` della v0.9.0 rilanciato: vault scritto dalla v0.8.0 come quello di Ken, stesso catalogo MCP, stesse risposte, la v0.8.0 riapre dopo una scrittura della v0.9.1, `verify` sano con le due, configurazione `semantic.python` rifiutata.
+- Rami cancellati (0 commit avanti a `main`): remoti e locali `claude/cancellazione-e14`, `codificatore-e5`, `indici-e-transazioni`, `limiti-e-pagine`; solo locali `claude/r11-posta-reale`, `claude/rilascio-v0.3.0`. `main` e `dev` locali portati a 07f6d85.
+- Log `C:/_dev/_log/arco-ken/graph-conferma-v091-20261210-115341` (`main/`, `compat/`, `release/`, `rami.log`).
+- **Prossimo:** parere su E7 della richiesta di Ken ad arco-plan (memoria del prodotto: che cosa in graph, che cosa nella verità di arco-plan), da scrivere in questo repository. Nel piano c'è anche ISS-028 · L4 (tracing JSON di arco-graphd in `ARCOML_LOG_DIR`), «da fare», non ancora iniziato.
+
+### Storia dello stato precedente
 - **Pubblicato:** v0.8.0 (campi, indici per valore, `corpus_select`), tag sul commit ff45c4a (`main` e `dev`), release con `arco-graphd.exe` (sha256 `77194b94…dedd`), vedi REL-V080. Prima: v0.7.0 (sequenze), tag sul commit b51a3ed (`main` e `dev`), release con `arco-graphd.exe` (sha256 `b697aca0…4be3`), vedi REL-V070. Prima: v0.6.0, tag sul commit d82b020 (`main` e `dev`), release con `arco-graphd.exe` (sha256 `fa7bfa44…8a10`), vedi REL-V060 più sotto. Prima: v0.5.0 (311e2b9, sha256 `73429e83…c387`), v0.4.0 (8af32d7, sha256 `8a740f9b…35b1`) e v0.3.0 (133378c, sha256 `4241af32…d4d2`).
 - **Ramo di lavoro:** `claude/codificatore-e5` (E5-RUST), nato da `claude/indici-e-transazioni` 0e275e3. Prima: `claude/indici-e-transazioni` (P01-INDICI, REL-V060/V070/V080), nato da `claude/limiti-e-pagine` 97a281c. Prima: `claude/limiti-e-pagine` (L01-LIMITI, REL-V050), `claude/cancellazione-e14` (C01-PURGE, E18, REL-V040).
 

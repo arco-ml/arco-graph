@@ -1062,6 +1062,17 @@
           "Precisione e recupero con la misura del campione; frasi citate controllate sulla pagina; tempi."
         ],
         acceptance: "Numeri confrontabili con le regole sugli stessi file; documenti esclusi dichiarati; nessun dato fuori dal PC."
+      },
+      {
+        id: "ECO-V010", phase: "5", feature: "Rilascio", title: "Rilascio dell'ecosistema del 10 dicembre: conferma della v0.9.1 per chi usa la v0.8.0",
+        story: "Come Ken, voglio sapere se la v0.9.1 già su main va bene per chi usa la v0.8.0 (Ken e arco-plan), con main provato da una copia fresca e i rami finiti cancellati.",
+        depends: ["REL-V091"],
+        tasks: [
+          "Copia fresca di main da GitHub (07f6d85): prove del workspace con --locked, clippy e rustfmt.",
+          "Compatibilità coi programmi delle release v0.8.0 e v0.9.1 riscaricati (sha256 verificati): vault, catalogo MCP, risposte nei due sensi, verify.",
+          "Rami già tutti in main cancellati (remoti e locali); risposta a ken-coordinatore."
+        ],
+        acceptance: "Numeri e log dichiarati a Ken; differenze con la v0.8.0 elencate; il lavoro non rilasciato resta su claude/architettura."
       }
     ];
 
@@ -1116,6 +1127,7 @@
     verifiedItems["E5-BASE"] = { stage: "done", checked: [0, 1] };
     verifiedItems["MSG-01"] = { stage: "done", checked: [0, 1] };
     verifiedItems["EST-MOD"] = { stage: "doing", checked: [0, 1, 2] };
+    verifiedItems["ECO-V010"] = { stage: "done", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 
