@@ -68,3 +68,11 @@ Ogni prova parte dal programma vero (`CARGO_BIN_EXE_arco-graphd`) con `ARCOML_LO
 - Una cosa vista, non cambiata: nei rifiuti dei metodi che non sono `tools/call`, `dati.strumento` è `""`.
   Per esempio una chiamata JSON-RPC su HTTPS a un metodo che la federazione non offre.
   Propongo di togliere il campo quando è vuoto; decide Ken.
+
+## Verifica di ma-01 (messaggio 02b67c8c): verificato con note
+
+- ma-01 ha rifatto tutto da un clone fresco di bd3bc0a: 183/183, log_file 7/7, clippy e fmt puliti, arco-e5 5/5.
+- **Nota 1, corretta.** Con `cargo test --release` il test del panic cadeva, perché il comando di prova non c'è in release.
+  Ora anche il test vale solo nelle build di debug (`#[cfg(debug_assertions)]`): log_file passa 7/7 in debug e 6/6 in release. Registro E31.
+- **Nota 2.** Per ma-01, `dati.strumento` = `""` può restare: vuol dire «non si applica», come `codice_rpc` vuoto.
+  Cambiarlo cambierebbe il contratto del log, quindi decide Ken. Qui non si tocca.

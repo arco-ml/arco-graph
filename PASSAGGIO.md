@@ -39,7 +39,8 @@
     - nei rifiuti dei metodi che non sono `tools/call`, `dati.strumento` è vuoto (`""`);
     - una stretta di mano TLS fallita non lascia righe;
     - `graph.vettori-non-salvati` non è provato.
-  - Prossimo: la verifica di ma-01, poi commit e prove a ken-coordinatore. Main e tag solo con il via di Ken.
+  - ma-01 ha verificato bd3bc0a con note (messaggio 02b67c8c). La nota 1, il test del panic che cadeva in release, è corretta: ora il test vale solo in debug (E31). La nota 2 (`strumento` = `""`) la decide Ken.
+  - Prossimo: il via di Ken per main. Main e tag solo con il suo via.
 
 ### Stato (11 dicembre, dopo il giro 2)
 - **Pubblicato: v0.9.2** (REL-V092, LOG-JSON). Via di Ken (messaggio d4313292…) dopo la sua verifica di 69c7dbf e della correzione 437e4d4. L4 è accettato nel piano.

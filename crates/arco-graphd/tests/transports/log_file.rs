@@ -409,6 +409,8 @@ fn https_refusals_are_logged_with_their_status_and_nothing_the_caller_sent() {
     assert_eq!(statuses, [401, 401, 403, 404, 413], "{text}");
 }
 
+// The trigger exists only in debug builds (see `prova-panico` in main.rs).
+#[cfg(debug_assertions)]
 #[test]
 fn a_panic_is_logged_with_its_exception_and_the_process_still_stops() {
     let dir = tempfile::tempdir().unwrap();
