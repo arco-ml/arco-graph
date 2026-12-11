@@ -26,7 +26,7 @@
   - con `tee` usare `set -o pipefail`.
 
 ### Stato (11 dicembre, sera: LOG-PROVE)
-- **LOG-PROVE in verifica**: messaggio di Ken d83a2198. Si provano nel log il rifiuto HTTPS, il panic e gli errori dei connettori. Ramo `claude/prove-log`, nato da main 01530d1. Il micro-piano è in `docs/micropiano_prove-log.md`.
+- **LOG-PROVE fatto, in main**: messaggio di Ken d83a2198. Si provano nel log il rifiuto HTTPS, il panic e gli errori dei connettori. Ramo `claude/prove-log`, nato da main 01530d1. Il micro-piano è in `docs/micropiano_prove-log.md`.
   - Fatto:
     - tre prove nuove dal programma in `tests/transports/log_file.rs`;
     - il comando `prova-panico`, che esiste solo nelle build di debug (`main.rs`);
@@ -40,7 +40,11 @@
     - una stretta di mano TLS fallita non lascia righe;
     - `graph.vettori-non-salvati` non è provato.
   - ma-01 ha verificato bd3bc0a con note (messaggio 02b67c8c). La nota 1, il test del panic che cadeva in release, è corretta: ora il test vale solo in debug (E31). La nota 2 (`strumento` = `""`) la decide Ken.
-  - Prossimo: il via di Ken per main. Main e tag solo con il suo via.
+  - Via di Ken (messaggio 541d86e6): `main` = `dev` = fb98388, avanzamento veloce da 01530d1, senza tag e senza nuova versione.
+    - `dati.strumento` resta `""` («non si applica»); la stretta TLS fallita senza riga va bene così per ora.
+    - Copia fresca da GitHub (`C:/_dev/_prove/graph-main-fb98388`): 183/183 `--locked`, clippy e fmt puliti, arco-e5 5/5. Log in `graph-prove-log-20261211/main-fresco`.
+    - Ramo `claude/prove-log` cancellato.
+  - Prossimo: niente nel piano per graph-01. EST-MOD resta fermo.
 
 ### Stato (11 dicembre, dopo il giro 2)
 - **Pubblicato: v0.9.2** (REL-V092, LOG-JSON). Via di Ken (messaggio d4313292…) dopo la sua verifica di 69c7dbf e della correzione 437e4d4. L4 è accettato nel piano.
