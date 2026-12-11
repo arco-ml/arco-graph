@@ -25,6 +25,12 @@
   - la riga di comando ha un massimo di 32 KB;
   - con `tee` usare `set -o pipefail`.
 
+- **Dal 11/12 sera si lavora dal piano** (messaggio di Ken dd5a7ec0).
+  - Il progetto è «Sviluppo di arco-graph» (PRG-9ef6e95056b0) in arco-plan, feature «Giro 3».
+  - Compiti, inizio, esecuzione, verifica e accettazione passano da `tasks_list` / `tasks_move`.
+  - `docs/board-sviluppo.html` resta solo una vista; la fonte è il piano. Il vecchio «Primo blocco operativo» è storico.
+  - E-0c24ef022555 («Prove dei log: main a fb98388») è dichiarato eseguito; aspetta la verifica e l'accettazione.
+
 ### Stato (11 dicembre, sera: LOG-PROVE)
 - **LOG-PROVE fatto, in main**: messaggio di Ken d83a2198. Si provano nel log il rifiuto HTTPS, il panic e gli errori dei connettori. Ramo `claude/prove-log`, nato da main 01530d1. Il micro-piano è in `docs/micropiano_prove-log.md`.
   - Fatto:
