@@ -25,7 +25,12 @@
   - la riga di comando ha un massimo di 32 KB;
   - con `tee` usare `set -o pipefail`.
 
-### Stato (11 dicembre)
+### Stato (11 dicembre, giro 2)
+- **REL-V092 in corso** (messaggio di Ken bf62f2bb…, via del titolare per main e tag dopo la verifica di un altro agente). Ramo `claude/log-json` allineato alla regola comune dei log: livello `info`, avvio da `ARCOML_AVVIO` e poi da `ARCOKEN_START` (Ken: è l'id della ricevuta, non un segreto). Versione 0.9.2, nota `docs/rilascio-v0.9.2.md`.
+  - Prove: 178/178 `--locked`, arco-e5 5/5, clippy e rustfmt puliti, compatibilità con la v0.8.0 e prova vera del log; log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306/giro2`.
+  - In questo giro va tutto `claude/architettura` (MSG-01, note, EST-MOD solo documenti) perché `claude/log-json` ne parte.
+  - Ramo `codex/licenza-apache-2-20261203` chiuso: main dichiara già Apache-2.0.
+  - Prossimo: la verifica di Ken sul commit; poi main, prove su copia fresca da GitHub, tag v0.9.2, release, cancellare `claude/architettura` e `claude/log-json`, risposta a Ken.
 - **In verifica: LOG-JSON · ISS-028 · L4** (compito E-3fb611947bc0), ramo `claude/log-json` nato da `claude/architettura`. Via: messaggio di Ken del 11/12 «procedi con il tuo lavoro… verifiche fra agenti, non chiedere al titolare il lavoro tecnico»; la dipendenza `tracing` è scritta nel micro-piano approvato (L4).
   - Fatto: `crates/arco-graphd/src/log.rs` (solo `tracing`, senza `tracing-subscriber`), eventi in `main.rs`, `transport*.rs`, `semantic_encoder*`; contratto in `docs/log.md`.
   - Prove: workspace 178/178 `--locked`, clippy `-D warnings` e rustfmt puliti; prova vera col programma di release, stdio MCP e HTTP (`prova_vera.py`). Log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306`.

@@ -6,9 +6,10 @@
 //! `pid` and, for errors, `eccezione` (`tipo`, `messaggio`, `stack`). Other fields of an event
 //! go under `dati`. Without the variable nothing is written and stderr stays as it was.
 //!
-//! The level is `evento` (errors, warnings and the events that matter: starts, stops,
+//! The level is `info` (errors, warnings and the events that matter: starts, stops,
 //! refusals) unless `ARCOML_LOG_LEVEL` asks for `errore`, `avviso`, `dettaglio` (every
-//! request) or `traccia`. `ARCOML_AVVIO`, when set, is the start id written in every line.
+//! request) or `traccia`. The start id written in every line is `ARCOML_AVVIO` or, without
+//! it, `ARCOKEN_START` (the id in Ken's start receipt, not a secret: common rule of 11/12).
 //! A logging failure never stops the service. Request parameters and tokens are never logged.
 use std::{
     fs::{self, File, OpenOptions},
@@ -38,7 +39,7 @@ pub(crate) fn init() -> bool {
     };
     let max = match std::env::var("ARCOML_LOG_LEVEL") {
         Ok(name) => level_named(&name).unwrap_or_else(|| {
-            eprintln!("ARCOML_LOG_LEVEL {name:?} is not a level; using evento");
+            eprintln!("ARCOML_LOG_LEVEL {name:?} is not a level; using info");
             Level::INFO
         }),
         Err(_) => Level::INFO,
@@ -51,9 +52,9 @@ pub(crate) fn init() -> bool {
     let log = FileLog {
         dir,
         max,
-        start: std::env::var("ARCOML_AVVIO")
-            .ok()
-            .filter(|id| !id.is_empty()),
+        start: ["ARCOML_AVVIO", "ARCOKEN_START"]
+            .into_iter()
+            .find_map(|name| std::env::var(name).ok().filter(|id| !id.is_empty())),
         file: Mutex::new(None),
         next_span: AtomicU64::new(1),
     };
@@ -90,7 +91,7 @@ pub(crate) fn level_name(level: &Level) -> &'static str {
     match *level {
         Level::ERROR => "errore",
         Level::WARN => "avviso",
-        Level::INFO => "evento",
+        Level::INFO => "info",
         Level::DEBUG => "dettaglio",
         Level::TRACE => "traccia",
     }
@@ -354,6 +355,6 @@ mod tests {
         ] {
             assert_eq!(level_named(level_name(&level)), Some(level));
         }
-        assert_eq!(level_named("info"), None);
+        assert_eq!(level_named("evento"), None);
     }
 }

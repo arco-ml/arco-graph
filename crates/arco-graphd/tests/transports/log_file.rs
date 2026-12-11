@@ -55,6 +55,7 @@ fn a_stdio_session_logs_start_refusals_requests_and_stop() {
         .env("ARCOML_LOG_DIR", &logs)
         .env("ARCOML_LOG_LEVEL", "dettaglio")
         .env("ARCOML_AVVIO", "avvio-di-prova")
+        .env("ARCOKEN_START", "ricevuta-di-ken")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -113,7 +114,7 @@ fn a_stdio_session_logs_start_refusals_requests_and_stop() {
     }
     let start = with_code(&lines, "graph.avvio");
     assert_eq!(start.len(), 1);
-    assert_eq!(start[0]["livello"], "evento");
+    assert_eq!(start[0]["livello"], "info");
     assert_eq!(start[0]["dati"]["comando"], "stdio");
     let stop = with_code(&lines, "graph.arresto");
     assert_eq!(stop.len(), 1);
@@ -154,6 +155,7 @@ fn the_default_level_keeps_only_events_and_a_fatal_error_carries_its_exception()
         .env("ARCOML_LOG_DIR", &logs)
         .env_remove("ARCOML_LOG_LEVEL")
         .env_remove("ARCOML_AVVIO")
+        .env("ARCOKEN_START", "ricevuta-di-ken")
         .output()
         .unwrap();
     assert!(!output.status.success());
@@ -162,7 +164,8 @@ fn the_default_level_keeps_only_events_and_a_fatal_error_carries_its_exception()
 
     let lines = lines(&logs);
     assert_eq!(lines.len(), 2, "{lines:?}");
-    assert!(lines.iter().all(|line| line.get("avvio").is_none()));
+    // Without ARCOML_AVVIO the start id comes from ARCOKEN_START.
+    assert!(lines.iter().all(|line| line["avvio"] == "ricevuta-di-ken"));
     assert_eq!(lines[0]["codice"], "graph.avvio");
     let error = &lines[1];
     assert_eq!(error["codice"], "graph.errore");

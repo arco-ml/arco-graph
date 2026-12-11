@@ -7,7 +7,7 @@ Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali par
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.8.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.9.2`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -34,9 +34,12 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
-## Dopo la v0.9.1 · non ancora rilasciato
+## Novità della v0.9.2 · stabili
 
-Nella ricerca semantica cambia il testo di quattro messaggi d'errore: tolto «local C1», il nome di quando il codificatore era in Python. Le chiamate e le risposte riuscite non cambiano.
+Nessuna chiamata tolta o cambiata; formato del vault e configurazione invariati ([nota di rilascio](rilascio-v0.9.2.md)).
+
+- **Log in righe JSON** (ISS-028 · L4): con `ARCOML_LOG_DIR` arco-graphd scrive i suoi eventi in `<ARCOML_LOG_DIR>/arco-graph/arco-graph-AAAAMMGG.jsonl`, secondo la regola comune dei log dei prodotti. Senza la variabile non cambia niente. Formato, variabili ed eventi: [log.md](log.md).
+- **Messaggi della ricerca semantica.** Nella ricerca semantica cambia il testo di quattro messaggi d'errore: tolto «local C1», il nome di quando il codificatore era in Python. Le chiamate e le risposte riuscite non cambiano.
 
 | Prima | Ora |
 |---|---|

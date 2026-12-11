@@ -1,6 +1,6 @@
 # Arco Graph · Log in righe JSON (ISS-028 · L4)
 
-Dal ramo `claude/log-json`, non ancora rilasciato. Segue il micro-piano `_docs/micropiano_log-applicazioni.md` di arco-ken.
+Dalla v0.9.2. Segue il micro-piano `_docs/micropiano_log-applicazioni.md` di arco-ken, con la regola comune dell'11/12: livelli `errore`, `avviso`, `info`, `dettaglio`, `traccia`; campi e valori in italiano fino alla migrazione LEG-007.
 
 ## Quando scrive
 
@@ -15,15 +15,16 @@ Dal ramo `claude/log-json`, non ancora rilasciato. Segue il micro-piano `_docs/m
 | Variabile | Che cosa fa |
 |---|---|
 | `ARCOML_LOG_DIR` | La radice dei log, cioè `paths.log-root` di Ken. |
-| `ARCOML_LOG_LEVEL` | Il livello: `errore`, `avviso`, `evento` (il predefinito), `dettaglio`, `traccia`. Con un valore che non conosce usa `evento` e lo scrive su stderr. Vale dall'avvio del processo. |
-| `ARCOML_AVVIO` | L'id dell'avvio. Quando c'è, va nel campo `avvio` di ogni riga. |
+| `ARCOML_LOG_LEVEL` | Il livello: `errore`, `avviso`, `info` (il predefinito), `dettaglio`, `traccia`. Con un valore che non conosce usa `info` e lo scrive su stderr. Vale dall'avvio del processo. |
+| `ARCOML_AVVIO` | L'id dell'avvio, che va nel campo `avvio` di ogni riga. |
+| `ARCOKEN_START` | Si usa solo se `ARCOML_AVVIO` manca. È l'id dell'avvio scritto nella ricevuta di Ken e non è un segreto (regola comune dell'11/12). |
 
-`ARCOKEN_START` non si legge e non si scrive mai, perché è una chiave di avvio segreta.
+Quando non c'è nessuna delle due variabili, le righe non hanno il campo `avvio`.
 
 ## Una riga
 
 ```json
-{"ts":"2026-12-11T07:06:30.513Z","livello":"avviso","prodotto":"arco-graph","versione":"0.9.1",
+{"ts":"2026-12-11T07:06:30.513Z","livello":"avviso","prodotto":"arco-graph","versione":"0.9.2",
  "componente":"transport","messaggio":"vault not authorized","codice":"graph.rifiuto",
  "avvio":"prova-vera-1","pid":4242,
  "dati":{"metodo":"tools/call","strumento":"vault_status","richiesta":"2","codice_rpc":"","durata_ms":0}}
@@ -40,9 +41,9 @@ Dal ramo `claude/log-json`, non ancora rilasciato. Segue il micro-piano `_docs/m
 
 | `codice` | Livello | Quando |
 |---|---|---|
-| `graph.avvio`, `graph.arresto` | evento | Inizio e fine di un comando (`stdio`, `http`, `https`, `cli`, `hash-token`), con `dati.comando`. |
-| `graph.ascolto` | evento | Il trasporto HTTP o HTTPS è in ascolto, con `dati.indirizzo`. |
-| `graph.connettore-pronto` | evento | Lo strumento esterno del connettore ha risposto al saluto. |
+| `graph.avvio`, `graph.arresto` | info | Inizio e fine di un comando (`stdio`, `http`, `https`, `cli`, `hash-token`), con `dati.comando`. |
+| `graph.ascolto` | info | Il trasporto HTTP o HTTPS è in ascolto, con `dati.indirizzo`. |
+| `graph.connettore-pronto` | info | Lo strumento esterno del connettore ha risposto al saluto. |
 | `graph.rifiuto` | avviso | Una richiesta JSON-RPC o MCP ha avuto un errore, oppure uno strumento ha risposto con `isError`. Porta `metodo`, `strumento`, `richiesta` (l'id), `codice_rpc` e `durata_ms`. |
 | `graph.http-rifiuto` | avviso | HTTP o HTTPS ha risposto 4xx o 5xx, con `dati.stato`. |
 | `graph.vettori-non-salvati` | avviso | L'archivio dei vettori semantici non è disponibile e la richiesta usa la memoria. |
