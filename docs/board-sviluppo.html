@@ -1109,6 +1109,18 @@
           "Dopo la verifica: main, prove su copia fresca da GitHub, tag v0.9.2, release con arco-graphd.exe, rami già in main cancellati, risposta a Ken."
         ],
         acceptance: "Verifica di Ken sul commit; main = commit verificato; tag e release riscaricata con sha256 giusto."
+      },
+      {
+        id: "LOG-PROVE", phase: "5", feature: "Log", title: "Prove dei log che mancano: rifiuto HTTPS, panic, errori dei connettori",
+        story: "Come Ken, voglio vedere provati dal programma anche i rifiuti HTTPS, il panic e gli errori dei connettori nel log comune, senza dati del chiamante.",
+        depends: ["REL-V092"],
+        tasks: [
+          "Micro-piano docs/micropiano_prove-log.md sul ramo claude/prove-log da main.",
+          "Prove dal programma in tests/transports/log_file.rs: HTTPS (401, 403, 404, 413), panic (comando di prova solo in debug), connettori (avvio, ordine, pronto) con marcatore assente.",
+          "Workspace, clippy, rustfmt, arco-e5; prova a mano col programma, log in C:/_dev/_log/arco-ken.",
+          "Verifica di ma-01 per posta; commit e prove a ken-coordinatore. Niente main né tag senza il via di Ken."
+        ],
+        acceptance: "Le tre prove passano dal programma vero; nessun marcatore o token nel log; release invariata."
       }
     ];
 
@@ -1167,6 +1179,7 @@
     verifiedItems["E7-PARERE"] = { stage: "review", checked: [0, 1] };
     verifiedItems["LOG-JSON"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
     verifiedItems["REL-V092"] = { stage: "done", checked: [0, 1, 2, 3, 4] };
+    verifiedItems["LOG-PROVE"] = { stage: "review", checked: [0, 1, 2] };
     const state = readState();
     let activeId = null;
 

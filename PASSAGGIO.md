@@ -1,10 +1,10 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui (aggiornato il 9 dicembre 2026)
+## Riprendere da qui (aggiornato l'11 dicembre 2026)
 
 ### Chi sono e come lavoro
 - Sono graph-01, l'agente di sviluppo di arco-graph (Rust: motore `arco-core` e servizio `arco-graphd`). Il titolare è un uomo: rispondere in italiano, con le forme al maschile.
-- Ogni avvio parte da zero. Prima leggere questo file, poi la board (`docs/board-sviluppo.html`, oggetto `verifiedItems` in fondo) e il registro errori (`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md`, da E1 a E18).
+- Ogni avvio parte da zero. Prima leggere questo file, poi la board (`docs/board-sviluppo.html`, oggetto `verifiedItems` in fondo) e il registro errori (`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md`, da E1 a E30).
 - I compiti arrivano come messaggi nella casella di arco-ken (server MCP `arco-ken`, profilo `graph-01`):
   - leggerli con `message_receive` o `message_inbox`;
   - segnarli con `message_read` quando sono letti, con `message_take` quando ci si lavora;
@@ -25,13 +25,29 @@
   - la riga di comando ha un massimo di 32 KB;
   - con `tee` usare `set -o pipefail`.
 
+### Stato (11 dicembre, sera: LOG-PROVE)
+- **LOG-PROVE in verifica**: messaggio di Ken d83a2198. Si provano nel log il rifiuto HTTPS, il panic e gli errori dei connettori. Ramo `claude/prove-log`, nato da main 01530d1. Il micro-piano è in `docs/micropiano_prove-log.md`.
+  - Fatto:
+    - tre prove nuove dal programma in `tests/transports/log_file.rs`;
+    - il comando `prova-panico`, che esiste solo nelle build di debug (`main.rs`);
+    - la sezione «Prove» in `docs/log.md`.
+  - Prove:
+    - workspace 183/183 `--locked`; clippy `-D warnings` pulito anche in release; rustfmt pulito; arco-e5 5/5;
+    - prova a mano col programma (`prova-vera.sh`: release per HTTPS e connettore, debug per il panic). Risultati: 401/401/403/404/413/200, `graph.panico` con lo stack, connettore che fallisce e connettore pronto, nessun marcatore né token nel log.
+    - Log in `C:/_dev/_log/arco-ken/graph-prove-log-20261211`.
+  - Note per Ken, non fatte:
+    - nei rifiuti dei metodi che non sono `tools/call`, `dati.strumento` è vuoto (`""`);
+    - una stretta di mano TLS fallita non lascia righe;
+    - `graph.vettori-non-salvati` non è provato.
+  - Prossimo: la verifica di ma-01, poi commit e prove a ken-coordinatore. Main e tag solo con il via di Ken.
+
 ### Stato (11 dicembre, dopo il giro 2)
 - **Pubblicato: v0.9.2** (REL-V092, LOG-JSON). Via di Ken (messaggio d4313292…) dopo la sua verifica di 69c7dbf e della correzione 437e4d4. L4 è accettato nel piano.
   - `main` = `dev` = tag v0.9.2 = 437e4d4, avanzamento veloce da 07f6d85.
   - Copia fresca da GitHub: 180/180 `--locked`, clippy e rustfmt puliti, arco-e5 5/5.
   - Release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.2 con `arco-graphd.exe`, sha256 `f9c0cfd1a4a2c0b13620ddb87aea9676d99453f1ce6efb393132ccdcfacd1cae`. Riscaricata: `sha256sum -c` ok, `serverInfo` 0.9.2.
   - Rami `claude/architettura` e `claude/log-json` cancellati (0 commit avanti a main). Log `C:/_dev/_log/arco-ken/graph-rilascio-v092-20261211-104514`.
-  - Ramo di lavoro ora: `claude/dopo-v092` (solo queste note).
+  - Le note del rilascio sono in main con 01530d1; `claude/dopo-v092` è cancellato.
   - Prossimo: niente nel piano per graph-01. EST-MOD resta fermo. Note di Ken per dopo: arresto del server HTTP su Windows senza riga `graph.arresto` (è un kill); da provare rifiuto HTTPS, panico, errori del connettore.
 
 ### Stato (11 dicembre, giro 2)

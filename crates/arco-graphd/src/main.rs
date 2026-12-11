@@ -59,6 +59,11 @@ fn run() -> Result<()> {
         println!("{}", blake3::hash(token.as_bytes()));
         return Ok(());
     }
+    // Test trigger for the panic line of the log; debug builds only, absent from a release.
+    #[cfg(debug_assertions)]
+    if command == "prova-panico" {
+        panic!("panic di prova (solo nelle build di debug)");
+    }
     let config = args.next().ok_or("missing configuration path")?;
     let service = Service::load(Path::new(&config))?;
     if matches!(command.as_str(), "stdio" | "http" | "https") {

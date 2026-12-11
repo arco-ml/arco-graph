@@ -298,3 +298,246 @@ fn nothing_the_caller_sends_reaches_a_refusal_in_the_log() {
     assert_eq!(refusals[4]["dati"]["richiesta"], "non-scritto");
     assert_eq!(refusals[4]["messaggio"], "vault not authorized");
 }
+
+/// The whole log of one run, as text and as lines.
+fn log_text(root: &Path) -> (String, Vec<Value>) {
+    let text = std::fs::read_dir(root.join("arco-graph"))
+        .unwrap()
+        .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+        .collect::<String>();
+    let lines = text
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    (text, lines)
+}
+
+#[test]
+fn https_refusals_are_logged_with_their_status_and_nothing_the_caller_sent() {
+    use ureq::tls::{Certificate, RootCerts, TlsConfig};
+    const MARK: &str = "ECHOSEGRETO42-wrong-token-0123456789abcdef";
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("graph.json");
+    let ca = super::test_tls_files(dir.path());
+    let settings = json!({
+        "federation":{"authority":"software"},
+        "https":{"bind":"127.0.0.1:0","host":"127.0.0.1",
+                 "certificate":"server.pem","private_key":"server.key"},
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true}},
+        "sessions":{"agente":{
+            "token_hash":blake3::hash(SECRET.as_bytes()).to_hex().to_string(),
+            "vaults":{"m":{}}
+        }}
+    });
+    std::fs::write(&path, settings.to_string()).unwrap();
+    let logs = dir.path().join("log");
+    let mut server = super::Running(
+        Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .args(["https", path.to_str().unwrap()])
+            .env("ARCOML_LOG_DIR", &logs)
+            .env_remove("ARCOML_LOG_LEVEL")
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut startup = String::new();
+    BufReader::new(server.0.stderr.take().unwrap())
+        .read_line(&mut startup)
+        .unwrap();
+    assert!(startup.contains("listening on"), "{startup}");
+    let address = startup.split_whitespace().last().unwrap().to_owned();
+
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .proxy(None)
+        .max_redirects(0)
+        .http_status_as_error(false)
+        .timeout_global(Some(std::time::Duration::from_secs(6)))
+        .tls_config(
+            TlsConfig::builder()
+                .root_certs(RootCerts::new_with_certs(&[Certificate::from_pem(
+                    ca.as_bytes(),
+                )
+                .unwrap()]))
+                .unversioned_rustls_crypto_provider(rustls_pure::provider().into())
+                .build(),
+        )
+        .build()
+        .into();
+    let status = |route: &str, headers: &[(&str, &str)], body: &[u8]| {
+        let mut request = agent
+            .post(format!("https://{address}{route}"))
+            .header("Content-Type", "application/json");
+        for (name, value) in headers {
+            request = request.header(*name, *value);
+        }
+        request.send(body).unwrap().status().as_u16()
+    };
+    let rpc =
+        json!({"jsonrpc":"2.0","id":1,"method":"vault_status","params":{"vault":"m"}}).to_string();
+    let bearer = |token: &str| format!("Bearer {token}");
+    let good = bearer(SECRET);
+    let wrong = bearer(MARK);
+    let oversized = vec![b' '; 2 * 1024 * 1024 + 1];
+    let answers = [
+        status("/rpc", &[], rpc.as_bytes()),
+        status("/rpc", &[("Authorization", &wrong)], rpc.as_bytes()),
+        status(
+            "/rpc",
+            &[("Authorization", &good), ("Origin", "https://example.test")],
+            rpc.as_bytes(),
+        ),
+        status("/altro", &[("Authorization", &good)], rpc.as_bytes()),
+        status("/rpc", &[("Authorization", &good)], &oversized),
+        status("/rpc", &[("Authorization", &good)], rpc.as_bytes()),
+    ];
+    assert_eq!(answers, [401, 401, 403, 404, 413, 200]);
+    drop(server);
+
+    let (text, lines) = log_text(&logs);
+    assert!(!text.contains(MARK) && !text.contains(SECRET), "{text}");
+    assert!(
+        !text.contains("example.test") && !text.contains("altro"),
+        "{text}"
+    );
+    assert_eq!(with_code(&lines, "graph.ascolto").len(), 1, "{text}");
+    let refusals = with_code(&lines, "graph.http-rifiuto");
+    assert!(refusals.iter().all(|line| line["livello"] == "avviso"));
+    let statuses: Vec<_> = refusals
+        .iter()
+        .map(|line| line["dati"]["stato"].as_u64().unwrap())
+        .collect();
+    assert_eq!(statuses, [401, 401, 403, 404, 413], "{text}");
+}
+
+#[test]
+fn a_panic_is_logged_with_its_exception_and_the_process_still_stops() {
+    let dir = tempfile::tempdir().unwrap();
+    let logs = dir.path().join("log");
+    let output = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+        .arg("prova-panico")
+        .env("ARCOML_LOG_DIR", &logs)
+        .env_remove("ARCOML_LOG_LEVEL")
+        .env("ARCOML_AVVIO", "avvio-panico")
+        .env("RUST_BACKTRACE", "0")
+        .output()
+        .unwrap();
+    // The usual panic: exit code 101 and the standard message on stderr.
+    assert_eq!(output.status.code(), Some(101));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("panic di prova"), "{stderr}");
+
+    let (text, lines) = log_text(&logs);
+    assert_eq!(lines.len(), 2, "{text}");
+    assert_eq!(lines[0]["codice"], "graph.avvio");
+    let panic = &lines[1];
+    assert_eq!(panic["codice"], "graph.panico");
+    assert_eq!(panic["livello"], "errore");
+    assert_eq!(panic["avvio"], "avvio-panico");
+    assert_eq!(panic["eccezione"]["tipo"], "panic");
+    assert_eq!(
+        panic["eccezione"]["messaggio"],
+        "panic di prova (solo nelle build di debug)"
+    );
+    let stack = panic["eccezione"]["stack"].as_str().unwrap();
+    assert!(stack.contains("main.rs:"), "{stack}");
+    // The backtrace is taken even when RUST_BACKTRACE asks for none.
+    assert!(stack.lines().count() > 1, "{stack}");
+}
+
+#[test]
+fn connector_failures_are_logged_without_the_query_or_the_tool_words() {
+    const MARK: &str = "ECHOSEGRETO42";
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("server.json");
+    super::fixture(&config);
+    super::call(&config, "staff", "vault_mount", json!({"vault":"alpha"}));
+    super::import_note(&config, "note", &format!("passage {MARK}"));
+    let logs = dir.path().join("log");
+    let ask = || {
+        Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .args([
+                "cli",
+                config.to_str().unwrap(),
+                "visitor",
+                "call",
+                "corpus_knowledge_path",
+                &json!({"vault":"alpha","query":format!("passage {MARK}")}).to_string(),
+            ])
+            .env("ARCOML_LOG_DIR", &logs)
+            .env_remove("ARCOML_LOG_LEVEL")
+            .output()
+            .unwrap()
+    };
+    let mut settings: Value = serde_json::from_slice(&std::fs::read(&config).unwrap()).unwrap();
+    settings["connectors"] = json!({"e5":{"command":"missing/arco-e5"}});
+    settings["vaults"]["alpha"]["semantic"] = json!({"connector":"e5"});
+    std::fs::write(&config, settings.to_string()).unwrap();
+    let mut failed = vec![!ask().status.success()];
+    for (args, timeout) in [
+        (&["--mode", "old-protocol"][..], 30),
+        (&["--mode", "error"][..], 30),
+        (&["--mode", "slow"][..], 1),
+    ] {
+        super::connect_fake(&config, args, timeout);
+        failed.push(!ask().status.success());
+    }
+    super::connect_fake(&config, &[], 30);
+    let answered = ask();
+    assert!(answered.status.success(), "{answered:?}");
+    assert_eq!(failed, [true; 4]);
+
+    let (text, lines) = log_text(&logs);
+    assert!(!text.contains(MARK), "{text}");
+    assert!(!text.contains("tool detail"), "{text}");
+    let errors: Vec<_> = lines
+        .iter()
+        .filter(|line| {
+            line["codice"]
+                .as_str()
+                .unwrap()
+                .starts_with("graph.connettore-")
+        })
+        .collect();
+    let codes: Vec<_> = errors
+        .iter()
+        .map(|line| line["codice"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            "graph.connettore-avvio",
+            "graph.connettore-avvio",
+            "graph.connettore-pronto",
+            "graph.connettore-ordine",
+            "graph.connettore-pronto",
+            "graph.connettore-ordine",
+            "graph.connettore-pronto",
+        ],
+        "{text}"
+    );
+    for line in errors.iter().filter(|line| line["livello"] == "errore") {
+        assert_eq!(line["eccezione"]["tipo"], "connector", "{line}");
+        assert!(!line["eccezione"]["messaggio"].as_str().unwrap().is_empty());
+    }
+    assert!(
+        errors[0]["eccezione"]["messaggio"]
+            .as_str()
+            .unwrap()
+            .contains("connector program not found")
+    );
+    assert!(
+        errors[5]["eccezione"]["messaggio"]
+            .as_str()
+            .unwrap()
+            .contains("timed out")
+    );
+    let ready = errors[6];
+    assert_eq!(ready["livello"], "info");
+    assert_eq!(ready["dati"]["strumento"], "arco-connector-fake");
+    assert_eq!(ready["dati"]["dimensioni"], 8);
+    // The CLI errors in the log keep the client's fixed words, not the tool's.
+    for line in with_code(&lines, "graph.errore") {
+        let message = line["eccezione"]["messaggio"].as_str().unwrap();
+        assert!(message.contains("semantic encoder"), "{message}");
+    }
+}

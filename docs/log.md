@@ -54,3 +54,26 @@ Quando non c'è nessuna delle due variabili, le righe non hanno il campo `avvio`
 | `graph.panico` | errore | Il processo si ferma per un errore interno. |
 | `graph.connettore-avvio`, `graph.connettore-ordine` | errore | Il connettore del codificatore semantico non parte, oppure non ordina i passaggi. |
 | `graph.richiesta` | dettaglio | Ogni richiesta servita, notifiche comprese, con `metodo`, `richiesta` e `durata_ms`. |
+
+## Prove
+
+Tutte partono dal programma (`crates/arco-graphd/tests/transports/log_file.rs`), con `ARCOML_LOG_DIR` in una cartella temporanea.
+
+- **stdio MCP.** Le righe di avvio, rifiuto, richiesta e arresto, con i campi comuni.
+- **cli che fallisce.** Livello predefinito, avvio letto da `ARCOKEN_START`, e la riga `graph.errore` con `eccezione`.
+- **Senza variabile.** Non si scrive niente.
+- **Marcatore.** Nessun dato del chiamante finisce nei rifiuti: valori, nomi di campo, strumento e metodo sconosciuti, id lunghi.
+- **HTTPS.** Ogni rifiuto (401 senza token e con un token sbagliato, 403 con `Origin`, 404, 413) lascia una riga
+  `graph.http-rifiuto` con lo stato. Nel log non ci sono né il token sbagliato né quello buono.
+- **Panic.** Righe `graph.avvio` e `graph.panico`, con il messaggio e uno stack che parte dal punto del sorgente.
+  Il processo esce con 101 e scrive in stderr il messaggio di sempre.
+  Il panic si innesca col comando `arco-graphd prova-panico`, che esiste **solo nelle build di debug**.
+  Il programma di release risponde `missing configuration path`.
+- **Connettori, con lo strumento finto `arco-connector-fake`.**
+  - Programma che manca e protocollo vecchio → `graph.connettore-avvio`.
+  - Errore dello strumento e tempo scaduto → `graph.connettore-ordine`.
+  - Strumento buono → `graph.connettore-pronto`.
+  - Nel log non c'è la domanda (col marcatore) e non ci sono le parole d'errore dello strumento.
+
+Non provati: `graph.vettori-non-salvati` (manca un modo pulito per far fallire l'archivio dei vettori) e `graph.arresto` di HTTP/HTTPS
+su Windows (l'arresto è un kill). Una stretta di mano TLS fallita non lascia righe.
