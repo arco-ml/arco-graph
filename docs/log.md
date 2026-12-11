@@ -35,7 +35,10 @@ Quando non c'è nessuna delle due variabili, le righe non hanno il campo `avvio`
   - per un errore Rust, `stack` è la catena delle cause e la prima riga è il messaggio;
   - per un panico, `stack` contiene il punto del codice e il backtrace.
 - I campi propri di un evento stanno in `dati`.
-- Non si scrivono mai i parametri delle richieste, i token né il contenuto dei documenti.
+- Non si scrivono mai i parametri delle richieste, i token né il contenuto dei documenti. Nei rifiuti non entra niente di ciò che ha mandato il chiamante:
+  - `messaggio` è un testo fisso. Se i parametri non si leggono, vale «parametri non validi», senza il testo di serde, che citerebbe il valore o il nome del campo. Un documento cambiato è nominato senza la sua chiave. Da ogni altro testo si toglie quello che sta fra virgolette o apici.
+  - `metodo` e `strumento` si scrivono solo se sono nel registro o fra i metodi MCP; altrimenti valgono `sconosciuto`.
+  - `richiesta` è l'id solo se è un numero o una stringa di al massimo 24 caratteri semplici; altrimenti vale `non-scritto`. Un token di sessione ha almeno 32 byte, quindi non ci sta.
 
 ## Gli eventi
 
@@ -44,7 +47,7 @@ Quando non c'è nessuna delle due variabili, le righe non hanno il campo `avvio`
 | `graph.avvio`, `graph.arresto` | info | Inizio e fine di un comando (`stdio`, `http`, `https`, `cli`, `hash-token`), con `dati.comando`. |
 | `graph.ascolto` | info | Il trasporto HTTP o HTTPS è in ascolto, con `dati.indirizzo`. |
 | `graph.connettore-pronto` | info | Lo strumento esterno del connettore ha risposto al saluto. |
-| `graph.rifiuto` | avviso | Una richiesta JSON-RPC o MCP ha avuto un errore, oppure uno strumento ha risposto con `isError`. Porta `metodo`, `strumento`, `richiesta` (l'id), `codice_rpc` e `durata_ms`. |
+| `graph.rifiuto` | avviso | Una richiesta JSON-RPC o MCP ha avuto un errore, oppure uno strumento ha risposto con `isError`, oppure una riga stdio supera `max_request_bytes`. Porta `metodo`, `strumento`, `richiesta` (l'id), `codice_rpc` e `durata_ms`. |
 | `graph.http-rifiuto` | avviso | HTTP o HTTPS ha risposto 4xx o 5xx, con `dati.stato`. |
 | `graph.vettori-non-salvati` | avviso | L'archivio dei vettori semantici non è disponibile e la richiesta usa la memoria. |
 | `graph.errore` | errore | Il comando si ferma con un errore (uscita 1). |

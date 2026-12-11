@@ -26,7 +26,10 @@ struct Rpc {
 fn response(id: Value, payload: Result<Value>) -> Value {
     match payload {
         Ok(result) => json!({"jsonrpc":"2.0","id":id,"result":result}),
-        Err(error) => error_response(id, -32000, &error.to_string()),
+        Err(error) => {
+            REASON.with(|reason| *reason.borrow_mut() = Some(log_reason(error.as_ref())));
+            error_response(id, -32000, &error.to_string())
+        }
     }
 }
 
@@ -42,8 +45,10 @@ pub(crate) enum McpState {
 }
 
 /// Answers one request and logs it: a refusal (a JSON-RPC error or a tool error) as a
-/// warning, every request at the detail level. The log names the method or tool, the request
-/// id and the outcome, never the parameters.
+/// warning, every request at the detail level. Nothing the caller sent reaches the log: a
+/// method or tool outside the registry is written as `sconosciuto`, a request id only when it
+/// is a number or a short plain string, and the reason of a refusal is a fixed text (see
+/// [`log_reason`]), never the parameters or a value quoted from them.
 pub(crate) fn dispatch(
     service: &Service,
     session: &Session,
@@ -52,30 +57,33 @@ pub(crate) fn dispatch(
     federation_only: bool,
 ) -> Option<Value> {
     let started = std::time::Instant::now();
+    REASON.with(|reason| reason.borrow_mut().take());
     let reply = answer(service, session, bytes, mcp, federation_only);
     let refusal = reply.as_ref().and_then(|reply| {
         if let Some(error) = reply.get("error") {
-            return Some((error.get("code").cloned(), error.get("message").cloned()));
+            return Some(error.get("code").cloned());
         }
         let result = reply.get("result")?;
-        (result.get("isError") == Some(&Value::Bool(true)))
-            .then(|| (None, result.pointer("/content/0/text").cloned()))
+        (result.get("isError") == Some(&Value::Bool(true))).then_some(None)
     });
     let detail = tracing::enabled!(tracing::Level::DEBUG);
     if refusal.is_some() || detail {
         let request: Value = serde_json::from_slice(bytes).unwrap_or(Value::Null);
-        let method = request.get("method").and_then(Value::as_str).unwrap_or("");
-        let tool = (method == "tools/call")
+        let method = request.get("method").and_then(Value::as_str);
+        let tool = (method == Some("tools/call"))
             .then(|| request.pointer("/params/name").and_then(Value::as_str))
-            .flatten()
-            .unwrap_or("");
-        let id = request.get("id").map(Value::to_string).unwrap_or_default();
+            .flatten();
+        let method = known_method(method);
+        let tool = tool.map_or("", |name| methods::find(name).map_or(UNKNOWN, |m| m.name));
+        let id = log_id(request.get("id"));
         let millis = started.elapsed().as_millis() as u64;
         match refusal {
-            Some((code, message)) => {
+            Some(code) => {
                 // The macros bring their own `Value` into scope: read the reply first.
                 let code = code.map(|code| code.to_string()).unwrap_or_default();
-                let message = message.as_ref().and_then(Value::as_str).unwrap_or("");
+                let reason = REASON
+                    .with(|reason| reason.borrow_mut().take())
+                    .unwrap_or_else(|| "richiesta rifiutata".to_owned());
                 tracing::warn!(
                     codice = "graph.rifiuto",
                     metodo = method,
@@ -83,7 +91,7 @@ pub(crate) fn dispatch(
                     richiesta = %id,
                     codice_rpc = %code,
                     durata_ms = millis,
-                    "{message}"
+                    "{reason}"
                 )
             }
             None => tracing::debug!(
@@ -99,6 +107,82 @@ pub(crate) fn dispatch(
     reply
 }
 
+const UNKNOWN: &str = "sconosciuto";
+const MCP_METHODS: [&str; 5] = [
+    "initialize",
+    "notifications/initialized",
+    "ping",
+    "tools/list",
+    "tools/call",
+];
+
+thread_local! {
+    /// The log text of the refusal being answered on this thread, set where a call's error
+    /// becomes a reply; the fixed refusals of the protocol set it too.
+    static REASON: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+fn known_method(method: Option<&str>) -> &'static str {
+    let Some(method) = method else {
+        return "";
+    };
+    MCP_METHODS
+        .into_iter()
+        .find(|known| *known == method)
+        .or_else(|| methods::find(method).map(|m| m.name))
+        .unwrap_or(UNKNOWN)
+}
+
+/// A request id goes to the log only when it cannot carry a token: a number, or a string of
+/// at most 24 plain characters (session tokens are 32 bytes or more).
+fn log_id(id: Option<&Value>) -> String {
+    match id {
+        Some(Value::Number(number)) => number.to_string(),
+        Some(Value::String(text))
+            if text.len() <= 24
+                && text
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b"-_.:".contains(&b)) =>
+        {
+            text.clone()
+        }
+        Some(_) => "non-scritto".to_owned(),
+        None => String::new(),
+    }
+}
+
+/// The text of a refusal for the log, without anything the caller sent. Parameters that do
+/// not read are one category (serde would quote the value or the field); a document that
+/// changed is named without its key; any other text loses what stands between quotes.
+pub(crate) fn log_reason(error: &(dyn std::error::Error + 'static)) -> String {
+    if error.downcast_ref::<serde_json::Error>().is_some() {
+        return "parametri non validi".to_owned();
+    }
+    if let Some(arco_core::Error::DocumentChanged { .. }) = error.downcast_ref::<arco_core::Error>()
+    {
+        return "document changed: active version differs".to_owned();
+    }
+    let mut text = String::new();
+    let mut closing = None;
+    for c in error.to_string().chars() {
+        match closing {
+            Some(end) if c == end => closing = None,
+            Some(_) => {}
+            None if matches!(c, '"' | '`' | '\'') => {
+                closing = Some(c);
+                text.push('…');
+            }
+            None => text.push(c),
+        }
+    }
+    text
+}
+
+fn refused(message: &str) -> &str {
+    REASON.with(|reason| *reason.borrow_mut() = Some(message.to_owned()));
+    message
+}
+
 fn answer(
     service: &Service,
     session: &Session,
@@ -108,11 +192,17 @@ fn answer(
 ) -> Option<Value> {
     let value: Value = match serde_json::from_slice(bytes) {
         Ok(value) => value,
-        Err(_) => return Some(error_response(Value::Null, -32700, "parse error")),
+        Err(_) => return Some(error_response(Value::Null, -32700, refused("parse error"))),
     };
     let request: Rpc = match serde_json::from_value(value) {
         Ok(request) => request,
-        Err(_) => return Some(error_response(Value::Null, -32600, "invalid request")),
+        Err(_) => {
+            return Some(error_response(
+                Value::Null,
+                -32600,
+                refused("invalid request"),
+            ));
+        }
     };
     if request.jsonrpc != "2.0"
         || request
@@ -120,7 +210,11 @@ fn answer(
             .as_ref()
             .is_some_and(|id| !(id.is_string() || id.is_number()))
     {
-        return Some(error_response(Value::Null, -32600, "invalid request"));
+        return Some(error_response(
+            Value::Null,
+            -32600,
+            refused("invalid request"),
+        ));
     }
     let Some(id) = request.id else {
         if let Some(state) = mcp
@@ -132,7 +226,7 @@ fn answer(
         return None;
     };
     if federation_only && !methods::find(&request.method).is_some_and(|method| method.federation) {
-        return Some(error_response(id, -32601, "method not found"));
+        return Some(error_response(id, -32601, refused("method not found")));
     }
     if let Some(state) = mcp {
         let result = match request.method.as_str() {
@@ -143,20 +237,34 @@ fn answer(
                     .and_then(Value::as_str)
                     .is_none()
                 {
-                    return Some(error_response(id, -32602, "missing protocol version"));
+                    return Some(error_response(
+                        id,
+                        -32602,
+                        refused("missing protocol version"),
+                    ));
                 }
                 *state = McpState::Initializing;
                 json!({"protocolVersion":MCP_VERSION,"capabilities":{"tools":{}},"serverInfo":{"name":"arco-graphd","version":env!("CARGO_PKG_VERSION")}})
             }
-            "initialize" => return Some(error_response(id, -32600, "session already initialized")),
+            "initialize" => {
+                return Some(error_response(
+                    id,
+                    -32600,
+                    refused("session already initialized"),
+                ));
+            }
             _ if *state != McpState::Ready && request.method != "ping" => {
-                return Some(error_response(id, -32002, "MCP session is not initialized"));
+                return Some(error_response(
+                    id,
+                    -32002,
+                    refused("MCP session is not initialized"),
+                ));
             }
             "ping" => json!({}),
             "tools/list" => json!({"tools":service.tool_catalog()}),
             "tools/call" => {
                 let Some(name) = request.params.get("name").and_then(Value::as_str) else {
-                    return Some(error_response(id, -32602, "missing tool name"));
+                    return Some(error_response(id, -32602, refused("missing tool name")));
                 };
                 let arguments = request
                     .params
@@ -164,25 +272,48 @@ fn answer(
                     .cloned()
                     .unwrap_or_else(|| json!({}));
                 if methods::find(name).is_none() {
-                    return Some(error_response(id, -32602, "unknown tool"));
+                    return Some(error_response(id, -32602, refused("unknown tool")));
                 }
                 match service.execute(session, name, arguments) {
                     Ok(result) => json!({"content":[{"type":"text","text":result.to_string()}]}),
                     Err(error) => {
+                        REASON.with(|reason| {
+                            *reason.borrow_mut() = Some(log_reason(error.as_ref()));
+                        });
                         json!({"content":[{"type":"text","text":error.to_string()}],"isError":true})
                     }
                 }
             }
-            _ => return Some(error_response(id, -32601, "method not found")),
+            _ => return Some(error_response(id, -32601, refused("method not found"))),
         };
         Some(response(id, Ok(result)))
     } else {
         if methods::find(&request.method).is_none() {
-            return Some(error_response(id, -32601, "method not found"));
+            return Some(error_response(id, -32601, refused("method not found")));
         }
         Some(response(
             id,
             service.execute(session, &request.method, request.params),
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refusal_reason_keeps_no_quoted_text_and_ids_carry_no_token() {
+        let error: Box<dyn std::error::Error> = "unknown entity \"alice\" in `team` 'x'".into();
+        assert_eq!(log_reason(error.as_ref()), "unknown entity … in … …");
+        let serde = serde_json::from_str::<u64>("\"ECHO\"").unwrap_err();
+        assert_eq!(log_reason(&serde), "parametri non validi");
+        assert_eq!(log_id(Some(&json!(7))), "7");
+        assert_eq!(log_id(Some(&json!("req-1"))), "req-1");
+        assert_eq!(log_id(Some(&json!("a".repeat(32)))), "non-scritto");
+        assert_eq!(log_id(Some(&json!("a b"))), "non-scritto");
+        assert_eq!(known_method(Some("tools/list")), "tools/list");
+        assert_eq!(known_method(Some("vault_status")), "vault_status");
+        assert_eq!(known_method(Some("ECHO")), UNKNOWN);
     }
 }

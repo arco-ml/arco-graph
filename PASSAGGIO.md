@@ -30,7 +30,9 @@
   - Prove: 178/178 `--locked`, arco-e5 5/5, clippy e rustfmt puliti, compatibilità con la v0.8.0 e prova vera del log; log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306/giro2`.
   - In questo giro va tutto `claude/architettura` (MSG-01, note, EST-MOD solo documenti) perché `claude/log-json` ne parte.
   - Ramo `codex/licenza-apache-2-20261203` chiuso: main dichiara già Apache-2.0.
-  - Prossimo: la verifica di Ken sul commit; poi main, prove su copia fresca da GitHub, tag v0.9.2, release, cancellare `claude/architettura` e `claude/log-json`, risposta a Ken.
+  - Ken ha verificato 69c7dbf con note (messaggio d3269d12…). Ha accettato le quattro differenze di L4 (messaggio 2209e75b…): `ARCOML_AVVIO`, `ARCOML_LOG_LEVEL` letto all'avvio, stderr raccolto solo senza `ARCOML_LOG_DIR`, conservazione a Ken.
+  - Correzione chiesta: nessun dato del chiamante nei rifiuti del log. Fatta in `transport.rs` (`log_reason`, `log_id`, `known_method`); prove 180/180; marcatore assente nel log col programma release; log `giro2-correzione/`.
+  - Prossimo: Ken guarda solo la correzione; poi main, prove su copia fresca da GitHub, tag v0.9.2, release, cancellare `claude/architettura` e `claude/log-json`, risposta a Ken.
 - **In verifica: LOG-JSON · ISS-028 · L4** (compito E-3fb611947bc0), ramo `claude/log-json` nato da `claude/architettura`. Via: messaggio di Ken del 11/12 «procedi con il tuo lavoro… verifiche fra agenti, non chiedere al titolare il lavoro tecnico»; la dipendenza `tracing` è scritta nel micro-piano approvato (L4).
   - Fatto: `crates/arco-graphd/src/log.rs` (solo `tracing`, senza `tracing-subscriber`), eventi in `main.rs`, `transport*.rs`, `semantic_encoder*`; contratto in `docs/log.md`.
   - Prove: workspace 178/178 `--locked`, clippy `-D warnings` e rustfmt puliti; prova vera col programma di release, stdio MCP e HTTP (`prova_vera.py`). Log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306`.

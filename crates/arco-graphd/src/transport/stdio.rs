@@ -22,6 +22,11 @@ pub fn serve(service: &Service, session: &Session) -> Result<()> {
             if line.last() != Some(&b'\n') {
                 skip_line(&mut input)?;
             }
+            tracing::warn!(
+                codice = "graph.rifiuto",
+                codice_rpc = "-32600",
+                "request exceeds max_request_bytes"
+            );
             serde_json::to_writer(
                 &mut output,
                 &error_response(Value::Null, -32600, "request exceeds max_request_bytes"),

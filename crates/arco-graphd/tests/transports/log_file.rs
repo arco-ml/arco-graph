@@ -14,7 +14,7 @@ fn config(path: &Path) {
         "vaults":{"m":{"path":"m","durability":"buffer","create":true}},
         "sessions":{"agente":{
             "token_hash":blake3::hash(SECRET.as_bytes()).to_hex().to_string(),
-            "vaults":{"m":{"write":true}}
+            "vaults":{"m":{"write":true,"manage":true}}
         }}
     });
     std::fs::write(path, config.to_string()).unwrap();
@@ -209,4 +209,92 @@ fn without_the_variable_nothing_is_written() {
             .any(|name| name == "arco-graph" || name == "log"),
         "{names:?}"
     );
+}
+
+#[test]
+fn nothing_the_caller_sends_reaches_a_refusal_in_the_log() {
+    const MARK: &str = "ECHOSEGRETO42";
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("graph.json");
+    config(&path);
+    let logs = dir.path().join("log");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+        .args(["stdio", path.to_str().unwrap(), "agente"])
+        .env("ARCOML_LOG_DIR", &logs)
+        .env("ARCOML_LOG_LEVEL", "dettaglio")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    // The handshake first: one reply, for initialize.
+    for line in [
+        json!({"jsonrpc":"2.0","id":0,"method":"initialize",
+            "params":{"protocolVersion":"2025-11-25"}}),
+        json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
+    ] {
+        writeln!(input, "{line}").unwrap();
+    }
+    input.flush().unwrap();
+    output.read_line(&mut String::new()).unwrap();
+    let mut send = |request: Value| {
+        writeln!(input, "{request}").unwrap();
+        input.flush().unwrap();
+        let mut reply = String::new();
+        output.read_line(&mut reply).unwrap();
+        reply
+    };
+    let call = |id: Value, name: &str, arguments: Value| {
+        json!({"jsonrpc":"2.0","id":id,"method":"tools/call",
+            "params":{"name":name,"arguments":arguments}})
+    };
+    // Each reply quotes the marker back to the caller; the log must not.
+    let replies = [
+        // A value of the wrong type: serde quotes it.
+        send(call(
+            json!(1),
+            "corpus_sequence",
+            json!({"vault":"m","sequence":"s","after":MARK}),
+        )),
+        // An unknown field: serde quotes its name.
+        send(call(
+            json!(2),
+            "scope_register",
+            json!({"vault":"m","name":"x",MARK:1}),
+        )),
+        // An unknown tool, an unknown method, a long string id.
+        send(call(json!(3), MARK, json!({"vault":"m"}))),
+        send(json!({"jsonrpc":"2.0","id":4,"method":MARK})),
+        send(call(
+            json!(format!("{MARK}-0123456789abcdef")),
+            "vault_status",
+            json!({"vault":"altro"}),
+        )),
+    ];
+    drop(input);
+    assert!(child.wait().unwrap().success());
+    assert!(
+        replies[..2].iter().all(|reply| reply.contains(MARK)),
+        "{replies:?}"
+    );
+
+    let text = std::fs::read_dir(logs.join("arco-graph"))
+        .unwrap()
+        .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
+        .collect::<String>();
+    assert!(!text.contains(MARK), "{text}");
+    let lines: Vec<Value> = text
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let refusals = with_code(&lines, "graph.rifiuto");
+    assert_eq!(refusals.len(), 5, "{refusals:?}");
+    assert_eq!(refusals[0]["messaggio"], "parametri non validi");
+    assert_eq!(refusals[0]["dati"]["strumento"], "corpus_sequence");
+    assert_eq!(refusals[1]["messaggio"], "parametri non validi");
+    assert_eq!(refusals[2]["dati"]["strumento"], "sconosciuto");
+    assert_eq!(refusals[3]["dati"]["metodo"], "sconosciuto");
+    assert_eq!(refusals[4]["dati"]["richiesta"], "non-scritto");
+    assert_eq!(refusals[4]["messaggio"], "vault not authorized");
 }
