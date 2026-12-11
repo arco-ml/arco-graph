@@ -25,6 +25,15 @@
   - la riga di comando ha un massimo di 32 KB;
   - con `tee` usare `set -o pipefail`.
 
+### Stato (11 dicembre, dopo il giro 2)
+- **Pubblicato: v0.9.2** (REL-V092, LOG-JSON). Via di Ken (messaggio d4313292…) dopo la sua verifica di 69c7dbf e della correzione 437e4d4. L4 è accettato nel piano.
+  - `main` = `dev` = tag v0.9.2 = 437e4d4, avanzamento veloce da 07f6d85.
+  - Copia fresca da GitHub: 180/180 `--locked`, clippy e rustfmt puliti, arco-e5 5/5.
+  - Release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.2 con `arco-graphd.exe`, sha256 `f9c0cfd1a4a2c0b13620ddb87aea9676d99453f1ce6efb393132ccdcfacd1cae`. Riscaricata: `sha256sum -c` ok, `serverInfo` 0.9.2.
+  - Rami `claude/architettura` e `claude/log-json` cancellati (0 commit avanti a main). Log `C:/_dev/_log/arco-ken/graph-rilascio-v092-20261211-104514`.
+  - Ramo di lavoro ora: `claude/dopo-v092` (solo queste note).
+  - Prossimo: niente nel piano per graph-01. EST-MOD resta fermo. Note di Ken per dopo: arresto del server HTTP su Windows senza riga `graph.arresto` (è un kill); da provare rifiuto HTTPS, panico, errori del connettore.
+
 ### Stato (11 dicembre, giro 2)
 - **REL-V092 in corso** (messaggio di Ken bf62f2bb…, via del titolare per main e tag dopo la verifica di un altro agente). Ramo `claude/log-json` allineato alla regola comune dei log: livello `info`, avvio da `ARCOML_AVVIO` e poi da `ARCOKEN_START` (Ken: è l'id della ricevuta, non un segreto). Versione 0.9.2, nota `docs/rilascio-v0.9.2.md`.
   - Prove: 178/178 `--locked`, arco-e5 5/5, clippy e rustfmt puliti, compatibilità con la v0.8.0 e prova vera del log; log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306/giro2`.
