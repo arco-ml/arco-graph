@@ -32,6 +32,7 @@
   - Non provati: i rifiuti HTTPS, il panico, gli errori del connettore (codice scritto, nessuna prova).
   - Differenze dal micro-piano, scritte a Ken: `avvio` da `ARCOML_AVVIO` e non da `ARCOKEN_START` (è una chiave segreta); `ARCOML_LOG_LEVEL` proposto per `log dettaglio`, vale dall'avvio; stderr resta uguale, quindi se Ken lo raccoglie (L2) gli eventi compaiono due volte.
   - Prossimo: la verifica di Ken; poi il rilascio (v0.10.0, con MSG-01) solo con il via.
+- **Richiesta del titolare (11 dicembre):** mail con Fabio Capalbo (Elmar) messe in una cartella leggibile da un altro agente. Risultato e script solo nel log `C:/_dev/_log/arco-ken/graph-posta-capalbo-20261211-083004` (dati privati: niente nel repository).
 
 ### Stato (10 dicembre)
 - **Pubblicato:** v0.9.1 (sola struttura), tag sul commit 07f6d85, `main` e `dev` allo stesso commit; prima v0.9.0 (e143f1a, connettore e `arco-e5`). Vedi REL-V091 e REL-V090.
