@@ -7,6 +7,7 @@ mod connector;
 mod federation;
 mod knowledge_path;
 mod limits;
+mod log;
 mod methods;
 mod owner;
 mod packer;
@@ -20,10 +21,24 @@ use crate::service::{Result, Service};
 
 /// Errors print as their message, the same text a JSON-RPC or MCP caller receives, and exit with 1.
 fn main() -> std::process::ExitCode {
+    log::init();
+    let command = std::env::args().nth(1).unwrap_or_default();
+    tracing::info!(codice = "graph.avvio", comando = %command, "avvio");
     match run() {
-        Ok(()) => std::process::ExitCode::SUCCESS,
+        Ok(()) => {
+            tracing::info!(codice = "graph.arresto", comando = %command, "arresto");
+            std::process::ExitCode::SUCCESS
+        }
         Err(error) => {
             eprintln!("Error: {error}");
+            tracing::error!(
+                codice = "graph.errore",
+                comando = %command,
+                eccezione.tipo = "arco-graphd",
+                eccezione.messaggio = %error,
+                eccezione.stack = %log::error_chain(&*error),
+                "il comando si ferma con un errore"
+            );
             std::process::ExitCode::FAILURE
         }
     }

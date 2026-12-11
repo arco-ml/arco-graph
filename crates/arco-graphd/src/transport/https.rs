@@ -131,6 +131,7 @@ pub(crate) fn serve(service: Service) -> Result<()> {
             let listener = TcpListener::bind(bind).await?;
             let addr = listener.local_addr()?;
             eprintln!("Arco Graph federation HTTPS listening on {addr}");
+            tracing::info!(codice = "graph.ascolto", indirizzo = %addr, "federazione HTTPS in ascolto");
             let host_with_port = format!("{host}:{}", addr.port());
             let state = Arc::new(PeerService {
                 service,
@@ -247,6 +248,13 @@ async fn refuse(
 }
 
 fn empty(status: StatusCode) -> Response<Full<Bytes>> {
+    if status.is_client_error() || status.is_server_error() {
+        tracing::warn!(
+            codice = "graph.http-rifiuto",
+            stato = status.as_u16(),
+            "richiesta HTTPS rifiutata"
+        );
+    }
     let mut response = Response::new(Full::default());
     *response.status_mut() = status;
     response

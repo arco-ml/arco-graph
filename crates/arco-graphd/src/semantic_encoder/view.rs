@@ -75,6 +75,10 @@ fn to_bytes(vector: &[f32]) -> Vec<u8> {
 fn storage_failed() {
     // The authorized passages can still be ranked from their text.
     eprintln!("semantic vector storage unavailable; serving this request from memory");
+    tracing::warn!(
+        codice = "graph.vettori-non-salvati",
+        "archivio dei vettori non disponibile: la richiesta usa la memoria"
+    );
 }
 
 impl View {

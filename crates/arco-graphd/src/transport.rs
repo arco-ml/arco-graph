@@ -41,7 +41,65 @@ pub(crate) enum McpState {
     Ready,
 }
 
+/// Answers one request and logs it: a refusal (a JSON-RPC error or a tool error) as a
+/// warning, every request at the detail level. The log names the method or tool, the request
+/// id and the outcome, never the parameters.
 pub(crate) fn dispatch(
+    service: &Service,
+    session: &Session,
+    bytes: &[u8],
+    mcp: Option<&mut McpState>,
+    federation_only: bool,
+) -> Option<Value> {
+    let started = std::time::Instant::now();
+    let reply = answer(service, session, bytes, mcp, federation_only);
+    let refusal = reply.as_ref().and_then(|reply| {
+        if let Some(error) = reply.get("error") {
+            return Some((error.get("code").cloned(), error.get("message").cloned()));
+        }
+        let result = reply.get("result")?;
+        (result.get("isError") == Some(&Value::Bool(true)))
+            .then(|| (None, result.pointer("/content/0/text").cloned()))
+    });
+    let detail = tracing::enabled!(tracing::Level::DEBUG);
+    if refusal.is_some() || detail {
+        let request: Value = serde_json::from_slice(bytes).unwrap_or(Value::Null);
+        let method = request.get("method").and_then(Value::as_str).unwrap_or("");
+        let tool = (method == "tools/call")
+            .then(|| request.pointer("/params/name").and_then(Value::as_str))
+            .flatten()
+            .unwrap_or("");
+        let id = request.get("id").map(Value::to_string).unwrap_or_default();
+        let millis = started.elapsed().as_millis() as u64;
+        match refusal {
+            Some((code, message)) => {
+                // The macros bring their own `Value` into scope: read the reply first.
+                let code = code.map(|code| code.to_string()).unwrap_or_default();
+                let message = message.as_ref().and_then(Value::as_str).unwrap_or("");
+                tracing::warn!(
+                    codice = "graph.rifiuto",
+                    metodo = method,
+                    strumento = tool,
+                    richiesta = %id,
+                    codice_rpc = %code,
+                    durata_ms = millis,
+                    "{message}"
+                )
+            }
+            None => tracing::debug!(
+                codice = "graph.richiesta",
+                metodo = method,
+                strumento = tool,
+                richiesta = %id,
+                durata_ms = millis,
+                "richiesta servita"
+            ),
+        }
+    }
+    reply
+}
+
+fn answer(
     service: &Service,
     session: &Session,
     bytes: &[u8],

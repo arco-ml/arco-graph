@@ -18,6 +18,7 @@ pub fn serve(service: &Service, addr: SocketAddr) -> Result<()> {
         .to_ip()
         .ok_or("expected TCP listener")?;
     eprintln!("Arco Graph JSON-RPC listening on {host}");
+    tracing::info!(codice = "graph.ascolto", indirizzo = %host, "JSON-RPC in ascolto");
     let allowed_hosts = [host.to_string(), format!("localhost:{}", host.port())];
     let allowed_origins = allowed_hosts
         .each_ref()
@@ -37,18 +38,18 @@ pub fn serve(service: &Service, addr: SocketAddr) -> Result<()> {
         }) || header("Origin")
             .is_some_and(|value| !allowed_origins.iter().any(|origin| origin == value))
         {
-            let _ = request.respond(Response::empty(StatusCode(403)));
+            refuse(request, 403);
             continue;
         }
         let session = header("Authorization")
             .and_then(|value| value.strip_prefix("Bearer "))
             .and_then(|token| service.authenticate(token));
         let Some(session) = session else {
-            let _ = request.respond(Response::empty(StatusCode(401)));
+            refuse(request, 401);
             continue;
         };
         if request.url() != "/rpc" || request.method() != &Method::Post {
-            let _ = request.respond(Response::empty(StatusCode(404)));
+            refuse(request, 404);
             continue;
         }
         let mut data = Vec::new();
@@ -59,11 +60,11 @@ pub fn serve(service: &Service, addr: SocketAddr) -> Result<()> {
             .read_to_end(&mut data)
             .is_err()
         {
-            let _ = request.respond(Response::empty(StatusCode(400)));
+            refuse(request, 400);
             continue;
         }
         if data.len() as u64 > limit {
-            let _ = request.respond(Response::empty(StatusCode(413)));
+            refuse(request, 413);
             continue;
         }
         if let Some(result) = dispatch(service, session, &data, None, false) {
@@ -76,4 +77,14 @@ pub fn serve(service: &Service, addr: SocketAddr) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Answers an HTTP refusal with its status and logs it as a warning.
+fn refuse(request: tiny_http::Request, status: u16) {
+    tracing::warn!(
+        codice = "graph.http-rifiuto",
+        stato = status,
+        "richiesta HTTP rifiutata"
+    );
+    let _ = request.respond(Response::empty(StatusCode(status)));
 }

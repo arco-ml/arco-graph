@@ -1083,6 +1083,19 @@
           "Avviso a ken-coordinatore col percorso del documento."
         ],
         acceptance: "Proposta senza cambi al codice; decide il titolare dopo la risposta di arco-plan."
+      },
+      {
+        id: "LOG-JSON", phase: "5", feature: "Log", title: "ISS-028 · L4: log di arco-graphd in righe JSON in ARCOML_LOG_DIR",
+        story: "Come titolare e come Ken, voglio che arco-graphd scriva i suoi eventi ed errori nel log comune dei prodotti, per capire un problema e farlo trovare alla sentinella.",
+        depends: ["ECO-V010"],
+        tasks: [
+          "Modulo crates/arco-graphd/src/log.rs con tracing: file arco-graph/arco-graph-AAAAMMGG.jsonl, campi comuni, eccezione, livelli, ARCOML_AVVIO, panico.",
+          "Eventi: avvio, arresto, errore finale, ascolto, rifiuti JSON-RPC/MCP e HTTP/HTTPS, connettore; ogni richiesta a livello dettaglio.",
+          "Prove: 2 unitarie e 3 dal programma (stdio, cli, senza variabile); workspace, clippy, rustfmt.",
+          "Prova vera col programma di release (stdio MCP e HTTP) e docs/log.md.",
+          "Compito E-3fb611947bc0 dichiarato eseguito e avviso a ken-coordinatore con le differenze dal micro-piano."
+        ],
+        acceptance: "Senza ARCOML_LOG_DIR niente cambia; con la variabile ogni riga ha i campi comuni e nessun token o parametro. Verifica fra agenti (Ken)."
       }
     ];
 
@@ -1139,6 +1152,7 @@
     verifiedItems["EST-MOD"] = { stage: "doing", checked: [0, 1, 2] };
     verifiedItems["ECO-V010"] = { stage: "done", checked: [0, 1, 2] };
     verifiedItems["E7-PARERE"] = { stage: "review", checked: [0, 1] };
+    verifiedItems["LOG-JSON"] = { stage: "review", checked: [0, 1, 2, 3] };
     const state = readState();
     let activeId = null;
 

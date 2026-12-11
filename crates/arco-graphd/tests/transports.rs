@@ -16,6 +16,8 @@ mod fields;
 mod ken_release;
 #[path = "transports/limits.rs"]
 mod limits;
+#[path = "transports/log_file.rs"]
+mod log_file;
 #[path = "transports/originals.rs"]
 mod originals;
 #[path = "transports/purge.rs"]

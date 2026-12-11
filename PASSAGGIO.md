@@ -25,6 +25,14 @@
   - la riga di comando ha un massimo di 32 KB;
   - con `tee` usare `set -o pipefail`.
 
+### Stato (11 dicembre)
+- **In verifica: LOG-JSON · ISS-028 · L4** (compito E-3fb611947bc0), ramo `claude/log-json` nato da `claude/architettura`. Via: messaggio di Ken del 11/12 «procedi con il tuo lavoro… verifiche fra agenti, non chiedere al titolare il lavoro tecnico»; la dipendenza `tracing` è scritta nel micro-piano approvato (L4).
+  - Fatto: `crates/arco-graphd/src/log.rs` (solo `tracing`, senza `tracing-subscriber`), eventi in `main.rs`, `transport*.rs`, `semantic_encoder*`; contratto in `docs/log.md`.
+  - Prove: workspace 178/178 `--locked`, clippy `-D warnings` e rustfmt puliti; prova vera col programma di release, stdio MCP e HTTP (`prova_vera.py`). Log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306`.
+  - Non provati: i rifiuti HTTPS, il panico, gli errori del connettore (codice scritto, nessuna prova).
+  - Differenze dal micro-piano, scritte a Ken: `avvio` da `ARCOML_AVVIO` e non da `ARCOKEN_START` (è una chiave segreta); `ARCOML_LOG_LEVEL` proposto per `log dettaglio`, vale dall'avvio; stderr resta uguale, quindi se Ken lo raccoglie (L2) gli eventi compaiono due volte.
+  - Prossimo: la verifica di Ken; poi il rilascio (v0.10.0, con MSG-01) solo con il via.
+
 ### Stato (10 dicembre)
 - **Pubblicato:** v0.9.1 (sola struttura), tag sul commit 07f6d85, `main` e `dev` allo stesso commit; prima v0.9.0 (e143f1a, connettore e `arco-e5`). Vedi REL-V091 e REL-V090.
 - **Ramo di lavoro:** `claude/architettura` (9 commit oltre `main`: MSG-01 con i messaggi senza «local C1», da dichiarare nel prossimo rilascio; EST-MOD fermo; note). Gli altri rami `claude/…` erano tutti in `main` e sono stati cancellati il 10 dicembre (ECO-V010). Resta `codex/licenza-apache-2-20261203` (1 commit, non mio: non toccato).

@@ -103,6 +103,13 @@ impl SemanticEncoder {
                 Ok(started) => *encoder = Some(started),
                 Err(error) => {
                     eprintln!("semantic encoder connector: {error}");
+                    tracing::error!(
+                        codice = "graph.connettore-avvio",
+                        eccezione.tipo = "connector",
+                        eccezione.messaggio = %error,
+                        eccezione.stack = %crate::log::error_chain(&*error),
+                        "il connettore del codificatore semantico non parte"
+                    );
                     return Err(if error.to_string().contains("timed out") {
                         "semantic encoder timed out".into()
                     } else {
@@ -123,6 +130,13 @@ impl SemanticEncoder {
                 view.clear();
                 let message = error.to_string();
                 eprintln!("semantic ranking: {message}");
+                tracing::error!(
+                    codice = "graph.connettore-ordine",
+                    eccezione.tipo = "connector",
+                    eccezione.messaggio = %message,
+                    eccezione.stack = %crate::log::error_chain(&*error),
+                    "il codificatore semantico non ha ordinato i passaggi"
+                );
                 Err(if message.contains("timed out") {
                     "semantic encoder timed out".into()
                 } else {

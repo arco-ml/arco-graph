@@ -56,6 +56,13 @@ impl RemoteEncoder {
             "connector tool {} {} ready, {} dimensions",
             tool.hello.tool, tool.hello.version, capability.dimension
         );
+        tracing::info!(
+            codice = "graph.connettore-pronto",
+            strumento = %tool.hello.tool,
+            versione_strumento = %tool.hello.version,
+            dimensioni = capability.dimension,
+            "connettore pronto"
+        );
         Ok(Self {
             tool,
             dimension: capability.dimension,
