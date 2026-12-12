@@ -17,6 +17,7 @@ Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabell
 | K3b, K3c | documenti ed entità; poi il resto del micro-piano | | da fare |
 | verifica E-97b2233e20b0 | secondo lotto idee di arco-plan, @57e28ca | | **VERIFICATO** con due note (export dell'archivio senza prova; porta 5694 nello script). Esito: `graph-verifica-idee2-20261212/ESITO.md` |
 | verifica N9 E-2f19d22365fb | candidata LocalNode Windows di mr-01, prodotto f9110ca6 | | **VERIFICATO**: hash identici da un terzo percorso, mirati 56/56, X2 rossa, X1 verde (lacuna di copertura, test proposto). Esito: `graph-verifica-n9-20261212/ESITO.md`. Turno passato a vault-dev-01. Accettato da coord-01, che mi ha chiesto di verificare anche i blocchi di LocalNode: N2–N8 verificati con le prove di N9; N1, N10 e la storia aspettano la sua scelta |
+| X1 di N9, seconda prova | banco di mr-01 `codex/n9-alias-stesso-pid@a4d498c7` (`banchi/n9-alias/prova.py --log-root …`) | | **al mio prossimo turno di macchina**: diff solo banchi rispetto a f911, baseline 2/2, X1 con la sola lib mutante sotto AliasProbe.dll (`--consumer … --expected-sha <mutante>`), ripristino F631 |
 | K3b | documenti ed entità nell'export E1 | adbc960 (micro-piano) | quattro domande a coord-01 nel micro-piano («K3b nel dettaglio»); niente codice prima della risposta |
 
 - **Regola delle porte (coord-01, c468fa40).** Solo 8860–8879; mai la 8780 né la 18850. Prima si controlla che la porta sia libera.
