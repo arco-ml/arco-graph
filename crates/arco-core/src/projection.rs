@@ -554,6 +554,51 @@ impl GraphSnapshot<'_> {
         }
         Ok(reached.into_values().collect())
     }
+
+    /// G5: the relations within `hops` of `start`, each with its distance (1 for an edge of
+    /// `start` itself, then one more per step). The order is declared and does not depend on
+    /// UIDs, so two vaults with the same content answer in the same order: distance, then
+    /// subject (kind, name), predicate, object (kind, name); UIDs only break a tie between two
+    /// entities with the same kind and name.
+    pub fn corpus_traverse_by_distance(
+        &self,
+        start: Uid,
+        predicate: Option<&str>,
+        hops: usize,
+        direction: Direction,
+    ) -> Result<Vec<(usize, CorpusRelation)>> {
+        let canonical = predicate.map(crate::text::canonical_label);
+        let predicate = canonical.as_deref();
+        let visible = self.read_visibility()?;
+        let mut frontier = vec![start];
+        let mut visited = BTreeSet::from([start]);
+        let mut reached = BTreeMap::new();
+        for distance in 1..=hops {
+            let mut next = Vec::new();
+            for uid in frontier {
+                self.visit_incident(uid, predicate, direction, &visible.bitmap, |other, row| {
+                    reached.entry(row.identity()).or_insert((distance, row));
+                    if visited.insert(other) {
+                        next.push(other);
+                    }
+                })?;
+            }
+            if next.is_empty() {
+                break;
+            }
+            frontier = next;
+        }
+        let mut rows: Vec<_> = reached.into_values().collect();
+        rows.sort_by(|(da, a), (db, b)| {
+            (da, &a.subject.kind, &a.subject.name, &a.predicate)
+                .cmp(&(db, &b.subject.kind, &b.subject.name, &b.predicate))
+                .then_with(|| {
+                    (&a.object.kind, &a.object.name).cmp(&(&b.object.kind, &b.object.name))
+                })
+                .then_with(|| (a.subject_uid, a.object_uid).cmp(&(b.subject_uid, b.object_uid)))
+        });
+        Ok(rows)
+    }
 }
 
 fn directions(direction: Direction) -> &'static [u8] {

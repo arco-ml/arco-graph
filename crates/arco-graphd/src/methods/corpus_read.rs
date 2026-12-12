@@ -129,6 +129,8 @@ struct CorpusTraverse {
     predicate: Option<String>,
     hops: usize,
     direction: Direction,
+    /// G5: at most this many rows, in the declared order; `truncated` tells the rest.
+    limit: Option<usize>,
 }
 
 /// `limit` up to `limits.relations`, default 100.
@@ -153,8 +155,8 @@ pub(super) const TRAVERSE: Method = Method {
     description: "Traverse the extracted graph with source citations",
     access: Access::Read,
     required: &["uid", "hops", "direction"],
-    optional: &["branch", "revision", "predicate"],
-    schema: Some(super::graph::hops_schema),
+    optional: &["branch", "revision", "predicate", "limit"],
+    schema: Some(traverse_schema),
     federation: false,
     run: Run::View(traverse),
 };
@@ -164,9 +166,30 @@ fn traverse(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     if p.hops > call.limits().traverse_hops {
         return Err("hop limit exceeded".into());
     }
+    let max = call.limits().relations;
+    let limit = p.limit.unwrap_or(max);
+    check_limit(limit, max, "traverse")?;
     let view = p.view.open(call.vault(), call.context())?;
-    let rows = view.corpus_traverse(p.uid, p.predicate.as_deref(), p.hops, p.direction)?;
-    Ok(json!({"revision": view.revision(), "relations": rows}))
+    let mut rows =
+        view.corpus_traverse_by_distance(p.uid, p.predicate.as_deref(), p.hops, p.direction)?;
+    let truncated = rows.len() > limit;
+    rows.truncate(limit);
+    let relations: Vec<Value> = rows
+        .into_iter()
+        .map(|(distance, row)| {
+            let mut row = serde_json::to_value(row)?;
+            row["distance"] = json!(distance);
+            Ok(row)
+        })
+        .collect::<Result<_>>()?;
+    Ok(json!({"revision": view.revision(), "relations": relations, "truncated": truncated}))
+}
+
+/// `hops` as for `graph_traverse`; `limit` up to `limits.relations`, by default all of them.
+fn traverse_schema(schema: &mut Value, limits: &Limits) {
+    super::graph::hops_schema(schema, limits);
+    schema["properties"]["limit"] = json!({"type":"integer","minimum":1,"maximum":limits.relations,
+        "description":"At most this many relations, ordered by distance, subject (kind, name), predicate and object (kind, name); truncated says whether more were reached. Without it, up to limits.relations."});
 }
 
 pub(super) const RELATIONS: Method = Method {

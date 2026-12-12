@@ -28,6 +28,8 @@ mod purge;
 mod registry;
 #[path = "transports/transaction.rs"]
 mod transaction;
+#[path = "transports/traverse.rs"]
+mod traverse;
 
 const TOKEN: &str = "test-fixture-only-64-byte-token-0123456789abcd";
 
@@ -402,6 +404,7 @@ fn cli_mcp_and_http_keep_sessions_and_local_ids_isolated() {
             matches!(
                 name,
                 "corpus_relations"
+                    | "corpus_traverse"
                     | "corpus_document_links"
                     | "corpus_entity_relations"
                     | "corpus_paths"

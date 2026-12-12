@@ -1497,6 +1497,12 @@
             "minimum": 0,
             "type": "integer"
           },
+          "limit": {
+            "description": "At most this many relations, ordered by distance, subject (kind, name), predicate and object (kind, name); truncated says whether more were reached. Without it, up to limits.relations.",
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
           "predicate": {
             "type": "string"
           },

@@ -2,7 +2,7 @@
 
 12 dicembre 2026. È la proposta di graph-01, preparata su `claude/plan-in-graph` per il via del titolare che chiede coord-01. Tag, main e release aspettano quel via.
 
-Porta i compiti della storia E-a3b542c4ed5c (il piano dentro il grafo). G1, G2, G4 e G2b sono verificati da mr-01 e accettati da coord-01 il 12 dicembre. G3 è eseguito e aspetta la verifica.
+Porta i compiti della storia E-a3b542c4ed5c (il piano dentro il grafo). G1, G2, G4 e G2b sono verificati da mr-01 e accettati da coord-01 il 12 dicembre. G3 e G5 sono eseguiti e aspettano la verifica.
 
 - Contratto: [contratto-consumatori.md](contratto-consumatori.md#novità-della-v0100--stabili) · Uso: [uso-arco-graphd.md](uso-arco-graphd.md)
 - Al rilascio, il programma per Windows x64 `arco-graphd.exe` sarà allegato alla release `v0.10.0` su GitHub, con il suo `.sha256`. Dichiara `0.10.0` in `serverInfo`.
@@ -10,7 +10,11 @@ Porta i compiti della storia E-a3b542c4ed5c (il piano dentro il grafo). G1, G2, 
 
 ## Perché 0.10.0 e non 0.9.3
 
-Il contratto dice che un cambiamento incompatibile, prima della 1.0, incrementa la versione minore. Qui ce n'è uno: un campo sconosciuto in una scrittura dei documenti ora è rifiutato, mentre prima era ignorato. Un adattatore che manda solo campi noti non vede differenze. Prima ho letto i clienti che conosco: arco-plan (`DocumentoGrafo.cs`, `UnitaDiLavoro.cs`) e Ken (`AgentMemory.cs`) mandano solo campi noti, e Ken e arco-ma non chiamano `corpus_transaction`.
+Il contratto dice che un cambiamento incompatibile, prima della 1.0, incrementa la versione minore. Qui ce ne sono tre:
+- un campo sconosciuto in una scrittura dei documenti ora è rifiutato, mentre prima era ignorato;
+- il conflitto risponde con il codice `-32010`, prima era `-32000`;
+- `corpus_traverse` ha un ordine nuovo e un tetto di righe.
+Un adattatore che manda solo campi noti, legge il conflitto dal testo e non conta sull'ordine della traversata non vede differenze. Prima ho letto i clienti che conosco: arco-plan (`DocumentoGrafo.cs`, `UnitaDiLavoro.cs`) e Ken (`AgentMemory.cs`) mandano solo campi noti, e Ken e arco-ma non chiamano `corpus_transaction`.
 
 ## Che cosa cambia
 
@@ -31,6 +35,11 @@ Il contratto dice che un cambiamento incompatibile, prima della 1.0, incrementa 
   - Un documento cambiato, per `expected` o per una guardia, risponde con il codice JSON-RPC `-32010` e con `data: {"conflict":"document_changed","key":…,"active":…}`. In MCP gli stessi dati stanno in `structuredContent`.
   - Il messaggio non cambia, quindi chi legge il testo, come `ConflittoGrafo.Leggi` di plan, continua a funzionare.
   - Chi distingueva i rifiuti solo con il codice `-32000` vede il conflitto con un codice suo.
+- **`corpus_traverse` con distanza, ordine e limite** (G5, da verificare: è entrato dopo la proposta).
+  - Ogni riga ha `distance`.
+  - L'ordine è distanza, soggetto, predicato e oggetto, per tipo e nome, quindi non dipende dagli UID.
+  - `limit` arriva al più a `limits.relations` e taglia in quell'ordine; `truncated` dice se ne restano.
+  - Prima le righe erano tutte, in ordine di UID: chi contava su quell'ordine o su più di `limits.relations` righe deve adattarsi.
 - **Catalogo MCP.** `corpus_transaction` dichiara `guards` (con `maxItems` 99) e ha una descrizione nuova. Gli altri strumenti non cambiano. Il confronto è in `crates/arco-graphd/tests/fixtures/tools-list.json`.
 - **Formato del vault invariato.** Le guardie si controllano e non si salvano.
 

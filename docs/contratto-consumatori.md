@@ -36,7 +36,12 @@ Sono stabili anche:
 
 ## Novità della v0.10.0 · stabili
 
-Una sola incompatibilità: i campi che una chiamata di scrittura dei documenti non conosce ora sono rifiutati, prima erano ignorati. Un adattatore che manda solo campi noti riceve le stesse risposte di prima ([nota di rilascio](rilascio-v0.10.0.md)).
+Tre incompatibilità, segnate qui sotto:
+- i campi che una chiamata di scrittura dei documenti non conosce ora sono rifiutati, mentre prima erano ignorati (G2b);
+- un documento cambiato risponde con il codice `-32010`, prima era `-32000`; il messaggio non cambia (G3);
+- `corpus_traverse` dà le righe in un ordine nuovo, dichiarato, con al più `limits.relations` righe e `truncated` (G5).
+
+Un adattatore che manda solo campi noti, riconosce il conflitto dal testo e non conta sull'ordine di `corpus_traverse` riceve le stesse risposte di prima ([nota di rilascio](rilascio-v0.10.0.md)).
 
 - **`guards`** in `corpus_transaction`: `[{key, expected}]`, i documenti letti e non scritti, controllati nello stesso turno delle scritture. Se uno non torna, l'errore è lo stesso di `expected`, con la chiave della guardia. Un documento fuori dalla sessione vale come assente. Le operazioni più le guardie stanno in `limits.transaction_operations`. Senza `guards`, tutto è come prima.
 - **Campi sconosciuti rifiutati** (incompatibile):
@@ -44,6 +49,11 @@ Una sola incompatibilità: i campi che una chiamata di scrittura dei documenti n
   - il `document` di `corpus_import` e di ogni operazione rifiuta i campi che non conosce (`unknown field …`).
   - Fino alla v0.9.2 erano ignorati. Per esempio `guards` dato a una v0.9.2 passa senza effetto: chi usa le guardie controlla prima `tools/list`.
 - **Conflitto strutturato** (G3): un documento cambiato sotto una scrittura, per `expected` o per una guardia, è l'errore JSON-RPC **`-32010`**, con `data: {"conflict":"document_changed","key":…,"active":<uid>|null}`. `active` è null quando il documento è assente o la sessione non lo vede. Il messaggio resta quello di prima (`document <chiave> changed: active version is <uid>`, o `is absent`). In MCP, `tools/call` porta gli stessi dati in `structuredContent`, insieme a `isError`. Ogni altro rifiuto resta `-32000`, senza `data`. La CLI scrive solo il testo, come prima.
+- **`corpus_traverse` ordinato e limitato** (G5, incompatibile per l'ordine):
+  - ogni riga ha `distance`: 1 per un arco del nodo di partenza, poi uno in più a ogni passo, contando il passo in cui la relazione è stata raggiunta la prima volta;
+  - l'ordine è distanza, poi soggetto (tipo, nome), predicato, oggetto (tipo, nome), e non dipende dagli UID: due vault con lo stesso contenuto rispondono nello stesso ordine. Gli UID decidono solo fra due entità con lo stesso tipo e nome;
+  - `limit`, da 1 a `limits.relations` (1000 se non lo imposti), taglia in quell'ordine, e `truncated` dice se c'erano altre righe. Senza `limit` valgono `limits.relations` righe;
+  - fino alla v0.9.2 le righe erano tutte, in ordine di UID, senza `distance` né `truncated`.
 - **`keep_history`** per vault: con `true`, `corpus_purge` e `branch_control` `prune` sono rifiutati anche alla gestione. `discard` di un ramo secondario resta ammesso: l'impostazione protegge da purge e prune, non rende il vault immutabile.
 
 ## Novità della v0.9.2 · stabili
