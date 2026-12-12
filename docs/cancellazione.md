@@ -53,6 +53,13 @@ arco-graphd cli config.json ken restore nuovo 0 ./m.arcopack ./mappa.json
 
 `mappa.json` è `{"scopes":{}}` se il vault non usa scope con nome. Poi si cancella la cartella del vault vecchio. Il restore mette i dati in un ramo nuovo del vault nuovo (risposta `branch`).
 
+Il vault nuovo **non è uguale** al vecchio:
+- ogni chiave prende davanti `blake3(namespace)/`, con il namespace dato all'export;
+- UID, numeri di documento e revisioni sono nuovi;
+- passa solo la testa, non la storia.
+
+Chi legge per chiave deve usare le chiavi nuove ([G12](prova-carico-g6.md#g12-ricostruire-un-vault-vecchio-con-export-e-restore)).
+
 ## Come è provata
 
 - Prova interna `purge::tests::a_purged_document_is_gone_from_every_revision_branch_and_file` (arco-core). Una nota con un segreto riconoscibile viene importata, riscritta in un ramo, fusa in main e compressa. Dopo la cancellazione, nella revisione vecchia, nella testa di main e nel ramo:

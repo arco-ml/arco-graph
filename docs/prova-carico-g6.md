@@ -150,9 +150,48 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 - La riga `02` contiene anche G8: il confronto con `01` mescola i due.
 
 **Non provato.**
-- Un vault vecchio ricostruito con export e restore in un vault nuovo (la strada indicata da coord-01 per i vault vecchi e grandi).
+- Un vault vecchio ricostruito con export e restore: è stato provato poi, in [G12](#g12-ricostruire-un-vault-vecchio-con-export-e-restore), e non è una ricostruzione trasparente.
 - La memoria del processo con la cache piena.
 - Più vault grandi nello stesso servizio.
+
+## G12: ricostruire un vault vecchio con export e restore
+
+Compito E-06606125ce28, ordinato da coord-01 come seguito di G10. Il vault vecchio è una copia di quello di G10, 202 MB, creato da arco-graphd v0.10.0 con i blocchi grandi. Binario 39b4194, porte 18810–18812, log in `C:/_dev/_log/arco-ken/graph-g12-ricostruzione-20261212/`.
+
+**Come.**
+1. `cli plan export compiti 0 compiti.arcopack plan`;
+2. `cli plan restore compiti 0 compiti.arcopack mappa.json` in un vault vuoto, con `{"scopes":{}}` come mappa;
+3. `branch_control` `merge` del ramo ripristinato in main;
+4. `verify` su tutti e due;
+5. il banco `--g10` su tutti e due, uno alla volta.
+
+**Quanto costa.**
+
+| Passo | Tempo | Note |
+|---|---|---|
+| export | ≈ 80 s | pacchetto da 114 MB |
+| restore | 7 min 12 s | 138.424 documenti e 267.378 nodi; poco processore, la durata la fa il disco (`sync_data`) |
+| merge | 15 s | |
+| vault ricostruito | — | 198 MB; `verify` ok |
+
+**Che cosa dice («i miei compiti», 40 domande, tutte le pagine).**
+
+| Vault | Cache | Prima domanda | p50 | p95 | Righe per domanda |
+|---|---|---|---|---|---|
+| vecchio | 64 MiB (predefinito) | 1307 ms | 603 ms | 743 ms | 265 |
+| ricostruito | 64 MiB (predefinito) | 182 ms | 15 ms | 20 ms | 265 |
+| ricostruito | 32 MiB | 182 ms | 14 ms | 21 ms | 265 |
+
+Le righe sono le stesse: 1274 alla prima domanda e 265 per domanda. Con i blocchi piccoli la cache predefinita basta, e basta anche 32 MiB. Le letture a punto del vecchio fanno p50 3,28 ms. Sul ricostruito il banco non le può misurare, perché cerca chiavi che lì non ci sono più (vedi sotto).
+
+**Ma non è una ricostruzione trasparente.** Il restore è fatto per portare in un vault i dati di un'altra organizzazione, e lo fa così:
+
+- **le chiavi cambiano.** Ogni chiave va sotto `blake3(namespace del pacchetto)/` (`arco-doc`, `pack.rs`). `plan/elemento/E-0-1` diventa `29fde71e…/plan/elemento/E-0-1`, e così le sequenze. Chi legge per chiave, come plan e la memoria di Ken, non trova più i suoi documenti;
+- **UID, numeri di documento e revisioni sono nuovi.** La testa passa da 41.452 a 138.549;
+- **la storia non passa.** Il pacchetto è una fotografia della testa: `ks_corpus` scende da 2.502.332 a 1.345.554 voci. Per un vault con `keep_history`, come quello del piano, vuol dire perdere la storia;
+- **il merge copia i nodi del ramo in main.** `ks_nodes` va da 267.378 a 534.756 voci.
+
+Quindi export e restore **non** sono la strada per ricostruire un vault vecchio di un consumatore che legge per chiave o tiene la storia. Per ora la strada che funziona davvero è `"cache_mb": 1024` ([G10](#g10-la-cache-dei-blocchi-e-i-blocchi-piccoli)). Una ricostruzione vera, che tenga chiavi, UID e storia e copi le voci dei keyspace in keyspace nuovi a blocchi piccoli, è una proposta da far decidere: non c'è.
 
 ## Che cosa non è provato
 
