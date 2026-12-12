@@ -201,3 +201,91 @@ fn a_purged_note_leaves_every_read_and_a_rebuild_leaves_no_byte() {
     let hits = call(&path, "ken", "corpus_search", search);
     assert!(hits.to_string().contains("altra"), "{hits}");
 }
+
+/// G4: a vault with `"keep_history": true` refuses corpus_purge and branch_control prune, even to
+/// management. The document, its older versions and the head stay as they were; a vault without
+/// the setting still purges and prunes.
+#[test]
+fn a_vault_that_keeps_history_refuses_purge_and_prune() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{
+            "compiti":{"path":"compiti","durability":"buffer","create":true,"keep_history":true},
+            "m":{"path":"m","durability":"buffer","create":true}
+        },
+        "sessions":{"ken":{"vaults":{
+            "compiti":{"manage":true,"write":true},
+            "m":{"manage":true,"write":true}
+        }}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let mut first = note("plan/task/E-1", "creato", "Ken");
+    first["vault"] = json!("compiti");
+    let old = call(&path, "ken", "corpus_import", first)["revision"]
+        .as_u64()
+        .unwrap();
+    let mut second = note("plan/task/E-1", "preso", "Ken");
+    second["vault"] = json!("compiti");
+    let head = call(&path, "ken", "corpus_import", second)["revision"]
+        .as_u64()
+        .unwrap();
+
+    let refused = call_error(
+        &path,
+        "ken",
+        "corpus_purge",
+        json!({"vault":"compiti","key":"plan/task/E-1"}),
+    );
+    assert_eq!(
+        refused.trim(),
+        "Error: corpus_purge is refused: vault compiti keeps its history (\"keep_history\": true)"
+    );
+    let pruned = call_error(
+        &path,
+        "ken",
+        "branch_control",
+        json!({"vault":"compiti","action":"prune","branch":0,"keep_last_revs":1,"keep_duration_ms":0}),
+    );
+    assert_eq!(
+        pruned.trim(),
+        "Error: branch_control prune is refused: vault compiti keeps its history (\"keep_history\": true)"
+    );
+    let now = call(
+        &path,
+        "ken",
+        "corpus_document",
+        json!({"vault":"compiti","key":"plan/task/E-1"}),
+    );
+    assert_eq!(now["version_revision"], head);
+    assert_eq!(now["revision"], head, "the refusal wrote nothing");
+    let before = call(
+        &path,
+        "ken",
+        "corpus_document",
+        json!({"vault":"compiti","key":"plan/task/E-1","revision":old}),
+    );
+    assert_eq!(
+        before["version_revision"], old,
+        "the older version is still there"
+    );
+
+    // The other vault, without the setting, purges as before.
+    call(&path, "ken", "corpus_import", note("nota", "x", "Marco"));
+    let purged = call(
+        &path,
+        "ken",
+        "corpus_purge",
+        json!({"vault":"m","key":"nota"}),
+    );
+    assert!(purged.is_object(), "{purged}");
+    assert_eq!(
+        call(
+            &path,
+            "ken",
+            "corpus_document",
+            json!({"vault":"m","key":"nota"})
+        )["document"],
+        Value::Null
+    );
+}

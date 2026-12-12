@@ -148,6 +148,8 @@ pub(super) const PURGE: Method = Method {
 /// Removes the key from every branch and revision, whatever the session sees.
 fn purge(call: &Call<'_>, parameters: Value) -> Result<Value> {
     let p: PurgeDocument = serde_json::from_value(parameters)?;
+    call.service
+        .history_may_shrink(call.vault, "corpus_purge")?;
     let mounted = call.service.vault(call.session, call.vault)?;
     let report = mounted.vault.purge_document(&p.key)?;
     mounted.clear_search();

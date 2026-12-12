@@ -57,6 +57,11 @@ pub(crate) struct VaultConfig {
     /// Fields of the documents indexed by value for `corpus_select` (from v0.8.0).
     #[serde(default)]
     pub(crate) field_indexes: Vec<String>,
+    /// `true` keeps the whole history of this vault: `corpus_purge` and `branch_control` prune
+    /// are refused, even to management (G4, for audited vaults such as the plan's). Off by
+    /// default, as before.
+    #[serde(default)]
+    pub(crate) keep_history: bool,
     #[serde(skip)]
     pub(crate) codec: Option<Codec>,
     #[serde(skip)]

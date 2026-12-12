@@ -180,6 +180,9 @@ fn control(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
             keep_last_revs,
             keep_duration_ms,
         } => {
+            call.call
+                .service
+                .history_may_shrink(call.call.vault, "branch_control prune")?;
             vault.snapshot_for(branch, None, context)?;
             let result = vault.prune_window(
                 branch,

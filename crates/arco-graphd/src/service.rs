@@ -168,6 +168,22 @@ impl Service {
             .and_then(|(name, _)| self.config.sessions.get(name))
     }
 
+    /// Refuse a call that removes history from a vault configured with `keep_history`.
+    pub(crate) fn history_may_shrink(&self, vault: &str, what: &str) -> crate::Result<()> {
+        if self
+            .config
+            .vaults
+            .get(vault)
+            .is_some_and(|config| config.keep_history)
+        {
+            return Err(format!(
+                "{what} is refused: vault {vault} keeps its history (\"keep_history\": true)"
+            )
+            .into());
+        }
+        Ok(())
+    }
+
     pub fn vault(&self, session: &Session, name: &str) -> Result<Arc<Mounted>> {
         let permission = session.permission(name)?;
         let config = self.config.vaults.get(name).ok_or("unknown vault")?;
