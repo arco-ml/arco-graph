@@ -41,7 +41,7 @@ Tre incompatibilità, segnate qui sotto:
 - un documento cambiato risponde con il codice `-32010`, prima era `-32000`; il messaggio non cambia (G3);
 - `corpus_traverse` dà le righe in un ordine nuovo, dichiarato, con al più `limits.relations` righe e `truncated` (G5).
 
-Un adattatore che manda solo campi noti, riconosce il conflitto dal testo e non conta sull'ordine di `corpus_traverse` riceve le stesse risposte di prima ([nota di rilascio](rilascio-v0.10.0.md)).
+Un adattatore che manda solo campi noti, riconosce il conflitto dal testo e da `corpus_traverse` non si aspetta né l'ordine di prima né tutte le righe senza tetto riceve le stesse risposte di prima ([nota di rilascio](rilascio-v0.10.0.md)).
 
 - **`guards`** in `corpus_transaction`: `[{key, expected}]`, i documenti letti e non scritti, controllati nello stesso turno delle scritture. Se uno non torna, l'errore è lo stesso di `expected`, con la chiave della guardia. Un documento fuori dalla sessione vale come assente. Le operazioni più le guardie stanno in `limits.transaction_operations`. Senza `guards`, tutto è come prima.
 - **Campi sconosciuti rifiutati** (incompatibile):
