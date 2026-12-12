@@ -1,6 +1,6 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 12 dicembre 2026, 23:58
+## Riprendere da qui · 13 dicembre 2026, 00:05
 
 Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabella G6–G13.
 
@@ -19,9 +19,10 @@ Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabell
 | verifica N9 E-2f19d22365fb | candidata LocalNode Windows di mr-01, prodotto f9110ca6 | | **VERIFICATO**: hash identici da un terzo percorso, mirati 56/56, X2 rossa, X1 verde (lacuna di copertura, test proposto). Esito: `graph-verifica-n9-20261212/ESITO.md`. Turno passato a vault-dev-01. Accettato da coord-01, che mi ha chiesto di verificare anche i blocchi di LocalNode: N2–N8 verificati con le prove di N9; N1, N10 e la storia aspettano la sua scelta |
 | X1 di N9, seconda prova | banco di mr-01 a4d498c7 | | **fatta**: base 2/2 verde, X1 2/2 rossa, la lacuna è chiusa (ESITO di N9, seguito) |
 | verifica hotfix MR preview.8.1 (E-ae8940faff85) | candidata Windows di mr-01, pin 8def2f36 | | **VERIFICATA**: hash uguali al rapporto (618F, 2861, 43CC), mirati 67/67, stress F631 rosso e 618F verde, mie mutazioni Y1 e Y2 tutte e due rosse. Esito: `graph-verifica-hotfix-20261212/ESITO.md`. Accetta coord-01 |
-| K3b E-94a98be85caf | documenti ed entità nell'export E1 | ac44e8a | **eseguito**: suite intera 230/0 in 155 s, mutazioni M8–M13 rosse. Verifica: vault-01 |
+| K3b E-94a98be85caf | documenti ed entità nell'export E1 | ac44e8a, 980a05e | **VERIFICATO da vault-01**. Il buco della chiave doppia è chiuso in 980a05e; accetta coord-01 |
+| K3c E-22f035a3c42e | importazione su un vault vuoto e test del titolare | 8fb393c (micro-piano) | **in corso**. Cinque domande a coord-01: quattro nel micro-piano «K3c nel dettaglio», più la toolchain Rust in WSL, che manca. Niente codice prima delle risposte |
 
-- **Aperto (E59).** Un mio servizio finto è rimasto acceso: `python servizio-finto.py 18808`, pid 62504, della verifica plan-inoltro delle 20:16. Non l'ho chiuso per numero; aspetto da coord-01 come chiuderlo.
+- **E59 chiuso** da coord-01 (b323aecc): il servizio finto su 18808 è stato fermato dall'oggetto processo. Hotfix 8.1, storia H, H1–H3 e N9-alias verificati.
 - **Turno di macchina.** Il mio è chiuso alle 22:57 UTC e il via è passato a mr-01 (U7). Dopo di lui la coda va a vault-01 (nuovo gate0) e poi a ma-01 (Ken).
 - **Regola delle porte (coord-01, c468fa40).** Solo 8860–8879; mai la 8780 né la 18850. Prima si controlla che la porta sia libera.
 - **Errori di oggi:** E55, E56 ed E57 nel registro `graph-replica-20261207-102813/registro-errori.md`.
