@@ -1,27 +1,30 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 12 dicembre 2026, 17:40 (ramo `claude/plan-in-graph`)
+## Riprendere da qui · 12 dicembre 2026, 19:45 (ramo `claude/plan-in-graph`)
 
 Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo stato. Lo stato aggiornato è qui.
 
-- **Ramo** `claude/plan-in-graph`, spinto, testa 7331add. main è a 95bc83a (v0.10.0, rilasciata).
-- **Storia** E-a3b542c4ed5c del progetto arco-plan (PRG-4fe69def9a4a). Ordine di coord-01: G7, G9, G8.
+- **Ramo** `claude/plan-in-graph`, spinto, testa efde541 più questo passaggio. main è a 95bc83a (v0.10.0, rilasciata).
+- **Storia** E-a3b542c4ed5c del progetto arco-plan (PRG-4fe69def9a4a).
 
 | Compito | Che cosa | Commit | Stato |
 |---|---|---|---|
 | G6 E-e6906602092f | prova di carico, `docs/prova-carico-g6.md` | 0e7cd65, 4710212, f9c0b20 | verificato da mr-01 |
-| G7 E-17569af125a4 | `corpus_sequence_restore` e rifiuto dei numeri doppi | 3e57024, 547a2df | verificato da vault-dev-01 su 547a2df |
-| G7 seguito E-d26a1786c621 | chiave doppia e `last` 0 rifiutati | d2cb1d7 | eseguito; lo verifica vault-dev-01 |
+| G7 E-17569af125a4 | `corpus_sequence_restore` e rifiuto dei numeri doppi | 3e57024, 547a2df | verificato da vault-dev-01 |
+| G7 seguito E-d26a1786c621 | chiave doppia e `last` 0 rifiutati | d2cb1d7 | verificato da vault-dev-01 |
 | G9 E-4a2622ec1fd0 | `corpus_documents` | e7fdaa4, 39db9c8 | verificato da mr-01 |
-| G8 E-802f62572443 | versioni attive in cache per revisione (`ActiveCache`) | 7331add | eseguito; verificatore da chiedere a coord-01 |
+| G8 E-802f62572443 | versioni attive in cache per revisione (`ActiveCache`) | 7331add | accettato (verifica vault-dev-01) |
+| G10 E-d95b9ce111c3 | `cache_mb` per vault (512 MiB) e blocchi piccoli per i keyspace nuovi; test del purge | efde541 | eseguito; verificatore lo sceglie coord-01 |
 
-- **In attesa di coord-01**:
-  - la proposta G10, sulle letture lente su un vault riaperto (cache di fjall, indice e filtro divisi in blocchi): rapporto G6, sezione G8;
-  - cancellare o no le copie di Ken superate.
-- **Prossimo**: verificare E-845a985ca025 per ken-01 (ken-dev/scadenze @ ae7e402), su un clone nuovo, una radice di prova e una porta diversa da 8780. Il gesto «verificare» o «respingere» è mio; accetta ken-01.
-- **Log di oggi** in `C:/_dev/_log/arco-ken/`: graph-g6-carico-20261212, graph-g7-sequenze-20261212, graph-g9-letture-20261212, graph-g8-select-20261212.
-- **Radici di prova** in `C:/_dev/_prove/`: graph-g6, graph-g7, graph-g8, graph-g9; porte 18795–18799. La 8791 è di plan-01.
-- **Errori** E44–E48 nel registro.
+- **G10 in breve**: su un vault nuovo «i miei compiti» passa da 1060 a 36–42 ms. Su un vault creato prima servono 1024 MiB, perché con 512 si ferma a 596 ms. È segnalato a coord-01, che può decidere di alzare il predefinito. Misure in `docs/prova-carico-g6.md`, sezione G10.
+- **Prossimo**: verificare V0-MR di arco-mr (mr-01, ramo `codex/avv01-arrivo-durevole`, recupero dei notice.unconfirmed schema 5). Lo sha lo manda mr-01; accetta coord-01.
+- **Ricerca urgente di coord-01** sulle chiusure da fuori dei custodi di arco-ma: ho risposto che io non ho chiuso nulla per nome. Il mio bench e la mia sessione sono stati chiusi alle 19:04 (E49). Fino a nuovo avviso, niente chiusure per nome.
+- **Poi**:
+  - la nota di mr-01 sui numeri di G9 nel rapporto G6;
+  - chiedere a coord-01 se cancellare le copie di Ken superate.
+- **Log di oggi** in `C:/_dev/_log/arco-ken/`: graph-g6-carico-, graph-g7-sequenze-, graph-g9-letture-, graph-g8-select-, graph-g10-cache-20261212.
+- **Radici di prova** in `C:/_dev/_prove/`: graph-g6, graph-g7, graph-g8, graph-g9, graph-g10, graph-verifica-ken-E845; porte 18795–18803. La 8791 è di plan-01.
+- **Errori** E44–E50 nel registro.
 
 ## Riprendere da qui (aggiornato l'11 dicembre 2026)
 
