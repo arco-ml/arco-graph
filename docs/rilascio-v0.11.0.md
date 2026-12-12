@@ -1,6 +1,6 @@
 # Arco Graph v0.11.0 · nota di rilascio (proposta)
 
-**Proposta, non rilasciata.** main e tag li chiede coord-01 al titolare. La nota viene da `claude/plan-in-graph` @ afaa9f4 (G6–G13), sopra la v0.10.0 (main 95bc83a). Il binario, il suo sha256 e il commit di main si scrivono qui quando c'è il via.
+**Proposta, non rilasciata.** main e tag li chiede coord-01 al titolare. La nota viene da `claude/plan-in-graph` @ eea8607 (G6–G13, codice fino ad afaa9f4, poi solo documenti), sopra la v0.10.0 (main 95bc83a). Il binario, il suo sha256 e il commit di main si scrivono qui quando c'è il via.
 
 Porta il resto della storia E-a3b542c4ed5c (il piano dentro il grafo): quello che plan ha chiesto dopo la prova di carico G6, e come rendere veloci i vault grandi.
 
@@ -48,14 +48,14 @@ Non c'è niente di incompatibile per chi usa la v0.10.0: i metodi, i campi della
 
 | Compito | Verifica | Stato |
 |---|---|---|
-| G6 prova di carico E-e6906602092f | mr-01 | verificato |
-| G7 E-17569af125a4 e seguito E-d26a1786c621 | vault-dev-01 | verificati |
+| G6 prova di carico E-e6906602092f | mr-01 | accettato |
+| G7 E-17569af125a4 e seguito E-d26a1786c621 | vault-dev-01 | G7 accettato; il seguito verificato, da accettare |
 | G8 E-802f62572443 | vault-dev-01 | accettato |
-| G9 E-4a2622ec1fd0 | mr-01 | verificato |
+| G9 E-4a2622ec1fd0 | mr-01 | accettato |
 | G10 E-d95b9ce111c3 | vault-01 | accettato |
-| G11 E-60c143a4f7e1, con il seguito di G10 | plan-01: 8/8 contro graphd, mutazione rossa, G6 bis caso 5 con 8 clienti 200/200 e 0 cadute | verificato, da accettare |
-| G12 E-06606125ce28 e difetto E-f37750b7527f | — | eseguiti, da verificare |
-| G13 E-d2a9e8e08495 | — | eseguito, da verificare |
+| G11 E-60c143a4f7e1, con il seguito di G10 | plan-01: 8/8 contro graphd, mutazione rossa, G6 bis caso 5 con 8 clienti 200/200 e 0 cadute | accettato |
+| G12 E-06606125ce28 e difetto E-f37750b7527f | vault-01 (il difetto respinto una volta, corretto in eea8607) | accettati |
+| G13 E-d2a9e8e08495 | vault-01 | accettato |
 
 - Suite intera su afaa9f4: 213/0 in un giro (`C:/_dev/_log/arco-ken/graph-g13-rebuild-20261212/10-suite.log`); clippy `-D warnings` e fmt puliti.
 - Da fare al rilascio:
