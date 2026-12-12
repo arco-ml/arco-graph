@@ -100,7 +100,12 @@ fn status(call: &Call<'_>, parameters: Value) -> Result<Value> {
         .get(call.vault)
         .and_then(|vault| vault.codec)
         .map(|codec| json!({"codec":codec.name(),"level":codec.level(),"progress":progress}));
-    Ok(json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes,"originals":originals}))
+    // G10: the block cache the mounted vault was opened with, so `cache_mb` can be checked.
+    let cache_bytes = mounted.map(|mounted| mounted.vault.block_cache_capacity());
+    Ok(
+        json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes,"cache_bytes":cache_bytes,
+        "originals":originals}),
+    )
 }
 
 pub(super) const UNMOUNT: Method = Method {

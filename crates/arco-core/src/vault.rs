@@ -16,8 +16,9 @@ use crate::{
 };
 
 /// Storage and in-memory read policies for a single vault.
-/// Default of [`VaultOptions::block_cache_bytes`]: 512 MiB.
-pub const DEFAULT_BLOCK_CACHE_BYTES: u64 = 512 * 1024 * 1024;
+/// Default of [`VaultOptions::block_cache_bytes`]: 64 MiB. Vaults created from G10 have small
+/// index and filter blocks and are fast with less; an older large vault is rebuilt instead.
+pub const DEFAULT_BLOCK_CACHE_BYTES: u64 = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, Copy)]
 pub struct VaultOptions {
@@ -149,6 +150,11 @@ impl Vault {
 
     pub fn disk_space(&self) -> Result<u64> {
         Ok(self.db.disk_space()?)
+    }
+
+    /// Bytes of the block cache this vault was opened with (G10, `block_cache_bytes`).
+    pub fn block_cache_capacity(&self) -> u64 {
+        self.db.cache_capacity()
     }
 
     pub fn branches_for(&self, context: &ReadContext) -> Result<Vec<BranchRecord>> {

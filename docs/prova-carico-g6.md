@@ -120,7 +120,7 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 ## G10: la cache dei blocchi e i blocchi piccoli
 
 **Fatto, tutte e due le strade.**
-- `cache_mb` per vault, 512 MiB se non si scrive (`VaultOptions::block_cache_bytes` in arco-core).
+- `cache_mb` per vault (`VaultOptions::block_cache_bytes` in arco-core). Il predefinito era 512 MiB nelle misure qui sotto; dopo l'accettazione coord-01 l'ha portato a 64 MiB, perché a 512 non aiuta i vault vecchi e ai nuovi non serve. La riga «predefinito 512» della tabella va letta come `cache_mb` 512.
 - I keyspace nuovi hanno indice e filtro divisi in blocchi piccoli a ogni livello (`small_blocks` in `crates/arco-core/src/storage.rs`).
 - Dentro G10 c'è anche il test che vede lo svuotamento della cache di G8 dopo un purge (`a_purge_empties_the_cache_of_active_versions`, unitario in `fields.rs`). La mutazione che lo toglie lo rende rosso.
 
@@ -151,7 +151,7 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 
 **Non provato.**
 - Un vault vecchio ricostruito con export e restore in un vault nuovo (la strada indicata da coord-01 per i vault vecchi e grandi).
-- La memoria del processo con 512 MiB pieni.
+- La memoria del processo con la cache piena.
 - Più vault grandi nello stesso servizio.
 
 ## Che cosa non è provato

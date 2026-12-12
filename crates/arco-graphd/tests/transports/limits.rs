@@ -317,15 +317,17 @@ fn limits_outside_their_range_stop_the_service_and_errors_read_as_text() {
             "{wrong}"
         );
     }
-    vault_with(json!(64));
-    // A read mounts the vault with that cache: an absent key, answered.
-    let missing = call(
-        &path,
-        "ken",
-        "corpus_document",
-        json!({"vault":"m","key":"nessuno"}),
-    );
-    assert!(missing.get("revision").is_some(), "{missing}");
+    // The cache the mounted vault really has: the configured one, else 64 MiB. One MCP session
+    // keeps the service, so the read mounts the vault and vault_status then sees it mounted.
+    for (cache, bytes) in [(json!(48), 48u64 << 20), (Value::Null, 64 << 20)] {
+        vault_with(cache);
+        let mut mcp = Mcp::start(&path, "ken");
+        mcp.tool("corpus_document", json!({"vault":"m","key":"nessuno"}))
+            .unwrap();
+        let status = mcp.tool("vault_status", json!({"vault":"m"})).unwrap();
+        assert_eq!(status["cache_bytes"], json!(bytes), "{status}");
+        mcp.close();
+    }
 
     // A note outside the main branch policy: the message, not the internal name of the error.
     std::fs::write(

@@ -42,7 +42,7 @@ pub(crate) struct VaultConfig {
     pub(crate) path: PathBuf,
     pub(crate) durability: Durability,
     pub(crate) forward_cache_bytes: Option<usize>,
-    /// MiB of the storage block cache of this vault (G10), from 1 to 65536; 512 by default.
+    /// MiB of the storage block cache of this vault (G10), from 1 to 65536; 64 by default.
     pub(crate) cache_mb: Option<u64>,
     #[serde(default)]
     pub(crate) extraction_profile: ExtractionProfile,
