@@ -94,6 +94,7 @@ Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.5.0 riceve le
 
 - **`corpus_transaction`.** Più documenti in un turno, un batch e una revisione: tutti o nessuno. Ogni operazione ha i campi di `corpus_import`.
 - **`expected`** in `corpus_import` e in ogni operazione di `corpus_transaction`: l'UID della versione attiva, oppure `"absent"`. Se non corrisponde non si scrive niente e l'errore è `document <chiave> changed: active version is <uid>` (o `is absent`).
+- **`guards`** in `corpus_transaction` (dopo la v0.9.2): `[{key, expected}]`, i documenti letti e non scritti, controllati nello stesso turno. Se uno non torna, l'errore è lo stesso di `expected`, con la chiave della guardia. Un documento fuori dalla sessione vale come assente. Le operazioni più le guardie stanno in `limits.transaction_operations`. Senza `guards`, tutto è come prima.
 - **`corpus_document`.** La versione attiva di una chiave, con il suo UID; `"document": null` se la chiave non c'è o la sessione non la vede.
 - **`limits.transaction_operations`** (100, da 1 a 10.000).
 

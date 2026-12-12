@@ -1985,7 +1985,7 @@
       "name": "corpus_import"
     },
     {
-      "description": "Write several documents in one revision, all or none; each may name the active version it expects",
+      "description": "Write several documents in one revision, all or none; each may name the active version it expects, and guards name documents read but not written",
       "inputSchema": {
         "additionalProperties": false,
         "oneOf": null,
@@ -2016,6 +2016,37 @@
               }
             },
             "type": "object"
+          },
+          "guards": {
+            "description": "Documents this transaction read without writing them, each with the active version read (or \"absent\"), checked in the same turn as the writes. If one changed, nothing is written and the error names that key. A document this call cannot see reads as absent. Operations and guards together count against limits.transaction_operations.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "expected": {
+                  "description": "The UID of the active version (from corpus_import or corpus_document), or \"absent\" for a key with no active version. On a mismatch nothing is written.",
+                  "oneOf": [
+                    {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    {
+                      "const": "absent"
+                    }
+                  ]
+                },
+                "key": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "expected"
+              ],
+              "type": "object"
+            },
+            "maxItems": 99,
+            "type": "array"
           },
           "operations": {
             "items": {

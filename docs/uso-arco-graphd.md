@@ -198,6 +198,17 @@ Se il controllo non passa, non si scrive niente e l'errore dice quale chiave è 
 
 `corpus_transaction` scrive più documenti in **un turno, un batch, una revisione**: tutti o nessuno. Ogni operazione ha i campi di `corpus_import` (`document`, `document_format`, `entity_refs`, `expected`).
 
+**Guardie** (`guards`, dopo la v0.9.2). Sono i documenti che la transazione ha letto e su cui decide, ma che non scrive. Ogni guardia ha `key` ed `expected`, come sopra, e lo scrittore la controlla nello stesso turno delle scritture.
+- Se una guardia non torna, non si scrive niente. L'errore è quello di `expected`, con la chiave della guardia: `document plan/storia/P changed: active version is 9`.
+- Le guardie si controllano anche quando le scritture non cambiano niente.
+- Un documento che la chiamata non può vedere (anelli e scope della sessione, o il `context` della chiamata) vale come assente: una guardia fallita non ne dice la versione.
+- Ogni chiave si guarda una volta sola. Le operazioni più le guardie stanno in `limits.transaction_operations`.
+
+Esempio: un figlio si accetta solo se il padre è ancora aperto. Senza la guardia, un'altra chiamata può chiudere il padre in mezzo (il write skew).
+```sh
+arco-graphd cli config.json plan call corpus_transaction '{"vault":"plan","guards":[{"key":"plan/storia/P","expected":4}],"operations":[{"document":{"key":"plan/task/C","title":"C","ring":"Public","scope":0,"original":[],"segments":[],"claims":[]},"expected":"absent"}]}'
+```
+
 ```json
 {"vault":"plan","operations":[
   {"document":{"key":"plan/task/E-1", … affidato_a Ken …},"expected":1},

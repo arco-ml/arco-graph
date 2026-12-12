@@ -42,7 +42,7 @@ Ogni limite operativo si imposta dalla configurazione. Il predefinito è il valo
 
 | Campo | Dove | Che cosa limita | Predefinito | Intervallo |
 |---|---|---|---|---|
-| `limits.transaction_operations` | radice | documenti in una `corpus_transaction` | 100 | 1 – 10.000 |
+| `limits.transaction_operations` | radice | documenti più guardie in una `corpus_transaction` | 100 | 1 – 10.000 |
 
 Vale anche `max_request_bytes`: una transazione è una sola richiesta.
 

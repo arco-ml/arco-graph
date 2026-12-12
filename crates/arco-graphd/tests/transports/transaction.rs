@@ -361,6 +361,167 @@ fn mcp_lists_the_new_tools_and_a_second_writer_with_the_same_version_loses() {
     mcp.close();
 }
 
+/// G2: the write skew of plan-01 through MCP. A child is accepted while another call closes its
+/// parent. Without a guard both land (the skew); with a guard on the parent the late call is
+/// refused, names the parent and writes nothing. Guards count against the operations limit.
+#[test]
+fn a_guard_on_the_parent_closes_the_write_skew_over_mcp() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    config(&path);
+    let mut mcp = Mcp::start(&path, "plan");
+    let tools = mcp.send(json!({"jsonrpc":"2.0","id":98,"method":"tools/list"}));
+    let transaction = tools["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|tool| tool["name"] == "corpus_transaction")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        transaction["inputSchema"]["properties"]["guards"]["maxItems"],
+        2
+    );
+
+    let parent = |key: &str, state: &str| {
+        json!({"key":key,"title":key,"ring":"Public","scope":0,
+            "original":state.as_bytes(),"segments":[],"claims":[]})
+    };
+    let open = |mcp: &mut Mcp, key: &str| {
+        mcp.tool(
+            "corpus_transaction",
+            json!({"vault":"m","operations":[{"document":parent(key,"aperta"),"expected":"absent"}]}),
+        )
+        .unwrap()["documents"][0]["document"]
+            .as_u64()
+            .unwrap()
+    };
+
+    // Before: no guard. Both agents read P1 open; one closes it, the other accepts a child.
+    let read = open(&mut mcp, "plan/storia/P1");
+    mcp.tool(
+        "corpus_transaction",
+        json!({"vault":"m","operations":[{"document":parent("plan/storia/P1","chiusa"),"expected":read}]}),
+    )
+    .unwrap();
+    let skew = mcp
+        .tool(
+            "corpus_transaction",
+            json!({"vault":"m","operations":[{"document":row(1,"figlio di P1 accettato"),"expected":"absent"}]}),
+        )
+        .unwrap();
+    assert_eq!(skew["written"], true, "without a guard the skew lands");
+
+    // After: the same story on P2, with the parent guarded.
+    let read = open(&mut mcp, "plan/storia/P2");
+    let closed = mcp
+        .tool(
+            "corpus_transaction",
+            json!({"vault":"m","operations":[{"document":parent("plan/storia/P2","chiusa"),"expected":read}]}),
+        )
+        .unwrap()["documents"][0]["document"]
+        .as_u64()
+        .unwrap();
+    let read_doc = |mcp: &mut Mcp, key: &str| {
+        mcp.tool("corpus_document", json!({"vault":"m","key":key}))
+            .unwrap()
+    };
+    let before = read_doc(&mut mcp, "plan/none")["revision"].clone();
+    let refused = mcp
+        .tool(
+            "corpus_transaction",
+            json!({"vault":"m",
+                "guards":[{"key":"plan/storia/P2","expected":read}],
+                "operations":[{"document":row(2,"figlio di P2 accettato"),"expected":"absent"}]}),
+        )
+        .unwrap_err();
+    assert_eq!(
+        refused,
+        format!("document plan/storia/P2 changed: active version is {closed}")
+    );
+    let after = read_doc(&mut mcp, "plan/registro/2");
+    assert_eq!(after["revision"], before, "nothing written");
+    assert_eq!(after["document"], Value::Null);
+
+    // A guard that holds lets the write through; a guard is not a written document.
+    let through = mcp
+        .tool(
+            "corpus_transaction",
+            json!({"vault":"m",
+                "guards":[{"key":"plan/storia/P2","expected":closed},{"key":"plan/regola/R","expected":"absent"}],
+                "operations":[{"document":row(2,"figlio di P2 rifiutato, registrato")}]}),
+        )
+        .unwrap();
+    assert_eq!(through["documents"].as_array().unwrap().len(), 1);
+
+    // Operations and guards together stay within the limit (3 in this configuration).
+    let crowded = mcp
+        .tool(
+            "corpus_transaction",
+            json!({"vault":"m",
+                "guards":[{"key":"plan/a","expected":"absent"},{"key":"plan/b","expected":"absent"}],
+                "operations":[{"document":row(3,"x")},{"document":row(4,"y")}]}),
+        )
+        .unwrap_err();
+    assert_eq!(crowded, "operations and guards together must be at most 3");
+    mcp.close();
+}
+
+/// A guard sees what the call may read: a hidden document reads as absent, and a failed guard
+/// does not tell its version.
+#[test]
+fn a_guard_reads_within_the_session_from_the_cli() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    config(&path);
+    let hidden = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","operations":[{"document":task("S-1","Etzel","Operational")}]}),
+    )["documents"][0]["document"]
+        .as_u64()
+        .unwrap();
+    let public = json!({"max_ring":"Public","allowed_scopes":[]});
+    let absent = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","context":public,
+            "guards":[{"key":"plan/task/S-1","expected":"absent"}],
+            "operations":[{"document":row(1,"a")}]}),
+    );
+    assert_eq!(absent["written"], true);
+    let guessed = call_error(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","context":public,
+            "guards":[{"key":"plan/task/S-1","expected":hidden}],
+            "operations":[{"document":row(2,"b")}]}),
+    );
+    assert_eq!(
+        guessed.trim(),
+        "Error: document plan/task/S-1 changed: active version is absent"
+    );
+    let staff = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","guards":[{"key":"plan/task/S-1","expected":hidden}],
+            "operations":[{"document":row(2,"b")}]}),
+    );
+    assert_eq!(staff["written"], true);
+    let unknown = call_error(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","guards":[{"key":"plan/x","expected":"absent","oltre":1}],
+            "operations":[{"document":row(3,"c")}]}),
+    );
+    assert!(unknown.starts_with("Error:"), "{unknown}");
+}
+
 fn numbered(text: &str) -> Value {
     json!({"document":{"key":"plan/registro/{n}","title":"riga {n}","ring":"Public","scope":0,
         "original":text.as_bytes(),"segments":[],"claims":[]},"sequence":"registro/arco-ken"})

@@ -107,6 +107,11 @@ pub(super) fn field_schema(field: &str) -> Value {
                 "sequence":{"type":"string","minLength":1,"maxLength":256,
                     "description":"Number this new document with the next value of this sequence (main branch only). {n} in the key and title becomes the number."}}}})
         }
+        "guards" => {
+            json!({"type":"array","items":{"type":"object","required":["key","expected"],"additionalProperties":false,
+            "properties":{"key":{"type":"string","minLength":1},"expected":field_schema("expected")}},
+            "description":"Documents this transaction read without writing them, each with the active version read (or \"absent\"), checked in the same turn as the writes. If one changed, nothing is written and the error names that key. A document this call cannot see reads as absent. Operations and guards together count against limits.transaction_operations."})
+        }
         "sequence" => json!({"type":"string","minLength":1,"maxLength":256}),
         "kind" => json!({"type":"string","minLength":1,
             "description":"Kind of the entities: those a document names as its subject."}),

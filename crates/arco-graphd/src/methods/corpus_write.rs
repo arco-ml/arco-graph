@@ -48,6 +48,16 @@ struct Transaction {
     #[serde(flatten)]
     view: View,
     operations: Vec<Operation>,
+    /// Documents read but not written, checked in the writer's turn (from G1/G2).
+    #[serde(default)]
+    guards: Vec<GuardInput>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GuardInput {
+    key: String,
+    expected: ExpectedVersion,
 }
 
 /// `expected`: the UID of the active version, or "absent" for a key with no active version.
@@ -197,10 +207,10 @@ fn import(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
 
 pub(super) const TRANSACTION: Method = Method {
     name: "corpus_transaction",
-    description: "Write several documents in one revision, all or none; each may name the active version it expects",
+    description: "Write several documents in one revision, all or none; each may name the active version it expects, and guards name documents read but not written",
     access: Access::Write,
     required: &["operations"],
-    optional: &["branch"],
+    optional: &["branch", "guards"],
     schema: Some(operations_limit),
     federation: false,
     run: Run::View(transaction),
@@ -208,6 +218,8 @@ pub(super) const TRANSACTION: Method = Method {
 
 fn operations_limit(schema: &mut Value, limits: &Limits) {
     schema["properties"]["operations"]["maxItems"] = json!(limits.transaction_operations);
+    schema["properties"]["guards"]["maxItems"] =
+        json!(limits.transaction_operations.saturating_sub(1));
 }
 
 fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
@@ -219,6 +231,17 @@ fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     if p.operations.is_empty() || p.operations.len() > max {
         return Err(format!("operations must be between 1 and {max}").into());
     }
+    if p.operations.len() + p.guards.len() > max {
+        return Err(format!("operations and guards together must be at most {max}").into());
+    }
+    let guards = p
+        .guards
+        .into_iter()
+        .map(|guard| arco_core::Guard {
+            key: guard.key,
+            expected: guard.expected.into(),
+        })
+        .collect();
     let writes = p
         .operations
         .into_iter()
@@ -231,7 +254,8 @@ fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
             )
         })
         .collect::<Result<Vec<_>>>()?;
-    let documents = vault.transact(p.view.branch, writes)?;
+    let documents =
+        vault.transact_guarded_for(p.view.branch, Some(call.context()), guards, writes)?;
     let written = documents.iter().any(|item| item.written);
     let revision = documents
         .iter()
