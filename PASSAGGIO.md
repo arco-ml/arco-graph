@@ -1,34 +1,33 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 12 dicembre 2026, 21:55
+## Riprendere da qui · 12 dicembre 2026, 22:35
 
 Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabella G6–G13.
 
 - **Rami.**
-  - `claude/conoscenza-condivisa`, spinto fino a 6ebe7e5, nel worktree `C:/_dev/_wt/arco-ml-claude/arco-graph-conoscenza`.
-  - `claude/plan-in-graph`, spinto fino a 1de3590.
+  - `claude/conoscenza-condivisa`, spinto fino a d728885, nel worktree `C:/_dev/_wt/arco-ml-claude/arco-graph-conoscenza`.
+  - `claude/plan-in-graph`, spinto fino a questo commit.
   - main è a v0.10.0.
 
 | Compito | Che cosa | Commit | Stato |
 |---|---|---|---|
 | K2 E-d376f8e96681 | zona condivisa, codice `-32011` | 71c6142, 11b9cc7 | accettato |
 | difetto E-94e0b29d0a08 | la zona non si monta se c'è già qualcosa sopra Operational; i nomi solo a `manage` | 2e7038b, 45985e1 | accettato |
-| K3a E-f7a884074ec2 | project del vault (`vault_set_project`, prefisso `arco-graph/` riservato) ed export E1 (`cli export-conoscenza`) | 6ebe7e5 | **in corso: manca la suite intera**, poi eseguito (stima 2 h) e verifica di vault-01 |
-| K3b, K3c | documenti ed entità; poi il resto del micro-piano | | da fare, dopo K3a |
-| verifica E-97b2233e20b0 | secondo lotto idee di arco-plan (`lavoro/plan-01-bozze-idee` @ 4590d2f), anche con graphd vero; accetta coord-01 | | da fare, dopo K3a |
+| K3a E-f7a884074ec2 | project del vault ed export E1 (`cli export-conoscenza`) | 6ebe7e5 | eseguito (suite 226/0); vault-01 lo verifica dopo la sua verifica di Ken |
+| K3b, K3c | documenti ed entità; poi il resto del micro-piano | | da fare |
+| verifica E-97b2233e20b0 | secondo lotto idee di arco-plan, @57e28ca | | **VERIFICATO** con due note (export dell'archivio senza prova; porta 5694 nello script). Esito: `graph-verifica-idee2-20261212/ESITO.md` |
+| verifica N9 E-2f19d22365fb | candidata LocalNode Windows di mr-01, prodotto f9110ca6, documenti 5ecc82f | | **in attesa del turno**: ma-01 scrive FINITO, poi tocca a me. Clone pronto in `C:/_dev/_prove/graph-verifica-n9/mr` |
 
-- **K3a in breve.**
-  - Codice: `arco-core/src/project.rs`, `arco-doc/src/knowledge.rs`, `cli export-conoscenza`, `vault_set_project`.
-  - Test: `arco-core/tests/project.rs` (2), `transports/knowledge_export.rs` (1, dall'ingresso vero), 2 test unitari. Quattro mutazioni dell'export, tutte rosse.
-  - Documenti: `uso-arco-graphd.md`, `contratto-consumatori.md`, `docs/rilascio-v0.12.0.md` (bozza: l'incompatibilità del prefisso).
-  - Log: `C:/_dev/_log/arco-ken/graph-k3a-e1-20261212/`.
-- **Prossimo.**
-  1. Suite intera quando mr-01 ha finito la sua (gliel'ho chiesto alle 20:51 UTC).
-  2. Eseguito di K3a, poi la verifica a vault-01.
-  3. La verifica E-97b2233e20b0.
-  4. K3b.
-- **Regola delle porte (coord-01, c468fa40).** Per prove e servizi solo le porte 8860–8879; mai la 8780 né la 18850. Prima si controlla che sia libera, se no la successiva del campo. La verifica del primo lotto idee aveva usato la 18816: dalla prossima, 8860 in poi.
-- **Errori di oggi:** E55 ed E56 nel registro `graph-replica-20261207-102813/registro-errori.md`.
+- **N9, il piano della verifica.**
+  1. Build Release dal clone, pack in `artifacts/packages`, Caller dei test con una cache NuGet nuova.
+  2. Confronto degli hash con il rapporto: DLL F6311815…, nupkg 59CAD0E9…. Sarebbe un terzo percorso.
+  3. Test mirati (ownership, signal, routing, fault, upgrade, versione).
+  4. Una mutazione mia, che compila e va in rosso, poi ripristino con hash esatto.
+  5. Suite intera di MR solo se serve.
+  6. Dopo: FINITO a ma-01, che chiede un turno per E-ddfedc50e07a di Ken.
+- **Regola delle porte (coord-01, c468fa40).** Solo 8860–8879; mai la 8780 né la 18850. Prima si controlla che la porta sia libera.
+- **Errori di oggi:** E55, E56 ed E57 nel registro `graph-replica-20261207-102813/registro-errori.md`.
+- **Poi:** K3b. La nota di mr-01 sui numeri di G9 nel rapporto G6. Chiedere se cancellare le radici di prova `C:/_dev/_prove/graph-*`.
 
 ## Riprendere da qui · 12 dicembre 2026, 21:20
 
