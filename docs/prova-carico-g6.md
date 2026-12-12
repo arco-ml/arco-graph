@@ -1,0 +1,80 @@
+# Prova di carico G6 · arco-graphd v0.10.0 con i gesti di arco-plan
+
+graph-01, 12 dicembre 2026. È il compito E-e6906602092f della storia E-a3b542c4ed5c. Lo schema l'ha concordato plan-01 (messaggi 37203f4e e 9dc7e2c9).
+
+## Come
+
+- **Il programma.** `arco-bench --g6 <arco-graphd> <radice di prova> <porta> [elementi]` (`crates/arco-bench/src/g6.rs`).
+  - Avvia il programma che gli si dà, qui l'asset `arco-graphd.exe` della release v0.10.0 (sha256 d6547939…), in HTTP su `127.0.0.1`.
+  - Gli parla solo da lì, cioè dall'ingresso vero.
+  - Rifiuta la porta 8780 e la radice del Ken di lavoro.
+- **Il vault «compiti».** Configurato come lo scrive Ken (`AgentMemory.Configuration`): `sync_data`, `main_branch_ring` Operational e `field_indexes` progetto, stato, esecutore, tipo e padre.
+- **Il carico.**
+  - 10 progetti, 20 attori e 15 partecipazioni per progetto.
+  - 5.000 elementi, il 10% storie e gli altri task figli di una storia.
+  - Ogni elemento ha 8 versioni, la prima con la forma di `elemento.crea` e le altre con quella di `elemento.sposta`, quindi 40.000 gesti in tutto.
+  - Ogni versione ha 8 claims: `in_progetto`, `affidato_a`, `figlio_di` e 5 `dipende_da` che cambiano da una versione all'altra, così le relazioni si riscrivono a ogni versione.
+- **I documenti di un gesto**, come li descrive plan-01:
+  - **scritti:** l'elemento, `plan/storia/<id>`, `plan/contatore/storia`, `plan/operazione/…`, `plan/fatto/{n}` e `plan/registro/{n}` (questi ultimi due numerati con sequenza). Una creazione scrive in più `plan/figlie/<padre>` e `plan/ordini/<prg>`;
+  - **guardie** (21–22): il progetto, l'indice delle partecipazioni e le 15 partecipazioni; poi `fermi`, `dipendenze`, `indice/waits` e `indice/regole`, assenti; e il padre al primo `iniziare`.
+- **Le misure dopo il caricamento.** Ogni gesto legge tutto prima di scrivere, come fa plan: `corpus_document` per ogni chiave e `get_raw_blob` per i testi che gli servono. Poi fa una sola `corpus_transaction`, e su un conflitto (-32010) ricomincia da capo, al più 5 tentativi e senza attesa (`EsecutoreGrafo`).
+- **Due modi per il numero del passo della storia:**
+  - **(a)** `plan/contatore/storia`, riscritto da ogni gesto, com'è oggi;
+  - **(b)** un documento numerato `plan/passo/{n}` con la sequenza di graph, senza contatore.
+- **La macchina.** Windows 11, 12 core e 24 thread, SSD, cliente e server sulla stessa macchina.
+
+Log: `C:/_dev/_log/arco-ken/graph-g6-carico-20261212/`:
+- `03-prova-200.log`: il giro breve, 200 elementi;
+- `04-prova-5000.log`: la prova vera;
+- `05-select-varianti.log`: le varianti di `corpus_select`.
+
+## Che cosa dice (5.000 elementi)
+
+| Misura | p50 | p95 | Note |
+|---|---|---|---|
+| Caricamento, gesto di sola scrittura (1000 → 5000 elementi) | 2,7 → 4,5 ms | 3,7 → 5,9 ms | 40.000 gesti in 148 s; vault di 381 MB |
+| «I miei compiti»: `corpus_select` per esecutore e stato ≠ chiuso, tutte le pagine | 360 ms | 389 ms | circa 200 righe, pagine da 100 |
+| Traversata a 3 passi (`corpus_traverse`) | 23 ms | 27 ms | 179 righe, nessun taglio |
+| 100 gesti di fila, letture più transazione | 26 ms | 30 ms | 29 chiamate per gesto |
+
+**Concorrenza.** Ogni cliente crea 25 figlie. «Conflitto» vuol dire almeno un tentativo rifiutato; «cadute» sono le figlie non create dopo 5 tentativi.
+
+| Caso | Numero del passo | 1 cliente | 4 clienti | 8 clienti |
+|---|---|---|---|---|
+| 5: stesso padre | (a) contatore | 43/s, 0 conflitti | 30/s, conflitti 37%, cadute 24% | 23/s, conflitti 49%, cadute 48% |
+| 5: stesso padre | (b) sequenza | 41/s | 34/s, conflitti 27%, cadute 26% | 23/s, conflitti 54%, cadute 47% |
+| 6a: altri padri, stesso progetto | (a) | 40/s | 27/s, conflitti 37%, cadute 27% | 21/s, conflitti 55%, cadute 47% |
+| 6a: altri padri, stesso progetto | (b) | 38/s | 30/s, conflitti 28%, cadute 26% | 23/s, conflitti 52%, cadute 48% |
+| 6b: altri progetti | (a) | 41/s | 28/s, conflitti 27%, cadute 26% | 21/s, conflitti 54%, cadute 48% |
+| 6b: altri progetti | (b) | 42/s | **58/s, 0 conflitti** | **59/s, 0 conflitti** |
+
+Nel caso 6b con la sequenza, il gesto con 8 clienti ha p50 135 ms e p95 147 ms. È solo l'attesa del turno: le chiamate vanno in fila una per volta, sia in HTTP sia con lo stdio di Ken.
+
+## Che cosa vuol dire per plan
+
+1. **Basta un documento in comune perché vada tutto in fila.** Nel caso 6b il solo `plan/contatore/storia` dà gli stessi conflitti dello stesso padre. Con 8 clienti insieme, quasi metà delle creazioni cade dopo 5 tentativi senza attesa.
+2. **Senza niente in comune, i conflitti spariscono** (6b con la sequenza) e il ritmo raddoppia. Per arrivarci servono due cose:
+   - il numero del passo dalla sequenza, non dal contatore;
+   - niente documento per progetto riscritto da ogni creazione. Oggi `plan/ordini/<prg>` tiene in fila tutto il progetto anche con la sequenza: è il caso 6a.
+3. **La finestra del conflitto è la fase di lettura**: 29 chiamate di seguito prima della transazione, circa 20 ms dei 26 di un gesto. Una lettura di più chiavi in una chiamata la ridurrebbe a 1–2 chiamate. Oggi graph non ce l'ha.
+4. **Le riprove senza attesa** con 8 clienti si rubano il turno l'una con l'altra. Un'attesa breve e casuale fra i tentativi (qualche ms) è una scelta di plan.
+
+## Che cosa vuol dire per graph
+
+- **`corpus_select` costa circa 100 ms fissi, più circa 3 ms a riga**, su questo vault:
+  - una pagina da 10 righe costa 125 ms, una da 100 circa 400 ms;
+  - la condizione conta poco (uguale, `not` o `any`): `05-select-varianti.log`.
+- **Il costo fisso** viene da `active_documents` (`fields.rs`). A ogni domanda legge tutti i puntatori alle versioni attive del ramo, quindi le centinaia di migliaia di versioni di fatti, registro, operazioni, storie e contatore. «I miei compiti» rallenta con tutto quello che plan scrive, non con il numero degli elementi. Il costo a riga è la lettura del record di ogni sorgente.
+- **Proposte, da decidere (non fatte):**
+  - un blocco che legga le versioni attive solo per i documenti del tipo chiesto, o che le tenga per revisione;
+  - un metodo di lettura di più chiavi in una chiamata (punto 3 qui sopra).
+- **Le altre misure** non mostrano niente da correggere:
+  - la traversata a 3 passi resta sotto i 30 ms;
+  - il gesto di sola scrittura cresce da 2,7 a 4,5 ms passando da 1.000 a 5.000 elementi.
+
+## Che cosa non è provato
+
+- Il gesto è costruito da me con la forma descritta da plan-01, non è il codice di plan.
+- Solo Windows e solo questa macchina.
+- Il server è stato avviato a parte, non dentro Ken; il percorso stdio di Ken non è misurato.
+- I numeri dicono come stanno le cose rispetto all'una e all'altra scelta. Una soglia accettabile non c'era, e non ne ho inventata una.
