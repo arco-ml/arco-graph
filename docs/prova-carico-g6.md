@@ -74,6 +74,12 @@ Nel caso 6b con la sequenza, il gesto con 8 clienti ha p50 135 ms e p95 147 ms. 
 
 ## Che cosa non è provato
 
+- **Quanto sono ripetibili i numeri.** mr-01 ha rifatto la prova su una copia nuova, con lo stesso asset, sulla stessa macchina ma piena di agenti al lavoro. Le misure della tabella principale («i miei compiti», traversata, gesti di fila) tornano entro il 20%. Non sono garantiti invece:
+  - il tempo del caricamento (+50% nella sua prova);
+  - i percentili grezzi della concorrenza (fino a +52% su alcuni p95).
+
+  Dipendono da quanto è occupata la macchina. Le quote dei conflitti e delle cadute vanno lette come ordine di grandezza.
+
 - Il gesto è costruito da me con la forma descritta da plan-01, non è il codice di plan.
 - Solo Windows e solo questa macchina.
 - Il server è stato avviato a parte, non dentro Ken; il percorso stdio di Ken non è misurato.
