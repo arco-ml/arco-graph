@@ -1,43 +1,57 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 12 dicembre 2026, 21:00 (ramo `claude/plan-in-graph`)
+## Riprendere da qui · 12 dicembre 2026, 21:20
 
 Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo stato. Lo stato aggiornato è qui.
 
-- **Ramo** `claude/plan-in-graph`, spinto fino a 90a0d7c. main è a 95bc83a (v0.10.0, rilasciata).
-- **Storia** E-a3b542c4ed5c del progetto arco-plan (PRG-4fe69def9a4a). G12 e G13 sono nel progetto arco-graph (PRG-9ef6e95056b0).
+- **Rami.**
+  - `claude/plan-in-graph`, spinto fino a eea8607 (G6–G13 e le note v0.11.0).
+  - `claude/conoscenza-condivisa`, spinto fino a 71c6142, nel worktree `C:/_dev/_wt/arco-ml-claude/arco-graph-conoscenza`.
+  - main è a 95bc83a (v0.10.0). Per la v0.11.0 coord-01 chiede il via al titolare.
+- **Storie.** E-a3b542c4ed5c (arco-plan, PRG-4fe69def9a4a). G12, G13 e la conoscenza condivisa E-8d05a853bc0c sono nel progetto arco-graph (PRG-9ef6e95056b0).
 
 | Compito | Che cosa | Commit | Stato |
 |---|---|---|---|
 | G6 E-e6906602092f | prova di carico, `docs/prova-carico-g6.md` | 0e7cd65, 4710212, f9c0b20 | verificato da mr-01 |
-| G7 E-17569af125a4 e seguito E-d26a1786c621 | `corpus_sequence_restore`, numeri e chiavi doppie rifiutati | 3e57024, 547a2df, d2cb1d7 | verificati da vault-dev-01 |
+| G7 E-17569af125a4 e seguito E-d26a1786c621 | `corpus_sequence_restore` | 3e57024, 547a2df, d2cb1d7 | verificati |
 | G9 E-4a2622ec1fd0 | `corpus_documents` | e7fdaa4, 39db9c8 | verificato da mr-01 |
 | G8 E-802f62572443 | versioni attive in cache per revisione | 7331add | accettato |
-| G10 E-d95b9ce111c3 | `cache_mb` e blocchi piccoli per i keyspace nuovi; test del purge | efde541, 55fbdb1 | accettato (verifica vault-01) |
-| G11 E-60c143a4f7e1, con il seguito di G10 (6e8109e) | guardia di `corpus_transaction` su una `corpus_select` | 775b01c, 39b4194 | verificato da plan-01, da accettare |
-| G12 E-06606125ce28 | export e restore di un vault vecchio, misurati: non sono una ricostruzione | da249c7 | eseguito |
-| difetto E-f37750b7527f | le doc indicavano export e restore come ricostruzione | da249c7 | eseguito |
-| G13 E-d2a9e8e08495 | `cli rebuild`: ricostruzione voce per voce a blocchi piccoli | 2900c31, afaa9f4 | eseguito; verificatore lo sceglie coord-01 |
-| note v0.11.0 | `docs/rilascio-v0.11.0.md`, proposta | 90a0d7c | mandate a coord-01; main e tag li chiede lui al titolare |
+| G10 E-d95b9ce111c3 | `cache_mb`, blocchi piccoli | efde541, 55fbdb1 | accettato |
+| G11 E-60c143a4f7e1 | guardia su una `corpus_select` | 775b01c, 39b4194 | verificato da plan-01 |
+| G12 E-06606125ce28 | export e restore di un vault vecchio, misurati | da249c7 | accettato |
+| G13 E-d2a9e8e08495 | `cli rebuild` | 2900c31, afaa9f4 | accettato |
+| difetto E-f37750b7527f | doc: rebuild prima di export e restore; rebuild solo a servizio fermo | da249c7, eea8607 | respinto da vault-01, corretto, di nuovo eseguito |
+| note v0.11.0 | `docs/rilascio-v0.11.0.md` | 90a0d7c | il via al titolare lo chiede coord-01 |
+| merge di main v0.10.0 in conoscenza-condivisa | conflitti solo nei documenti, test mirati 34/34 | c86b338 | fatto |
+| K2 E-d376f8e96681 | zona condivisa: `"shared_zone": true`, solo Public e Operational | 71c6142 | **in corso: manca la suite intera**, poi eseguito (stima 1 h 30 min) |
 
-- **G13 in breve.**
-  - Codice: `crates/arco-core/src/rebuild.rs` (`Vault::rebuild_into`, confronto `difference`); `cli rebuild` in `crates/arco-graphd/src/cli.rs`; `open_options` in `service.rs`.
-  - Test: `rebuild::tests` (3), `transports::rebuild`, e una parte nuova in `transports::purge`.
-  - Suite 213/0.
-  - Sul vault G6: 15 s; «i miei compiti» da 749 a 41 ms.
+- **K2 in breve.**
+  - Codice:
+    - `Error::SharedZoneRing` e `Vault::zone_accepts` / `check_shared_zone` in arco-core;
+    - i controlli sono in `corpus.rs` (plan), `graph_write.rs` (nodi) e `vault.rs` (fork e apertura);
+    - in graphd, `shared_zone` nella config.
+  - Test: `arco-core/tests/shared_zone.rs` (2) e `transports/shared_zone.rs` (2: CLI, MCP stdio, restore). Tre mutazioni rosse.
+  - Log: `C:/_dev/_log/arco-ken/graph-k2-zona-20261212/`.
+- **Prossimo.**
+  1. Suite intera nel worktree della conoscenza, quando la macchina è libera. Attesa: `scratchpad/attendi-test.ps1`, log 09.
+  2. Eseguito di K2, con «tempo: stima 1 h 30 min, reale …».
+  3. Il blocco dopo del micro-piano (`docs/micropiano_conoscenza-condivisa.md` sul ramo): K3, export E1.
 - **Verifiche fatte per altri, 12/12:**
-  - V0-MR (5d22483) ed E-e4271317b99d;
-  - l'inoltro di plan E-ed84a8ec59cb (5d00fde, nota sulla query string);
-  - AVV-01 A di arco-mr (12f06e3 + d93f609, nota sulla provenienza del PDB).
+  - V0-MR ed E-e4271317b99d;
+  - l'inoltro di plan E-ed84a8ec59cb;
+  - AVV-01 A di arco-mr;
+  - **il lotto idee di plan E-ed24ae2844c3**: VERIFICATO con una nota su M3 e su `idee.ps1:301`.
 
   Esiti in `C:/_dev/_log/arco-ken/graph-verifica-*`.
-- **Chiusure per nome**: fino a nuovo avviso, nessuna.
-- **Poi**:
-  - quello che ordina coord-01 (coda G vuota);
+- **Regola sui processi (coord-01, 12/12).**
+  - Mai chiudere un processo per numero da Git Bash, né per nome.
+  - Si chiude solo per handle (`$p.Kill()`, `Stop-Process -InputObject`), per job, o con il comando «ferma» del prodotto.
+  - Prima e dopo le prove pesanti, guardare che le sessioni degli agenti siano «aperto».
+- **Poi:**
   - la nota di mr-01 sui numeri di G9 nel rapporto G6;
-  - chiedere se cancellare le copie di Ken superate e le radici di prova.
-- **Radici di prova** in `C:/_dev/_prove/`: graph-g6 … graph-g13-rebuild, graph-verifica-*. Porte usate oggi: 18795–18816. La 8791 è di plan-01.
-- **Errori** E44–E54 nel registro.
+  - chiedere se cancellare le radici di prova (`C:/_dev/_prove/graph-*`).
+  - Porte usate oggi: 18795–18817.
+- **Errori**: E44–E55 nel registro.
 
 ## Riprendere da qui (aggiornato l'11 dicembre 2026)
 
