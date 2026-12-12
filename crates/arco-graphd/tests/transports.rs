@@ -26,6 +26,8 @@ mod originals;
 mod purge;
 #[path = "transports/registry.rs"]
 mod registry;
+#[path = "transports/sequence_restore.rs"]
+mod sequence_restore;
 #[path = "transports/transaction.rs"]
 mod transaction;
 #[path = "transports/traverse.rs"]

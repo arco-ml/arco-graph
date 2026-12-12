@@ -1,5 +1,6 @@
 //! Calls on a vault as a whole: mount, unmount, status, packing the originals, purging a key.
 //! They take no call context.
+use arco_proto::BranchId;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -20,6 +21,25 @@ struct PackOriginals {
     #[serde(rename = "vault")]
     _vault: String,
     max: Option<u64>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RestoreSequence {
+    #[serde(rename = "vault")]
+    _vault: String,
+    #[serde(default)]
+    branch: BranchId,
+    sequence: String,
+    last: u64,
+    entries: Vec<SequenceEntry>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SequenceEntry {
+    number: u64,
+    key: String,
 }
 
 #[derive(Deserialize)]
@@ -154,4 +174,44 @@ fn purge(call: &Call<'_>, parameters: Value) -> Result<Value> {
     let report = mounted.vault.purge_document(&p.key)?;
     mounted.clear_search();
     Ok(serde_json::to_value(report)?)
+}
+
+pub(super) const SEQUENCE_RESTORE: Method = Method {
+    name: "corpus_sequence_restore",
+    description: "Recreate a sequence from documents already numbered in their key, so the next numbered document takes last + 1 (management only)",
+    access: Access::Manage,
+    required: &["sequence", "last", "entries"],
+    optional: &["branch"],
+    schema: Some(sequence_restore_schema),
+    federation: false,
+    run: Run::Vault(sequence_restore),
+};
+
+fn sequence_restore_schema(schema: &mut Value, _limits: &crate::limits::Limits) {
+    schema["properties"]["last"] = json!({"type":"integer","minimum":0,
+        "description":"The last number the sequence gave; the next numbered document takes last + 1"});
+    schema["properties"]["entries"] = json!({"type":"array","description":
+        "The documents that took each number, from 1 to last; numbers may be missing. Every key must be a document of the branch",
+        "items":{"type":"object","additionalProperties":false,"required":["number","key"],
+            "properties":{"number":{"type":"integer","minimum":1},"key":{"type":"string"}}}});
+}
+
+/// For a move from another store: the rows keep their numbers, and the sequence goes on from
+/// `last`. Refused when the sequence already exists in the branch, when a number is 0 or above
+/// `last`, or when a key is not a document of the branch (the core checks, see sequence.rs).
+fn sequence_restore(call: &Call<'_>, parameters: Value) -> Result<Value> {
+    let p: RestoreSequence = serde_json::from_value(parameters)?;
+    let mounted = call.service.vault(call.session, call.vault)?;
+    let entries: Vec<(u64, String)> = p
+        .entries
+        .into_iter()
+        .map(|entry| (entry.number, entry.key))
+        .collect();
+    let revision = mounted
+        .vault
+        .restore_sequence(p.branch, &p.sequence, p.last, &entries)?;
+    Ok(
+        json!({"sequence":p.sequence,"branch":p.branch,"last":p.last,
+        "entries":entries.len(),"revision":revision}),
+    )
 }

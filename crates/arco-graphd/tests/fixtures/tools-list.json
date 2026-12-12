@@ -2208,6 +2208,60 @@
       "name": "corpus_sequence"
     },
     {
+      "description": "Recreate a sequence from documents already numbered in their key, so the next numbered document takes last + 1 (management only)",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "entries": {
+            "description": "The documents that took each number, from 1 to last; numbers may be missing. Every key must be a document of the branch",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "number": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "number",
+                "key"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "last": {
+            "description": "The last number the sequence gave; the next numbered document takes last + 1",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sequence": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "sequence",
+          "last",
+          "entries"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_sequence_restore"
+    },
+    {
       "description": "Read the visible active version of a document key, with its UID, subject and fields",
       "inputSchema": {
         "additionalProperties": false,

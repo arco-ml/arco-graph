@@ -80,6 +80,10 @@ fn every_call_keeps_its_permission() {
         ("vault_unmount", json!({"vault":"alpha"})),
         ("vault_pack_originals", json!({"vault":"alpha"})),
         ("corpus_purge", json!({"vault":"alpha","key":"k"})),
+        (
+            "corpus_sequence_restore",
+            json!({"vault":"alpha","sequence":"s","last":1,"entries":[]}),
+        ),
         ("scope_register", json!({"vault":"alpha","name":"s"})),
         (
             "branch_control",
@@ -128,5 +132,5 @@ fn every_call_keeps_its_permission() {
         let error = call_error(&config, "visitor", name, json!({"vault":"beta"}));
         assert!(error.contains("vault not authorized"), "{name}: {error}");
     }
-    assert_eq!(names.len(), 33);
+    assert_eq!(names.len(), 34);
 }

@@ -127,6 +127,7 @@ pub(crate) const METHODS: &[&Method] = &[
     &corpus_write::IMPORT,
     &corpus_write::TRANSACTION,
     &corpus_read::SEQUENCE,
+    &vault::SEQUENCE_RESTORE,
     &corpus_read::DOCUMENT,
     &corpus_read::SELECT,
     &corpus_read::FIELD_VALUES,
@@ -215,7 +216,8 @@ mod tests {
                 "vault_unmount",
                 "vault_pack_originals",
                 "corpus_purge",
-                "graph_federation_probe"
+                "graph_federation_probe",
+                "corpus_sequence_restore"
             ]
         );
         let federation: Vec<_> = METHODS

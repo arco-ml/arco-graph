@@ -261,6 +261,29 @@ arco-graphd cli config.json plan call corpus_sequence '{"vault":"plan","sequence
 - **Export e restore.** Il pacchetto porta le sequenze (ultimo numero e numeri dei documenti esportati). Il restore le ricrea nel ramo di import, sotto lo stesso spazio dei nomi delle chiavi (la risposta di `restore` le elenca in `sequences`); dopo il merge la numerazione riprende dall'ultimo numero. Un pacchetto con sequenze non si ripristina con la v0.6.0 o precedenti (`unknown field sequences`); uno senza sequenze sì.
 - **Con la v0.6.0** il vault si riapre e i documenti numerati si leggono come gli altri; il programma nuovo continua la numerazione. Ma un `corpus_purge` fatto con la v0.6.0 non toglie il numero del documento: la chiave resta nella sequenza (non il contenuto) e la lettura la salta.
 
+#### Ripristinare una sequenza da un altro archivio (dopo la v0.10.0, G7)
+
+Stato: **sul ramo `claude/plan-in-graph`, non ancora rilasciato.**
+
+Serve a chi sposta in graph un registro che ha già i suoi numeri, come plan da SQLite (blocco 18). Le righe si scrivono con il numero già nella chiave (`plan/registro/3`), senza `sequence`. Poi `corpus_sequence_restore`, che è un metodo di **gestione**, ricrea la sequenza: le righe restano quelle e la riga successiva numerata prende `last + 1`.
+
+```sh
+arco-graphd cli config.json plan call corpus_sequence_restore '{"vault":"plan","sequence":"plan/registro","last":7,"entries":[{"number":3,"key":"plan/registro/3"},{"number":5,"key":"plan/registro/5"},{"number":7,"key":"plan/registro/7"}]}'
+```
+```text
+{"branch":0,"entries":3,"last":7,"revision":2,"sequence":"plan/registro"}
+```
+
+- **`entries`.** I numeri da 1 a `last` e le chiavi che li hanno presi. I numeri che mancano restano buchi: `corpus_sequence` li salta.
+- **Rifiuti**, gli stessi del ripristino da un pacchetto, e nessuno scrive niente:
+  - la sequenza c'è già nel ramo: `the sequence already exists in this branch`;
+  - un numero è 0 o sopra `last`: `a sequence number is outside its counter`;
+  - una chiave non è un documento del ramo: `a sequence entry names a missing document`;
+  - un campo sconosciuto, anche dentro una voce di `entries`.
+- **`branch`** (predefinito 0, cioè `main`). Le transazioni numerano solo su `main`, quindi si ripristina lì.
+- **Due numeri uguali in `entries`** non sono rifiutati: vale l'ultimo. Lo controlla chi chiama, oppure lo propongo come controllo in più.
+- **Le voci non hanno un tetto proprio:** le limita solo la grandezza della richiesta (`max_request_bytes`). Un registro di migliaia di righe passa in una chiamata.
+
 ### Campi, indice per valore e `corpus_select` (dalla v0.8.0)
 
 Stato: **dalla v0.8.0** ([nota di rilascio](rilascio-v0.8.0.md)), terzo pezzo di P01.
