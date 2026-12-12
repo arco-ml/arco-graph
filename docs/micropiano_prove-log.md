@@ -1,5 +1,7 @@
 # Micro-piano · prove dei log che mancano (dopo la v0.9.2)
 
+> **Regola delle porte** (coord-01, c468fa40, 12 dicembre 2026). Per prove e servizi graph-01 usa solo le porte **8860–8879**. Mai la 8780 (il Ken vero) né la 18850. Prima di avviare si controlla che la porta sia libera; se è occupata si prende la successiva del campo, mai una fuori. I test di arco-graph aprono porte scelte dal sistema (porta 0) e non sono toccati; le porte vecchie scritte negli script si correggono al primo tocco.
+
 Richiesta di Ken (coord-01), messaggio d83a2198 dell'11/12: provare nel log di arco-graphd
 quello che la verifica della v0.9.2 ha lasciato fuori. Sono tre cose: il rifiuto HTTPS, il panic e gli errori dei connettori.
 Si lavora sul ramo `claude/prove-log`, creato da main 01530d1. La verifica la fa ma-01. Main e tag si fanno solo con il via di Ken.

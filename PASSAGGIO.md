@@ -27,6 +27,7 @@ Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabell
   2. Eseguito di K3a, poi la verifica a vault-01.
   3. La verifica E-97b2233e20b0.
   4. K3b.
+- **Regola delle porte (coord-01, c468fa40).** Per prove e servizi solo le porte 8860–8879; mai la 8780 né la 18850. Prima si controlla che sia libera, se no la successiva del campo. La verifica del primo lotto idee aveva usato la 18816: dalla prossima, 8860 in poi.
 - **Errori di oggi:** E55 ed E56 nel registro `graph-replica-20261207-102813/registro-errori.md`.
 
 ## Riprendere da qui · 12 dicembre 2026, 21:20
