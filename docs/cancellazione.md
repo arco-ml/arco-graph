@@ -50,7 +50,7 @@ Per non lasciare **nessun byte**, si ricostruisce il vault con `cli rebuild` (G1
 arco-graphd cli config.json ken rebuild m ./m-nuovo
 ```
 
-A servizio fermo si mette `m-nuovo` al posto di `m` e si cancella la cartella vecchia. È provato in `purge::a_purged_note_leaves_every_read_and_a_rebuild_leaves_no_byte`: il vault vecchio ha ancora il segreto nel giornale, quello ricostruito non lo ha in nessun file.
+Il servizio resta fermo dal rebuild allo scambio (in Ken, `service stop --maintenance`): si mette `m-nuovo` al posto di `m` e si cancella la cartella vecchia. È provato in `purge::a_purged_note_leaves_every_read_and_a_rebuild_leaves_no_byte`: il vault vecchio ha ancora il segreto nel giornale, quello ricostruito non lo ha in nessun file.
 
 Con una versione che non ha `rebuild` si passa dall'export, che dopo la cancellazione non contiene più la nota:
 

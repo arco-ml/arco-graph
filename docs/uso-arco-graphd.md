@@ -502,7 +502,7 @@ arco-graphd cli config.json ken rebuild compiti ./vault-compiti-nuovo
 
 **Il risultato.** La risposta dice voci e byte per keyspace, `rebuild.ok`, `rebuild.difference` (la prima differenza, se c'è), `verify` e `ok`. Se la copia non è uguale, il comando esce con 1.
 
-**Quando si fa.** A servizio fermo. Se un arco-graphd ha il vault montato, il comando risponde `vault is in use by another process`.
+**Quando si fa.** Solo a servizio fermo; in Ken, `service stop --maintenance`. Il rifiuto `vault is in use by another process` arriva solo se un arco-graphd ha già montato il vault: un servizio acceso che non lo ha ancora montato (si monta alla prima chiamata) non si vede: finita la copia può montarlo e scriverci, e quelle scritture restano nel vault vecchio, che poi si toglie. Per questo non basta che il comando passi.
 
 **Dopo.** Si ferma il servizio, si mette la cartella nuova in `path` (o si scambiano le cartelle) e si riavvia.
 

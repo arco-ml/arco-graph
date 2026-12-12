@@ -215,7 +215,7 @@ L'elenco completo, con le misure e le prove, è nelle note di rilascio [v0.3.0](
 
 | Limite | Ripiego per il consumatore |
 |---|---|
-| Dopo `corpus_purge` nessuna chiamata restituisce la nota, ma i suoi byte possono restare per un po' nel giornale di Fjall e nei file blob degli originali compressi grandi. | Non scrivere mai segreti. Se succede, `corpus_purge`; per non lasciare nessun byte, export e restore in un vault nuovo ([cancellazione.md](cancellazione.md#che-cosa-resta-sul-disco-e-come-toglierlo)). |
+| Dopo `corpus_purge` nessuna chiamata restituisce la nota, ma i suoi byte possono restare per un po' nel giornale di Fjall e nei file blob degli originali compressi grandi. | Non scrivere mai segreti. Se succede, `corpus_purge`; per non lasciare nessun byte, a servizio fermo, `cli rebuild` in un vault nuovo (dopo la v0.10.0): chiavi, UID, revisioni e storia restano uguali. Export e restore in un vault nuovo sono il ripiego, e non sono uguali: le chiavi prendono un prefisso, gli UID sono nuovi, viaggia solo la testa e la storia si perde ([cancellazione.md](cancellazione.md#che-cosa-resta-sul-disco-e-come-toglierlo)). |
 | Un vault può essere aperto da un solo processo. | Un solo processo arco-graphd proprietario, per esempio figlio di Ken; gli altri programmi passano da lui (stdio o HTTP locale). |
 | Un vault che non è nella configurazione richiede di riavviare il processo. | Dichiarare in anticipo i vault dei progetti con `"create": true`: si creano con `vault_mount` a processo acceso. |
 | Ogni pagina rilegge i risultati dall'inizio fino a `offset`. | Pagine grandi (fino a `limits.search_hits` e `limits.relations`) quando si legge tutto: sulla casella di posta 15.954 passaggi in 80 pagine richiedono 4,3 s. |
