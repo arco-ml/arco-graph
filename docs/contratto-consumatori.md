@@ -43,6 +43,7 @@ Una sola incompatibilità: i campi che una chiamata di scrittura dei documenti n
   - `corpus_transaction` rifiuta un campo che non conosce prima di leggere o scrivere, con l'errore `corpus_transaction does not take the field <nome> (…)`;
   - il `document` di `corpus_import` e di ogni operazione rifiuta i campi che non conosce (`unknown field …`).
   - Fino alla v0.9.2 erano ignorati. Per esempio `guards` dato a una v0.9.2 passa senza effetto: chi usa le guardie controlla prima `tools/list`.
+- **Conflitto strutturato** (G3): un documento cambiato sotto una scrittura, per `expected` o per una guardia, è l'errore JSON-RPC **`-32010`**, con `data: {"conflict":"document_changed","key":…,"active":<uid>|null}`. `active` è null quando il documento è assente o la sessione non lo vede. Il messaggio resta quello di prima (`document <chiave> changed: active version is <uid>`, o `is absent`). In MCP, `tools/call` porta gli stessi dati in `structuredContent`, insieme a `isError`. Ogni altro rifiuto resta `-32000`, senza `data`. La CLI scrive solo il testo, come prima.
 - **`keep_history`** per vault: con `true`, `corpus_purge` e `branch_control` `prune` sono rifiutati anche alla gestione. `discard` di un ramo secondario resta ammesso: l'impostazione protegge da purge e prune, non rende il vault immutabile.
 
 ## Novità della v0.9.2 · stabili

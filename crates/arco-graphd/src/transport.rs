@@ -28,8 +28,27 @@ fn response(id: Value, payload: Result<Value>) -> Value {
         Ok(result) => json!({"jsonrpc":"2.0","id":id,"result":result}),
         Err(error) => {
             REASON.with(|reason| *reason.borrow_mut() = Some(log_reason(error.as_ref())));
-            error_response(id, -32000, &error.to_string())
+            match conflict(error.as_ref()) {
+                Some(data) => json!({"jsonrpc":"2.0","id":id,"error":{
+                    "code":DOCUMENT_CHANGED,"message":error.to_string(),"data":data}}),
+                None => error_response(id, -32000, &error.to_string()),
+            }
         }
+    }
+}
+
+/// G3: the JSON-RPC code of a document that changed under a write, an `expected` or a guard
+/// alike. The message keeps the text of before, so a reader of the text still works.
+pub(crate) const DOCUMENT_CHANGED: i32 = -32010;
+
+/// The data of a conflict: the key and the active version the writer found (null when the
+/// document is absent or the session does not see it).
+fn conflict(error: &(dyn std::error::Error + 'static)) -> Option<Value> {
+    match error.downcast_ref::<arco_core::Error>()? {
+        arco_core::Error::DocumentChanged { key, active } => {
+            Some(json!({"conflict":"document_changed","key":key,"active":active}))
+        }
+        _ => None,
     }
 }
 
@@ -280,7 +299,11 @@ fn answer(
                         REASON.with(|reason| {
                             *reason.borrow_mut() = Some(log_reason(error.as_ref()));
                         });
-                        json!({"content":[{"type":"text","text":error.to_string()}],"isError":true})
+                        let mut result = json!({"content":[{"type":"text","text":error.to_string()}],"isError":true});
+                        if let Some(data) = conflict(error.as_ref()) {
+                            result["structuredContent"] = data;
+                        }
+                        result
                     }
                 }
             }

@@ -2,7 +2,7 @@
 
 12 dicembre 2026. È la proposta di graph-01, preparata su `claude/plan-in-graph` per il via del titolare che chiede coord-01. Tag, main e release aspettano quel via.
 
-Porta i compiti G1, G2, G4 e G2b della storia E-a3b542c4ed5c (il piano dentro il grafo), verificati da mr-01 e accettati da coord-01 il 12 dicembre.
+Porta i compiti della storia E-a3b542c4ed5c (il piano dentro il grafo). G1, G2, G4 e G2b sono verificati da mr-01 e accettati da coord-01 il 12 dicembre. G3 è eseguito e aspetta la verifica.
 
 - Contratto: [contratto-consumatori.md](contratto-consumatori.md#novità-della-v0100--stabili) · Uso: [uso-arco-graphd.md](uso-arco-graphd.md)
 - Al rilascio, il programma per Windows x64 `arco-graphd.exe` sarà allegato alla release `v0.10.0` su GitHub, con il suo `.sha256`. Dichiara `0.10.0` in `serverInfo`.
@@ -27,6 +27,10 @@ Il contratto dice che un cambiamento incompatibile, prima della 1.0, incrementa 
   - Con `true`, `corpus_purge` e `branch_control` `prune` sono rifiutati anche alla gestione, con l'errore `<chiamata> is refused: vault <nome> keeps its history ("keep_history": true)`.
   - Protegge da purge e prune, non da `discard` di un ramo secondario, che resta ammesso. Non rende il vault immutabile.
   - Serve ai vault con audit, come quello del piano. Una v0.9.2 rifiuta una configurazione che contiene `keep_history`.
+- **Conflitto strutturato** (G3, da verificare: è entrato dopo la proposta).
+  - Un documento cambiato, per `expected` o per una guardia, risponde con il codice JSON-RPC `-32010` e con `data: {"conflict":"document_changed","key":…,"active":…}`. In MCP gli stessi dati stanno in `structuredContent`.
+  - Il messaggio non cambia, quindi chi legge il testo, come `ConflittoGrafo.Leggi` di plan, continua a funzionare.
+  - Chi distingueva i rifiuti solo con il codice `-32000` vede il conflitto con un codice suo.
 - **Catalogo MCP.** `corpus_transaction` dichiara `guards` (con `maxItems` 99) e ha una descrizione nuova. Gli altri strumenti non cambiano. Il confronto è in `crates/arco-graphd/tests/fixtures/tools-list.json`.
 - **Formato del vault invariato.** Le guardie si controllano e non si salvano.
 

@@ -8,6 +8,8 @@ use std::{
 
 use serde_json::{Value, json};
 
+#[path = "transports/conflict.rs"]
+mod conflict;
 #[path = "transports/corpus_paths.rs"]
 mod corpus_paths;
 #[path = "transports/fields.rs"]
