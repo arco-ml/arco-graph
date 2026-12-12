@@ -1,11 +1,11 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 12 dicembre 2026, 20:15 (ramo `claude/plan-in-graph`)
+## Riprendere da qui · 12 dicembre 2026, 21:00 (ramo `claude/plan-in-graph`)
 
 Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo stato. Lo stato aggiornato è qui.
 
-- **Ramo** `claude/plan-in-graph`, spinto; G11 nel commit dopo 775b01c. main è a 95bc83a (v0.10.0, rilasciata).
-- **Storia** E-a3b542c4ed5c del progetto arco-plan (PRG-4fe69def9a4a).
+- **Ramo** `claude/plan-in-graph`, spinto fino a 90a0d7c. main è a 95bc83a (v0.10.0, rilasciata).
+- **Storia** E-a3b542c4ed5c del progetto arco-plan (PRG-4fe69def9a4a). G12 e G13 sono nel progetto arco-graph (PRG-9ef6e95056b0).
 
 | Compito | Che cosa | Commit | Stato |
 |---|---|---|---|
@@ -14,27 +14,30 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
 | G9 E-4a2622ec1fd0 | `corpus_documents` | e7fdaa4, 39db9c8 | verificato da mr-01 |
 | G8 E-802f62572443 | versioni attive in cache per revisione | 7331add | accettato |
 | G10 E-d95b9ce111c3 | `cache_mb` e blocchi piccoli per i keyspace nuovi; test del purge | efde541, 55fbdb1 | accettato (verifica vault-01) |
-| seguito di G10, dentro G11 | `cache_mb` predefinito 64 MiB, `cache_bytes` in `vault_status` con test | 6e8109e | fatto, va con G11 |
-| G11 E-60c143a4f7e1 | guardia di `corpus_transaction` su una `corpus_select` | micro-piano 775b01c, codice nel commit seguente | eseguito; verificatore lo sceglie coord-01 |
+| G11 E-60c143a4f7e1, con il seguito di G10 (6e8109e) | guardia di `corpus_transaction` su una `corpus_select` | 775b01c, 39b4194 | verificato da plan-01, da accettare |
+| G12 E-06606125ce28 | export e restore di un vault vecchio, misurati: non sono una ricostruzione | da249c7 | eseguito |
+| difetto E-f37750b7527f | le doc indicavano export e restore come ricostruzione | da249c7 | eseguito |
+| G13 E-d2a9e8e08495 | `cli rebuild`: ricostruzione voce per voce a blocchi piccoli | 2900c31, afaa9f4 | eseguito; verificatore lo sceglie coord-01 |
+| note v0.11.0 | `docs/rilascio-v0.11.0.md`, proposta | 90a0d7c | mandate a coord-01; main e tag li chiede lui al titolare |
 
-- **G11, dove sono.**
-  - Il codice c'è: in arco-core `SelectGuard` e `transact_with_selections_for`, la funzione `selection` e l'errore `Error::SelectionChanged`; in graphd `GuardInput` con key/expected oppure select/revision, lo schema, e il conflitto `-32010` con `data`.
-  - Test: 2 di arco-core in `tests/fields.rs` e 2 di trasporto in `tests/transports/select_guard.rs`, tutti verdi. Le due mutazioni sono viste.
-  - Prova dall'ingresso vero: 10/10 (`graph-g11-guardia-20261212/06-prova-ingresso.log`), compreso il rifiuto di v0.10.0.
-  - La documentazione è scritta (uso, contratto).
-  - Suite intera: 208 verdi e 1 rosso atteso (la fotografia del catalogo MCP); fixture aggiornata e test rifatto verde. Commit e push fatti; dichiarato eseguito.
-- **Verifiche fatte oggi per altri**:
-  - V0-MR di arco-mr (E-216a3ccfdbab e i 3 figli) su 5d22483;
-  - E-e4271317b99d su cf9663b.
+- **G13 in breve.**
+  - Codice: `crates/arco-core/src/rebuild.rs` (`Vault::rebuild_into`, confronto `difference`); `cli rebuild` in `crates/arco-graphd/src/cli.rs`; `open_options` in `service.rs`.
+  - Test: `rebuild::tests` (3), `transports::rebuild`, e una parte nuova in `transports::purge`.
+  - Suite 213/0.
+  - Sul vault G6: 15 s; «i miei compiti» da 749 a 41 ms.
+- **Verifiche fatte per altri, 12/12:**
+  - V0-MR (5d22483) ed E-e4271317b99d;
+  - l'inoltro di plan E-ed84a8ec59cb (5d00fde, nota sulla query string);
+  - AVV-01 A di arco-mr (12f06e3 + d93f609, nota sulla provenienza del PDB).
 
-  Esiti in `C:/_dev/_log/arco-ken/graph-verifica-mr-v0-20261212/`.
-- **Chiusure da fuori** dei custodi di arco-ma: ho risposto a coord-01 (E49). Fino a nuovo avviso, niente chiusure per nome.
+  Esiti in `C:/_dev/_log/arco-ken/graph-verifica-*`.
+- **Chiusure per nome**: fino a nuovo avviso, nessuna.
 - **Poi**:
+  - quello che ordina coord-01 (coda G vuota);
   - la nota di mr-01 sui numeri di G9 nel rapporto G6;
-  - chiedere a coord-01 se cancellare le copie di Ken superate.
-- **Log di oggi** in `C:/_dev/_log/arco-ken/`: graph-g6-carico-, graph-g7-sequenze-, graph-g9-letture-, graph-g8-select-, graph-g10-cache-, graph-g11-guardia-, graph-verifica-mr-v0-20261212.
-- **Radici di prova** in `C:/_dev/_prove/`: graph-g6 … graph-g11, graph-verifica-ken-E845, graph-verifica-mr-v0; porte 18795–18805. La 8791 è di plan-01.
-- **Errori** E44–E51 nel registro.
+  - chiedere se cancellare le copie di Ken superate e le radici di prova.
+- **Radici di prova** in `C:/_dev/_prove/`: graph-g6 … graph-g13-rebuild, graph-verifica-*. Porte usate oggi: 18795–18816. La 8791 è di plan-01.
+- **Errori** E44–E54 nel registro.
 
 ## Riprendere da qui (aggiornato l'11 dicembre 2026)
 
