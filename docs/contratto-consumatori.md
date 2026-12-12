@@ -96,7 +96,7 @@ Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.5.0 riceve le
 - **`expected`** in `corpus_import` e in ogni operazione di `corpus_transaction`: l'UID della versione attiva, oppure `"absent"`. Se non corrisponde non si scrive niente e l'errore è `document <chiave> changed: active version is <uid>` (o `is absent`).
 - **`guards`** in `corpus_transaction` (dopo la v0.9.2): `[{key, expected}]`, i documenti letti e non scritti, controllati nello stesso turno. Se uno non torna, l'errore è lo stesso di `expected`, con la chiave della guardia. Un documento fuori dalla sessione vale come assente. Le operazioni più le guardie stanno in `limits.transaction_operations`. Senza `guards`, tutto è come prima.
 - **Campi sconosciuti** in `corpus_transaction` (dopo la v0.9.2): un campo che la chiamata non conosce viene rifiutato prima di leggere o scrivere, con l'errore `corpus_transaction does not take the field <nome> (…)`. Anche il `document` di `corpus_import` e di ogni operazione rifiuta i campi che non conosce (`unknown field …`): fino alla v0.9.2 li ignorava. Fino alla v0.9.2 era ignorato: per esempio `guards` dato a un v0.9.2 passa senza effetto, quindi chi usa le guardie controlla prima `tools/list`.
-- **`keep_history`** per vault (dopo la v0.9.2): con `true`, `corpus_purge` e `branch_control` `prune` sono rifiutati anche alla gestione.
+- **`keep_history`** per vault (dopo la v0.9.2): con `true`, `corpus_purge` e `branch_control` `prune` sono rifiutati anche alla gestione; `discard` di un ramo secondario resta ammesso.
 - **`corpus_document`.** La versione attiva di una chiave, con il suo UID; `"document": null` se la chiave non c'è o la sessione non la vede.
 - **`limits.transaction_operations`** (100, da 1 a 10.000).
 
