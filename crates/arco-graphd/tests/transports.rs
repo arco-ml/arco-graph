@@ -28,6 +28,8 @@ mod originals;
 mod purge;
 #[path = "transports/registry.rs"]
 mod registry;
+#[path = "transports/select_guard.rs"]
+mod select_guard;
 #[path = "transports/sequence_restore.rs"]
 mod sequence_restore;
 #[path = "transports/transaction.rs"]

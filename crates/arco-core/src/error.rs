@@ -31,6 +31,16 @@ pub enum Error {
     Exhausted(&'static str),
     #[error("document {key} changed: active version is {}", active.map_or_else(|| "absent".to_owned(), |uid| uid.to_string()))]
     DocumentChanged { key: String, active: Option<Uid> },
+    /// G11: a select guard found a different set of entities than at its revision. The text is
+    /// the one of a document conflict, with the key `select:<kind>`, so readers of the text of
+    /// before still see a conflict; it names how many entities entered and left, never which.
+    #[error("document {key} changed: active version is absent")]
+    SelectionChanged {
+        key: String,
+        revision: RevSeq,
+        entered: u64,
+        left: u64,
+    },
 }
 
 impl Error {

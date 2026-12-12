@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use arco_core::{Claim, CorpusInput, DocumentFields, Entity, EntityRef, FieldValue, Segment};
 use arco_doc::{Format, markdown_document_links};
-use arco_proto::{AccessRing, ReadContext, ScopeId, Uid};
+use arco_proto::{AccessRing, ReadContext, RevSeq, ScopeId, Uid};
 use base64::Engine;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -53,11 +53,56 @@ struct Transaction {
     guards: Vec<GuardInput>,
 }
 
+/// A guard: a document read without writing it (`key` and `expected`, from G1/G2), or a
+/// `corpus_select` read with the revision of its first page (`select` and `revision`, G11).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct GuardInput {
-    key: String,
-    expected: ExpectedVersion,
+    key: Option<String>,
+    expected: Option<ExpectedVersion>,
+    select: Option<SelectInput>,
+    revision: Option<RevSeq>,
+}
+
+/// The question of a select guard: `kind` and `where` as in `corpus_select`, every page.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SelectInput {
+    kind: String,
+    #[serde(rename = "where")]
+    condition: Option<arco_core::Condition>,
+}
+
+enum GuardKind {
+    Key(arco_core::Guard),
+    Select(arco_core::SelectGuard),
+}
+
+impl GuardInput {
+    fn into_guard(self) -> Result<GuardKind> {
+        match self {
+            Self {
+                key: Some(key),
+                expected: Some(expected),
+                select: None,
+                revision: None,
+            } => Ok(GuardKind::Key(arco_core::Guard {
+                key,
+                expected: expected.into(),
+            })),
+            Self {
+                key: None,
+                expected: None,
+                select: Some(select),
+                revision: Some(revision),
+            } => Ok(GuardKind::Select(arco_core::SelectGuard {
+                kind: select.kind,
+                condition: select.condition,
+                revision,
+            })),
+            _ => Err("a guard has key and expected, or select and revision".into()),
+        }
+    }
 }
 
 /// `expected`: the UID of the active version, or "absent" for a key with no active version.
@@ -252,14 +297,14 @@ fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     if p.operations.len() + p.guards.len() > max {
         return Err(format!("operations and guards together must be at most {max}").into());
     }
-    let guards = p
-        .guards
-        .into_iter()
-        .map(|guard| arco_core::Guard {
-            key: guard.key,
-            expected: guard.expected.into(),
-        })
-        .collect();
+    let mut guards = Vec::new();
+    let mut selections = Vec::new();
+    for guard in p.guards {
+        match guard.into_guard()? {
+            GuardKind::Key(guard) => guards.push(guard),
+            GuardKind::Select(selection) => selections.push(selection),
+        }
+    }
     let writes = p
         .operations
         .into_iter()
@@ -272,8 +317,13 @@ fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
             )
         })
         .collect::<Result<Vec<_>>>()?;
-    let documents =
-        vault.transact_guarded_for(p.view.branch, Some(call.context()), guards, writes)?;
+    let documents = vault.transact_with_selections_for(
+        p.view.branch,
+        Some(call.context()),
+        guards,
+        selections,
+        writes,
+    )?;
     let written = documents.iter().any(|item| item.written);
     let revision = documents
         .iter()

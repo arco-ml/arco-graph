@@ -2024,9 +2024,23 @@
             "type": "object"
           },
           "guards": {
-            "description": "Documents this transaction read without writing them, each with the active version read (or \"absent\"), checked in the same turn as the writes. If one changed, nothing is written and the error names that key. A document this call cannot see reads as absent. Operations and guards together count against limits.transaction_operations.",
+            "description": "What this transaction read without writing, checked in the same turn as the writes. A document: key and the active version read (or \"absent\"); a document this call cannot see reads as absent. A corpus_select: select and revision; the entities it answers now must be those it answered then. If one changed, nothing is written and the error names that key (select:<kind> for a selection). Operations and guards together count against limits.transaction_operations.",
             "items": {
               "additionalProperties": false,
+              "oneOf": [
+                {
+                  "required": [
+                    "key",
+                    "expected"
+                  ]
+                },
+                {
+                  "required": [
+                    "select",
+                    "revision"
+                  ]
+                }
+              ],
               "properties": {
                 "expected": {
                   "description": "The UID of the active version (from corpus_import or corpus_document), or \"absent\" for a key with no active version. On a mismatch nothing is written.",
@@ -2043,12 +2057,32 @@
                 "key": {
                   "minLength": 1,
                   "type": "string"
+                },
+                "revision": {
+                  "description": "The revision the first page of that corpus_select answered.",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "select": {
+                  "additionalProperties": false,
+                  "description": "A corpus_select this transaction read (kind and where, every page).",
+                  "properties": {
+                    "kind": {
+                      "description": "Kind of the entities: those a document names as its subject.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "where": {
+                      "description": "A condition: {\"all\":[…]}, {\"any\":[…]}, {\"not\":{…}}, {\"field\":name,\"equals\":value} or {\"related\":predicate,\"to\":{kind,name}} (\"from\" for the other direction). Values are text, integers, booleans or null.",
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
                 }
               },
-              "required": [
-                "key",
-                "expected"
-              ],
               "type": "object"
             },
             "maxItems": 99,

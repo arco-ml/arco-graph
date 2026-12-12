@@ -48,6 +48,16 @@ fn conflict(error: &(dyn std::error::Error + 'static)) -> Option<Value> {
         arco_core::Error::DocumentChanged { key, active } => {
             Some(json!({"conflict":"document_changed","key":key,"active":active}))
         }
+        // G11: the same conflict for a select guard, with how many entities entered and left.
+        arco_core::Error::SelectionChanged {
+            key,
+            revision,
+            entered,
+            left,
+        } => Some(
+            json!({"conflict":"document_changed","key":key,"active":null,
+            "guard":"select","revision":revision,"entered":entered,"left":left}),
+        ),
         _ => None,
     }
 }
@@ -177,7 +187,9 @@ pub(crate) fn log_reason(error: &(dyn std::error::Error + 'static)) -> String {
     if error.downcast_ref::<serde_json::Error>().is_some() {
         return "parametri non validi".to_owned();
     }
-    if let Some(arco_core::Error::DocumentChanged { .. }) = error.downcast_ref::<arco_core::Error>()
+    if let Some(
+        arco_core::Error::DocumentChanged { .. } | arco_core::Error::SelectionChanged { .. },
+    ) = error.downcast_ref::<arco_core::Error>()
     {
         return "document changed: active version differs".to_owned();
     }

@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 
 use arco_core::{
-    Claim, Condition, CorpusInput, DocumentFields, DocumentWrite, Entity, FieldValue, PersistMode,
-    Result, Segment, Select, SourceLocation, Vault, VaultOptions,
+    Claim, Condition, CorpusInput, DocumentFields, DocumentWrite, Entity, Error, FieldValue,
+    PersistMode, Result, Segment, Select, SelectGuard, SourceLocation, Vault, VaultOptions,
 };
 use arco_proto::{AccessRing, ReadContext};
 
@@ -493,4 +493,175 @@ fn conditions_read_from_json() {
     assert!(matches!(condition, Condition::All { ref all } if all.len() == 3));
     assert!(serde_json::from_str::<Condition>(r#"{"field":"stato","equal":"aperto"}"#).is_err());
     assert!(serde_json::from_str::<FieldValue>("2.5").is_err());
+}
+
+/// G11: the select guard of "Etzel's open tasks in arco-ken", read at `revision`.
+fn open_etzel_guard(revision: u64) -> SelectGuard {
+    SelectGuard {
+        kind: "task".into(),
+        condition: Some(open_etzel()),
+        revision,
+    }
+}
+
+/// A write of the closing gesture: the guard decides, the document itself does not matter.
+fn closing() -> DocumentWrite {
+    task("E-100", "arco-graph", "Ken", "fatto", 1)
+}
+
+fn guarded(vault: &Vault, guard: SelectGuard, reader: Option<&ReadContext>) -> Result<()> {
+    vault
+        .transact_with_selections_for(0, reader, Vec::new(), vec![guard], vec![closing()])
+        .map(|_| ())
+}
+
+fn changed(result: Result<()>) -> (String, u64, u64) {
+    match result {
+        Err(Error::SelectionChanged {
+            key, entered, left, ..
+        }) => (key, entered, left),
+        other => panic!("expected a selection conflict, got {other:?}"),
+    }
+}
+
+#[test]
+fn a_select_guard_sees_entities_that_enter_or_leave_and_nothing_else() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let vault = Vault::open(dir.path(), PersistMode::Buffer)?;
+    vault.index_fields(&["stato".into()])?;
+    plan(&vault)?;
+    let read = vault.snapshot()?.revision();
+
+    // Nothing changed in the selection: the transaction passes, even with other writes between.
+    vault.transact(0, vec![task("E-3", "arco-ken", "Ken", "fatto", 1)])?;
+    // A field outside the condition changes: same set, no conflict.
+    vault.transact(0, vec![task("E-1", "arco-ken", "Etzel", "aperto", 9)])?;
+    guarded(
+        &vault,
+        open_etzel_guard(read),
+        Some(&ReadContext::default()),
+    )?;
+
+    // A task enters after the read: the phantom.
+    let read = vault.snapshot()?.revision();
+    vault.transact(0, vec![task("E-6", "arco-ken", "Etzel", "aperto", 1)])?;
+    let before = vault.snapshot()?.revision();
+    let (key, entered, left) = changed(guarded(
+        &vault,
+        open_etzel_guard(read),
+        Some(&ReadContext::default()),
+    ));
+    assert_eq!((key.as_str(), entered, left), ("select:task", 1, 0));
+    assert_eq!(
+        vault.snapshot()?.revision(),
+        before,
+        "a failed guard writes nothing"
+    );
+    let text = guarded(
+        &vault,
+        open_etzel_guard(read),
+        Some(&ReadContext::default()),
+    )
+    .unwrap_err()
+    .to_string();
+    assert_eq!(
+        text,
+        "document select:task changed: active version is absent"
+    );
+
+    // A task leaves the selection because its state changes.
+    let read = vault.snapshot()?.revision();
+    vault.transact(0, vec![task("E-5", "arco-ken", "Etzel", "fatto", 2)])?;
+    assert_eq!(
+        changed(guarded(
+            &vault,
+            open_etzel_guard(read),
+            Some(&ReadContext::default())
+        )),
+        ("select:task".into(), 0, 1)
+    );
+
+    // One enters and one leaves: same size, different set.
+    let read = vault.snapshot()?.revision();
+    vault.transact(
+        0,
+        vec![
+            task("E-6", "arco-ken", "Etzel", "fatto", 1),
+            task("E-7", "arco-ken", "Etzel", "aperto", 1),
+        ],
+    )?;
+    assert_eq!(
+        changed(guarded(
+            &vault,
+            open_etzel_guard(read),
+            Some(&ReadContext::default())
+        )),
+        ("select:task".into(), 1, 1)
+    );
+    Ok(())
+}
+
+#[test]
+fn a_select_guard_counts_only_what_the_writer_sees_and_refuses_a_future_revision() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let vault = Vault::open_with_options(
+        dir.path(),
+        PersistMode::Buffer,
+        VaultOptions {
+            main_branch_ring: Some(AccessRing::Operational),
+            ..VaultOptions::default()
+        },
+    )?;
+    vault.index_fields(&["stato".into()])?;
+    plan(&vault)?;
+    let public = ReadContext {
+        max_ring: AccessRing::Public,
+        ..ReadContext::default()
+    };
+    let read = vault.snapshot()?.revision();
+    // An Operational task enters: a Public writer does not see it, so its set is the same.
+    vault.transact(
+        0,
+        vec![task_in(
+            "E-8",
+            "arco-ken",
+            "Etzel",
+            "aperto",
+            1,
+            AccessRing::Operational,
+        )],
+    )?;
+    guarded(&vault, open_etzel_guard(read), Some(&public))?;
+    // A writer who sees Operational sees it enter.
+    let operational = ReadContext {
+        max_ring: AccessRing::Operational,
+        ..ReadContext::default()
+    };
+    let read = read + 1;
+    vault.transact(
+        0,
+        vec![task_in(
+            "E-9",
+            "arco-ken",
+            "Etzel",
+            "aperto",
+            1,
+            AccessRing::Operational,
+        )],
+    )?;
+    assert_eq!(
+        changed(guarded(&vault, open_etzel_guard(read), Some(&operational))),
+        ("select:task".into(), 1, 0)
+    );
+
+    let head = vault.snapshot()?.revision();
+    match guarded(&vault, open_etzel_guard(head + 5), Some(&public)) {
+        Err(Error::Invalid(message)) => assert!(message.contains("after the head"), "{message}"),
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    match guarded(&vault, open_etzel_guard(head), None) {
+        Err(Error::Invalid(message)) => assert!(message.contains("read context"), "{message}"),
+        other => panic!("expected a refusal, got {other:?}"),
+    }
+    Ok(())
 }

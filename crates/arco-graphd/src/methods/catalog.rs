@@ -108,9 +108,15 @@ pub(super) fn field_schema(field: &str) -> Value {
                     "description":"Number this new document with the next value of this sequence (main branch only). {n} in the key and title becomes the number."}}}})
         }
         "guards" => {
-            json!({"type":"array","items":{"type":"object","required":["key","expected"],"additionalProperties":false,
-            "properties":{"key":{"type":"string","minLength":1},"expected":field_schema("expected")}},
-            "description":"Documents this transaction read without writing them, each with the active version read (or \"absent\"), checked in the same turn as the writes. If one changed, nothing is written and the error names that key. A document this call cannot see reads as absent. Operations and guards together count against limits.transaction_operations."})
+            json!({"type":"array","items":{"type":"object","additionalProperties":false,
+            "oneOf":[{"required":["key","expected"]},{"required":["select","revision"]}],
+            "properties":{"key":{"type":"string","minLength":1},"expected":field_schema("expected"),
+                "select":{"type":"object","required":["kind"],"additionalProperties":false,
+                    "properties":{"kind":field_schema("kind"),"where":field_schema("where")},
+                    "description":"A corpus_select this transaction read (kind and where, every page)."},
+                "revision":{"type":"integer","minimum":0,
+                    "description":"The revision the first page of that corpus_select answered."}}},
+            "description":"What this transaction read without writing, checked in the same turn as the writes. A document: key and the active version read (or \"absent\"); a document this call cannot see reads as absent. A corpus_select: select and revision; the entities it answers now must be those it answered then. If one changed, nothing is written and the error names that key (select:<kind> for a selection). Operations and guards together count against limits.transaction_operations."})
         }
         "sequence" => json!({"type":"string","minLength":1,"maxLength":256}),
         "kind" => json!({"type":"string","minLength":1,

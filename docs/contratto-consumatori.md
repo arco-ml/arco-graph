@@ -51,6 +51,7 @@ Tre incompatibilità, segnate qui sotto:
 Un adattatore che manda solo campi noti, riconosce il conflitto dal testo e da `corpus_traverse` non si aspetta né l'ordine di prima né tutte le righe senza tetto riceve le stesse risposte di prima ([nota di rilascio](rilascio-v0.10.0.md)).
 
 - **`guards`** in `corpus_transaction`: `[{key, expected}]`, i documenti letti e non scritti, controllati nello stesso turno delle scritture. Se uno non torna, l'errore è lo stesso di `expected`, con la chiave della guardia. Un documento fuori dalla sessione vale come assente. Le operazioni più le guardie stanno in `limits.transaction_operations`. Senza `guards`, tutto è come prima.
+- **guardia su una ricerca** (G11, sul ramo `claude/plan-in-graph`): in `guards` anche `{select:{kind, where}, revision}`. Le entità della ricerca alla testa devono essere quelle alla revisione data, viste dalla chiamata. Se non lo sono, il conflitto ha lo stesso codice `-32010` e lo stesso testo, con la chiave `select:<kind>`; in `data` ci sono anche `guard`, `revision`, `entered` e `left`. Un arco-graphd v0.10.0 rifiuta questa guardia; la si riconosce in `tools/list` dalla proprietà `select` negli items di `guards`.
 - **Campi sconosciuti rifiutati** (incompatibile):
   - `corpus_transaction` rifiuta un campo che non conosce prima di leggere o scrivere, con l'errore `corpus_transaction does not take the field <nome> (…)`;
   - il `document` di `corpus_import` e di ogni operazione rifiuta i campi che non conosce (`unknown field …`).

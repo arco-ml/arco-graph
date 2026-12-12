@@ -241,6 +241,16 @@ pub struct Guard {
     pub expected: Expected,
 }
 
+/// G11: a `corpus_select` a transaction read, with the revision of its first page. In the
+/// writer's turn the set of entities it answers now must be the one it answered then, or the
+/// transaction writes nothing (no phantom: an entity that entered or left the selection).
+#[derive(Debug, Clone)]
+pub struct SelectGuard {
+    pub kind: String,
+    pub condition: Option<crate::fields::Condition>,
+    pub revision: RevSeq,
+}
+
 /// One document of a corpus transaction.
 #[derive(Debug)]
 pub struct DocumentWrite {
@@ -435,6 +445,23 @@ impl Vault {
         guards: Vec<Guard>,
         writes: Vec<DocumentWrite>,
     ) -> Result<Vec<Written>> {
+        self.transact_with_selections_for(branch, reader, guards, Vec::new(), writes)
+    }
+
+    /// [`Vault::transact_guarded_for`] with select guards too (G11). Each one is checked in
+    /// the writer's turn, after the key guards: the entities its selection answers at the head
+    /// must be those it answered at its revision, seen by the same reader. If not, nothing is
+    /// written and the error is [`Error::SelectionChanged`]. A revision after the head, or no
+    /// longer kept, is refused, and so is a select guard without a `reader`: what a selection
+    /// answers depends on the rings and scopes of who reads it.
+    pub fn transact_with_selections_for(
+        &self,
+        branch: BranchId,
+        reader: Option<&arco_proto::ReadContext>,
+        guards: Vec<Guard>,
+        selections: Vec<SelectGuard>,
+        writes: Vec<DocumentWrite>,
+    ) -> Result<Vec<Written>> {
         if writes.is_empty() {
             return Err(Error::Invalid("a transaction needs at least one document"));
         }
@@ -488,6 +515,33 @@ impl Vault {
                 return Err(Error::DocumentChanged {
                     key: guard.key,
                     active,
+                });
+            }
+        }
+        if !selections.is_empty() && reader.is_none() {
+            return Err(Error::Invalid(
+                "a select guard needs the writer's read context",
+            ));
+        }
+        for selection in selections {
+            if selection.revision > record.head_rev {
+                return Err(Error::Invalid("a select guard revision is after the head"));
+            }
+            let mut then = GraphSnapshot::open(
+                base.inner.clone(),
+                &self.keys,
+                branch,
+                Some(selection.revision),
+            )?;
+            then.context = reader.cloned();
+            let before = then.selection(&selection.kind, selection.condition.as_ref())?;
+            let now = seen.selection(&selection.kind, selection.condition.as_ref())?;
+            if before != now {
+                return Err(Error::SelectionChanged {
+                    key: format!("select:{}", selection.kind),
+                    revision: selection.revision,
+                    entered: (&now - &before).len(),
+                    left: (&before - &now).len(),
                 });
             }
         }

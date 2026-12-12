@@ -674,6 +674,35 @@ impl GraphSnapshot<'_> {
             .transpose()
     }
 
+    /// G11: the whole set of entities that `corpus_select` would answer for a kind and a
+    /// condition, every page together, without reading names or fields.
+    pub(crate) fn selection(
+        &self,
+        kind: &str,
+        condition: Option<&Condition>,
+    ) -> Result<RoaringTreemap> {
+        if normalized(kind).is_empty() {
+            return Err(Error::Invalid("a select guard needs a kind"));
+        }
+        if let Some(condition) = condition {
+            check_condition(condition, 0)?;
+        }
+        let mut reader = Reader::new(self)?;
+        let mut universe = None;
+        let matching = match condition {
+            Some(condition) => reader.eval(kind, condition, &mut universe)?,
+            None => reader.universe(kind, &mut universe)?,
+        };
+        let mut selected = RoaringTreemap::new();
+        for uid in matching.iter() {
+            // The same filter as corpus_select: an entity of the kind with a visible source.
+            if !reader.sources(kind, uid, Some(&[]))?.is_empty() {
+                selected.insert(uid);
+            }
+        }
+        Ok(selected)
+    }
+
     /// Entities of a kind that satisfy a condition, in UID order, a page at a time.
     pub fn corpus_select(&self, select: &Select) -> Result<SelectPage> {
         if normalized(&select.kind).is_empty() {

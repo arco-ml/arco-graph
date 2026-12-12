@@ -47,7 +47,7 @@ A plan-01 basta sapere che **l'insieme è cambiato**. Lo stato delle figlie che 
 
 ## Un graphd senza G11
 
-- **v0.10.0** (e questo ramo prima di G11) rifiuta la guardia, perché `guards` ha `deny_unknown_fields` e `key` è obbligatorio: risponde `unknown field select` oppure `missing field key`. Nessuna transazione passa senza la guardia.
+- **v0.10.0** (e questo ramo prima di G11) rifiuta la guardia, perché `guards` ha `deny_unknown_fields` e `key` è obbligatorio. Provato: risponde `-32000` con `unknown field `revision`, expected `key` or `expected``. Nessuna transazione passa senza la guardia.
 - **v0.9.2** ignora `guards` del tutto. Per questo plan accende l'interruttore solo se `tools/list` dichiara `inputSchema.properties.guards.items` con la proprietà `select`, come già per `guards` nella v0.10.0.
 
 ## Costo

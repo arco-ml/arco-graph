@@ -34,7 +34,7 @@ mod writer;
 
 pub use corpus::{
     Claim, CorpusDocument, CorpusInput, DocumentWrite, Entity, EntityRef, Expected, Guard,
-    ResolvedClaim, Segment, SourceLocation, Written,
+    ResolvedClaim, Segment, SelectGuard, SourceLocation, Written,
 };
 pub use document_links::{
     DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,

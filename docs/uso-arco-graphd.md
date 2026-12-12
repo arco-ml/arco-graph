@@ -229,6 +229,23 @@ Se il controllo non passa, non si scrive niente e l'errore dice quale chiave è 
 - Ogni chiave si guarda una volta sola. Le operazioni più le guardie stanno in `limits.transaction_operations`.
 - Un campo sconosciuto di `corpus_transaction` è rifiutato e l'errore lo nomina: un refuso come `guard` non passa per una transazione senza guardie. Un arco-graphd v0.9.2 invece ignora `guards`. Prima di contarci, cercare `inputSchema.properties.guards` di `corpus_transaction` in `tools/list`.
 
+**Guardie su una ricerca** (G11, sul ramo `claude/plan-in-graph`, non ancora rilasciate). Una guardia può essere anche una `corpus_select` che la transazione ha letto: `{"select":{"kind":…,"where":…},"revision":R}`.
+- **I campi.** `kind` e `where` sono quelli di `corpus_select`, senza `limit`, `after` e `fields`: conta l'insieme intero, tutte le pagine. `R` è la `revision` della prima pagina.
+- **Che cosa si controlla.** Nel turno dello scrittore, le entità che la ricerca dà alla testa del ramo devono essere quelle che dava alla revisione `R`, viste con gli anelli e gli scope della chiamata. Se un'entità è entrata (per esempio una figlia nata dopo la lettura) o è uscita, non si scrive niente.
+- **Il conflitto.** È quello delle guardie per chiave: codice `-32010` e testo `document select:<kind> changed: active version is absent`. `data` è `{"conflict":"document_changed","key":"select:<kind>","active":null,"guard":"select","revision":R,"entered":n,"left":m}`, con il numero delle entità entrate e uscite, mai quali.
+- **Che cosa non vede.** Un cambio dentro l'insieme, per esempio lo stato di una figlia che c'era già, non è un conflitto: per quello serve una guardia per chiave sul suo documento.
+- **Rifiuti.**
+  - Una guardia ha `key` ed `expected` oppure `select` e `revision`; ogni altra combinazione è rifiutata.
+  - Una `R` dopo la testa è rifiutata, e anche una non più tenuta dal ramo.
+- **Costo.** Due valutazioni della ricerca nel turno dello scrittore, che intanto resta occupato. Per le figlie di un padre sono poche righe; una ricerca larga, come tutto un tipo, costa come una `corpus_select` intera.
+- **Come lo si riconosce.** Prima di contarci, cercare `select` in `inputSchema.properties.guards.items.properties` di `corpus_transaction` in `tools/list`. Un arco-graphd v0.10.0 rifiuta la guardia con un campo sconosciuto (prova vera: `unknown field `revision`, expected `key` or `expected``); una v0.9.2 ignora `guards`.
+
+```json
+{"vault":"plan","guards":[{"select":{"kind":"elemento","where":{"all":[
+    {"field":"progetto","equals":"PRG-1"},{"field":"padre","equals":"E-1"}]}},"revision":41}],
+ "operations":[{"document":{"key":"plan/elemento/E-1", … "stato":"chiuso" …}}]}
+```
+
 Esempio: un figlio si accetta solo se il padre è ancora aperto. Senza la guardia, un'altra chiamata può chiudere il padre in mezzo (il write skew).
 ```sh
 arco-graphd cli config.json plan call corpus_transaction '{"vault":"plan","guards":[{"key":"plan/storia/P","expected":4}],"operations":[{"document":{"key":"plan/task/C","title":"C","ring":"Public","scope":0,"original":[],"segments":[],"claims":[]},"expected":"absent"}]}'
