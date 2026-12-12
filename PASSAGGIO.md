@@ -1,6 +1,6 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 12 dicembre 2026, 23:20
+## Riprendere da qui · 12 dicembre 2026, 23:58
 
 Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabella G6–G13.
 
@@ -17,10 +17,12 @@ Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabell
 | K3b, K3c | documenti ed entità; poi il resto del micro-piano | | da fare |
 | verifica E-97b2233e20b0 | secondo lotto idee di arco-plan, @57e28ca | | **VERIFICATO** con due note (export dell'archivio senza prova; porta 5694 nello script). Esito: `graph-verifica-idee2-20261212/ESITO.md` |
 | verifica N9 E-2f19d22365fb | candidata LocalNode Windows di mr-01, prodotto f9110ca6 | | **VERIFICATO**: hash identici da un terzo percorso, mirati 56/56, X2 rossa, X1 verde (lacuna di copertura, test proposto). Esito: `graph-verifica-n9-20261212/ESITO.md`. Turno passato a vault-dev-01. Accettato da coord-01, che mi ha chiesto di verificare anche i blocchi di LocalNode: N2–N8 verificati con le prove di N9; N1, N10 e la storia aspettano la sua scelta |
-| X1 di N9, seconda prova | banco di mr-01 `codex/n9-alias-stesso-pid@a4d498c7` (`banchi/n9-alias/prova.py --log-root …`) | | **al mio prossimo turno di macchina** (coda: ma-01 → io → mr-01 U7; coord-01 0df72e13: X1 appena arriva il turno; poi passo il via a mr-01): diff solo banchi rispetto a f911, baseline 2/2, X1 con la sola lib mutante sotto AliasProbe.dll (`--consumer … --expected-sha <mutante>`), ripristino F631 |
-| verifica hotfix MR preview.8.1 (E-ae8940faff85) | candidata Windows di mr-01: preview.8 più la sola correzione della gara su owner.json (mandato di coord-01 f0e93f99) | | **consegnata**: prodotto 8def2f36, strumento 309ae78e, cloni pronti in `C:/_dev/_prove/graph-verifica-hotfix`, script `hotfix.sh` (con le mutazioni Y1 e Y2). **Va nel mio turno subito dopo X1 e K3b** (mr-01 815c702e, finestra totale di circa 55 min), poi il via a mr-01. La verifico io, da un clone mio e in un mio turno: SHA, hash, stress con sei lettori e 80 avvii e fermate, rosso su F631 e verde sulla nuova |
-| K3b E-94a98be85caf | documenti ed entità nell'export E1 | ac44e8a | codice, test e documenti fatti. Test mirati verdi: trasporto 3/3, unità 4/4. Mutazioni M8–M13 tutte rosse (log `graph-k3b-20261212/04-mutazioni.log`), clippy pulito, prova a mano dalla CLI vera (07). **Manca la suite intera**: nel mio turno di macchina, dopo X1; poi dichiaro eseguito |
+| X1 di N9, seconda prova | banco di mr-01 a4d498c7 | | **fatta**: base 2/2 verde, X1 2/2 rossa, la lacuna è chiusa (ESITO di N9, seguito) |
+| verifica hotfix MR preview.8.1 (E-ae8940faff85) | candidata Windows di mr-01, pin 8def2f36 | | **VERIFICATA**: hash uguali al rapporto (618F, 2861, 43CC), mirati 67/67, stress F631 rosso e 618F verde, mie mutazioni Y1 e Y2 tutte e due rosse. Esito: `graph-verifica-hotfix-20261212/ESITO.md`. Accetta coord-01 |
+| K3b E-94a98be85caf | documenti ed entità nell'export E1 | ac44e8a | **eseguito**: suite intera 230/0 in 155 s, mutazioni M8–M13 rosse. Verifica: vault-01 |
 
+- **Aperto (E59).** Un mio servizio finto è rimasto acceso: `python servizio-finto.py 18808`, pid 62504, della verifica plan-inoltro delle 20:16. Non l'ho chiuso per numero; aspetto da coord-01 come chiuderlo.
+- **Turno di macchina.** Il mio è chiuso alle 22:57 UTC e il via è passato a mr-01 (U7). Dopo di lui la coda va a vault-01 (nuovo gate0) e poi a ma-01 (Ken).
 - **Regola delle porte (coord-01, c468fa40).** Solo 8860–8879; mai la 8780 né la 18850. Prima si controlla che la porta sia libera.
 - **Errori di oggi:** E55, E56 ed E57 nel registro `graph-replica-20261207-102813/registro-errori.md`.
 - **Poi:** K3b. La nota di mr-01 sui numeri di G9 nel rapporto G6. Chiedere se cancellare le radici di prova `C:/_dev/_prove/graph-*`.
