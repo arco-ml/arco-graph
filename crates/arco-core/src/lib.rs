@@ -70,7 +70,7 @@ pub use graph_write::BatchTimings;
 use rkyv::rancor::Error as ArchiveError;
 use rkyv::util::AlignedVec;
 pub use snapshot::GraphSnapshot;
-pub use vault::VaultOptions;
+pub use vault::{DEFAULT_BLOCK_CACHE_BYTES, VaultOptions};
 
 use storage::{Keyspaces, META, number};
 

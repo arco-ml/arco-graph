@@ -851,3 +851,70 @@ pub(crate) fn subject(
         .transpose()?
         .map(|record| record.subject_uid))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{CorpusInput, DocumentFields, DocumentWrite};
+    use arco_proto::AccessRing;
+
+    impl ActiveCache {
+        fn len(&self) -> usize {
+            self.0.lock().map_or(0, |entries| entries.len())
+        }
+    }
+
+    fn task(name: &str) -> DocumentWrite {
+        DocumentWrite {
+            fields: Some(DocumentFields {
+                subject: Entity {
+                    kind: "task".into(),
+                    name: name.into(),
+                },
+                fields: BTreeMap::from([("stato".into(), FieldValue::Text("aperto".into()))]),
+            }),
+            ..DocumentWrite::new(CorpusInput {
+                key: format!("plan/task/{name}"),
+                title: name.into(),
+                original: name.as_bytes().into(),
+                ring: AccessRing::Public,
+                scope: 0,
+                segments: vec![],
+                claims: vec![],
+            })
+        }
+    }
+
+    /// G8 note of vault-dev-01: a purge rewrites the active-version pointers without a new
+    /// revision, so the cache must be emptied. Rows of a purged document are gone and its UID
+    /// is no longer visible, so no answer of `corpus_select` shows a stale set: the cache is
+    /// looked at directly.
+    #[test]
+    fn a_purge_empties_the_cache_of_active_versions() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let vault = Vault::open(dir.path(), crate::PersistMode::Buffer)?;
+        vault.index_fields(&["stato".into()])?;
+        vault.transact(0, vec![task("E-1"), task("E-2")])?;
+        let question = Select {
+            kind: "task".into(),
+            condition: Some(Condition::Field {
+                field: "stato".into(),
+                equals: FieldValue::Text("aperto".into()),
+            }),
+            fields: None,
+            after: None,
+            limit: 10,
+        };
+        assert_eq!(vault.snapshot()?.corpus_select(&question)?.rows.len(), 2);
+        assert_eq!(vault.active_cache.len(), 1);
+        vault.purge_document("plan/task/E-1")?;
+        assert_eq!(vault.active_cache.len(), 0);
+        let rows = vault.snapshot()?.corpus_select(&question)?.rows;
+        assert_eq!(
+            rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>(),
+            ["E-2"]
+        );
+        assert_eq!(vault.active_cache.len(), 1);
+        Ok(())
+    }
+}

@@ -71,6 +71,14 @@ Esempio:
 
 Il catalogo MCP (`tools/list`) mostra i massimi impostati: per esempio `limit.maximum` di `corpus_entity_relations` è il valore di `limits.relations`.
 
+## Nuovo dopo la v0.10.0 (G10, sul ramo `claude/plan-in-graph`)
+
+| Campo | Dove | Che cosa limita | Predefinito | Intervallo |
+|---|---|---|---|---|
+| `cache_mb` | vault | MiB della cache dei blocchi di fjall per quel vault: è un tetto, si occupa solo con i blocchi letti | 512 | 1 – 65.536 |
+
+Con N vault grandi la memoria può arrivare a N × `cache_mb`: si abbassa nella voce del vault ([uso](uso-arco-graphd.md#configurazione)). Un vault grande creato prima di G10 ha ancora i blocchi grandi: per lui servono 1024 MiB, oppure la ricostruzione ([misure](prova-carico-g6.md#g10-la-cache-dei-blocchi-e-i-blocchi-piccoli)).
+
 ## Le pagine successive
 
 Un tetto ora limita **la pagina**, non quello che si può leggere. Le chiamate `corpus_search`, `corpus_similar`, `corpus_relations`, `corpus_entity_relations`, `corpus_document_links` e `corpus_paths` accettano `offset` (predefinito 0). Quando ci sono altri risultati, rispondono con `next_offset`.

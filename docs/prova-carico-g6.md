@@ -115,7 +115,44 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 **Che cosa resta: le letture a punto di un vault riaperto.** In un vault appena caricato i dati sono ancora nella memtable; dopo una riapertura sono nelle tabelle. Lì una lettura del record costa circa 1,6 ms, anche quando si rilegge lo stesso.
 - La causa: ogni lettura ricarica dal disco l'indice e il filtro interi della tabella, circa 6,8 MB, perché non entrano mai nella cache di fjall. La cache predefinita è di 32 MB divisa in 4 parti per thread: con 24 thread, circa 340 KB per parte.
 - Con una cache da 1 GiB la stessa pagina scende da circa 390 a circa 100 ms, e la lettura a punto a 0,01 ms. Anche con indice e filtro divisi in blocchi a ogni livello si arriva a circa 120 ms (`08-metriche-cache-1024.log`, `12-metriche-partizionato.log`).
-- Riguarda ogni lettura di graphd su un vault grande, non solo `corpus_select`. Le strade (impostazione della cache, politica dei blocchi per i vault nuovi) sono proposte a coord-01, non fatte.
+- Riguarda ogni lettura di graphd su un vault grande, non solo `corpus_select`. Le due strade sono fatte in G10, sotto.
+
+## G10: la cache dei blocchi e i blocchi piccoli
+
+**Fatto, tutte e due le strade.**
+- `cache_mb` per vault, 512 MiB se non si scrive (`VaultOptions::block_cache_bytes` in arco-core).
+- I keyspace nuovi hanno indice e filtro divisi in blocchi piccoli a ogni livello (`small_blocks` in `crates/arco-core/src/storage.rs`).
+- Dentro G10 c'è anche il test che vede lo svuotamento della cache di G8 dopo un purge (`a_purge_empties_the_cache_of_active_versions`, unitario in `fields.rs`). La mutazione che lo toglie lo rende rosso.
+
+**Prova dall'ingresso vero: vault riaperti, HTTP.**
+- Il comando è `arco-bench --g10 <arco-graphd> <radice G6> <porta> [cache_mb]`: scrive `cache_mb` nella configurazione della radice, avvia arco-graphd e misura. Non scrive nel vault.
+- Si misurano:
+  - la prima domanda dopo l'avvio;
+  - 40 volte «i miei compiti» (tutte le pagine, `esecutore` = attore e `stato` non `chiuso`);
+  - 200 letture a punto con `corpus_document`.
+- Vault «vecchio»: la radice di G8, creata con i blocchi di prima. Vault «nuovo»: caricato con `--g6 … 5000 insieme` dal binario nuovo. Tutti e due sono da 202 MB.
+- Log in `C:/_dev/_log/arco-ken/graph-g10-cache-20261212/`.
+
+| Vault riaperto | arco-graphd, cache | prima domanda | «i miei compiti» p50 / p95 | lettura a punto p50 | log |
+|---|---|---|---|---|---|
+| vecchio | v0.10.0, 32 MiB fissi | 2346 ms | 1060 / 1294 ms | 4,30 ms | `01` |
+| vecchio | nuovo, `cache_mb` 32 | 1612 ms | 784 / 947 ms | 4,36 ms | `02` |
+| vecchio | nuovo, predefinito 512 | 1305 ms | 596 / 726 ms | 3,11 ms | `03` |
+| vecchio | nuovo, `cache_mb` 1024 | 741 ms | 38 / 62 ms | 0,25 ms | `09` |
+| nuovo | nuovo, `cache_mb` 32 | 1261 ms | 36 / 53 ms | 0,25 ms | `05` |
+| nuovo | nuovo, predefinito 512 | 681 ms | 42 / 53 ms | 0,28 ms | `06` |
+| nuovo | v0.10.0, 32 MiB fissi | 1843 ms | 255 / 371 ms | 0,29 ms | `10` |
+
+**Che cosa dice.**
+- Sono i blocchi piccoli a risolvere: su un vault nuovo bastano 32 MiB. «I miei compiti» passa da 1060 a 36–42 ms, la lettura a punto da 4,3 a 0,25 ms.
+- Sul vault vecchio, 512 MiB aiutano solo in parte (596 ms). Ogni parte della cache tiene circa 5,5 MB, cioè un solo blocco grande da 3,4 MB, e due blocchi che cadono nella stessa parte si scacciano. Con 1024 MiB il vault vecchio va come il nuovo.
+- Il vault nuovo si apre anche con v0.10.0 e risponde giusto (`10`), solo più lento senza G8. Il formato non cambia.
+- La riga `02` contiene anche G8: il confronto con `01` mescola i due.
+
+**Non provato.**
+- Un vault vecchio ricostruito con pacchetto ed estrazione.
+- La memoria del processo con 512 MiB pieni.
+- Più vault grandi nello stesso servizio.
 
 ## Che cosa non è provato
 

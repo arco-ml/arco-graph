@@ -212,6 +212,9 @@ impl Service {
             options.forward_cache_bytes = budget;
         }
         options.native_text_max_bytes = config.native_text_max_bytes;
+        if let Some(mb) = config.cache_mb {
+            options.block_cache_bytes = mb << 20;
+        }
         options.main_branch_ring = config.main_branch_ring;
         let opened = match Vault::open_with_options(&config.path, durability, options) {
             Err(error) if error.is_locked() => {

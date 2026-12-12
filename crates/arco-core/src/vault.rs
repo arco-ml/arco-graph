@@ -16,6 +16,9 @@ use crate::{
 };
 
 /// Storage and in-memory read policies for a single vault.
+/// Default of [`VaultOptions::block_cache_bytes`]: 512 MiB.
+pub const DEFAULT_BLOCK_CACHE_BYTES: u64 = 512 * 1024 * 1024;
+
 #[derive(Debug, Clone, Copy)]
 pub struct VaultOptions {
     /// Applies when creating a vault's blob keyspace.
@@ -28,6 +31,11 @@ pub struct VaultOptions {
     /// Let the main branch hold documents of every scope up to this ring. `None` keeps the
     /// main branch to its own policy (public, global scope only).
     pub main_branch_ring: Option<AccessRing>,
+    /// Bytes of Fjall's block cache for this vault (G10). Memory is taken only by the blocks
+    /// read. Fjall splits the cache in shards (four per thread), and a block larger than a
+    /// shard is never kept: with the 32 MiB of Fjall's default, the whole index and filter
+    /// blocks of a large table are read from disk at every point read.
+    pub block_cache_bytes: u64,
 }
 
 impl Default for VaultOptions {
@@ -37,6 +45,7 @@ impl Default for VaultOptions {
             forward_cache_bytes: 64 * 1024 * 1024,
             native_text_max_bytes: None,
             main_branch_ring: None,
+            block_cache_bytes: DEFAULT_BLOCK_CACHE_BYTES,
         }
     }
 }
@@ -68,7 +77,9 @@ impl Vault {
         options: VaultOptions,
     ) -> Result<Self> {
         let path = path.as_ref();
-        let db = Database::builder(path).open()?;
+        let db = Database::builder(path)
+            .cache_size(options.block_cache_bytes.max(1))
+            .open()?;
         let path = path.canonicalize()?;
         let keys = open_keyspaces(&db, options.compress_blobs)?;
         if db.snapshot().get(&keys[META], HEAD)?.is_none() {

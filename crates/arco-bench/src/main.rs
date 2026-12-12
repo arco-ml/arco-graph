@@ -17,6 +17,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if mode == "--g6" {
             return g6::run(args).map_err(|e| e.to_string().into());
         }
+        if mode == "--g10" {
+            return g6::reopened(args).map_err(|e| e.to_string().into());
+        }
         if mode == "--r08-c0" {
             return r08_retrieval::run(args);
         }

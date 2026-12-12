@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use fjall::config::CompressionPolicy;
+use fjall::config::{CompressionPolicy, PartitioningPolicy};
 use fjall::{
     CompressionType, Database, Keyspace, KeyspaceCreateOptions, KvSeparationOptions, Readable,
     Snapshot,
@@ -53,14 +53,16 @@ pub(crate) fn open_keyspaces(db: &Database, blob_compression: bool) -> Result<Ke
                 compression
             };
             let keyspace = db.keyspace(name, || {
-                KeyspaceCreateOptions::default()
-                    .data_block_compression_policy(CompressionPolicy::all(compression))
+                small_blocks(
+                    KeyspaceCreateOptions::default()
+                        .data_block_compression_policy(CompressionPolicy::all(compression)),
+                )
             })?;
             Ok((name, keyspace))
         })
         .chain(std::iter::once((|| {
             let keyspace = db.keyspace(PACKED, || {
-                KeyspaceCreateOptions::default()
+                small_blocks(KeyspaceCreateOptions::default())
                     .data_block_compression_policy(CompressionPolicy::all(CompressionType::None))
                     .with_kv_separation(Some(
                         KvSeparationOptions::default().compression(CompressionType::None),
@@ -69,6 +71,17 @@ pub(crate) fn open_keyspaces(db: &Database, blob_compression: bool) -> Result<Ke
             Ok((PACKED, keyspace))
         })()))
         .collect()
+}
+
+/// G10: index and filter blocks split in small partitions at every level. Fjall's default
+/// keeps one whole index and filter block per table on the first levels; on a large table
+/// they are megabytes, larger than a shard of the block cache, so every point read loads them
+/// from disk. Small partitions go through the cache like data blocks. Fjall keeps the policy
+/// a keyspace was created with: vaults created before keep theirs.
+fn small_blocks(options: KeyspaceCreateOptions) -> KeyspaceCreateOptions {
+    options
+        .index_block_partitioning_policy(PartitioningPolicy::all(true))
+        .filter_block_partitioning_policy(PartitioningPolicy::all(true))
 }
 
 pub(crate) fn revised(prefix: &[u8], revision: u64) -> Vec<u8> {

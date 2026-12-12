@@ -37,6 +37,7 @@ Sono stabili anche:
 ## Dopo la v0.10.0 · sul ramo `claude/plan-in-graph`
 
 Non rilasciato. Niente di incompatibile: si aggiungono solo due metodi, e il catalogo MCP ha due strumenti in più.
+- **`cache_mb`** (G10, configurazione di un vault): MiB della cache dei blocchi, da 1 a 65.536, predefinito 512 (prima era fissa a 32). Con N vault grandi la memoria può arrivare a N × 512 MiB. I vault nuovi hanno indice e filtro a blocchi piccoli; i dati e il formato dei documenti non cambiano, e un vault creato prima si apre come prima. Un arco-graphd v0.10.0 rifiuta il campo `cache_mb`, perché non lo conosce.
 - **`corpus_documents`** (G9, lettura): `keys` (da 1 a `limits.transaction_operations`) e `originals` facoltativo. Per ogni chiave, nell'ordine, dà quello che dà `corpus_document`; tutte le chiavi si leggono nella stessa vista, con una `revision` sola. `original_base64` arriva solo con `originals: true`. Rifiuta i campi sconosciuti ([uso](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060)).
 - **`corpus_sequence_restore`** (G7, gestione): ricrea una sequenza da documenti già numerati nella chiave, con `sequence`, `last` ed `entries: [{number, key}]`, più `branch` facoltativo. La riga numerata successiva prende `last + 1`. I rifiuti sono quelli del ripristino da un pacchetto, più tre casi: un numero o una chiave che compaiono due volte in `entries`, e `last` 0 ([uso](uso-arco-graphd.md#ripristinare-una-sequenza-da-un-altro-archivio-dopo-la-v0100-g7)).
 

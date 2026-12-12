@@ -975,3 +975,104 @@ fn folder_bytes(path: &Path) -> u64 {
     }
     total
 }
+
+/// `arco-bench --g10 <arco-graphd> <G6 root> <port> [cache_mb]` (G10): reads a vault that a
+/// `--g6` run loaded and closed, so its data are in the tables, as after any restart. It
+/// writes `cache_mb` into the root's configuration (or removes it, for the default), starts
+/// arco-graphd and measures the first question, "my tasks" (all pages) and point reads of
+/// element documents. Nothing is written in the vault. Same refusals as `--g6`.
+pub fn reopened(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<()> {
+    let exe = PathBuf::from(args.next().ok_or("missing arco-graphd path")?);
+    let root = PathBuf::from(args.next().ok_or("missing G6 root")?);
+    let port: u16 = args
+        .next()
+        .ok_or("missing port")?
+        .to_str()
+        .ok_or("port")?
+        .parse()?;
+    let cache: Option<u64> = match args.next() {
+        Some(v) => Some(v.to_str().ok_or("cache_mb")?.parse()?),
+        None => None,
+    };
+    if args.next().is_some() {
+        return Err("unexpected argument".into());
+    }
+    if port == 8780 {
+        return Err("port 8780 belongs to the working Ken".into());
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        let ken = Path::new(&local).join("arco-ken");
+        let lower = |p: &Path| p.to_string_lossy().to_lowercase().replace('/', "\\");
+        if lower(&std::path::absolute(&root)?).starts_with(&lower(&ken)) {
+            return Err("the root of the working Ken is not a test root".into());
+        }
+    }
+    let config = root.join("arco-graphd.json");
+    let mut settings: Value = serde_json::from_slice(&std::fs::read(&config)?)?;
+    let vault = settings["vaults"][VAULT]
+        .as_object_mut()
+        .ok_or("the root has no compiti vault: run --g6 first")?;
+    match cache {
+        Some(mb) => vault.insert("cache_mb".into(), json!(mb)),
+        None => vault.remove("cache_mb"),
+    };
+    std::fs::write(&config, serde_json::to_vec(&settings)?)?;
+    println!(
+        "reopened vault {} with cache_mb {}",
+        root.join("vault-compiti").display(),
+        cache.map_or("default".into(), |mb| mb.to_string())
+    );
+    let server = Server::start(&exe, &config, port)?;
+    let mut client = Client::new(&server.address);
+    let question = |client: &mut Client, actor: usize| -> Result<usize> {
+        let mut rows = 0;
+        let mut after: Option<u64> = None;
+        loop {
+            let mut params = json!({"vault":VAULT,"kind":"elemento","limit":100,
+                "where":{"all":[{"field":"esecutore","equals":format!("attore-{actor:02}")},
+                    {"not":{"field":"stato","equals":"chiuso"}}]}});
+            if let Some(a) = after {
+                params["after"] = json!(a);
+            }
+            let page = client.call("corpus_select", params)?;
+            rows += page["entities"].as_array().ok_or("entities")?.len();
+            match page["next_after"].as_u64() {
+                Some(next) => after = Some(next),
+                None => return Ok(rows),
+            }
+        }
+    };
+    let t = Instant::now();
+    let rows = question(&mut client, 0)?;
+    println!(
+        "first question after the start: {:.2} ms, {rows} rows",
+        t.elapsed().as_secs_f64() * 1e3
+    );
+    let mut times = Vec::new();
+    let mut rows = 0;
+    for q in 0..40 {
+        let t = Instant::now();
+        rows += question(&mut client, q % ACTORS)?;
+        times.push(t.elapsed());
+    }
+    println!(
+        "my tasks (corpus_select, all pages): {}, {:.0} rows per question",
+        Stats::of(&mut times),
+        rows as f64 / 40.0
+    );
+    // Point reads: one element document of each project and position, in a spread order.
+    let mut times = Vec::new();
+    let mut found = 0;
+    for i in 0..200usize {
+        let key = format!("plan/elemento/E-{}-{}", i % PROJECTS, (i * 37) % 400);
+        let t = Instant::now();
+        let reply = client.call("corpus_document", json!({"vault":VAULT,"key":key}))?;
+        times.push(t.elapsed());
+        found += usize::from(reply["document"].is_u64());
+    }
+    println!(
+        "point reads (corpus_document): {}, {found} of 200 found",
+        Stats::of(&mut times)
+    );
+    Ok(())
+}

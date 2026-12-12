@@ -42,6 +42,8 @@ pub(crate) struct VaultConfig {
     pub(crate) path: PathBuf,
     pub(crate) durability: Durability,
     pub(crate) forward_cache_bytes: Option<usize>,
+    /// MiB of the storage block cache of this vault (G10), from 1 to 65536; 512 by default.
+    pub(crate) cache_mb: Option<u64>,
     #[serde(default)]
     pub(crate) extraction_profile: ExtractionProfile,
     #[serde(default)]
@@ -153,6 +155,9 @@ impl Config {
         let mut paths = BTreeSet::new();
         for vault in config.vaults.values_mut() {
             vault.extraction_profile.validate()?;
+            if let Some(mb) = vault.cache_mb {
+                crate::limits::check("cache_mb", mb, 1, 65_536)?;
+            }
             if let Some(packing) = &vault.originals_compression {
                 vault.codec = Some(Codec::parse(&packing.codec, packing.level)?);
                 let threads = packing.threads.unwrap_or(1);

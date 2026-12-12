@@ -297,6 +297,36 @@ fn limits_outside_their_range_stop_the_service_and_errors_read_as_text() {
         "{wrong}"
     );
 
+    // G10: the block cache of a vault, in MiB, from 1 to 65536.
+    let vault_with = |cache: Value| {
+        std::fs::write(
+            &path,
+            json!({
+                "vaults":{"m":{"path":"m","durability":"buffer","create":true,"cache_mb":cache}},
+                "sessions":{"ken":{"vaults":{"m":{"manage":true,"write":true}}}}
+            })
+            .to_string(),
+        )
+        .unwrap();
+    };
+    for refused in [json!(0), json!(65_537)] {
+        vault_with(refused);
+        let wrong = call_error(&path, "ken", "vault_status", json!({"vault":"m"}));
+        assert!(
+            wrong.contains("cache_mb must be between 1 and 65536"),
+            "{wrong}"
+        );
+    }
+    vault_with(json!(64));
+    // A read mounts the vault with that cache: an absent key, answered.
+    let missing = call(
+        &path,
+        "ken",
+        "corpus_document",
+        json!({"vault":"m","key":"nessuno"}),
+    );
+    assert!(missing.get("revision").is_some(), "{missing}");
+
     // A note outside the main branch policy: the message, not the internal name of the error.
     std::fs::write(
         &path,
