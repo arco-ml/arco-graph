@@ -1,5 +1,34 @@
 # Passaggio · graph-01 (arco-graph)
 
+## Riprendere da qui · 12 dicembre 2026, 21:55
+
+Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabella G6–G13.
+
+- **Rami.**
+  - `claude/conoscenza-condivisa`, spinto fino a 6ebe7e5, nel worktree `C:/_dev/_wt/arco-ml-claude/arco-graph-conoscenza`.
+  - `claude/plan-in-graph`, spinto fino a 1de3590.
+  - main è a v0.10.0.
+
+| Compito | Che cosa | Commit | Stato |
+|---|---|---|---|
+| K2 E-d376f8e96681 | zona condivisa, codice `-32011` | 71c6142, 11b9cc7 | accettato |
+| difetto E-94e0b29d0a08 | la zona non si monta se c'è già qualcosa sopra Operational; i nomi solo a `manage` | 2e7038b, 45985e1 | accettato |
+| K3a E-f7a884074ec2 | project del vault (`vault_set_project`, prefisso `arco-graph/` riservato) ed export E1 (`cli export-conoscenza`) | 6ebe7e5 | **in corso: manca la suite intera**, poi eseguito (stima 2 h) e verifica di vault-01 |
+| K3b, K3c | documenti ed entità; poi il resto del micro-piano | | da fare, dopo K3a |
+| verifica E-97b2233e20b0 | secondo lotto idee di arco-plan (`lavoro/plan-01-bozze-idee` @ 4590d2f), anche con graphd vero; accetta coord-01 | | da fare, dopo K3a |
+
+- **K3a in breve.**
+  - Codice: `arco-core/src/project.rs`, `arco-doc/src/knowledge.rs`, `cli export-conoscenza`, `vault_set_project`.
+  - Test: `arco-core/tests/project.rs` (2), `transports/knowledge_export.rs` (1, dall'ingresso vero), 2 test unitari. Quattro mutazioni dell'export, tutte rosse.
+  - Documenti: `uso-arco-graphd.md`, `contratto-consumatori.md`, `docs/rilascio-v0.12.0.md` (bozza: l'incompatibilità del prefisso).
+  - Log: `C:/_dev/_log/arco-ken/graph-k3a-e1-20261212/`.
+- **Prossimo.**
+  1. Suite intera quando mr-01 ha finito la sua (gliel'ho chiesto alle 20:51 UTC).
+  2. Eseguito di K3a, poi la verifica a vault-01.
+  3. La verifica E-97b2233e20b0.
+  4. K3b.
+- **Errori di oggi:** E55 ed E56 nel registro `graph-replica-20261207-102813/registro-errori.md`.
+
 ## Riprendere da qui · 12 dicembre 2026, 21:20
 
 Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo stato. Lo stato aggiornato è qui.
