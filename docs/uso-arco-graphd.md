@@ -279,9 +279,9 @@ arco-graphd cli config.json plan call corpus_sequence_restore '{"vault":"plan","
   - la sequenza c'è già nel ramo: `the sequence already exists in this branch`;
   - un numero è 0 o sopra `last`: `a sequence number is outside its counter`;
   - una chiave non è un documento del ramo: `a sequence entry names a missing document`;
+  - lo stesso numero compare due volte in `entries`: `sequence number <n> appears twice in entries`, perché resterebbe solo l'ultima chiave;
   - un campo sconosciuto, anche dentro una voce di `entries`.
 - **`branch`** (predefinito 0, cioè `main`). Le transazioni numerano solo su `main`, quindi si ripristina lì.
-- **Due numeri uguali in `entries`** non sono rifiutati: vale l'ultimo. Lo controlla chi chiama, oppure lo propongo come controllo in più.
 - **Le voci non hanno un tetto proprio:** le limita solo la grandezza della richiesta (`max_request_bytes`). Un registro di migliaia di righe passa in una chiamata.
 
 ### Campi, indice per valore e `corpus_select` (dalla v0.8.0)

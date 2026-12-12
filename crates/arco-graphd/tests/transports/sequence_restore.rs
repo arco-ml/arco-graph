@@ -132,6 +132,12 @@ fn restore_refuses_what_the_core_refuses_and_needs_management() {
         json!({"last":9,"entries":[{"number":9,"key":"plan/registro/9"}]}),
     );
     assert!(missing.contains("missing document"), "{missing}");
+    // Two entries with the same number: an ambiguous restore must not pass silently.
+    let twice = restore(
+        "plan",
+        json!({"last":7,"entries":[{"number":3,"key":"plan/registro/3"},{"number":3,"key":"plan/registro/5"}]}),
+    );
+    assert!(twice.contains("sequence number 3 appears twice"), "{twice}");
     let unknown = restore("plan", json!({"last":7,"entries":entries(),"oltre":1}));
     assert!(unknown.contains("unknown field"), "{unknown}");
     let unknown_entry = restore(

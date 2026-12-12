@@ -37,7 +37,7 @@ Sono stabili anche:
 ## Dopo la v0.10.0 · sul ramo `claude/plan-in-graph`
 
 Non rilasciato. Niente di incompatibile: si aggiunge solo un metodo.
-- **`corpus_sequence_restore`** (G7, gestione): ricrea una sequenza da documenti già numerati nella chiave, con `sequence`, `last` ed `entries: [{number, key}]`, più `branch` facoltativo. La riga numerata successiva prende `last + 1`. I rifiuti sono quelli del ripristino da un pacchetto ([uso](uso-arco-graphd.md#ripristinare-una-sequenza-da-un-altro-archivio-dopo-la-v0100-g7)). Il catalogo MCP ha uno strumento in più.
+- **`corpus_sequence_restore`** (G7, gestione): ricrea una sequenza da documenti già numerati nella chiave, con `sequence`, `last` ed `entries: [{number, key}]`, più `branch` facoltativo. La riga numerata successiva prende `last + 1`. I rifiuti sono quelli del ripristino da un pacchetto, più un numero che compare due volte in `entries` ([uso](uso-arco-graphd.md#ripristinare-una-sequenza-da-un-altro-archivio-dopo-la-v0100-g7)). Il catalogo MCP ha uno strumento in più.
 
 ## Novità della v0.10.0 · stabili
 
