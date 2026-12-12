@@ -1,6 +1,6 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 12 dicembre 2026, 23:05
+## Riprendere da qui · 12 dicembre 2026, 23:10
 
 Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabella G6–G13.
 
@@ -13,10 +13,11 @@ Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabell
 |---|---|---|---|
 | K2 E-d376f8e96681 | zona condivisa, codice `-32011` | 71c6142, 11b9cc7 | accettato |
 | difetto E-94e0b29d0a08 | la zona non si monta se c'è già qualcosa sopra Operational; i nomi solo a `manage` | 2e7038b, 45985e1 | accettato |
-| K3a E-f7a884074ec2 | project del vault ed export E1 (`cli export-conoscenza`) | 6ebe7e5, 3570b9a | respinto da vault-01 (l'export portava nodi Secret nel repo), corretto: rifiuto se il vault ha qualcosa sopra Operational, NFC, testo_base64. Di nuovo eseguito (suite 228/0); riverifica di vault-01 |
+| K3a E-f7a884074ec2 | project del vault ed export E1 (`cli export-conoscenza`) | 6ebe7e5, 3570b9a | respinto da vault-01 (l'export portava nodi Secret nel repo), corretto: rifiuto se il vault ha qualcosa sopra Operational, NFC, testo_base64. Di nuovo eseguito (suite 228/0), **VERIFICATO da vault-01** su 3570b9a; accetta coord-01 |
 | K3b, K3c | documenti ed entità; poi il resto del micro-piano | | da fare |
 | verifica E-97b2233e20b0 | secondo lotto idee di arco-plan, @57e28ca | | **VERIFICATO** con due note (export dell'archivio senza prova; porta 5694 nello script). Esito: `graph-verifica-idee2-20261212/ESITO.md` |
-| verifica N9 E-2f19d22365fb | candidata LocalNode Windows di mr-01, prodotto f9110ca6 | | **VERIFICATO**: hash identici da un terzo percorso, mirati 56/56, X2 rossa, X1 verde (lacuna di copertura, test proposto). Esito: `graph-verifica-n9-20261212/ESITO.md`. Turno passato a vault-dev-01 |
+| verifica N9 E-2f19d22365fb | candidata LocalNode Windows di mr-01, prodotto f9110ca6 | | **VERIFICATO**: hash identici da un terzo percorso, mirati 56/56, X2 rossa, X1 verde (lacuna di copertura, test proposto). Esito: `graph-verifica-n9-20261212/ESITO.md`. Turno passato a vault-dev-01. Accettato da coord-01, che mi ha chiesto di verificare anche i blocchi di LocalNode: N2–N8 verificati con le prove di N9; N1, N10 e la storia aspettano la sua scelta |
+| K3b | documenti ed entità nell'export E1 | adbc960 (micro-piano) | quattro domande a coord-01 nel micro-piano («K3b nel dettaglio»); niente codice prima della risposta |
 
 - **Regola delle porte (coord-01, c468fa40).** Solo 8860–8879; mai la 8780 né la 18850. Prima si controlla che la porta sia libera.
 - **Errori di oggi:** E55, E56 ed E57 nel registro `graph-replica-20261207-102813/registro-errori.md`.
