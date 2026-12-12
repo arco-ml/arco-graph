@@ -84,9 +84,11 @@ impl From<ExpectedVersion> for arco_core::Expected {
 }
 
 /// `corpus_import` document: the original travels either as a JSON list of bytes or, more
-/// compactly for large originals, as standard base64 in `original_base64`. Unknown fields are
-/// ignored, as they were when this was a plain `CorpusInput`.
+/// compactly for large originals, as standard base64 in `original_base64`. Up to v0.9.2 unknown
+/// fields were ignored, as they were when this was a plain `CorpusInput`; now they are refused, so
+/// a misspelt `subject` or `fields` cannot pass as a document without them (G2b).
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct DocumentInput {
     key: String,
     title: String,

@@ -752,3 +752,35 @@ fn an_unknown_transaction_field_is_refused_and_names_the_field() {
     );
     assert_eq!(fine["written"], true);
 }
+
+/// G2b, note (1) of plan-01: a field the document does not know is refused too, in
+/// corpus_transaction and in corpus_import, and nothing is written.
+#[test]
+fn an_unknown_document_field_is_refused_in_both_writes() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    config(&path);
+    let mut typo = row(1, "a");
+    typo["subjetc"] = json!({"kind":"compito","name":"E-1"});
+    let in_transaction = call_error(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","operations":[{"document":typo.clone()}]}),
+    );
+    assert!(
+        in_transaction.contains("unknown field `subjetc`"),
+        "{in_transaction}"
+    );
+    let in_import = call_error(
+        &path,
+        "plan",
+        "corpus_import",
+        json!({"vault":"m","document":typo}),
+    );
+    assert!(in_import.contains("unknown field `subjetc`"), "{in_import}");
+    assert_eq!(
+        document(&path, "plan", "plan/registro/1")["document"],
+        Value::Null
+    );
+}
