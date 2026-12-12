@@ -77,7 +77,7 @@ Il catalogo MCP (`tools/list`) mostra i massimi impostati: per esempio `limit.ma
 |---|---|---|---|---|
 | `cache_mb` | vault | MiB della cache dei blocchi di fjall per quel vault: è un tetto, si occupa solo con i blocchi letti | 512 | 1 – 65.536 |
 
-Con N vault grandi la memoria può arrivare a N × `cache_mb`: si abbassa nella voce del vault ([uso](uso-arco-graphd.md#configurazione)). Un vault grande creato prima di G10 ha ancora i blocchi grandi: per lui servono 1024 MiB, oppure la ricostruzione ([misure](prova-carico-g6.md#g10-la-cache-dei-blocchi-e-i-blocchi-piccoli)).
+Con N vault grandi la memoria può arrivare a N × `cache_mb`: si abbassa nella voce del vault ([uso](uso-arco-graphd.md#configurazione)). Un vault grande creato prima di G10 ha ancora i blocchi grandi: per lui servono 1024 MiB, oppure, meglio, la ricostruzione ([misure](prova-carico-g6.md#g10-la-cache-dei-blocchi-e-i-blocchi-piccoli)).
 
 ## Le pagine successive
 

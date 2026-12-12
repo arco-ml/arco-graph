@@ -150,7 +150,7 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 - La riga `02` contiene anche G8: il confronto con `01` mescola i due.
 
 **Non provato.**
-- Un vault vecchio ricostruito con pacchetto ed estrazione.
+- Un vault vecchio ricostruito con export e restore in un vault nuovo (la strada indicata da coord-01 per i vault vecchi e grandi).
 - La memoria del processo con 512 MiB pieni.
 - Più vault grandi nello stesso servizio.
 
