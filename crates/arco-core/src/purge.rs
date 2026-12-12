@@ -274,6 +274,7 @@ impl Vault {
         drop(snapshot);
         self.visibility.clear();
         self.series.clear();
+        self.active_cache.clear();
         turn.hints.clear();
         // Rewrite the tables so the removed values leave the files, not only the index.
         for keyspace in self.keys.values().chain(&vectors) {

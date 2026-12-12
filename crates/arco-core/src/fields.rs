@@ -15,9 +15,10 @@
 //! being read, and while the reader may see the document and the subject. An entity described
 //! by several documents has a value when at least one of them gives it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::sync::Arc;
 
-use arco_proto::{Direction, RevSeq, Uid};
+use arco_proto::{BranchId, Direction, RevSeq, Uid};
 use fjall::{OwnedWriteBatch, Readable};
 use roaring::RoaringTreemap;
 use serde::{Deserialize, Serialize};
@@ -313,12 +314,59 @@ pub struct FieldCount {
     pub entities: u64,
 }
 
+/// The active document versions of recent views, by lineage (branch and revision of each
+/// step). A revision never changes once it is the head, so a set read for a lineage stays
+/// true until a purge rewrites the pointers (see purge.rs, which clears it).
+#[derive(Default)]
+pub(crate) struct ActiveCache(std::sync::Mutex<VecDeque<ActiveEntry>>);
+
+struct ActiveEntry {
+    lineage: Vec<(BranchId, RevSeq)>,
+    active: Arc<RoaringTreemap>,
+}
+
+impl ActiveCache {
+    /// Views kept: the head and a few revisions before it, for pages read while others write.
+    const LIMIT: usize = 4;
+
+    pub(crate) fn clear(&self) {
+        if let Ok(mut entries) = self.0.lock() {
+            entries.clear();
+        }
+    }
+
+    fn get(&self, lineage: &[(BranchId, RevSeq)]) -> Option<Arc<RoaringTreemap>> {
+        let entries = self.0.lock().ok()?;
+        entries
+            .iter()
+            .find(|entry| entry.lineage == lineage)
+            .map(|entry| Arc::clone(&entry.active))
+    }
+
+    fn insert(&self, lineage: &[(BranchId, RevSeq)], active: &Arc<RoaringTreemap>) {
+        let Ok(mut entries) = self.0.lock() else {
+            return;
+        };
+        if entries.iter().any(|entry| entry.lineage == lineage) {
+            return;
+        }
+        if entries.len() == Self::LIMIT {
+            entries.pop_front();
+        }
+        entries.push_back(ActiveEntry {
+            lineage: lineage.to_vec(),
+            active: Arc::clone(active),
+        });
+    }
+}
+
 struct Reader<'s, 'a> {
     view: &'s GraphSnapshot<'a>,
     visible: RoaringTreemap,
     indexed: BTreeSet<String>,
-    /// Active document versions of the view, read once in key order on first use.
-    active: Option<RoaringTreemap>,
+    /// Active document versions of the view, read once in key order on first use, or taken
+    /// from the vault's cache when another question read them for the same lineage.
+    active: Option<Arc<RoaringTreemap>>,
     unindexed: BTreeSet<String>,
 }
 
@@ -341,7 +389,7 @@ impl<'s, 'a> Reader<'s, 'a> {
             return Ok(false);
         }
         if self.active.is_none() {
-            self.active = Some(self.view.active_documents()?);
+            self.active = Some(self.view.shared_active_documents()?);
         }
         Ok(self
             .active
@@ -567,6 +615,18 @@ fn check_condition(condition: &Condition, depth: usize) -> Result<()> {
 }
 
 impl GraphSnapshot<'_> {
+    /// The active document versions of this view, from the vault's cache when it has them.
+    fn shared_active_documents(&self) -> Result<Arc<RoaringTreemap>> {
+        if let Some(active) = self.active_cache.and_then(|cache| cache.get(&self.lineage)) {
+            return Ok(active);
+        }
+        let active = Arc::new(self.active_documents()?);
+        if let Some(cache) = self.active_cache {
+            cache.insert(&self.lineage, &active);
+        }
+        Ok(active)
+    }
+
     /// The UIDs of the active document versions of this view, in one pass per branch.
     pub(crate) fn active_documents(&self) -> Result<RoaringTreemap> {
         let mut latest = std::collections::HashMap::<[u8; 32], Uid>::new();

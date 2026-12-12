@@ -65,9 +65,9 @@ Nel caso 6b con la sequenza, il gesto con 8 clienti ha p50 135 ms e p95 147 ms. 
   - una pagina da 10 righe costa 125 ms, una da 100 circa 400 ms;
   - la condizione conta poco (uguale, `not` o `any`): `05-select-varianti.log`.
 - **Il costo fisso** viene da `active_documents` (`fields.rs`). A ogni domanda legge tutti i puntatori alle versioni attive del ramo, quindi le centinaia di migliaia di versioni di fatti, registro, operazioni, storie e contatore. «I miei compiti» rallenta con tutto quello che plan scrive, non con il numero degli elementi. Il costo a riga è la lettura del record di ogni sorgente.
-- **Proposte, da decidere (non fatte):**
-  - un blocco che legga le versioni attive solo per i documenti del tipo chiesto, o che le tenga per revisione;
-  - un metodo di lettura di più chiavi in una chiamata (punto 3 qui sopra).
+- **Proposte:**
+  - tenere le versioni attive per revisione: fatto in G8, vedi sotto;
+  - un metodo di lettura di più chiavi in una chiamata (punto 3 qui sopra): fatto in G9.
 - **Le altre misure** non mostrano niente da correggere:
   - la traversata a 3 passi resta sotto i 30 ms;
   - il gesto di sola scrittura cresce da 2,7 a 4,5 ms passando da 1.000 a 5.000 elementi.
@@ -93,6 +93,29 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 - **I conflitti su un documento in comune non spariscono.** Con 8 clienti cade sempre circa metà delle creazioni. A ogni giro di riprove, senza attesa, gli 8 rileggono la stessa versione e vince uno solo.
 - **Accorciare la fase di lettura non basta.** Servono le scelte del blocco 7 bis di plan: niente documento in comune (sequenza al posto del contatore, niente `plan/ordini` riscritto) e un'attesa casuale fra i tentativi.
 - **Il caso 6b**, senza niente in comune, resta a 0 conflitti, con un ritmo più alto e code più corte.
+
+## G8: `corpus_select` senza rileggere ogni volta le versioni attive
+
+**Fatto (strada b).** L'insieme delle versioni attive di una vista si tiene in cache nel vault, una voce per ramo e revisione, al massimo 4 voci.
+- Le pagine della stessa domanda e le domande successive senza scritture in mezzo lo riusano.
+- Una scrittura crea una revisione nuova, quindi alla domanda dopo la cache non risponde e si rilegge. Una vista di una revisione vecchia ha la sua voce.
+- Un purge svuota la cache.
+- Codice: `ActiveCache` in `crates/arco-core/src/fields.rs`.
+- Test: `questions_after_a_write_see_it_and_the_old_revision_keeps_its_answer` in `crates/arco-core/tests/fields.rs`. Una mutazione che ignora la revisione nella chiave della cache rende rossi 4 test.
+
+**La strada (a) non regge.** Controllare la versione attiva solo per le righe trovate non basta: con un `not` servono tutte le righe del tipo, e su questo vault ogni lettura a punto costa 0,75 ms, contro i 95 ms di una lettura intera.
+
+**Misure** (log in `C:/_dev/_log/arco-ken/graph-g8-select-20261212/`):
+
+| «I miei compiti», tutte le pagine | prima | dopo |
+|---|---|---|
+| G6 dall'ingresso vero (HTTP, vault vivo appena caricato), p50 | 316 ms (giro G9 `insieme`) | 118 ms (`16-g6-strada-b.log`) |
+| Stesso vault riaperto, nello stesso giro, 40 domande, p50 | 767 ms (`18-confronto-senza.log`) | 567 / 584 ms (`17` e `19`) |
+
+**Che cosa resta: le letture a punto di un vault riaperto.** In un vault appena caricato i dati sono ancora nella memtable; dopo una riapertura sono nelle tabelle. Lì una lettura del record costa circa 1,6 ms, anche quando si rilegge lo stesso.
+- La causa: ogni lettura ricarica dal disco l'indice e il filtro interi della tabella, circa 6,8 MB, perché non entrano mai nella cache di fjall. La cache predefinita è di 32 MB divisa in 4 parti per thread: con 24 thread, circa 340 KB per parte.
+- Con una cache da 1 GiB la stessa pagina scende da circa 390 a circa 100 ms, e la lettura a punto a 0,01 ms. Anche con indice e filtro divisi in blocchi a ogni livello si arriva a circa 120 ms (`08-metriche-cache-1024.log`, `12-metriche-partizionato.log`).
+- Riguarda ogni lettura di graphd su un vault grande, non solo `corpus_select`. Le strade (impostazione della cache, politica dei blocchi per i vault nuovi) sono proposte a coord-01, non fatte.
 
 ## Che cosa non è provato
 

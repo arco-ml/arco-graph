@@ -25,6 +25,7 @@ pub struct GraphSnapshot<'a> {
     pub(crate) full_branch_access: bool,
     pub(crate) acl_epochs: bool,
     pub(crate) forward_cache: Option<&'a forward_read::ForwardCache>,
+    pub(crate) active_cache: Option<&'a crate::fields::ActiveCache>,
     pub(crate) keys: &'a Keyspaces,
 }
 

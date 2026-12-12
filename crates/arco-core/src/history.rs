@@ -341,6 +341,7 @@ impl<'a> GraphSnapshot<'a> {
             full_branch_access: false,
             acl_epochs: false,
             forward_cache: None,
+            active_cache: None,
             keys,
         })
     }

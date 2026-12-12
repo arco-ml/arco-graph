@@ -202,6 +202,53 @@ fn a_changed_field_is_a_new_version_and_the_old_revision_still_answers() -> Resu
     Ok(())
 }
 
+/// G8: the active versions read by one question are kept for the next ones of the same
+/// revision. A write makes a new revision, so the next question at the head reads them again,
+/// and a view of the old revision still gets its own.
+#[test]
+fn questions_after_a_write_see_it_and_the_old_revision_keeps_its_answer() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let vault = Vault::open(dir.path(), PersistMode::Buffer)?;
+    vault.index_fields(&["stato".into()])?;
+    plan(&vault)?;
+    let before = vault.snapshot()?.revision();
+    let question = select(Some(open_etzel()), None, 10);
+    assert_eq!(names(&vault, &question)?, ["E-1", "E-5"]);
+    // The same question again, from the cache.
+    assert_eq!(names(&vault, &question)?, ["E-1", "E-5"]);
+    // E-1 is closed and E-6 opened: a new version of one document and a new document.
+    vault.transact(
+        0,
+        vec![
+            task("E-1", "arco-ken", "Etzel", "fatto", 1),
+            task("E-6", "arco-ken", "Etzel", "aperto", 1),
+        ],
+    )?;
+    assert_eq!(names(&vault, &question)?, ["E-5", "E-6"]);
+    let old = vault.snapshot_for(0, Some(before), &ReadContext::default())?;
+    let rows: Vec<_> = old
+        .corpus_select(&question)?
+        .rows
+        .into_iter()
+        .map(|row| row.name)
+        .collect();
+    assert_eq!(rows, ["E-1", "E-5"]);
+    assert_eq!(names(&vault, &question)?, ["E-5", "E-6"]);
+    // Pages of one question read at the same revision give the same rows as one page.
+    let first = vault
+        .snapshot()?
+        .corpus_select(&select(Some(open_etzel()), None, 1))?;
+    let next = first.next_after.expect("a second page");
+    let second = vault
+        .snapshot()?
+        .corpus_select(&select(Some(open_etzel()), Some(next), 1))?;
+    assert_eq!(
+        [first.rows[0].name.as_str(), second.rows[0].name.as_str()],
+        ["E-5", "E-6"]
+    );
+    Ok(())
+}
+
 #[test]
 fn an_unindexed_field_gives_the_same_answer_and_the_index_is_built_later() -> Result<()> {
     let dir = tempfile::tempdir()?;

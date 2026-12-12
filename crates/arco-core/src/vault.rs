@@ -123,6 +123,7 @@ impl Vault {
             writer: writer::Writer::default(),
             visibility: acl::VisibilityCache::default(),
             series: history::SeriesCache::default(),
+            active_cache: crate::fields::ActiveCache::default(),
             forward_cache,
             durability,
             native_text_max_bytes: options.native_text_max_bytes,
@@ -190,6 +191,7 @@ impl Vault {
         snapshot.visibility = Some(&self.visibility);
         snapshot.series = Some(&self.series);
         snapshot.forward_cache = Some(&self.forward_cache);
+        snapshot.active_cache = Some(&self.active_cache);
         snapshot.full_branch_access = self.posting_touches;
         snapshot.acl_epochs = self.acl_epochs;
         Ok(snapshot)

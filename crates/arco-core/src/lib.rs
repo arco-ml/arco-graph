@@ -95,6 +95,7 @@ pub struct Vault {
     visibility: acl::VisibilityCache,
     series: history::SeriesCache,
     forward_cache: forward_read::ForwardCache,
+    active_cache: fields::ActiveCache,
     predicate_index: bool,
     posting_touches: bool,
     acl_epochs: bool,
