@@ -1,5 +1,28 @@
 # Passaggio · graph-01 (arco-graph)
 
+## Riprendere da qui · 12 dicembre 2026, 17:40 (ramo `claude/plan-in-graph`)
+
+Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo stato. Lo stato aggiornato è qui.
+
+- **Ramo** `claude/plan-in-graph`, spinto, testa 7331add. main è a 95bc83a (v0.10.0, rilasciata).
+- **Storia** E-a3b542c4ed5c del progetto arco-plan (PRG-4fe69def9a4a). Ordine di coord-01: G7, G9, G8.
+
+| Compito | Che cosa | Commit | Stato |
+|---|---|---|---|
+| G6 E-e6906602092f | prova di carico, `docs/prova-carico-g6.md` | 0e7cd65, 4710212, f9c0b20 | verificato da mr-01 |
+| G7 E-17569af125a4 | `corpus_sequence_restore` e rifiuto dei numeri doppi | 3e57024, 547a2df | verificato da vault-dev-01 su 547a2df |
+| G7 seguito E-d26a1786c621 | chiave doppia e `last` 0 rifiutati | d2cb1d7 | eseguito; lo verifica vault-dev-01 |
+| G9 E-4a2622ec1fd0 | `corpus_documents` | e7fdaa4, 39db9c8 | verificato da mr-01 |
+| G8 E-802f62572443 | versioni attive in cache per revisione (`ActiveCache`) | 7331add | eseguito; verificatore da chiedere a coord-01 |
+
+- **In attesa di coord-01**:
+  - la proposta G10, sulle letture lente su un vault riaperto (cache di fjall, indice e filtro divisi in blocchi): rapporto G6, sezione G8;
+  - cancellare o no le copie di Ken superate.
+- **Prossimo**: verificare E-845a985ca025 per ken-01 (ken-dev/scadenze @ ae7e402), su un clone nuovo, una radice di prova e una porta diversa da 8780. Il gesto «verificare» o «respingere» è mio; accetta ken-01.
+- **Log di oggi** in `C:/_dev/_log/arco-ken/`: graph-g6-carico-20261212, graph-g7-sequenze-20261212, graph-g9-letture-20261212, graph-g8-select-20261212.
+- **Radici di prova** in `C:/_dev/_prove/`: graph-g6, graph-g7, graph-g8, graph-g9; porte 18795–18799. La 8791 è di plan-01.
+- **Errori** E44–E48 nel registro.
+
 ## Riprendere da qui (aggiornato l'11 dicembre 2026)
 
 ### Chi sono e come lavoro
