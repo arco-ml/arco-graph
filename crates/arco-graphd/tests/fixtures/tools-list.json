@@ -2314,6 +2314,68 @@
       "name": "corpus_document"
     },
     {
+      "description": "Read many document keys in one view: for each, what corpus_document gives, and the original when originals is true",
+      "inputSchema": {
+        "additionalProperties": false,
+        "oneOf": null,
+        "properties": {
+          "branch": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "context": {
+            "additionalProperties": false,
+            "description": "Narrow this call to fewer rings and scopes than the session allows; it can never widen them.",
+            "properties": {
+              "allowed_scopes": {
+                "items": {
+                  "maximum": 4294967295,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "max_ring": {
+                "enum": [
+                  "Public",
+                  "Operational",
+                  "Coordination",
+                  "Secret"
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "keys": {
+            "description": "Document keys, answered in this order; at most limits.transaction_operations",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "type": "array"
+          },
+          "originals": {
+            "description": "Also give each visible document's original, as standard base64 in original_base64",
+            "type": "boolean"
+          },
+          "revision": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "keys"
+        ],
+        "type": "object"
+      },
+      "name": "corpus_documents"
+    },
+    {
       "description": "Entities of a kind described by visible active documents that satisfy a condition on fields and relations, in UID order, a page at a time",
       "inputSchema": {
         "additionalProperties": false,

@@ -1,7 +1,8 @@
 //! Reading documents and what they say: a document by key, numbered sequences, entities by
 //! fields and relations, document links, claims, typed paths and traversal with citations.
-use arco_core::{Condition, Entity, SourceLocation};
+use arco_core::{Condition, Entity, GraphSnapshot, SourceLocation};
 use arco_proto::{Direction, Uid};
+use base64::Engine;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -416,19 +417,91 @@ pub(super) const DOCUMENT: Method = Method {
 fn document(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     let p: DocumentByKey = serde_json::from_value(parameters)?;
     let view = p.view.open(call.vault(), call.context())?;
-    Ok(match view.corpus_document(&p.key)? {
+    let mut reply = document_row(&view, &p.key, false)?;
+    reply["revision"] = json!(view.revision());
+    Ok(reply)
+}
+
+/// What `corpus_document` says of one key in a view: the active version with its subject and
+/// fields, or `document: null` when the key is absent or the view does not see it.
+fn document_row(view: &GraphSnapshot<'_>, key: &str, original: bool) -> Result<Value> {
+    Ok(match view.corpus_document(key)? {
         Some(doc) => {
-            let mut reply = json!({"key":doc.key,"document":doc.uid,"title":doc.title,
-                "version_revision":doc.revision,"revision":view.revision(),
+            let mut row = json!({"key":doc.key,"document":doc.uid,"title":doc.title,
+                "version_revision":doc.revision,
                 "ring":doc.ring,"scope":doc.scope,"claims":doc.claims.len()});
             if let Some(fields) = view.document_fields(doc.uid)? {
-                reply["subject"] = json!(fields.subject);
-                reply["fields"] = json!(fields.fields);
+                row["subject"] = json!(fields.subject);
+                row["fields"] = json!(fields.fields);
             }
-            reply
+            if original && let Some(bytes) = view.original(doc.uid)? {
+                row["original_base64"] =
+                    json!(base64::engine::general_purpose::STANDARD.encode(bytes));
+            }
+            row
         }
-        None => json!({"key":p.key,"document":null,"revision":view.revision()}),
+        None => json!({"key":key,"document":null}),
     })
+}
+
+pub(super) const DOCUMENTS: Method = Method {
+    name: "corpus_documents",
+    description: "Read many document keys in one view: for each, what corpus_document gives, and the original when originals is true",
+    access: Access::Read,
+    required: &["keys"],
+    optional: &["branch", "revision", "originals"],
+    schema: Some(documents_schema),
+    federation: false,
+    run: Run::View(documents),
+};
+
+fn documents_schema(schema: &mut Value, limits: &Limits) {
+    schema["properties"]["keys"] = json!({"type":"array","minItems":1,
+        "maxItems":limits.transaction_operations,"items":{"type":"string"},
+        "description":"Document keys, answered in this order; at most limits.transaction_operations"});
+    schema["properties"]["originals"] = json!({"type":"boolean",
+        "description":"Also give each visible document's original, as standard base64 in original_base64"});
+}
+
+#[derive(Deserialize)]
+struct DocumentsByKey {
+    #[serde(flatten)]
+    view: View,
+    keys: Vec<String>,
+    #[serde(default)]
+    originals: bool,
+}
+
+/// The fields `corpus_documents` takes; `context` is taken off by the service before the
+/// method runs.
+const DOCUMENTS_FIELDS: &[&str] = &["vault", "branch", "revision", "keys", "originals"];
+
+/// One call for the reads of a gesture: every key is read in the same view, so the versions
+/// answered can go to `expected` and `guards` of one transaction.
+fn documents(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    // `View` is flattened, so serde cannot deny unknown fields here (see corpus_transaction).
+    if let Some(unknown) = parameters.as_object().and_then(|fields| {
+        fields
+            .keys()
+            .find(|key| !DOCUMENTS_FIELDS.contains(&key.as_str()))
+    }) {
+        return Err(format!(
+            "corpus_documents does not take the field {unknown} (it takes vault, branch, revision, context, keys, originals)"
+        )
+        .into());
+    }
+    let p: DocumentsByKey = serde_json::from_value(parameters)?;
+    let max = call.limits().transaction_operations;
+    if p.keys.is_empty() || p.keys.len() > max {
+        return Err(format!("keys must be between 1 and {max}").into());
+    }
+    let view = p.view.open(call.vault(), call.context())?;
+    let rows = p
+        .keys
+        .iter()
+        .map(|key| document_row(&view, key, p.originals))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(json!({"revision":view.revision(),"documents":rows}))
 }
 
 pub(super) const SELECT: Method = Method {

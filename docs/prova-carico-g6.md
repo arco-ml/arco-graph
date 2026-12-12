@@ -72,6 +72,28 @@ Nel caso 6b con la sequenza, il gesto con 8 clienti ha p50 135 ms e p95 147 ms. 
   - la traversata a 3 passi resta sotto i 30 ms;
   - il gesto di sola scrittura cresce da 2,7 a 4,5 ms passando da 1.000 a 5.000 elementi.
 
+## G9: le letture di un gesto in una chiamata
+
+Ho rifatto la prova con lo stesso binario (`arco-graphd` di `claude/plan-in-graph` con `corpus_documents`), sullo stesso vault e nella stessa ora, nei due modi:
+- `singole`: un `corpus_document` per chiave e un `get_raw_blob` per testo, come prima;
+- `insieme`: una sola `corpus_documents` con `originals: true`.
+
+Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `11-g6-insieme.log`).
+
+| Misura | singole | insieme |
+|---|---|---|
+| Chiamate per gesto | 29 | 2 |
+| 100 gesti di fila, p50 / p95 | 21,5 / 25,0 ms | 18,7 / 25,1 ms |
+| Creazione con 1 cliente (caso 5, contatore), p50 e ritmo | 22,8 ms, 43/s | 15,8 ms, 62/s |
+| Caso 5 con 8 clienti (contatore): conflitti e cadute | 52%, 95 su 200 | 49%, 95 su 200 |
+| Caso 6b con 8 clienti (sequenza), ritmo e p95 | 57/s, 210 ms | 64/s, 136 ms |
+
+**Che cosa vuol dire.**
+- **Il gesto da solo** fa 27 chiamate in meno ed è più veloce, soprattutto con un cliente solo.
+- **I conflitti su un documento in comune non spariscono.** Con 8 clienti cade sempre circa metà delle creazioni. A ogni giro di riprove, senza attesa, gli 8 rileggono la stessa versione e vince uno solo.
+- **Accorciare la fase di lettura non basta.** Servono le scelte del blocco 7 bis di plan: niente documento in comune (sequenza al posto del contatore, niente `plan/ordini` riscritto) e un'attesa casuale fra i tentativi.
+- **Il caso 6b**, senza niente in comune, resta a 0 conflitti, con un ritmo più alto e code più corte.
+
 ## Che cosa non è provato
 
 - **Quanto sono ripetibili i numeri.** mr-01 ha rifatto la prova su una copia nuova, con lo stesso asset, sulla stessa macchina ma piena di agenti al lavoro. Le misure della tabella principale («i miei compiti», traversata, gesti di fila) tornano entro il 20%. Non sono garantiti invece:

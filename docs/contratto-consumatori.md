@@ -36,8 +36,9 @@ Sono stabili anche:
 
 ## Dopo la v0.10.0 · sul ramo `claude/plan-in-graph`
 
-Non rilasciato. Niente di incompatibile: si aggiunge solo un metodo.
-- **`corpus_sequence_restore`** (G7, gestione): ricrea una sequenza da documenti già numerati nella chiave, con `sequence`, `last` ed `entries: [{number, key}]`, più `branch` facoltativo. La riga numerata successiva prende `last + 1`. I rifiuti sono quelli del ripristino da un pacchetto, più un numero che compare due volte in `entries` ([uso](uso-arco-graphd.md#ripristinare-una-sequenza-da-un-altro-archivio-dopo-la-v0100-g7)). Il catalogo MCP ha uno strumento in più.
+Non rilasciato. Niente di incompatibile: si aggiungono solo due metodi, e il catalogo MCP ha due strumenti in più.
+- **`corpus_documents`** (G9, lettura): `keys` (da 1 a `limits.transaction_operations`) e `originals` facoltativo. Per ogni chiave, nell'ordine, dà quello che dà `corpus_document`; tutte le chiavi si leggono nella stessa vista, con una `revision` sola. `original_base64` arriva solo con `originals: true`. Rifiuta i campi sconosciuti ([uso](uso-arco-graphd.md#più-documenti-insieme-e-versione-attesa-dalla-v060)).
+- **`corpus_sequence_restore`** (G7, gestione): ricrea una sequenza da documenti già numerati nella chiave, con `sequence`, `last` ed `entries: [{number, key}]`, più `branch` facoltativo. La riga numerata successiva prende `last + 1`. I rifiuti sono quelli del ripristino da un pacchetto, più un numero che compare due volte in `entries` ([uso](uso-arco-graphd.md#ripristinare-una-sequenza-da-un-altro-archivio-dopo-la-v0100-g7)).
 
 ## Novità della v0.10.0 · stabili
 

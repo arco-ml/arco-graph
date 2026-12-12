@@ -190,6 +190,20 @@ arco-graphd cli config.json plan call corpus_document '{"vault":"plan","key":"pl
 {"claims":1,"document":1,"key":"plan/task/E-1","revision":3,"ring":"Public","scope":0,"title":"E-1","version_revision":1}
 ```
 
+**Più chiavi in una chiamata** (`corpus_documents`, dopo la v0.10.0, G9; sul ramo `claude/plan-in-graph`, non ancora rilasciato). Serve alle letture di un gesto: invece di un `corpus_document` per chiave, più un `get_raw_blob` per ogni testo, è una chiamata sola, e tutte le chiavi si leggono nella stessa vista.
+- **Come risponde.** `keys` va da 1 a `limits.transaction_operations` chiavi. Per ognuna, nell'ordine chiesto, la riga dà quello che dà `corpus_document`, senza `revision`, che è una sola per tutta la risposta. Una chiave assente o che la chiamata non vede ha `"document": null`.
+- **`originals: true`** aggiunge l'originale di ogni documento visibile, in base64 standard in `original_base64`.
+- **Accetta** `branch`, `revision` e `context` come le altre letture. Un campo sconosciuto è rifiutato e l'errore lo nomina.
+- **Per una transazione:** le versioni lette vanno in `expected` delle chiavi da scrivere e in `guards` delle altre.
+
+```sh
+arco-graphd cli config.json plan call corpus_documents '{"vault":"plan","keys":["plan/task/E-1","plan/manca"],"originals":true}'
+```
+```text
+{"documents":[{"claims":1,"document":1,"key":"plan/task/E-1","original_base64":"…","ring":"Public","scope":0,"title":"E-1","version_revision":1},
+              {"document":null,"key":"plan/manca"}],"revision":3}
+```
+
 `expected`, in `corpus_import` e in ogni operazione di `corpus_transaction`:
 - un numero: la versione attiva deve essere ancora quell'UID (lo dà `corpus_import`, `corpus_transaction` o `corpus_document`);
 - `"absent"`: la chiave non deve avere una versione attiva;

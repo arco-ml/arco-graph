@@ -132,5 +132,5 @@ fn every_call_keeps_its_permission() {
         let error = call_error(&config, "visitor", name, json!({"vault":"beta"}));
         assert!(error.contains("vault not authorized"), "{name}: {error}");
     }
-    assert_eq!(names.len(), 34);
+    assert_eq!(names.len(), 35);
 }

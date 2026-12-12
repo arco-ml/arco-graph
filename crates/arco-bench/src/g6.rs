@@ -1,7 +1,7 @@
 //! G6: load test of arco-graphd from the real entrance (HTTP JSON-RPC), with the documents,
 //! guards and retries of arco-plan's gestures (plan-01, messages 37203f4e and 9dc7e2c9).
 //!
-//! `arco-bench --g6 <arco-graphd> <test root> <port> [elements]` starts the given arco-graphd
+//! `arco-bench --g6 <arco-graphd> <test root> <port> [elements] [singole|insieme]` starts the given arco-graphd
 //! on `127.0.0.1:<port>` with a fresh `compiti` vault under the test root (configured like
 //! Ken's), loads `elements` elements with 8 versions of 8 claims each, then measures:
 //! "my tasks" with `corpus_select`, a 3-hop `corpus_traverse`, 100 gestures in a row, and
@@ -29,6 +29,8 @@ const ACTORS: usize = 20;
 const PARTICIPATIONS: usize = 15;
 const VERSIONS: usize = 8;
 const ATTEMPTS: usize = 5;
+/// The gestures read with one corpus_documents call (G9) instead of one call per key.
+static TOGETHER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 const STATES: [&str; 5] = ["aperto", "in-corso", "eseguito", "verificato", "chiuso"];
 
 pub fn run(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<()> {
@@ -44,6 +46,13 @@ pub fn run(mut args: impl Iterator<Item = std::ffi::OsString>) -> Result<()> {
         Some(v) => v.to_str().ok_or("elements")?.parse()?,
         None => 5_000,
     };
+    // "insieme": the gestures read every key with one corpus_documents (G9), not one call each.
+    match args.next() {
+        Some(v) if v == "insieme" => TOGETHER.store(true, Ordering::Relaxed),
+        Some(v) if v == "singole" => {}
+        Some(_) => return Err("reads are singole or insieme".into()),
+        None => {}
+    }
     if args.next().is_some() {
         return Err("unexpected argument".into());
     }
@@ -702,7 +711,29 @@ fn gesture_with_retries(
             .filter_map(|op| op.document["key"].as_str().map(str::to_owned))
             .chain(guards.iter().cloned())
             .collect();
-        for key in keys {
+        if TOGETHER.load(Ordering::Relaxed) {
+            let reply = client.call(
+                "corpus_documents",
+                json!({"vault":VAULT,"keys":keys,"originals":true}),
+            )?;
+            for row in reply["documents"].as_array().ok_or("documents")? {
+                let key = row["key"].as_str().ok_or("key")?.to_owned();
+                let text = row["original_base64"].as_str().map(|b| {
+                    use base64::Engine;
+                    String::from_utf8_lossy(
+                        &base64::engine::general_purpose::STANDARD
+                            .decode(b)
+                            .unwrap_or_default(),
+                    )
+                    .into_owned()
+                });
+                read.docs.insert(key, (row["document"].as_u64(), text));
+            }
+        }
+        for key in keys
+            .into_iter()
+            .filter(|_| !TOGETHER.load(Ordering::Relaxed))
+        {
             let reply = client.call("corpus_document", json!({"vault":VAULT,"key":key}))?;
             let uid = reply["document"].as_u64();
             let text = match uid {

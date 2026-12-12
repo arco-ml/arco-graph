@@ -12,6 +12,7 @@ serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 blake3.workspace = true
+base64 = "0.23.1"
 ureq = { version = "3", default-features = false }
 
 [lints]

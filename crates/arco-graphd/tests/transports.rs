@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 mod conflict;
 #[path = "transports/corpus_paths.rs"]
 mod corpus_paths;
+#[path = "transports/documents.rs"]
+mod documents;
 #[path = "transports/fields.rs"]
 mod fields;
 #[path = "transports/ken_release.rs"]

@@ -129,6 +129,7 @@ pub(crate) const METHODS: &[&Method] = &[
     &corpus_read::SEQUENCE,
     &vault::SEQUENCE_RESTORE,
     &corpus_read::DOCUMENT,
+    &corpus_read::DOCUMENTS,
     &corpus_read::SELECT,
     &corpus_read::FIELD_VALUES,
 ];
