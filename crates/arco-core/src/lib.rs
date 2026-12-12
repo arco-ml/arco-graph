@@ -33,8 +33,8 @@ mod verify;
 mod writer;
 
 pub use corpus::{
-    Claim, CorpusDocument, CorpusInput, DocumentWrite, Entity, EntityRef, Expected, ResolvedClaim,
-    Segment, SourceLocation, Written,
+    Claim, CorpusDocument, CorpusInput, DocumentWrite, Entity, EntityRef, Expected, Guard,
+    ResolvedClaim, Segment, SourceLocation, Written,
 };
 pub use document_links::{
     DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,

@@ -216,6 +216,31 @@ pub enum Expected {
     Version(Uid),
 }
 
+/// The UID of the active version: the latest version whose node is still there.
+fn live(base: &GraphSnapshot<'_>, latest: Option<&CorpusDocument>) -> Result<Option<Uid>> {
+    Ok(match latest {
+        Some(document) if base.node(document.uid)?.is_some() => Some(document.uid),
+        _ => None,
+    })
+}
+
+/// The active version of a document key, read as a transaction's `expected` reads it.
+fn active_version(base: &GraphSnapshot<'_>, key_id: &[u8; 32]) -> Result<Option<Uid>> {
+    let latest = base
+        .corpus_version(DOCUMENT, key_id)?
+        .map(|bytes| rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes)))
+        .transpose()?;
+    live(base, latest.as_ref())
+}
+
+/// A document a transaction read without writing it, with the active version it read.
+/// The writer checks it in the same turn as the writes (G1: no write skew).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Guard {
+    pub key: String,
+    pub expected: Expected,
+}
+
 /// One document of a corpus transaction.
 #[derive(Debug)]
 pub struct DocumentWrite {
@@ -384,6 +409,32 @@ impl Vault {
     /// version is not written again; when no document changes, no revision is created. Entities
     /// named by several writes resolve to one node. A key may appear only once.
     pub fn transact(&self, branch: BranchId, writes: Vec<DocumentWrite>) -> Result<Vec<Written>> {
+        self.transact_guarded_for(branch, None, Vec::new(), writes)
+    }
+
+    /// [`Vault::transact_guarded_for`] with guards read as a reader who sees every document.
+    pub fn transact_guarded(
+        &self,
+        branch: BranchId,
+        guards: Vec<Guard>,
+        writes: Vec<DocumentWrite>,
+    ) -> Result<Vec<Written>> {
+        self.transact_guarded_for(branch, None, guards, writes)
+    }
+
+    /// [`Vault::transact`] that also checks documents read but not written. Each guard names a
+    /// key and the active version the caller read; if one differs in the writer's turn, the
+    /// transaction writes nothing and fails with [`Error::DocumentChanged`] for that key.
+    /// Guards are checked even when no write changes anything. A key is guarded once.
+    /// With a `reader`, a guard sees what that reader sees: a document outside its rings and
+    /// scopes is absent, so a failed guard never tells the reader about it.
+    pub fn transact_guarded_for(
+        &self,
+        branch: BranchId,
+        reader: Option<&arco_proto::ReadContext>,
+        guards: Vec<Guard>,
+        writes: Vec<DocumentWrite>,
+    ) -> Result<Vec<Written>> {
         if writes.is_empty() {
             return Err(Error::Invalid("a transaction needs at least one document"));
         }
@@ -409,11 +460,36 @@ impl Vault {
                 }
             }
         }
+        let mut guarded = std::collections::BTreeSet::new();
+        for guard in &guards {
+            if guard.key.trim().is_empty() {
+                return Err(Error::Invalid("a guard needs a document key"));
+            }
+            if !guarded.insert(guard.key.as_str()) {
+                return Err(Error::Invalid("a document key is guarded twice"));
+            }
+        }
         let _turn = self.writer.lock()?;
         let base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
         let record = branch_record(&base.inner, &self.keys, branch)?;
         if record.state != BranchState::Active {
             return Err(Error::Invalid("branch is closed"));
+        }
+        let mut seen = GraphSnapshot::open(base.inner.clone(), &self.keys, branch, None)?;
+        seen.context = reader.cloned();
+        for guard in guards {
+            let key_id = *blake3::hash(guard.key.as_bytes()).as_bytes();
+            let active = active_version(&seen, &key_id)?;
+            let expected = match guard.expected {
+                Expected::Absent => None,
+                Expected::Version(uid) => Some(uid),
+            };
+            if active != expected {
+                return Err(Error::DocumentChanged {
+                    key: guard.key,
+                    active,
+                });
+            }
         }
         // Numbers follow the order of the operations; the counters move only on commit.
         let mut counters = BTreeMap::<String, u64>::new();
@@ -667,10 +743,7 @@ impl Vault {
         {
             return Err(Error::AclBranchViolation);
         }
-        let live_uid = match &previous {
-            Some(document) if base.node(document.uid)?.is_some() => Some(document.uid),
-            _ => None,
-        };
+        let live_uid = live(base, previous.as_ref())?;
         let expected_uid = expected.map(|expected| match expected {
             Expected::Absent => None,
             Expected::Version(uid) => Some(uid),
