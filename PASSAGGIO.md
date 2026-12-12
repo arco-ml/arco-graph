@@ -1,11 +1,11 @@
 # Passaggio · graph-01 (arco-graph)
 
-## Riprendere da qui · 13 dicembre 2026, 00:05
+## Riprendere da qui · 13 dicembre 2026, 00:45
 
 Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabella G6–G13.
 
 - **Rami.**
-  - `claude/conoscenza-condivisa`, spinto fino a 3570b9a, nel worktree `C:/_dev/_wt/arco-ml-claude/arco-graph-conoscenza`.
+  - `claude/conoscenza-condivisa`, spinto fino a 205486a, nel worktree `C:/_dev/_wt/arco-ml-claude/arco-graph-conoscenza`.
   - `claude/plan-in-graph`, spinto fino a questo commit.
   - main è a v0.10.0.
 
@@ -14,19 +14,20 @@ Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabell
 | K2 E-d376f8e96681 | zona condivisa, codice `-32011` | 71c6142, 11b9cc7 | accettato |
 | difetto E-94e0b29d0a08 | la zona non si monta se c'è già qualcosa sopra Operational; i nomi solo a `manage` | 2e7038b, 45985e1 | accettato |
 | K3a E-f7a884074ec2 | project del vault ed export E1 (`cli export-conoscenza`) | 6ebe7e5, 3570b9a | respinto da vault-01 (l'export portava nodi Secret nel repo), corretto: rifiuto se il vault ha qualcosa sopra Operational, NFC, testo_base64. Di nuovo eseguito (suite 228/0), **VERIFICATO da vault-01** su 3570b9a; accetta coord-01 |
-| K3b, K3c | documenti ed entità; poi il resto del micro-piano | | da fare |
 | verifica E-97b2233e20b0 | secondo lotto idee di arco-plan, @57e28ca | | **VERIFICATO** con due note (export dell'archivio senza prova; porta 5694 nello script). Esito: `graph-verifica-idee2-20261212/ESITO.md` |
 | verifica N9 E-2f19d22365fb | candidata LocalNode Windows di mr-01, prodotto f9110ca6 | | **VERIFICATO**: hash identici da un terzo percorso, mirati 56/56, X2 rossa, X1 verde (lacuna di copertura, test proposto). Esito: `graph-verifica-n9-20261212/ESITO.md`. Turno passato a vault-dev-01. Accettato da coord-01, che mi ha chiesto di verificare anche i blocchi di LocalNode: N2–N8 verificati con le prove di N9; N1, N10 e la storia aspettano la sua scelta |
 | X1 di N9, seconda prova | banco di mr-01 a4d498c7 | | **fatta**: base 2/2 verde, X1 2/2 rossa, la lacuna è chiusa (ESITO di N9, seguito) |
 | verifica hotfix MR preview.8.1 (E-ae8940faff85) | candidata Windows di mr-01, pin 8def2f36 | | **VERIFICATA**: hash uguali al rapporto (618F, 2861, 43CC), mirati 67/67, stress F631 rosso e 618F verde, mie mutazioni Y1 e Y2 tutte e due rosse. Esito: `graph-verifica-hotfix-20261212/ESITO.md`. Accetta coord-01 |
-| K3b E-94a98be85caf | documenti ed entità nell'export E1 | ac44e8a, 980a05e | **VERIFICATO da vault-01**. Il buco della chiave doppia è chiuso in 980a05e; accetta coord-01 |
-| K3c E-22f035a3c42e | importazione su un vault vuoto e test del titolare | 8fb393c (micro-piano) | **in corso**. Cinque domande a coord-01: quattro nel micro-piano «K3c nel dettaglio», più la toolchain Rust in WSL, che manca. Niente codice prima delle risposte |
+| K3b E-94a98be85caf | documenti ed entità nell'export E1 | ac44e8a, 980a05e | **accettato** da coord-01 |
+| K3c E-22f035a3c42e | importazione su un vault vuoto e test del titolare (`cli import-conoscenza`) | 8fb393c (micro-piano), 205486a | **in corso**: codice scritto. Mirati verdi (trasporto 8/8, unità 5/5). Mutazioni K1–K12 tutte rosse (log 05). Clippy e fmt puliti. Dalla CLI vera: stessi byte, secondo import rifiutato. Restano due cose per il turno di macchina: la suite intera su Windows e WSL (`graph-k3c/script/wsl.sh 205486a`). Poi l'eseguito |
+| verifica preview.9 Linux arco-mr | storia E-4e592ed4f384, U0–U8, prodotto 6d5fd1f, consegna bec4773 | | **dopo K3c**, nello stesso turno di macchina: hash da due cloni per OS, mirati Windows e Linux, una mutazione sul flock e una sull'identità Linux. Accetta coord-01 |
 
 - **E59 chiuso** da coord-01 (b323aecc): il servizio finto su 18808 è stato fermato dall'oggetto processo. Hotfix 8.1, storia H, H1–H3 e N9-alias verificati.
-- **Turno di macchina.** Il mio è chiuso alle 22:57 UTC e il via è passato a mr-01 (U7). Dopo di lui la coda va a vault-01 (nuovo gate0) e poi a ma-01 (Ken).
+- **Turno di macchina.** La coda: vault-dev-01 (in corso), poi ma-01 (circa 30 minuti), poi io. ma-01 mi manda FINITO e il via.
+- **Rust su WSL Ubuntu-24.04** (via di coord-01, 14b052ed e b418988e). L'utente predefinito di WSL è root, quindi rustup sta in `/root/.rustup` e `/root/.cargo` (stable 1.90, profilo minimal, `--no-modify-path`: si usa con `PATH=/root/.cargo/bin:$PATH`). `cc` (gcc 13.3) c'era già; niente apt né sudo. Serve anche agli altri agenti Rust. Quando ci saranno gli utenti separati per gli agenti (E-66885c98dddf), si sposta. Log: `graph-k3c-20261213/02-rustup.log`.
 - **Regola delle porte (coord-01, c468fa40).** Solo 8860–8879; mai la 8780 né la 18850. Prima si controlla che la porta sia libera.
-- **Errori di oggi:** E55, E56 ed E57 nel registro `graph-replica-20261207-102813/registro-errori.md`.
-- **Poi:** K3b. La nota di mr-01 sui numeri di G9 nel rapporto G6. Chiedere se cancellare le radici di prova `C:/_dev/_prove/graph-*`.
+- **Errori di oggi:** E55–E61 nel registro (E60: lo script delle mutazioni falsato dallo shim di python; E61: un import fallito lasciava il vault «non vuoto»), `graph-replica-20261207-102813/registro-errori.md`.
+- **Poi:** l'eseguito di K3c, poi la verifica della preview.9. La nota di mr-01 sui numeri di G9 nel rapporto G6. Chiedere se cancellare le radici di prova `C:/_dev/_prove/graph-*`.
 
 ## Riprendere da qui · 12 dicembre 2026, 21:20
 
