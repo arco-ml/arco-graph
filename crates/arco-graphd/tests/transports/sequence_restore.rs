@@ -138,6 +138,18 @@ fn restore_refuses_what_the_core_refuses_and_needs_management() {
         json!({"last":7,"entries":[{"number":3,"key":"plan/registro/3"},{"number":3,"key":"plan/registro/5"}]}),
     );
     assert!(twice.contains("sequence number 3 appears twice"), "{twice}");
+    // One key under two numbers would put the same document twice in the sequence.
+    let same_key = restore(
+        "plan",
+        json!({"last":7,"entries":[{"number":3,"key":"plan/registro/3"},{"number":5,"key":"plan/registro/3"}]}),
+    );
+    assert!(
+        same_key.contains("key plan/registro/3 appears twice in entries"),
+        "{same_key}"
+    );
+    // last 0 restores nothing, and the core would accept it again and again.
+    let nothing = restore("plan", json!({"last":0,"entries":[]}));
+    assert!(nothing.contains("last must be at least 1"), "{nothing}");
     let unknown = restore("plan", json!({"last":7,"entries":entries(),"oltre":1}));
     assert!(unknown.contains("unknown field"), "{unknown}");
     let unknown_entry = restore(

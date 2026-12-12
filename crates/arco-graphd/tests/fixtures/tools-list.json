@@ -2217,7 +2217,7 @@
             "type": "integer"
           },
           "entries": {
-            "description": "The documents that took each number, from 1 to last; numbers may be missing, none may appear twice. Every key must be a document of the branch",
+            "description": "The documents that took each number, from 1 to last; numbers may be missing; no number and no key may appear twice. Every key must be a document of the branch",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -2239,7 +2239,7 @@
           },
           "last": {
             "description": "The last number the sequence gave; the next numbered document takes last + 1",
-            "minimum": 0,
+            "minimum": 1,
             "type": "integer"
           },
           "sequence": {

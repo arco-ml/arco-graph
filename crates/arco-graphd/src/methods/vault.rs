@@ -188,18 +188,18 @@ pub(super) const SEQUENCE_RESTORE: Method = Method {
 };
 
 fn sequence_restore_schema(schema: &mut Value, _limits: &crate::limits::Limits) {
-    schema["properties"]["last"] = json!({"type":"integer","minimum":0,
+    schema["properties"]["last"] = json!({"type":"integer","minimum":1,
         "description":"The last number the sequence gave; the next numbered document takes last + 1"});
     schema["properties"]["entries"] = json!({"type":"array","description":
-        "The documents that took each number, from 1 to last; numbers may be missing, none may appear twice. Every key must be a document of the branch",
+        "The documents that took each number, from 1 to last; numbers may be missing; no number and no key may appear twice. Every key must be a document of the branch",
         "items":{"type":"object","additionalProperties":false,"required":["number","key"],
             "properties":{"number":{"type":"integer","minimum":1},"key":{"type":"string"}}}});
 }
 
 /// For a move from another store: the rows keep their numbers, and the sequence goes on from
-/// `last`. Refused when a number appears twice in `entries`, when the sequence already exists in
-/// the branch, when a number is 0 or above `last`, or when a key is not a document of the branch
-/// (the last three are the core's checks, see sequence.rs).
+/// `last`. Refused when `last` is 0, when a number or a key appears twice in `entries`, when the
+/// sequence already exists in the branch, when a number is 0 or above `last`, or when a key is
+/// not a document of the branch (the last three are the core's checks, see sequence.rs).
 fn sequence_restore(call: &Call<'_>, parameters: Value) -> Result<Value> {
     let p: RestoreSequence = serde_json::from_value(parameters)?;
     let mounted = call.service.vault(call.session, call.vault)?;
@@ -208,10 +208,22 @@ fn sequence_restore(call: &Call<'_>, parameters: Value) -> Result<Value> {
         .into_iter()
         .map(|entry| (entry.number, entry.key))
         .collect();
-    // Two keys for one number would leave only the last: an ambiguous restore is refused.
-    let mut seen = std::collections::BTreeSet::new();
-    if let Some((number, _)) = entries.iter().find(|(number, _)| !seen.insert(*number)) {
-        return Err(format!("sequence number {number} appears twice in entries").into());
+    // last 0 restores nothing, and the core would take it again and again, each time with a
+    // new empty revision.
+    if p.last == 0 {
+        return Err("last must be at least 1: there is nothing to restore".into());
+    }
+    // Two keys for one number would leave only the last, and one key under two numbers would
+    // put the same document twice in the sequence: an ambiguous restore is refused.
+    let mut numbers = std::collections::BTreeSet::new();
+    let mut keys = std::collections::BTreeSet::new();
+    for (number, key) in &entries {
+        if !numbers.insert(*number) {
+            return Err(format!("sequence number {number} appears twice in entries").into());
+        }
+        if !keys.insert(key.as_str()) {
+            return Err(format!("key {key} appears twice in entries").into());
+        }
     }
     let revision = mounted
         .vault

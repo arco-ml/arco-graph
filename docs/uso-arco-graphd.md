@@ -294,6 +294,8 @@ arco-graphd cli config.json plan call corpus_sequence_restore '{"vault":"plan","
   - un numero è 0 o sopra `last`: `a sequence number is outside its counter`;
   - una chiave non è un documento del ramo: `a sequence entry names a missing document`;
   - lo stesso numero compare due volte in `entries`: `sequence number <n> appears twice in entries`, perché resterebbe solo l'ultima chiave;
+  - la stessa chiave compare sotto due numeri: `key <chiave> appears twice in entries`, perché lo stesso documento starebbe due volte nella sequenza;
+  - `last` è 0: `last must be at least 1: there is nothing to restore` (senza questo controllo, lo stesso ripristino vuoto passerebbe ogni volta, ognuna con una revisione vuota);
   - un campo sconosciuto, anche dentro una voce di `entries`.
 - **`branch`** (predefinito 0, cioè `main`). Le transazioni numerano solo su `main`, quindi si ripristina lì.
 - **Le voci non hanno un tetto proprio:** le limita solo la grandezza della richiesta (`max_request_bytes`). Un registro di migliaia di righe passa in una chiamata.
