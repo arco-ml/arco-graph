@@ -1,11 +1,11 @@
-# Arco Graph v0.10.0 · nota di rilascio (proposta, senza tag)
+# Arco Graph v0.10.0 · nota di rilascio
 
-12 dicembre 2026. È la proposta di graph-01, preparata su `claude/plan-in-graph` per il via del titolare che chiede coord-01. Tag, main e release aspettano quel via.
+12 dicembre 2026, con il via del titolare portato da coord-01. Tag `v0.10.0` su main abd1a2c.
 
-Porta i compiti della storia E-a3b542c4ed5c (il piano dentro il grafo). G1, G2, G4 e G2b sono verificati da mr-01 e accettati da coord-01 il 12 dicembre. G3 e G5 sono verificati da mr-01; G3 è accettato da coord-01, G5 aspetta l'accettazione.
+Porta i compiti della storia E-a3b542c4ed5c (il piano dentro il grafo). G1, G2, G4 e G2b sono verificati da mr-01 e accettati da coord-01 il 12 dicembre. G3 e G5 sono verificati da mr-01 e accettati da coord-01.
 
 - Contratto: [contratto-consumatori.md](contratto-consumatori.md#novità-della-v0100--stabili) · Uso: [uso-arco-graphd.md](uso-arco-graphd.md)
-- Al rilascio, il programma per Windows x64 `arco-graphd.exe` sarà allegato alla release `v0.10.0` su GitHub, con il suo `.sha256`. Dichiara `0.10.0` in `serverInfo`.
+- Il programma per Windows x64 `arco-graphd.exe` è allegato a questa release, con il suo `.sha256` (d6547939d25f721e3ab548be6f29c5475947f120c87fa93d3739adc7c710c3bf), compilato da una copia fresca di main abd1a2c. Non è firmato e dichiara `0.10.0` in `serverInfo`.
 - `arco-e5.exe` non cambia dalla v0.9.0 (plugin 0.1.0, protocollo 1).
 
 ## Perché 0.10.0 e non 0.9.3
