@@ -719,3 +719,36 @@ fn a_sequence_numbers_log_rows_reads_after_n_and_survives_export_restore_and_mer
     assert_eq!(numbers(&reply), [(3, "plan/registro/3".into())]);
     mcp.close();
 }
+
+/// A field corpus_transaction does not know is refused before anything is read or written: a
+/// misspelt `guard` must not pass as a transaction without guards.
+#[test]
+fn an_unknown_transaction_field_is_refused_and_names_the_field() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    config(&path);
+    let typo = call_error(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","guard":[{"key":"plan/storia/P","expected":"absent"}],
+            "operations":[{"document":row(1,"a")}]}),
+    );
+    assert_eq!(
+        typo.trim(),
+        "Error: corpus_transaction does not take the field guard (it takes vault, branch, context, operations, guards)"
+    );
+    assert_eq!(
+        document(&path, "plan", "plan/registro/1")["document"],
+        Value::Null
+    );
+    // The known fields still work, the call context included.
+    let fine = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","branch":0,"context":{"max_ring":"Public","allowed_scopes":[]},
+            "guards":[],"operations":[{"document":row(1,"a")}]}),
+    );
+    assert_eq!(fine["written"], true);
+}

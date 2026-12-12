@@ -222,7 +222,23 @@ fn operations_limit(schema: &mut Value, limits: &Limits) {
         json!(limits.transaction_operations.saturating_sub(1));
 }
 
+/// The fields `corpus_transaction` takes; `context` is taken off by the service before the
+/// method runs, and `revision` is refused by the view (writes are on the head).
+const TRANSACTION_FIELDS: &[&str] = &["vault", "branch", "revision", "operations", "guards"];
+
 fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
+    // `View` is flattened, so serde cannot deny unknown fields here: a misspelt field must not
+    // pass silently (a `guard` would be a transaction without guards).
+    if let Some(unknown) = parameters.as_object().and_then(|fields| {
+        fields
+            .keys()
+            .find(|key| !TRANSACTION_FIELDS.contains(&key.as_str()))
+    }) {
+        return Err(format!(
+            "corpus_transaction does not take the field {unknown} (it takes vault, branch, context, operations, guards)"
+        )
+        .into());
+    }
     let p: Transaction = serde_json::from_value(parameters)?;
     let vault = call.vault();
     p.view.open(vault, call.context())?;

@@ -30,6 +30,7 @@ In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i 
 
 **Scope, agenti e contesto per chiamata (dalla v0.3.0)**
 - `main_branch_ring` in una voce di `vaults`, per esempio `"Operational"`, fa accettare al ramo principale documenti di ogni scope fino a quell'anello. Senza, il ramo principale accetta solo documenti `Public` dello scope 0. Chi legge vede solo gli scope e gli anelli del proprio contesto.
+- `"keep_history": true` in una voce di `vaults` (dopo la v0.9.2) conserva tutta la storia del vault: `corpus_purge` e `branch_control` con `prune` sono rifiutati anche alla gestione, con l'errore `<chiamata> is refused: vault <nome> keeps its history ("keep_history": true)`. Serve ai vault con audit, come quello del piano. Senza l'impostazione, tutto è come prima.
 - `"all_scopes": true` nel permesso di una sessione le fa vedere tutti gli scope registrati nel vault, anche quelli registrati con `scope_register` dopo l'avvio.
 - Ogni chiamata, tranne `vault_mount`, `vault_unmount`, `vault_status`, `vault_pack_originals` e `graph_federation_probe`, accetta `"context": {"max_ring": …, "allowed_scopes": [...]}`. La chiamata può solo restringere la sessione: uno scope o un anello in più produce un errore. Il contesto vale anche per le scritture.
 - Chi apre un vault scrive `arco-graphd-owner.json` nella sua cartella (pid, versione, servizio o riga di comando, ora UTC). Un secondo processo lo legge e lo nomina nell'errore di vault occupato.
@@ -203,6 +204,7 @@ Se il controllo non passa, non si scrive niente e l'errore dice quale chiave è 
 - Le guardie si controllano anche quando le scritture non cambiano niente.
 - Un documento che la chiamata non può vedere (anelli e scope della sessione, o il `context` della chiamata) vale come assente: una guardia fallita non ne dice la versione.
 - Ogni chiave si guarda una volta sola. Le operazioni più le guardie stanno in `limits.transaction_operations`.
+- Un campo sconosciuto di `corpus_transaction` è rifiutato e l'errore lo nomina: un refuso come `guard` non passa per una transazione senza guardie. Un arco-graphd v0.9.2 invece ignora `guards`. Prima di contarci, cercare `inputSchema.properties.guards` di `corpus_transaction` in `tools/list`.
 
 Esempio: un figlio si accetta solo se il padre è ancora aperto. Senza la guardia, un'altra chiamata può chiudere il padre in mezzo (il write skew).
 ```sh
