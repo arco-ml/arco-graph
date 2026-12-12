@@ -30,7 +30,7 @@ In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i 
 
 **Scope, agenti e contesto per chiamata (dalla v0.3.0)**
 - `main_branch_ring` in una voce di `vaults`, per esempio `"Operational"`, fa accettare al ramo principale documenti di ogni scope fino a quell'anello. Senza, il ramo principale accetta solo documenti `Public` dello scope 0. Chi legge vede solo gli scope e gli anelli del proprio contesto.
-- `"keep_history": true` in una voce di `vaults` (dopo la v0.9.2) impedisce le due chiamate che accorciano la storia del vault: `corpus_purge` e `branch_control` con `prune` sono rifiutati anche alla gestione, con l'errore `<chiamata> is refused: vault <nome> keeps its history ("keep_history": true)`. Non rende il vault immutabile: `branch_control` con `discard` di un ramo secondario resta ammesso, e lascia intatta la storia di main e dei rami uniti. Serve ai vault con audit, come quello del piano. Senza l'impostazione, tutto è come prima.
+- `"keep_history": true` in una voce di `vaults` (dalla v0.10.0) impedisce le due chiamate che accorciano la storia del vault: `corpus_purge` e `branch_control` con `prune` sono rifiutati anche alla gestione, con l'errore `<chiamata> is refused: vault <nome> keeps its history ("keep_history": true)`. Non rende il vault immutabile: `branch_control` con `discard` di un ramo secondario resta ammesso, e lascia intatta la storia di main e dei rami uniti. Serve ai vault con audit, come quello del piano. Senza l'impostazione, tutto è come prima.
 - `"all_scopes": true` nel permesso di una sessione le fa vedere tutti gli scope registrati nel vault, anche quelli registrati con `scope_register` dopo l'avvio.
 - Ogni chiamata, tranne `vault_mount`, `vault_unmount`, `vault_status`, `vault_pack_originals` e `graph_federation_probe`, accetta `"context": {"max_ring": …, "allowed_scopes": [...]}`. La chiamata può solo restringere la sessione: uno scope o un anello in più produce un errore. Il contesto vale anche per le scritture.
 - Chi apre un vault scrive `arco-graphd-owner.json` nella sua cartella (pid, versione, servizio o riga di comando, ora UTC). Un secondo processo lo legge e lo nomina nell'errore di vault occupato.
@@ -199,7 +199,7 @@ Se il controllo non passa, non si scrive niente e l'errore dice quale chiave è 
 
 `corpus_transaction` scrive più documenti in **un turno, un batch, una revisione**: tutti o nessuno. Ogni operazione ha i campi di `corpus_import` (`document`, `document_format`, `entity_refs`, `expected`).
 
-**Guardie** (`guards`, dopo la v0.9.2). Sono i documenti che la transazione ha letto e su cui decide, ma che non scrive. Ogni guardia ha `key` ed `expected`, come sopra, e lo scrittore la controlla nello stesso turno delle scritture.
+**Guardie** (`guards`, dalla v0.10.0). Sono i documenti che la transazione ha letto e su cui decide, ma che non scrive. Ogni guardia ha `key` ed `expected`, come sopra, e lo scrittore la controlla nello stesso turno delle scritture.
 - Se una guardia non torna, non si scrive niente. L'errore è quello di `expected`, con la chiave della guardia: `document plan/storia/P changed: active version is 9`.
 - Le guardie si controllano anche quando le scritture non cambiano niente.
 - Un documento che la chiamata non può vedere (anelli e scope della sessione, o il `context` della chiamata) vale come assente: una guardia fallita non ne dice la versione.

@@ -7,7 +7,7 @@ Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali par
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.9.2`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.10.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -33,6 +33,17 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## Novità della v0.10.0 · stabili
+
+Una sola incompatibilità: i campi che una chiamata di scrittura dei documenti non conosce ora sono rifiutati, prima erano ignorati. Un adattatore che manda solo campi noti riceve le stesse risposte di prima ([nota di rilascio](rilascio-v0.10.0.md)).
+
+- **`guards`** in `corpus_transaction`: `[{key, expected}]`, i documenti letti e non scritti, controllati nello stesso turno delle scritture. Se uno non torna, l'errore è lo stesso di `expected`, con la chiave della guardia. Un documento fuori dalla sessione vale come assente. Le operazioni più le guardie stanno in `limits.transaction_operations`. Senza `guards`, tutto è come prima.
+- **Campi sconosciuti rifiutati** (incompatibile):
+  - `corpus_transaction` rifiuta un campo che non conosce prima di leggere o scrivere, con l'errore `corpus_transaction does not take the field <nome> (…)`;
+  - il `document` di `corpus_import` e di ogni operazione rifiuta i campi che non conosce (`unknown field …`).
+  - Fino alla v0.9.2 erano ignorati. Per esempio `guards` dato a una v0.9.2 passa senza effetto: chi usa le guardie controlla prima `tools/list`.
+- **`keep_history`** per vault: con `true`, `corpus_purge` e `branch_control` `prune` sono rifiutati anche alla gestione. `discard` di un ramo secondario resta ammesso: l'impostazione protegge da purge e prune, non rende il vault immutabile.
 
 ## Novità della v0.9.2 · stabili
 
@@ -94,9 +105,6 @@ Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.5.0 riceve le
 
 - **`corpus_transaction`.** Più documenti in un turno, un batch e una revisione: tutti o nessuno. Ogni operazione ha i campi di `corpus_import`.
 - **`expected`** in `corpus_import` e in ogni operazione di `corpus_transaction`: l'UID della versione attiva, oppure `"absent"`. Se non corrisponde non si scrive niente e l'errore è `document <chiave> changed: active version is <uid>` (o `is absent`).
-- **`guards`** in `corpus_transaction` (dopo la v0.9.2): `[{key, expected}]`, i documenti letti e non scritti, controllati nello stesso turno. Se uno non torna, l'errore è lo stesso di `expected`, con la chiave della guardia. Un documento fuori dalla sessione vale come assente. Le operazioni più le guardie stanno in `limits.transaction_operations`. Senza `guards`, tutto è come prima.
-- **Campi sconosciuti** in `corpus_transaction` (dopo la v0.9.2): un campo che la chiamata non conosce viene rifiutato prima di leggere o scrivere, con l'errore `corpus_transaction does not take the field <nome> (…)`. Anche il `document` di `corpus_import` e di ogni operazione rifiuta i campi che non conosce (`unknown field …`): fino alla v0.9.2 li ignorava. Fino alla v0.9.2 era ignorato: per esempio `guards` dato a un v0.9.2 passa senza effetto, quindi chi usa le guardie controlla prima `tools/list`.
-- **`keep_history`** per vault (dopo la v0.9.2): con `true`, `corpus_purge` e `branch_control` `prune` sono rifiutati anche alla gestione; `discard` di un ramo secondario resta ammesso.
 - **`corpus_document`.** La versione attiva di una chiave, con il suo UID; `"document": null` se la chiave non c'è o la sessione non la vede.
 - **`limits.transaction_operations`** (100, da 1 a 10.000).
 
