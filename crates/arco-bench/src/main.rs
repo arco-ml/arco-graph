@@ -2,6 +2,7 @@
 
 mod compression;
 mod crash_worker;
+mod g6;
 mod graph;
 mod motif_cases;
 mod r08_retrieval;
@@ -13,6 +14,9 @@ use arco_proto::{Endpoint, GraphBatch, NewEdge, NewNode};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     if let Some(mode) = args.next() {
+        if mode == "--g6" {
+            return g6::run(args).map_err(|e| e.to_string().into());
+        }
         if mode == "--r08-c0" {
             return r08_retrieval::run(args);
         }

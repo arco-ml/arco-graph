@@ -11,6 +11,8 @@ arco-proto.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+blake3.workspace = true
+ureq = { version = "3", default-features = false }
 
 [lints]
 workspace = true
