@@ -33,8 +33,8 @@ In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i 
 - **Memoria.** È un tetto: la memoria si occupa solo con i blocchi letti davvero. Un vault piccolo, come quello della memoria degli agenti, resta piccolo anche con il predefinito.
 - **Più vault grandi.** Ogni vault ha la sua cache, perché fjall non la divide fra vault. Un servizio con N vault grandi può arrivare a N × 64 MiB col predefinito, o a N × `cache_mb`. Per abbassarla o alzarla basta scriverlo nella voce del vault, per esempio `"cache_mb": 32`; vale dal riavvio di arco-graphd.
 - **Perché serve.** fjall divide la cache in parti, quattro per ogni thread della macchina, e un blocco più grande di una parte non ci resta mai. Con 32 MiB e 24 thread, una parte tiene circa 340 KB. Così, su un vault da qualche centinaio di MB riaperto, ogni lettura a punto ricaricava dal disco l'indice e il filtro interi della tabella, alcuni MB.
-- **Vault nuovi.** I keyspace creati da questa versione hanno indice e filtro divisi in blocchi piccoli a ogni livello, che passano dalla cache come i dati. Bastano anche 32 MiB. fjall tiene la scelta fatta quando il keyspace nasce: un vault che esiste già non la prende. Export e restore in un vault nuovo danno i blocchi piccoli, ma non sono una ricostruzione trasparente: le chiavi prendono un prefisso, UID e revisioni cambiano e la storia non passa ([G12](prova-carico-g6.md#g12-ricostruire-un-vault-vecchio-con-export-e-restore)).
-- **Vault creati prima.** Conta solo la cache, che deve tenere i blocchi grandi. Con 512 MiB ogni parte ne tiene uno solo, e due blocchi della stessa parte si scacciano. Sul vault di prova da 202 MB, «i miei compiti» va a 596 ms con 512 MiB e a 38 ms con 1024 MiB ([misure](prova-carico-g6.md#g10-la-cache-dei-blocchi-e-i-blocchi-piccoli)). Per un vault grande creato prima, oggi la strada è `"cache_mb": 1024`.
+- **Vault nuovi.** I keyspace creati da questa versione hanno indice e filtro divisi in blocchi piccoli a ogni livello, che passano dalla cache come i dati. Bastano anche 32 MiB. fjall tiene la scelta fatta quando il keyspace nasce: un vault che esiste già non la prende finché non lo si ricostruisce con `cli rebuild` ([sotto](#ricostruire-un-vault-cli-rebuild-g13)). Export e restore non servono a questo, perché cambiano chiavi, UID e storia ([G12](prova-carico-g6.md#g12-ricostruire-un-vault-vecchio-con-export-e-restore)).
+- **Vault creati prima.** Conta solo la cache, che deve tenere i blocchi grandi. Con 512 MiB ogni parte ne tiene uno solo, e due blocchi della stessa parte si scacciano. Sul vault di prova da 202 MB, «i miei compiti» va a 596 ms con 512 MiB e a 38 ms con 1024 MiB ([misure](prova-carico-g6.md#g10-la-cache-dei-blocchi-e-i-blocchi-piccoli)). Per un vault grande creato prima, la strada è `cli rebuild`: sullo stesso vault, «i miei compiti» va a 41 ms con il predefinito ([G13](prova-carico-g6.md#g13-cli-rebuild-la-ricostruzione-voce-per-voce)). Altrimenti `"cache_mb": 1024`.
 - **Con Rust**: `VaultOptions::block_cache_bytes`.
 
 **Scope, agenti e contesto per chiamata (dalla v0.3.0)**
@@ -483,6 +483,32 @@ La CLI stampa il messaggio dell'errore, lo stesso testo che riceve un chiamante 
 ## Cancellare un documento e controllare un vault
 
 `corpus_purge` (`{"vault","key"}`, solo con permesso di gestione) toglie una chiave di documento da ogni ramo, revisione ed export, con le entità nominate solo da lei. `arco-graphd cli CONFIG SESSIONE verify VAULT` legge ogni voce del vault e ricontrolla gli originali. Che cosa resta sul disco e come ricostruire il vault senza nessun byte: [cancellazione.md](cancellazione.md). Dalla v0.4.0.
+
+### Ricostruire un vault: `cli rebuild` (G13)
+
+Dopo la v0.10.0, sul ramo `claude/plan-in-graph`, non ancora rilasciato.
+
+```text
+arco-graphd cli config.json ken rebuild compiti ./vault-compiti-nuovo
+```
+
+1. Da una sola fotografia, il comando copia ogni voce di ogni keyspace del vault, chiave e valore come sono, in un vault nuovo. La destinazione non deve esistere.
+2. Rilegge la copia e la confronta voce per voce con la stessa fotografia.
+3. Apre la copia come vault e la passa a `verify`.
+
+**Che cosa resta uguale.** Chiavi dei documenti, UID, numeri, revisioni, storia, rami, sequenze, scope e originali. Cambia solo il formato interno delle tabelle: è quello di oggi, a blocchi piccoli (G10).
+
+**Che cosa non tocca.** Il vault di partenza.
+
+**Il risultato.** La risposta dice voci e byte per keyspace, `rebuild.ok`, `rebuild.difference` (la prima differenza, se c'è), `verify` e `ok`. Se la copia non è uguale, il comando esce con 1.
+
+**Quando si fa.** A servizio fermo. Se un arco-graphd ha il vault montato, il comando risponde `vault is in use by another process`.
+
+**Dopo.** Si ferma il servizio, si mette la cartella nuova in `path` (o si scambiano le cartelle) e si riavvia.
+
+**Quanto costa.** Sul vault di prova da 202 MB, con 2,5 milioni di voci nel corpus, ci ha messo 15 s ([misure](prova-carico-g6.md#g13-cli-rebuild-la-ricostruzione-voce-per-voce)).
+
+**Purge.** La copia ha solo le voci vive, quindi dopo un `corpus_purge` non porta i byte che restano nel giornale e nei file blob ([cancellazione.md](cancellazione.md)).
 
 ## Sincronizzazione e portabilità
 

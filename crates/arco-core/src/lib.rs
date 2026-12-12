@@ -21,6 +21,7 @@ mod predicate_index;
 mod projection;
 mod purge;
 mod query;
+mod rebuild;
 mod retention;
 mod scopes;
 mod search;
@@ -52,6 +53,7 @@ pub use projection::{
     CorpusCitation, CorpusPaths, CorpusRelation, ENTITY_RELATIONS_MAX, EntityRelations,
 };
 pub use purge::PurgeReport;
+pub use rebuild::{KeyspaceCopy, RebuildReport};
 pub use retention::{PruneResult, Windowed};
 pub use search::{SearchHit, SearchIndex, SimilarHit};
 pub use sequence::{NUMBER_PLACEHOLDER, SEQUENCE_NAME_BYTES, SequencePage};

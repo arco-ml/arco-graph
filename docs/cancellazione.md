@@ -44,7 +44,15 @@ Dopo `corpus_purge` nessuna chiamata, nessuna revisione e nessun export restitui
 1. **il giornale di Fjall** (`*.jnl`). Fjall lo sostituisce solo dopo circa 64 MB di nuove scritture, e non offre un comando per farlo prima. Nemmeno chiudere e riaprire il vault basta (provato);
 2. **un file blob degli originali compressi** (`keyspaces/<n>/blobs/`), per un originale più grande di 1 KiB già compresso. Fjall riscrive quel file solo quando almeno un terzo del suo contenuto è stato tolto.
 
-Per non lasciare **nessun byte**, si ricostruisce il vault dal suo export, che dopo la cancellazione non contiene più la nota:
+Per non lasciare **nessun byte**, si ricostruisce il vault con `cli rebuild` (G13, dopo la v0.10.0). Il comando copia solo le voci vive in un vault nuovo, con le stesse chiavi, gli stessi UID e la stessa storia, poi lo confronta voce per voce con il vecchio e lo verifica ([uso](uso-arco-graphd.md#ricostruire-un-vault-cli-rebuild-g13)):
+
+```text
+arco-graphd cli config.json ken rebuild m ./m-nuovo
+```
+
+A servizio fermo si mette `m-nuovo` al posto di `m` e si cancella la cartella vecchia. È provato in `purge::a_purged_note_leaves_every_read_and_a_rebuild_leaves_no_byte`: il vault vecchio ha ancora il segreto nel giornale, quello ricostruito non lo ha in nessun file.
+
+Con una versione che non ha `rebuild` si passa dall'export, che dopo la cancellazione non contiene più la nota:
 
 ```text
 arco-graphd cli config.json ken export m 0 ./m.arcopack ken

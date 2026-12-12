@@ -184,6 +184,13 @@ impl Service {
         Ok(())
     }
 
+    /// How a configured vault is opened: its durability and options.
+    pub(crate) fn vault_options(&self, name: &str) -> Result<(PersistMode, VaultOptions)> {
+        Ok(open_options(
+            self.config.vaults.get(name).ok_or("unknown vault")?,
+        ))
+    }
+
     pub fn vault(&self, session: &Session, name: &str) -> Result<Arc<Mounted>> {
         let permission = session.permission(name)?;
         let config = self.config.vaults.get(name).ok_or("unknown vault")?;
@@ -202,20 +209,7 @@ impl Service {
                 return Err("vault creation requires an unused path".into());
             }
         }
-        let durability = match config.durability {
-            Durability::Buffer => PersistMode::Buffer,
-            Durability::SyncData => PersistMode::SyncData,
-            Durability::SyncAll => PersistMode::SyncAll,
-        };
-        let mut options = VaultOptions::default();
-        if let Some(budget) = config.forward_cache_bytes {
-            options.forward_cache_bytes = budget;
-        }
-        options.native_text_max_bytes = config.native_text_max_bytes;
-        if let Some(mb) = config.cache_mb {
-            options.block_cache_bytes = mb << 20;
-        }
-        options.main_branch_ring = config.main_branch_ring;
+        let (durability, options) = open_options(config);
         let opened = match Vault::open_with_options(&config.path, durability, options) {
             Err(error) if error.is_locked() => {
                 return Err(owner::locked_message(&config.path).into());
@@ -386,4 +380,22 @@ fn call_scope(vault: &Vault, permission: &Permission, call: Option<Value>) -> Re
         context.allowed_scopes = scopes;
     }
     Ok(context)
+}
+
+fn open_options(config: &crate::config::VaultConfig) -> (PersistMode, VaultOptions) {
+    let durability = match config.durability {
+        Durability::Buffer => PersistMode::Buffer,
+        Durability::SyncData => PersistMode::SyncData,
+        Durability::SyncAll => PersistMode::SyncAll,
+    };
+    let mut options = VaultOptions::default();
+    if let Some(budget) = config.forward_cache_bytes {
+        options.forward_cache_bytes = budget;
+    }
+    options.native_text_max_bytes = config.native_text_max_bytes;
+    if let Some(mb) = config.cache_mb {
+        options.block_cache_bytes = mb << 20;
+    }
+    options.main_branch_ring = config.main_branch_ring;
+    (durability, options)
 }

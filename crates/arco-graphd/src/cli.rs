@@ -57,6 +57,28 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
                 Err("storage verification found damaged entries".into())
             }
         }
+        ("rebuild", [name, destination]) => {
+            // G13: copy every entry into a new database with today's table layout, compare it
+            // entry by entry, then verify the copy as a vault. The source is not changed.
+            if !session.permission(name)?.manage {
+                return Err("rebuilding a vault requires management permission".into());
+            }
+            let destination = std::path::Path::new(destination);
+            let (durability, options) = service.vault_options(name)?;
+            let report = service.vault(session, name)?.vault.rebuild_into(destination, &options)?;
+            let check = if report.ok {
+                Some(arco_core::Vault::open_with_options(destination, durability, options)?.verify_storage()?)
+            } else {
+                None
+            };
+            let ok = report.ok && check.as_ref().is_some_and(|check| check.ok);
+            print(json!({"rebuild": report, "verify": check, "ok": ok}));
+            if ok {
+                Ok(())
+            } else {
+                Err("the rebuilt vault differs from the source: keep the source".into())
+            }
+        }
         ("import", args) => import::run(service, session, args),
         ("document-links", [vault, branch, revision @ ..]) => {
             let revision = match revision {
@@ -71,6 +93,6 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
         ("derive", args) => derive::run(service, session, args),
         ("export" | "restore", args) => pack::run(service, session, mode, args),
         ("sync", args) => sync::run(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, restore, sync, reindex-search or verify".into()),
+        _ => Err("expected call, import, document-links, derive, export, restore, sync, reindex-search, verify or rebuild".into()),
     }
 }

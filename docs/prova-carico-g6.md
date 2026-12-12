@@ -191,7 +191,71 @@ Le righe sono le stesse: 1274 alla prima domanda e 265 per domanda. Con i blocch
 - **la storia non passa.** Il pacchetto è una fotografia della testa: `ks_corpus` scende da 2.502.332 a 1.345.554 voci. Per un vault con `keep_history`, come quello del piano, vuol dire perdere la storia;
 - **il merge copia i nodi del ramo in main.** `ks_nodes` va da 267.378 a 534.756 voci.
 
-Quindi export e restore **non** sono la strada per ricostruire un vault vecchio di un consumatore che legge per chiave o tiene la storia. Per ora la strada che funziona davvero è `"cache_mb": 1024` ([G10](#g10-la-cache-dei-blocchi-e-i-blocchi-piccoli)). Una ricostruzione vera, che tenga chiavi, UID e storia e copi le voci dei keyspace in keyspace nuovi a blocchi piccoli, è una proposta da far decidere: non c'è.
+Quindi export e restore **non** sono la strada per ricostruire un vault vecchio di un consumatore che legge per chiave o tiene la storia. Per questo c'è `cli rebuild` ([G13](#g13-cli-rebuild-la-ricostruzione-voce-per-voce)).
+
+## G13: `cli rebuild`, la ricostruzione voce per voce
+
+Compito E-d2a9e8e08495, [micro-piano](micropiano-g13-ricostruzione.md).
+- **Vault**: lo stesso vecchio di G12, copia da 202 MB.
+- **Binario**: del lavoro di G13, sha256 4b4db8ab….
+- **Porte**: 18813–18815.
+- **Log**: in `C:/_dev/_log/arco-ken/graph-g13-rebuild-20261212/` (`06-misure.log`, `rebuild.json`).
+- **Macchina**: occupata da altri agenti (turno di MA).
+
+**La ricostruzione.**
+
+| | |
+|---|---|
+| Comando | `cli plan rebuild compiti <nuovo>/vault-compiti` |
+| Tempo totale | 14,9 s |
+| Copia | 5,1 s |
+| Confronto voce per voce | 4,5 s |
+| verify | 1,7 s |
+| Esito | `ok`, nessuna differenza |
+| Vault ricostruito | 216 MB |
+
+| Keyspace | Voci | Byte (chiavi + valori) |
+|---|---|---|
+| `ks_corpus` | 2.502.332 | 473 MB |
+| `ks_nodes` | 267.378 | 34 MB |
+| `ks_blobs` | 178.527 | 27 MB |
+| `ks_norm_text` | 178.527 | 20 MB |
+| `ks_meta` | 124.371 | 6,6 MB |
+| `ks_acl_motifs` | 82.904 | 60 MB |
+| `ks_branches` | 1 | — |
+
+Sono le stesse voci del vecchio, storia compresa. Con export e restore (G12) `ks_corpus` scendeva a 1,35 milioni di voci, e ci volevano più di 8 minuti.
+
+**Che cosa dice (cache predefinita di 64 MiB, poi 32).**
+
+| Vault | Cache | Prima domanda | «i miei compiti» p50 | p95 | Letture a punto p50 | Trovati |
+|---|---|---|---|---|---|---|
+| vecchio | 64 MiB | 1751 ms | 749 ms | 1111 ms | 3,75 ms | 200/200 |
+| ricostruito | 64 MiB | 1240 ms | 41 ms | 98 ms | 0,25 ms | 200/200 |
+| ricostruito | 32 MiB | 1244 ms | 43 ms | 117 ms | 0,29 ms | 200/200 |
+
+- **Le chiavi sono le stesse.** Le letture a punto trovano tutti i 200 documenti: su G12 non ne trovavano nessuno.
+- **I tempi.** «I miei compiti» resta sopra i 15 ms del vault di G12, che non aveva la storia. Il vecchio fa 749 ms invece dei 603 di G12 perché la macchina era più carica.
+- **verify.** Dopo i banchi, sul ricostruito dice ancora ok.
+
+**Prove di G13.**
+- **arco-core, 3 test interni (`rebuild::tests`):**
+  - un vault con storia, un originale da 8 KiB e una sequenza: dopo la ricostruzione testa, revisione 1, UID, verify e numero seguente della sequenza sono uguali;
+  - una destinazione che esiste è rifiutata;
+  - il confronto vede una voce mancante, una cambiata e una in più.
+- **Dall'ingresso vero (`transports::rebuild`):**
+  - un servizio che tiene il vault fa rifiutare la ricostruzione (`vault is in use by another process`);
+  - dopo, arco-graphd avviato sulla copia risponde via HTTP esattamente come il sorgente a `corpus_documents`, alla testa e alla revisione vecchia con gli originali, e a `corpus_select`;
+  - una seconda ricostruzione nella stessa destinazione è rifiutata.
+- **`transports::purge`:** dopo un `corpus_purge`, il vault sorgente ha ancora il segreto nel giornale, quello ricostruito non lo ha in nessun file.
+- **Mutazioni:**
+  - M1, la copia salta `ks_corpus`: 2 test interni rossi e anche quello di trasporto;
+  - M2, il confronto non guarda niente: rosso il test del confronto.
+
+**Non provato.**
+- La memoria del processo durante la copia. Le scritture vanno a lotti di 32 MB.
+- Un vault molto più grande di 200 MB.
+- La sostituzione della cartella, che resta a chi gestisce.
 
 ## Che cosa non è provato
 

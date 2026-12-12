@@ -200,6 +200,21 @@ fn a_purged_note_leaves_every_read_and_a_rebuild_leaves_no_byte() {
     let search = json!({"vault":"nuovo","branch":restored["branch"],"query":"Marco"});
     let hits = call(&path, "ken", "corpus_search", search);
     assert!(hits.to_string().contains("altra"), "{hits}");
+
+    // G13: `cli rebuild` copies only the live entries, so the rebuilt vault keeps the keys and
+    // holds no byte of the note either, while the source still has it in its journal.
+    assert_ne!(
+        files_with(&folder.path().join("m"), SECRET.as_bytes()),
+        Vec::<String>::new()
+    );
+    let rebuilt = folder.path().join("m-ricostruito");
+    let output = cli(&path, &["rebuild", "m", rebuilt.to_str().unwrap()]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(files_with(&rebuilt, SECRET.as_bytes()), Vec::<String>::new());
 }
 
 /// G4: a vault with `"keep_history": true` refuses corpus_purge and branch_control prune, even to

@@ -26,6 +26,8 @@ mod log_file;
 mod originals;
 #[path = "transports/purge.rs"]
 mod purge;
+#[path = "transports/rebuild.rs"]
+mod rebuild;
 #[path = "transports/registry.rs"]
 mod registry;
 #[path = "transports/select_guard.rs"]
