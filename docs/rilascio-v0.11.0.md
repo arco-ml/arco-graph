@@ -1,10 +1,11 @@
-# Arco Graph v0.11.0 · nota di rilascio (proposta)
+# Arco Graph v0.11.0 · nota di rilascio
 
-**Proposta, non rilasciata.** main e tag li chiede coord-01 al titolare. La nota viene da `claude/plan-in-graph` @ eea8607 (G6–G13, codice fino ad afaa9f4, poi solo documenti), sopra la v0.10.0 (main 95bc83a). Il binario, il suo sha256 e il commit di main si scrivono qui quando c'è il via.
+13 dicembre 2026, con il via del titolare portato da coord-01. Tag `v0.11.0` su main 6eae48c (G6–G13, codice fino ad afaa9f4, poi la versione 0.11.0 e il fmt di un test), sopra la v0.10.0.
 
 Porta il resto della storia E-a3b542c4ed5c (il piano dentro il grafo): quello che plan ha chiesto dopo la prova di carico G6, e come rendere veloci i vault grandi.
 
 - Contratto: [contratto-consumatori.md](contratto-consumatori.md#dopo-la-v0100--sul-ramo-claudeplan-in-graph) · Uso: [uso-arco-graphd.md](uso-arco-graphd.md)
+- Il programma per Windows x64 `arco-graphd.exe` è allegato a questa release, con il suo `.sha256` (d0993210bda976110a85d751bad2d8aae34ce62ba82a21d0fc153276fb5dcd4f). È compilato da una copia fresca di main 6eae48c, non è firmato e dichiara `0.11.0` in `serverInfo`.
 - `arco-e5.exe` non cambia dalla v0.9.0.
 
 ## Perché 0.11.0
@@ -57,11 +58,14 @@ Non c'è niente di incompatibile per chi usa la v0.10.0: i metodi, i campi della
 | G12 E-06606125ce28 e difetto E-f37750b7527f | vault-01 (il difetto respinto una volta, corretto in eea8607) | accettati |
 | G13 E-d2a9e8e08495 | vault-01 | accettato |
 
-- Suite intera su afaa9f4: 213/0 in un giro (`C:/_dev/_log/arco-ken/graph-g13-rebuild-20261212/10-suite.log`); clippy `-D warnings` e fmt puliti.
-- Da fare al rilascio:
-  - la suite su una copia fresca di main;
-  - il binario di release con il suo sha256;
-  - la prova del Ken vero con la memoria degli agenti, come per la v0.10.0, sulla radice e porta di prova;
-  - la prova di plan con il binario di release.
+- Suite intera su afaa9f4: 213/0 in un giro (`C:/_dev/_log/arco-ken/graph-g13-rebuild-20261212/10-suite.log`).
+- Al rilascio, su una copia fresca di main 6eae48c (`C:/_dev/_log/arco-ken/graph-rilascio-v0110-20261213/`):
+  - build release `--locked`, suite intera 213/0, clippy `-D warnings` e fmt puliti;
+  - la prova di un Ken vero, su radice e porta di prova (`prova-ken.log`, 12/12):
+    - con la v0.10.0 una nota;
+    - a Ken fermo, `cli rebuild` e `verify` del vault della memoria con la v0.11.0;
+    - con la v0.11.0 la memoria dichiara 0.11.0, legge la nota vecchia e ne scrive una nuova;
+    - di nuovo con la v0.10.0, legge tutte e due le note.
+- Il primo giro su main 2df7ad4 era rosso: la versione era ancora 0.10.0 e fmt segnava una differenza in un test di G13. Tutti e due corretti in 6eae48c, prima del tag.
 
-Non provati: Linux e macOS; `cli rebuild` su un vault molto più grande di 200 MB.
+Non provati: Linux e macOS; `cli rebuild` su un vault molto più grande di 200 MB. La prova di plan con il binario di release si fa nell'installazione nel Ken di lavoro, sul vault «compiti».
