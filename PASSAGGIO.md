@@ -1,5 +1,29 @@
 # Passaggio · graph-01 (arco-graph)
 
+## Riprendere da qui · 13 dicembre 2026, 01:20
+
+- **v0.11.0, via del titolare** (coord-01, a3878233). main spinto in avanzamento veloce a 2df7ad4.
+  - Nel turno di macchina: `turno.sh` parte con `C:/_dev/_prove/graph-v0110/rilascio.sh`. Clona main da GitHub, poi build release `--locked`, suite, clippy, fmt, sha256, e la prova del Ken vero `prova-ken.ps1` (radice di prova, porta 8860, `cli rebuild` a Ken fermo). Log in `C:/_dev/_log/arco-ken/graph-rilascio-v0110-20261213/`.
+  - Dopo il turno: tag v0.11.0, release con asset e `.sha256`, note «rilasciata».
+  - Poi l'installazione nel Ken di lavoro con `service stop --maintenance`:
+    - avviso a tutti prima;
+    - copia di `C:/_dev/arco-ken`;
+    - rebuild di `vault-compiti` (59 MB) e di `vault-ken`;
+    - cambio di `graph.executable`;
+    - prova di Ken e di plan.
+
+    Lo schema è `graph-aggiorna-ken-v0100-20261212/aggiorna.sh`.
+- **R-015**:
+  - E-41a999912c18 (alta) ed E-4be1a98e7dac (media) sono tutti confermati sul codice di oggi; risposta a coord in c816442a. Analisi: `C:/_dev/_log/arco-ken/graph-r015-20261213/analisi.md`.
+  - Prima va scritto il micro-piano, poi il codice, dopo K3c e la preview.9.
+  - Da proporre: un difetto «da indagare» sul timeout HTTP.
+- **Ordine del turno**:
+  1. v0.11.0;
+  2. suite di conoscenza;
+  3. WSL K3c;
+  4. preview.9 su Windows;
+  5. preview.9 su Linux.
+
 ## Riprendere da qui · 13 dicembre 2026, 00:45
 
 Questa sezione vale per lo stato. Quella delle 21:20, sotto, resta per la tabella G6–G13.
