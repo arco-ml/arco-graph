@@ -214,7 +214,10 @@ fn a_purged_note_leaves_every_read_and_a_rebuild_leaves_no_byte() {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    assert_eq!(files_with(&rebuilt, SECRET.as_bytes()), Vec::<String>::new());
+    assert_eq!(
+        files_with(&rebuilt, SECRET.as_bytes()),
+        Vec::<String>::new()
+    );
 }
 
 /// G4: a vault with `"keep_history": true` refuses corpus_purge and branch_control prune, even to
