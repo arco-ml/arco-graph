@@ -12,7 +12,7 @@ Questa pagina è un parere e non cambia niente. Come chiede la richiesta, decide
 - **arco-graph tiene il perché e il com'era:** il testo che spiega lo stato. Decisioni con le loro ragioni, passaggi di consegne, contratti nelle loro versioni, misure, con la fonte e la storia.
 - **Il repository resta la fonte dei contratti e del codice.** arco-graph ne tiene una copia ricercabile, citando commit e percorso, e non la sostituisce.
 - **Una cosa sta in un posto solo.** Gli altri la citano con il suo identificativo: un compito con `E-…`, un ricordo con la sua chiave, un documento col commit.
-- **La memoria va ordinata per prodotto, non per agente.** Oggi la struttura proposta è «un vault per progetto, scope 0 condiviso, uno scope per agente» ([memoria-per-consumatori.md](memoria-per-consumatori.md)). Per E7 propongo che ciò che deve sopravvivere stia nello spazio del prodotto. Lo scope dell'agente resta per le note di lavoro, che con l'agente possono anche sparire.
+- **La memoria va ordinata per prodotto, non per agente.** Oggi la struttura proposta è «un vault per progetto, scope 0 condiviso, uno scope per agente» (memoria-per-consumatori.md (documento interno)). Per E7 propongo che ciò che deve sopravvivere stia nello spazio del prodotto. Lo scope dell'agente resta per le note di lavoro, che con l'agente possono anche sparire.
 
 ## Che cosa va dove
 

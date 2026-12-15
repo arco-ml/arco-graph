@@ -195,7 +195,7 @@ Quindi export e restore **non** sono la strada per ricostruire un vault vecchio 
 
 ## G13: `cli rebuild`, la ricostruzione voce per voce
 
-Compito E-d2a9e8e08495, [micro-piano](micropiano-g13-ricostruzione.md).
+Compito E-d2a9e8e08495, micro-piano (documento interno).
 - **Vault**: lo stesso vecchio di G12, copia da 202 MB.
 - **Binario**: del lavoro di G13, sha256 4b4db8ab….
 - **Porte**: 18813–18815.

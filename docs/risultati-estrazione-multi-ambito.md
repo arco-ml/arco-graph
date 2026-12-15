@@ -78,4 +78,4 @@ Per consultare il ramo di prova con la configurazione del vault locale, usare il
 arco-graphd cli config.json catalogo call corpus_relations '{"vault":"corpus","branch":6,"revision":254,"limit":1000}'
 ```
 
-[Board di sviluppo](board-sviluppo.html) · [Guida operativa](uso-arco-graphd.md)
+Board di sviluppo (documento interno) · [Guida operativa](uso-arco-graphd.md)

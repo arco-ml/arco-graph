@@ -54,4 +54,4 @@ python3 crates/arco-bench/scripts/r09_manual_links.py /percorso/r09/arco-graphd 
   --baseline-binary /percorso/c38b6a2/arco-graphd --repeats 5
 ```
 
-Il commit del motore ha superato **116 test Rust in release** e **83 test Python R08**, oltre a Clippy su tutti i target e alla compilazione di `arco-graphd` senza le feature predefinite. La board distingue R09-LINK dalla sincronizzazione di intere cartelle. Restano aperti frontmatter, rinomine ed eliminazioni da filesystem, e trasferimento dei selettori tramite `.arcopack`. [Board](board-sviluppo.html) · [Contratto consumatori](contratto-consumatori.md)
+Il commit del motore ha superato **116 test Rust in release** e **83 test Python R08**, oltre a Clippy su tutti i target e alla compilazione di `arco-graphd` senza le feature predefinite. La board distingue R09-LINK dalla sincronizzazione di intere cartelle. Restano aperti frontmatter, rinomine ed eliminazioni da filesystem, e trasferimento dei selettori tramite `.arcopack`. Board (documento interno) · [Contratto consumatori](contratto-consumatori.md)

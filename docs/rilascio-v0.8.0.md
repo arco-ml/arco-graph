@@ -4,7 +4,7 @@
 
 - Uso: [Campi, indice per valore e `corpus_select`](uso-arco-graphd.md#campi-indice-per-valore-e-corpus_select-dalla-v080)
 - Proposta completa, differenze dalla proposta e misure: [progetto-indici-e-transazioni.md](progetto-indici-e-transazioni.md#7-prestazioni-che-cosa-si-misura-prima-di-dire-fatto)
-- Guida per Ken: [Usarlo come memoria](memoria-per-consumatori.md) · Contratto: [Contratto per i consumatori](contratto-consumatori.md) · Limiti: [limiti.md](limiti.md)
+- Guida per Ken: Usarlo come memoria (documento interno) · Contratto: [Contratto per i consumatori](contratto-consumatori.md) · Limiti: [limiti.md](limiti.md)
 - Programma: `arco-graphd.exe` per Windows x64 allegato alla release `v0.8.0` su GitHub, con `arco-graphd.exe.sha256`. Dichiara `0.8.0` in `serverInfo`. Non è firmato.
 
 Tutto è stato provato su Windows 11 (Rust 1.90.0, MSVC). macOS e Linux non sono stati provati in questo rilascio.

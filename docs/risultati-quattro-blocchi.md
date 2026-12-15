@@ -51,4 +51,4 @@ Sul corpus reale, 30 invocazioni MCP della ricerca `ESP32` hanno restituito gli 
 - La verifica sperimentale `MotifHash` parte da tre esempi documentati e li rappresenta con gli stessi ruoli canonici. La rilevazione RFID è nella guida MFRC522, righe 211–227. Il controllo SIA è in `Errori_frequenti_RiBa_CBI.pdf`, pagina 1. La validazione MAUI è in `Enterprise-Application-Patterns-Using-.NET-MAUI`, pagina PDF 47. La prova ha dato tre veri positivi, tre veri negativi e un falso positivo su un gemello strutturale deliberato. L’analogia dipende dalla scelta dei ruoli e resta una proposta da verificare.
 - La sincronizzazione Markdown preserva BOM e CRLF e segnala modifiche divergenti. `.arcopack` verifica gli originali, rimappa nodi e archi di uno snapshot e isola gli scope non riconosciuti. Le citazioni sono rimappate alle copie locali. I casi con fonti esterne allo snapshot o metadati nativi non ripristinabili vengono rifiutati.
 
-[Guida operativa](uso-arco-graphd.md) · [Board](board-sviluppo.html)
+[Guida operativa](uso-arco-graphd.md) · Board (documento interno)

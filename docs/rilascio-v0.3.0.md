@@ -2,7 +2,7 @@
 
 7 dicembre 2026. Il rilascio con ciò che serve a Ken adesso, su richiesta di Ken (arco-ken, ramo `dev`, `_docs/richiesta-ken_rilascio-graph.md`) e per decisione del titolare. Dopo questo rilascio Ken lavora da solo e ne trova i limiti: questa nota è il punto di partenza.
 
-- Guida per Ken: [Usarlo come memoria](memoria-per-consumatori.md)
+- Guida per Ken: Usarlo come memoria (documento interno)
 - Contratto: [Contratto per i consumatori](contratto-consumatori.md)
 - Programma: `arco-graphd.exe` per Windows x64 allegato alla release `v0.3.0` su GitHub, con `arco-graphd.exe.sha256`. Dichiara `0.3.0` in `serverInfo` e nei messaggi di vault occupato.
 
@@ -89,7 +89,7 @@ Un vault, 10 agenti con il proprio scope (registrati a processo acceso), 500 not
 
 La ricerca con il contesto di un agente costa circa 1,2 ms perché ogni contesto diverso ha un proprio indice in memoria, e il processo ne tiene 8 per vault. Con 10 agenti a turno l'indice si ricostruisce. Su 500 note costa poco; su un vault grande il costo cresce (vedi i limiti).
 
-### Originali grandi: la casella di posta del titolare
+### Originali grandi: la casella analizzata
 
 19.157 mail, ogni allegato come documento proprio con il file decodificato come originale: 28.467 documenti, 2,73 GB di originali.
 

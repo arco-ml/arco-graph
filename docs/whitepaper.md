@@ -75,7 +75,7 @@ Su **1 milione di nodi e 5 milioni di archi sintetici**, con modalità `Buffer`,
 | Attraversamento a quattro salti | 0,601–0,818 ms | < 2 ms |
 | Intersezione di tre predicati | 0,328–0,357 ms | < 1,5 ms |
 
-Nel profilo sintetico la memoria residente a riposo era circa 77 MiB. La suite release successiva all’estensione documentale ha superato 41 test. Il Gate 0 ha superato la revisione del 3 dicembre 2026 per lo sviluppo locale. [Misure e decisione](risultati-revisioni-r01.md) [Metodologia e misure del motore](risultati-quattro-blocchi.md#gate-0) · [Verifica dell’ultima estensione](risultati-estrazione-multi-ambito.md#controlli-di-accesso-fork-e-storico) · [Board](board-sviluppo.html)
+Nel profilo sintetico la memoria residente a riposo era circa 77 MiB. La suite release successiva all’estensione documentale ha superato 41 test. Il Gate 0 ha superato la revisione del 3 dicembre 2026 per lo sviluppo locale. [Misure e decisione](risultati-revisioni-r01.md) [Metodologia e misure del motore](risultati-quattro-blocchi.md#gate-0) · [Verifica dell’ultima estensione](risultati-estrazione-multi-ambito.md#controlli-di-accesso-fork-e-storico) · Board (documento interno)
 
 Con lo scrittore continuo di batch da 10.000 archi verso UID consecutivi, due prove da 256 cicli sul coordinatore FIFO hanno misurato un p95 del fork di **0,527 e 0,656 ms** e dello scarto di **0,534 e 0,764 ms**. Il motore conserva un primo gruppo omogeneo come intervallo versionato e indicizza le destinazioni per pagina. Nel profilo originario il p95 del batch è sceso da 23,573 ms a 1,653 e 1,153 ms. In quel candidato i batch con UID sparsi usavano ancora la rappresentazione puntuale. [Misure, compatibilità dei vault e prove di recupero](risultati-coordinatore-scritture.md)
 
@@ -97,4 +97,4 @@ Una prova cieca su 19 brevi documenti, con 42 relazioni annotate prima dell’es
 - Su `dev`, un encoder locale opzionale cerca passaggi multilingui. Il grafo collega ciascun passaggio alle asserzioni documentate e conserva le citazioni delle singole relazioni. La misura su corpus operativo e la scalabilità dell’indice restano aperte. [Percorsi con fonti](risultati-percorso-conoscenza-r08.md)
 - La prima versione è verificata per uso locale. Il Gate 0 ha superato le verifiche di correttezza e prestazioni del motore locale. La prova della federazione su due computer resta nel piano.
 
-[README e prova rapida](../README.md) · [Guida operativa](uso-arco-graphd.md) · [Board di sviluppo](board-sviluppo.html)
+[README e prova rapida](../README.md) · [Guida operativa](uso-arco-graphd.md) · Board di sviluppo (documento interno)

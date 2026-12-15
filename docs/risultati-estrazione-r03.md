@@ -53,7 +53,7 @@ Il p95 dell’import su vault esistente è salito di **5,31 ms** fra versione pr
 
 ## Ripetere le verifiche
 
-La suite Rust release del workspace ha superato 81 test. Sono passati anche i quattro test del valutatore, il controllo dei due profili per vault nella build senza feature predefinite, `cargo fmt --all -- --check` e Clippy con i warning trattati come errori. La board registra R03 come completata. [Board di sviluppo](board-sviluppo.html)
+La suite Rust release del workspace ha superato 81 test. Sono passati anche i quattro test del valutatore, il controllo dei due profili per vault nella build senza feature predefinite, `cargo fmt --all -- --check` e Clippy con i warning trattati come errori. La board registra R03 come completata. Board di sviluppo (documento interno)
 
 Compilare in release la revisione `3679113d50fe2a3df6540f2f173aa4cfafb97a13` e il candidato in due checkout con Rust 1.90. Impostare `BASELINE` e `CANDIDATE` sui rispettivi eseguibili. Dalla radice del candidato si possono ripetere il confronto a quattro configurazioni, i controlli storici e il collaudo di aggiornamento con questi comandi.
 

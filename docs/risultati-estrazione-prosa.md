@@ -17,4 +17,4 @@ Le sei relazioni sono state confrontate con i relativi passaggi. L’indice del 
 
 Il pilota usa regole per frasi affermative di prosa tecnica. Riconosce collegamenti fra vista e comando dichiarato, proprietà attribuite a un ViewModel, uso di behavior e implementazione di interfacce. Una frase con «This class» viene risolta solo se la frase precedente, nello stesso paragrafo, identifica una sola classe usata dall’applicazione. Il supporto per formulazioni italiane esplicite è verificato con un esempio di test. Il pilota misura la corrispondenza con la fonte delle sei relazioni aggiunte. La copertura delle relazioni possibili nei 56 documenti resta da misurare.
 
-[Guida operativa](uso-arco-graphd.md) · [Board](board-sviluppo.html)
+[Guida operativa](uso-arco-graphd.md) · Board (documento interno)

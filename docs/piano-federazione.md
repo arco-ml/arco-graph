@@ -41,7 +41,7 @@ Il primo prototipo seguiva gli archi nativi locali e i collegamenti remoti dichi
 
 F41 e F42 sono complete. Il test di integrazione ha avviato due processi HTTP su loopback e due vault Fjall temporanei distinti. La stessa query restituisce un vicino locale e due remoti per il lettore autorizzato. Un lettore senza gli scope richiesti ottiene la stessa risposta del profilo locale. La prova verifica anche la destinazione inesistente, l’esclusione di una citazione con righe fuori limite, gli UID locali sovrapposti, la lettura delle revisioni fissate dopo scritture in entrambi i vault e il risultato dopo l’arresto del peer.
 
-Sono passati 42 test release, Clippy con avvisi trattati come errori e il controllo del formato Rust. La prova su due computer fisici e la misura di latenza su rete restano in F43. [Guida operativa](uso-arco-graphd.md#vicini-federati) · [Board](board-sviluppo.html)
+Sono passati 42 test release, Clippy con avvisi trattati come errori e il controllo del formato Rust. La prova su due computer fisici e la misura di latenza su rete restano in F43. [Guida operativa](uso-arco-graphd.md#vicini-federati) · Board (documento interno)
 
 ## Esito del trasporto HTTPS
 

@@ -99,7 +99,7 @@ Il merge seriale di un ramo con un delta è durato 5,71 / 5,82 s sulla baseline 
 - Lo scarto qualifica il ramo e conserva la causa. L’agente assegna esplicitamente `DeadEnd` ai singoli nodi interessati prima di chiudere il ramo. La guardia lavora sull’UID del problema nel vault richiesto.
 - Una proiezione documentale ha fonti e posizioni. Le proprietà cognitive di un arco e i testimoni di `MotifHash` richiedono un arco nativo. Il pacchetto snapshot attuale continua a rifiutare i metadati che il suo formato non può ripristinare. La relativa evoluzione è R07.
 - L’indice conserva supporti immutabili per versione. L’occupazione cresce con le versioni mantenute. La selezione delle fonti attive rispetta la revisione e le ACL. La prova su 5.000 documenti distinti misura un carico diverso dalla sostituzione di uno stesso documento migliaia di volte.
-- La federazione usa i supporti documentali nel vault di partenza. Il collaudo HTTP/TLS usa processi locali. La convalida su due macchine fisiche resta F43. Gli esiti di R05 e R04 sono registrati in verifica per la revisione esterna. [Board](board-sviluppo.html)
+- La federazione usa i supporti documentali nel vault di partenza. Il collaudo HTTP/TLS usa processi locali. La convalida su due macchine fisiche resta F43. Gli esiti di R05 e R04 sono registrati in verifica per la revisione esterna. Board (documento interno)
 
 ## Consegna al revisore
 

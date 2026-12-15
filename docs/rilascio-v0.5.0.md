@@ -3,7 +3,7 @@
 8 dicembre 2026, per decisione del titolare. In questo rilascio i limiti operativi si impostano dalla configurazione, ogni risposta con un tetto ha le pagine successive, la compressione degli originali usa più thread e gli errori della CLI si leggono. Per Ken non cambia nulla di ciò che usa già: passa al programma nuovo quando vuole.
 
 - Tutti i limiti, impostabili e fissi: [limiti.md](limiti.md)
-- Guida per Ken: [Usarlo come memoria](memoria-per-consumatori.md)
+- Guida per Ken: Usarlo come memoria (documento interno)
 - Contratto: [Contratto per i consumatori](contratto-consumatori.md)
 - Programma: `arco-graphd.exe` per Windows x64 allegato alla release `v0.5.0` su GitHub, con `arco-graphd.exe.sha256`. Dichiara `0.5.0` in `serverInfo`. Non è firmato.
 

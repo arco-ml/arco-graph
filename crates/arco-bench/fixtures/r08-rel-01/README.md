@@ -52,4 +52,4 @@ Il candidato B2 riceve solo l'esportazione `inputs`. Restituisce un oggetto JSON
 python3 crates/arco-bench/scripts/r08_relations.py score /tmp/r08-b2.json /tmp/r08-score.json --against /tmp/r08-b0.json
 ```
 
-Per diagnosticare B2 si confrontano separatamente l'ingresso di solo testo e il controllo con le menzioni corrette fornite. Quest'ultimo misura un limite a valle del riconoscitore. L'approvazione di un arco, le ACL fra lettori, la gestione del ritiro e il costo del worker sul Gate 0 hanno prove dedicate nella [board di sviluppo](../../../../docs/board-sviluppo.html).
+Per diagnosticare B2 si confrontano separatamente l'ingresso di solo testo e il controllo con le menzioni corrette fornite. Quest'ultimo misura un limite a valle del riconoscitore. L'approvazione di un arco, le ACL fra lettori, la gestione del ritiro e il costo del worker sul Gate 0 hanno prove dedicate nella board di sviluppo (documento interno).

@@ -90,7 +90,6 @@ cargo clippy --locked --workspace --all-targets -- -D warnings
 - [Misure dell’indice persistente](docs/risultati-indice-ricerca.md)
 - [Qualità dell’estrazione su 19 documenti nuovi e compatibilità dei profili](docs/risultati-estrazione-r03.md)
 - [Estrazione verificata su documenti reali](docs/risultati-estrazione-multi-ambito.md)
-- [Board di sviluppo](docs/board-sviluppo.html)
 - [Piano di federazione tra computer](docs/piano-federazione.md)
 - [Analisi degli scostamenti, verifiche e piano di riallineamento](docs/analisi-scostamenti-e-riallineamento.md)
 

@@ -1,6 +1,6 @@
 # Correzioni dopo la revisione di R04 e R05
 
-Il checkpoint `4b44941` registra il candidato esaminato da Copilot. Sul candidato successivo passano 59 test del workspace in release, il controllo di formato e Clippy con gli avvisi trattati come errori. R04 e R05 sono pronte per la revisione successiva. Il Gate 0 resta aperto. [Prima revisione](collaudo-r05-r04.md) · [Board](board-sviluppo.html) · [Misure complete](misure-correzioni-r04-r05-gate0.json)
+Il checkpoint `4b44941` registra il candidato esaminato da Copilot. Sul candidato successivo passano 59 test del workspace in release, il controllo di formato e Clippy con gli avvisi trattati come errori. R04 e R05 sono pronte per la revisione successiva. Il Gate 0 resta aperto. [Prima revisione](collaudo-r05-r04.md) · Board (documento interno) · [Misure complete](misure-correzioni-r04-r05-gate0.json)
 
 ## Cosa può verificare un lettore
 

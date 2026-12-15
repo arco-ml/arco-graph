@@ -1,6 +1,6 @@
 # Arco Graph · Uso locale
 
-Per usare arco-graph come memoria di un prodotto, parti da [Usarlo come memoria](memoria-per-consumatori.md).
+Per usare arco-graph come memoria di un prodotto, parti da Usarlo come memoria (documento interno).
 
 `arco-graphd` espone lo stesso servizio dalla CLI, da MCP su stdio e da JSON-RPC su HTTP locale. I vault, le sessioni e gli scope si dichiarano in una configurazione JSON. I percorsi relativi sono riferiti alla directory della configurazione. Un nuovo vault richiede `create: true` e una sessione con permesso `manage`.
 
@@ -44,7 +44,7 @@ In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i 
 - Ogni chiamata, tranne `vault_mount`, `vault_unmount`, `vault_status`, `vault_pack_originals` e `graph_federation_probe`, accetta `"context": {"max_ring": …, "allowed_scopes": [...]}`. La chiamata può solo restringere la sessione: uno scope o un anello in più produce un errore. Il contesto vale anche per le scritture.
 - Chi apre un vault scrive `arco-graphd-owner.json` nella sua cartella (pid, versione, servizio o riga di comando, ora UTC). Un secondo processo lo legge e lo nomina nell'errore di vault occupato.
 
-Esempi e misure nella [guida per la memoria](memoria-per-consumatori.md) e nella [nota di rilascio v0.3.0](rilascio-v0.3.0.md).
+Esempi e misure nella guida per la memoria (documento interno) e nella [nota di rilascio v0.3.0](rilascio-v0.3.0.md).
 
 Per HTTP, aggiungere alla sessione `token_hash` con il BLAKE3 del token. Il comando `hash-token` legge il token da stdin. Il client invia `Authorization: Bearer …` al listener di loopback. Il server applica i controlli su host, origine e sessione prima di accedere al vault. MCP usa messaggi JSON-RPC delimitati da newline su stdio. [Specifica dei trasporti MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
 
@@ -472,7 +472,7 @@ Sul ramo `dev` un vault può conservare originali grandi, per esempio le mail `.
 - `vault_status` riporta in `originals` il codec configurato e, se il vault è montato nel processo, l'avanzamento (`packed`, `stored`, `raw_bytes`, `packed_bytes`, `done`, `error`).
 - `native_text_max_bytes` esclude dalla copia di testo normalizzato gli originali più grandi della soglia. La ricerca nativa per sottostringa (`Pattern::Text`, `corpus_search` con `include_native`) non li vede più. I passaggi dei documenti e `get_raw_blob` restano invariati. Senza il campo ogni originale UTF-8 ha la sua copia, come prima.
 
-Mentre gli originali vengono spostati, il disco occupa temporaneamente anche le copie LZ4 e il journal. Fjall le libera con le compattazioni successive. Se l'originale di un documento è un `.eml`, le righe citate dai passaggi si riferiscono al testo normalizzato inviato dal chiamante e non alle righe del file `.eml`. [Prova sulla casella del titolare](../crates/arco-bench/scripts/mail_originals.py)
+Mentre gli originali vengono spostati, il disco occupa temporaneamente anche le copie LZ4 e il journal. Fjall le libera con le compattazioni successive. Se l'originale di un documento è un `.eml`, le righe citate dai passaggi si riferiscono al testo normalizzato inviato dal chiamante e non alle righe del file `.eml`. [Prova sulla casella analizzata](../crates/arco-bench/scripts/mail_originals.py)
 
 ## Limiti, pagine successive ed errori (dalla v0.5.0)
 

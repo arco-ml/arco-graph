@@ -3,7 +3,7 @@
 8 dicembre 2026. Il rilascio che rende possibile togliere davvero una nota, per decisione del titolare. Per Ken non cambia nulla di ciò che usa già: passa al programma nuovo quando vuole.
 
 - Cancellazione: [cancellazione.md](cancellazione.md)
-- Guida per Ken: [Usarlo come memoria](memoria-per-consumatori.md)
+- Guida per Ken: Usarlo come memoria (documento interno)
 - Contratto: [Contratto per i consumatori](contratto-consumatori.md)
 - Programma: `arco-graphd.exe` per Windows x64 allegato alla release `v0.4.0` su GitHub, con `arco-graphd.exe.sha256`. Dichiara `0.4.0` in `serverInfo` e nei messaggi di vault occupato. Non è firmato.
 

@@ -2,7 +2,7 @@
 
 Questa nota indica a un prodotto che usa arco-graph, come arco-ken, su quali parti può contare. Il riferimento è il ramo `main` oppure un tag `vX.Y.Z`. Il ramo `dev` cambia di continuo e serve solo allo sviluppo.
 
-[Usarlo come memoria](memoria-per-consumatori.md) · [Nota di rilascio v0.8.0](rilascio-v0.8.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Log in righe JSON](log.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
+Usarlo come memoria (documento interno) · [Nota di rilascio v0.8.0](rilascio-v0.8.0.md) · [Limiti](limiti.md) · [Cancellazione](cancellazione.md) · [Uso di arco-graphd](uso-arco-graphd.md) · [Log in righe JSON](log.md) · [Specifica tecnica](specifica_tecnica_arco_graph.md)
 
 ## Versioni
 

@@ -2,14 +2,14 @@
 
 **Data:** 2 dicembre 2026
 
-**Perimetro esaminato:** preanalisi iniziale (`docs/preanalisi/Guida ai Database a Grafi.pdf`), specifica tecnica canonica v1.3 (`docs/specifica_tecnica_arco_graph.md`), evidenze e piani successivi (`docs/risultati-*.md`, `docs/piano-federazione.md`, `docs/whitepaper.md`, `docs/uso-arco-graphd.md`, `docs/board-sviluppo.html`) e stato effettivo del codice nel workspace Rust (`crates/`).
+**Perimetro esaminato:** preanalisi iniziale (`docs/preanalisi/Guida ai Database a Grafi.pdf`), specifica tecnica canonica v1.3 (`docs/specifica_tecnica_arco_graph.md`), evidenze e piani successivi (`docs/risultati-*.md`, `docs/piano-federazione.md`, `docs/whitepaper.md`, `docs/uso-arco-graphd.md`, `board interna`) e stato effettivo del codice nel workspace Rust (`crates/`).
 
 Questo documento raccoglie in un unico riferimento:
 
 1. cosa è **migliorato** rispetto alla preanalisi e va preservato come invariante;
 2. quali **parti previste si sono perse o sono rimaste incomplete**, con il percorso tecnico per recuperarle anche in fasi future;
 3. quali **aspetti sono peggiorati o introducono rischi**, con **procedure di verifica replicabili** e criteri di rientro;
-4. la mappatura operativa sulla **Fase 5 (`Riallineamento`)** della [board di sviluppo](board-sviluppo.html).
+4. la mappatura operativa sulla **Fase 5 (`Riallineamento`)** della board di sviluppo (documento interno).
 
 ---
 
@@ -105,7 +105,7 @@ Ogni voce elenca cosa prevedeva la preanalisi/specifica, cosa risulta oggi nel c
 ### `P07` · Chiusura formale del Gate 0 e ponte esterno per Arcoken / AST (`S28`)
 
 * **Previsto in preanalisi:** chiudere formalmente `G0` prima di promuovere le fasi successive; collegare `arco-graph` ad Arcoken tramite adattatore esterno (estrazione AST incrementale sul codice e consolidamento asincrono “hot/cold”).
-* **Stato attuale:** `G0` resta in `review` in `docs/board-sviluppo.html`, bloccando formalmente tutte le storie di Fasi 1–3 (`F11`–`F34`) in stato `review`; il ponte Arcoken/AST non è ancora iniziato (e va tenuto fuori dal repo core per preservare l’agnosticismo).
+* **Stato attuale:** `G0` resta in `review` in `board interna`, bloccando formalmente tutte le storie di Fasi 1–3 (`F11`–`F34`) in stato `review`; il ponte Arcoken/AST non è ancora iniziato (e va tenuto fuori dal repo core per preservare l’agnosticismo).
 * **Come recuperarla (`R01` → chiusura `G0`, `R10`):**
   1. Completare prima le verifiche sui punti peggiorati critici del motore (`R01`) e registrare la decisione formale su `G0`.
   2. Documentare il contratto di integrazione per adattatori esterni (estrazione AST incrementale basata su hash del file + batch idempotenti + pipeline asincrona hot/cold) in `R10`, mantenendo i connettori specifici fuori da `arco-core`.
@@ -186,7 +186,7 @@ Ogni voce descrive il peggioramento/rischio rispetto alla preanalisi, le evidenz
 
 ## 5. Piano di riallineamento nella board (Fase 5)
 
-Le azioni di verifica e recupero sono tracciate nella fase **`5 · Riallineamento`** di [`docs/board-sviluppo.html`](board-sviluppo.html), ordinate per priorità e dipendenze:
+Le azioni di verifica e recupero sono tracciate nella fase **`5 · Riallineamento`** di `board interna` (documento interno), ordinate per priorità e dipendenze:
 
 | ID Board | Copre | Categoria | Dipendenze | Priorità | Obiettivo sintetico |
 |---|---|---|---|---|---|
@@ -208,4 +208,4 @@ Le azioni di verifica e recupero sono tracciate nella fase **`5 · Riallineament
 3. **Consolidamento prodotto:** eseguire **`R05`** (che riaccende immediatamente il lato cognitivo/Second Brain via MCP con minimo sforzo), **`R02`** e **`R04`** (scalabilità della ricerca e unificazione del grafo).
 4. **Evoluzione ecosistema:** completare **`R06`–`R10`** insieme a **`F43`–`F44`** (identità globale, `.arcopack` completo, semantica multilingue, sync cartelle Markdown, multi-vault locale e federazione multi-salto).
 
-[Specifica v1.3](specifica_tecnica_arco_graph.md) · [Whitepaper](whitepaper.md) · [Piano federazione](piano-federazione.md) · [Board di sviluppo](board-sviluppo.html)
+[Specifica v1.3](specifica_tecnica_arco_graph.md) · [Whitepaper](whitepaper.md) · [Piano federazione](piano-federazione.md) · Board di sviluppo (documento interno)

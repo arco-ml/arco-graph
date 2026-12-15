@@ -2,7 +2,7 @@
 
 ## Risultati a scala piena
 
-Con lo scrittore bulk continuo il p95 del fork e dello scarto scende sotto 1 ms in entrambe le repliche da 256 cicli. Ogni colonna deriva da un vault ricaricato da zero. La [board](board-sviluppo.html) registra la verifica tecnica, mantiene il Gate 0 in revisione per la decisione di rilascio e traccia i batch con destinazioni sparse nella storia B06.
+Con lo scrittore bulk continuo il p95 del fork e dello scarto scende sotto 1 ms in entrambe le repliche da 256 cicli. Ogni colonna deriva da un vault ricaricato da zero. La board (documento interno) registra la verifica tecnica, mantiene il Gate 0 in revisione per la decisione di rilascio e traccia i batch con destinazioni sparse nella storia B06.
 
 | Scrittore continuo | Prima 1 | Prima 2 | Dopo 1 | Dopo 2 |
 |---|---:|---:|---:|---:|

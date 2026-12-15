@@ -81,7 +81,7 @@ E5 usa pesi locali già addestrati. Alla domanda, il worker confronta l’impron
 
 1. **Riusare gli embedding per passaggio.** A parità di modello, tokenizer, prefisso e regole di codifica, l’edit di una riga dovrebbe richiedere al massimo una nuova codifica documentale. Il controllo di accettazione confronta ordine, punteggi e citazioni con il ricalcolo completo e ripete le prove con due lettori, ritiro e storico. Le fonti autorizzate vanno selezionate separatamente per ogni vista.
 2. **Anticipare il controllo dei file identici.** Il reimport di un PDF può evitare il parser quando coincidono originale e tutti gli input che determinano la derivazione, incluso il profilo e la sua versione. Un cambio delle regole o una richiesta esplicita di ricalcolo deve ancora poter aggiornare le asserzioni.
-3. **Conservare i rinvii in attesa di destinazione.** Un indice dei riferimenti non ancora risolti permetterebbe di individuare direttamente le fonti da riesaminare all’arrivo del relativo titolo. Il collaudo con catalogo crescente identifica le tre fonti che un indice di questo tipo dovrebbe selezionare. [Board di sviluppo](board-sviluppo.html)
+3. **Conservare i rinvii in attesa di destinazione.** Un indice dei riferimenti non ancora risolti permetterebbe di individuare direttamente le fonti da riesaminare all’arrivo del relativo titolo. Il collaudo con catalogo crescente identifica le tre fonti che un indice di questo tipo dovrebbe selezionare. Board di sviluppo (documento interno)
 
 ## Replica
 
