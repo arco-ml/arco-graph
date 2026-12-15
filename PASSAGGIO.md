@@ -523,3 +523,4 @@ E-47324e9a7cac ripresa su decisione del titolare: il repository originale resta 
 
 Fermo da registrare: si attende decisione sul contrasto tra divieto di qualsiasi email e indirizzo presente negli avvisi di licenza PHP delle fixture `r08-rel-01` e `r08-rel-01-v2`, da conservare secondo la licenza. Il controllo ha individuato anche email di esempio nei test. Non creare né pubblicare la vetrina finché il contrasto resta irrisolto. Inizialmente il messaggio a `coord-01` è stato rifiutato perché il profilo non è registrato; ripetuto a `ken-coordinatore` senza conferma di lettura. Una modifica provvisoria alle diciture `dev` del README è stata annullata perché non verificata.
 
+Errore checkpoint: git diff --cached --check ha segnalato una riga vuota a fine PASSAGGIO; corretta nel successivo commit. Il comando di commit era proseguito comunque.
