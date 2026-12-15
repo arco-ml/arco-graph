@@ -517,10 +517,8 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 `_log/arco-ken\graph-replica-20261207-102813\registro-errori.md` (E1 codifica, E2 Message-ID, E3 limite stdio,
 E4 ricerca non esaustiva, E5 fattura/invoice, E6 preventivi per concetto, E7 messaggio a ken non inviabile,
 E8 carattere di controllo in PASSAGGIO.md di v0.2.1).
-## Vetrina pubblica · 15 dicembre 2026
+## Pubblicazione · 15 dicembre 2026
 
-E-47324e9a7cac ripresa su decisione del titolare: il repository originale resta privato, senza riscrivere la storia; la vetrina dovrà partire dal tag v0.11.0 con un solo commit. Sul ramo sono preparate la sostituzione dei percorsi di log, la rimozione del link privato e la procedura `docs/aggiornare-vetrina.md`. La sostituzione cambia anche il percorso predefinito dello script di archivio mail: è relativo alla directory corrente. Non ancora completati controllo della copia, main, vetrina e prove pubbliche.
-
-Fermo da registrare: si attende decisione sul contrasto tra divieto di qualsiasi email e indirizzo presente negli avvisi di licenza PHP delle fixture `r08-rel-01` e `r08-rel-01-v2`, da conservare secondo la licenza. Il controllo ha individuato anche email di esempio nei test. Non creare né pubblicare la vetrina finché il contrasto resta irrisolto. Inizialmente il messaggio a `coord-01` è stato rifiutato perché il profilo non è registrato; ripetuto a `ken-coordinatore` senza conferma di lettura. Una modifica provvisoria alle diciture `dev` del README è stata annullata perché non verificata.
+Decisione successiva del titolare: nessuna vetrina separata; pubblicare arco-graph con storia invariata, accettando email e percorsi storici. Restano gli avvisi di licenza PHP. E-47324e9a7cac ripresa: preparate correzioni dei percorsi di log correnti, del link privato e del README; la sostituzione cambia il percorso predefinito dello script di archivio mail, ora relativo alla directory corrente. Da completare le impostazioni del repository e la verifica pubblica. Il primo messaggio a `coord-01` era stato rifiutato perché il profilo non è registrato; ripetuto a `ken-coordinatore` senza conferma di lettura. Una modifica provvisoria alle diciture `dev` del README è stata annullata perché non verificata.
 
 Errore checkpoint: git diff --cached --check ha segnalato una riga vuota a fine PASSAGGIO; corretta nel successivo commit. Il comando di commit era proseguito comunque.
