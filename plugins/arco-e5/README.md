@@ -34,7 +34,7 @@ Lo spazio dei nomi che dichiara all'apertura è il blake3 di: formato (`arco-e5-
 
 ## Provato
 
-Dall'ingresso vero, attraverso arco-graphd (9 dicembre, log `C:/_dev/_log/arco-ken/graph-connettore-20261209-173429`):
+Dall'ingresso vero, attraverso arco-graphd (9 dicembre, log `_log/arco-ken/graph-connettore-20261209-173429`):
 - R08 EUR-Lex con E5 small `614241f`: 32 domande su 32 con le prime 50 identiche alle classifiche congelate di sentence-transformers;
 - casella di posta intera: riusa la cache scritta dal codificatore nel processo (390.091 passaggi, nessuna ricodifica), classifiche identiche.
 

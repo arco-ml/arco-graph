@@ -58,8 +58,8 @@ Non c'è niente di incompatibile per chi usa la v0.10.0: i metodi, i campi della
 | G12 E-06606125ce28 e difetto E-f37750b7527f | vault-01 (il difetto respinto una volta, corretto in eea8607) | accettati |
 | G13 E-d2a9e8e08495 | vault-01 | accettato |
 
-- Suite intera su afaa9f4: 213/0 in un giro (`C:/_dev/_log/arco-ken/graph-g13-rebuild-20261212/10-suite.log`).
-- Al rilascio, su una copia fresca di main 6eae48c (`C:/_dev/_log/arco-ken/graph-rilascio-v0110-20261213/`):
+- Suite intera su afaa9f4: 213/0 in un giro (`_log/arco-ken/graph-g13-rebuild-20261212/10-suite.log`).
+- Al rilascio, su una copia fresca di main 6eae48c (`_log/arco-ken/graph-rilascio-v0110-20261213/`):
   - build release `--locked`, suite intera 213/0, clippy `-D warnings` e fmt puliti;
   - la prova di un Ken vero, su radice e porta di prova (`prova-ken.log`, 12/12):
     - con la v0.10.0 una nota;

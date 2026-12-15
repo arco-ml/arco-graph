@@ -47,12 +47,12 @@ Un adattatore che manda solo campi noti, legge il conflitto dal testo e da `corp
 
 | Prova | Chi | Risultato |
 |---|---|---|
-| Workspace, clippy `-D warnings`, rustfmt | graph-01 su c5296b1 | 195/0, puliti. Log in `C:/_dev/_log/arco-ken/graph-g2b-campi-sconosciuti-20261212/` |
+| Workspace, clippy `-D warnings`, rustfmt | graph-01 su c5296b1 | 195/0, puliti. Log in `_log/arco-ken/graph-g2b-campi-sconosciuti-20261212/` |
 | Write skew da HTTP, due clienti | graph-01 | Prima la skew passa (guardie ignorate), dopo il figlio è rifiutato. Il «prima» era un clone a 69c7dbf, non l'asset del rilascio (E39). Log in `graph-g2-guardie-graphd-20261212/` |
 | Verifica indipendente | mr-01, su ac405f4 e c5296b1 | Workspace 194/194, package graphd 53/53. Confronto HTTP fra l'asset ufficiale v0.9.2 (sha256 f9c0cfd1…) e il candidato: verde, con 24 controlli verdi. Catalogo MCP 2/2. Con le mutazioni, G1 dà 5 test rossi e G4 1. Prova CLI di `document` 10/10. Rapporto in `mr-01-verifica-graph-guardie-20261212/ESITO.md` |
 | Verifica di G3 | mr-01, su c623a83 | Workspace 197/197. HTTP 11/11, MCP 10/10, CLI 5/5, con expected e guardia su un documento presente, assente e nascosto. Con un documento nascosto `active` è null, quindi non rivela l'UID. Con la mutazione «conflict sempre None» 2 test diventano rossi. Rapporto in `mr-01-verifica-graph-g3-20261212/ESITO.md` |
 | Verifica di G5 | mr-01, su 23a4c53 | Workspace 199/199. HTTP 28/28 su due vault con gli stessi documenti importati in ordine inverso: gli UID sono diversi e l'ordine è lo stesso. Catalogo MCP 2/2. Con la mutazione «ordine per UID» 2 test diventano rossi. Rapporto in `mr-01-verifica-graph-g5-20261212/ESITO.md` |
-| Ken vero, binario di release (radice e porta 18791 di prova) | graph-01, copia fresca a 23a4c53, sha256 40685c3f… | 8/8. Ken copiato dal programma in uso, memoria degli agenti su arco-graphd. Con l'asset v0.9.2 salva una nota; passato a v0.10.0 legge la nota vecchia, ne salva una nuova e dichiara 0.10.0; tornato a v0.9.2 legge tutte e due. Script e log: `C:/_dev/_log/arco-ken/graph-rilascio-v0100-20261212/prova-ken.ps1` e `prova-ken.log` |
-| Prova dall'ingresso vero | plan-01, su ac405f4 | 18 controlli su 18. Log in `C:/_dev/_log/arco-ken/plan-verifica-g-graphd-20261212-145223.log` |
+| Ken vero, binario di release (radice e porta 18791 di prova) | graph-01, copia fresca a 23a4c53, sha256 40685c3f… | 8/8. Ken copiato dal programma in uso, memoria degli agenti su arco-graphd. Con l'asset v0.9.2 salva una nota; passato a v0.10.0 legge la nota vecchia, ne salva una nuova e dichiara 0.10.0; tornato a v0.9.2 legge tutte e due. Script e log: `_log/arco-ken/graph-rilascio-v0100-20261212/prova-ken.ps1` e `prova-ken.log` |
+| Prova dall'ingresso vero | plan-01, su ac405f4 | 18 controlli su 18. Log in `_log/arco-ken/plan-verifica-g-graphd-20261212-145223.log` |
 
 Non provati: Linux e macOS; arco-plan con il binario di release (plan-01 lo prova nel blocco 9 bis).

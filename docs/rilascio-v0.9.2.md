@@ -25,7 +25,7 @@ Restano uguali le chiamate, le risposte riuscite, il formato del vault e la conf
 
 ## Prove
 
-Log in `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306` (sottocartelle `giro2/` e `giro2-correzione/`).
+Log in `_log/arco-ken/graph-log-json-20261211-080306` (sottocartelle `giro2/` e `giro2-correzione/`).
 
 | Prova | Risultato |
 |---|---|

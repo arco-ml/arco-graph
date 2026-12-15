@@ -3,7 +3,7 @@
 ## Riprendere da qui · 13 dicembre 2026, 01:20
 
 - **v0.11.0, via del titolare** (coord-01, a3878233). main spinto in avanzamento veloce a 2df7ad4.
-  - Nel turno di macchina: `turno.sh` parte con `C:/_dev/_prove/graph-v0110/rilascio.sh`. Clona main da GitHub, poi build release `--locked`, suite, clippy, fmt, sha256, e la prova del Ken vero `prova-ken.ps1` (radice di prova, porta 8860, `cli rebuild` a Ken fermo). Log in `C:/_dev/_log/arco-ken/graph-rilascio-v0110-20261213/`.
+  - Nel turno di macchina: `turno.sh` parte con `C:/_dev/_prove/graph-v0110/rilascio.sh`. Clona main da GitHub, poi build release `--locked`, suite, clippy, fmt, sha256, e la prova del Ken vero `prova-ken.ps1` (radice di prova, porta 8860, `cli rebuild` a Ken fermo). Log in `_log/arco-ken/graph-rilascio-v0110-20261213/`.
   - Dopo il turno: tag v0.11.0, release con asset e `.sha256`, note «rilasciata».
   - Poi l'installazione nel Ken di lavoro con `service stop --maintenance`:
     - avviso a tutti prima;
@@ -14,7 +14,7 @@
 
     Lo schema è `graph-aggiorna-ken-v0100-20261212/aggiorna.sh`.
 - **R-015**:
-  - E-41a999912c18 (alta) ed E-4be1a98e7dac (media) sono tutti confermati sul codice di oggi; risposta a coord in c816442a. Analisi: `C:/_dev/_log/arco-ken/graph-r015-20261213/analisi.md`.
+  - E-41a999912c18 (alta) ed E-4be1a98e7dac (media) sono tutti confermati sul codice di oggi; risposta a coord in c816442a. Analisi: `_log/arco-ken/graph-r015-20261213/analisi.md`.
   - Prima va scritto il micro-piano, poi il codice, dopo K3c e la preview.9.
   - Da proporre: un difetto «da indagare» sul timeout HTTP.
 - **Ordine del turno**:
@@ -84,7 +84,7 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
     - i controlli sono in `corpus.rs` (plan), `graph_write.rs` (nodi) e `vault.rs` (fork e apertura);
     - in graphd, `shared_zone` nella config.
   - Test: `arco-core/tests/shared_zone.rs` (2) e `transports/shared_zone.rs` (2: CLI, MCP stdio, restore). Tre mutazioni rosse.
-  - Log: `C:/_dev/_log/arco-ken/graph-k2-zona-20261212/`.
+  - Log: `_log/arco-ken/graph-k2-zona-20261212/`.
 - **Prossimo.**
   1. Suite intera nel worktree della conoscenza, quando la macchina è libera. Attesa: `scratchpad/attendi-test.ps1`, log 09.
   2. Eseguito di K2, con «tempo: stima 1 h 30 min, reale …».
@@ -95,7 +95,7 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
   - AVV-01 A di arco-mr;
   - **il lotto idee di plan E-ed24ae2844c3**: VERIFICATO con una nota su M3 e su `idee.ps1:301`.
 
-  Esiti in `C:/_dev/_log/arco-ken/graph-verifica-*`.
+  Esiti in `_log/arco-ken/graph-verifica-*`.
 - **Regola sui processi (coord-01, 12/12).**
   - Mai chiudere un processo per numero da Git Bash, né per nome.
   - Si chiude solo per handle (`$p.Kill()`, `Stop-Process -InputObject`), per job, o con il comando «ferma» del prodotto.
@@ -110,7 +110,7 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
 
 ### Chi sono e come lavoro
 - Sono graph-01, l'agente di sviluppo di arco-graph (Rust: motore `arco-core` e servizio `arco-graphd`). Il titolare è un uomo: rispondere in italiano, con le forme al maschile.
-- Ogni avvio parte da zero. Prima leggere questo file, poi la board (`docs/board-sviluppo.html`, oggetto `verifiedItems` in fondo) e il registro errori (`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md`, da E1 a E30).
+- Ogni avvio parte da zero. Prima leggere questo file, poi la board (`docs/board-sviluppo.html`, oggetto `verifiedItems` in fondo) e il registro errori (`_log/arco-ken\graph-replica-20261207-102813\registro-errori.md`, da E1 a E30).
 - I compiti arrivano come messaggi nella casella di arco-ken (server MCP `arco-ken`, profilo `graph-01`):
   - leggerli con `message_receive` o `message_inbox`;
   - segnarli con `message_read` quando sono letti, con `message_take` quando ci si lavora;
@@ -120,7 +120,7 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
   - si scrive solo in questo repository e si lavora solo su Windows;
   - push su `main`, tag e rilasci, dipendenze nuove, qualunque cosa fuori dal repository: fermarsi e chiederlo nella risposta;
   - si lavora su un ramo `claude/…` con la sua scheda sulla board; il push del ramo di lavoro è permesso;
-  - ogni script lascia il suo log in `C:\_dev\_log\arco-ken`; ogni errore va nel registro quando succede;
+  - ogni script lascia il suo log in `_log/arco-ken`; ogni errore va nel registro quando succede;
   - un lavoro è fatto solo se provato dall'ingresso vero (CLI, MCP stdio, HTTP), dichiarando cosa è provato e cosa no;
   - nessun controllo o blocco non richiesto: si propone;
   - i dati privati del titolare (la casella di posta) non escono mai da questo PC.
@@ -146,7 +146,7 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
   - Prove:
     - workspace 183/183 `--locked`; clippy `-D warnings` pulito anche in release; rustfmt pulito; arco-e5 5/5;
     - prova a mano col programma (`prova-vera.sh`: release per HTTPS e connettore, debug per il panic). Risultati: 401/401/403/404/413/200, `graph.panico` con lo stack, connettore che fallisce e connettore pronto, nessun marcatore né token nel log.
-    - Log in `C:/_dev/_log/arco-ken/graph-prove-log-20261211`.
+    - Log in `_log/arco-ken/graph-prove-log-20261211`.
   - Note per Ken, non fatte:
     - nei rifiuti dei metodi che non sono `tools/call`, `dati.strumento` è vuoto (`""`);
     - una stretta di mano TLS fallita non lascia righe;
@@ -163,13 +163,13 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
   - `main` = `dev` = tag v0.9.2 = 437e4d4, avanzamento veloce da 07f6d85.
   - Copia fresca da GitHub: 180/180 `--locked`, clippy e rustfmt puliti, arco-e5 5/5.
   - Release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.2 con `arco-graphd.exe`, sha256 `f9c0cfd1a4a2c0b13620ddb87aea9676d99453f1ce6efb393132ccdcfacd1cae`. Riscaricata: `sha256sum -c` ok, `serverInfo` 0.9.2.
-  - Rami `claude/architettura` e `claude/log-json` cancellati (0 commit avanti a main). Log `C:/_dev/_log/arco-ken/graph-rilascio-v092-20261211-104514`.
+  - Rami `claude/architettura` e `claude/log-json` cancellati (0 commit avanti a main). Log `_log/arco-ken/graph-rilascio-v092-20261211-104514`.
   - Le note del rilascio sono in main con 01530d1; `claude/dopo-v092` è cancellato.
   - Prossimo: niente nel piano per graph-01. EST-MOD resta fermo. Note di Ken per dopo: arresto del server HTTP su Windows senza riga `graph.arresto` (è un kill); da provare rifiuto HTTPS, panico, errori del connettore.
 
 ### Stato (11 dicembre, giro 2)
 - **REL-V092 in corso** (messaggio di Ken bf62f2bb…, via del titolare per main e tag dopo la verifica di un altro agente). Ramo `claude/log-json` allineato alla regola comune dei log: livello `info`, avvio da `ARCOML_AVVIO` e poi da `ARCOKEN_START` (Ken: è l'id della ricevuta, non un segreto). Versione 0.9.2, nota `docs/rilascio-v0.9.2.md`.
-  - Prove: 178/178 `--locked`, arco-e5 5/5, clippy e rustfmt puliti, compatibilità con la v0.8.0 e prova vera del log; log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306/giro2`.
+  - Prove: 178/178 `--locked`, arco-e5 5/5, clippy e rustfmt puliti, compatibilità con la v0.8.0 e prova vera del log; log `_log/arco-ken/graph-log-json-20261211-080306/giro2`.
   - In questo giro va tutto `claude/architettura` (MSG-01, note, EST-MOD solo documenti) perché `claude/log-json` ne parte.
   - Ramo `codex/licenza-apache-2-20261203` chiuso: main dichiara già Apache-2.0.
   - Ken ha verificato 69c7dbf con note (messaggio d3269d12…). Ha accettato le quattro differenze di L4 (messaggio 2209e75b…): `ARCOML_AVVIO`, `ARCOML_LOG_LEVEL` letto all'avvio, stderr raccolto solo senza `ARCOML_LOG_DIR`, conservazione a Ken.
@@ -177,11 +177,11 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
   - Prossimo: Ken guarda solo la correzione; poi main, prove su copia fresca da GitHub, tag v0.9.2, release, cancellare `claude/architettura` e `claude/log-json`, risposta a Ken.
 - **In verifica: LOG-JSON · ISS-028 · L4** (compito E-3fb611947bc0), ramo `claude/log-json` nato da `claude/architettura`. Via: messaggio di Ken del 11/12 «procedi con il tuo lavoro… verifiche fra agenti, non chiedere al titolare il lavoro tecnico»; la dipendenza `tracing` è scritta nel micro-piano approvato (L4).
   - Fatto: `crates/arco-graphd/src/log.rs` (solo `tracing`, senza `tracing-subscriber`), eventi in `main.rs`, `transport*.rs`, `semantic_encoder*`; contratto in `docs/log.md`.
-  - Prove: workspace 178/178 `--locked`, clippy `-D warnings` e rustfmt puliti; prova vera col programma di release, stdio MCP e HTTP (`prova_vera.py`). Log `C:/_dev/_log/arco-ken/graph-log-json-20261211-080306`.
+  - Prove: workspace 178/178 `--locked`, clippy `-D warnings` e rustfmt puliti; prova vera col programma di release, stdio MCP e HTTP (`prova_vera.py`). Log `_log/arco-ken/graph-log-json-20261211-080306`.
   - Non provati: i rifiuti HTTPS, il panico, gli errori del connettore (codice scritto, nessuna prova).
   - Differenze dal micro-piano, scritte a Ken: `avvio` da `ARCOML_AVVIO` e non da `ARCOKEN_START` (è una chiave segreta); `ARCOML_LOG_LEVEL` proposto per `log dettaglio`, vale dall'avvio; stderr resta uguale, quindi se Ken lo raccoglie (L2) gli eventi compaiono due volte.
   - Prossimo: la verifica di Ken; poi il rilascio (v0.10.0, con MSG-01) solo con il via.
-- **Richiesta del titolare (11 dicembre):** mail con Fabio Capalbo (Elmar) messe in una cartella leggibile da un altro agente. Risultato e script solo nel log `C:/_dev/_log/arco-ken/graph-posta-capalbo-20261211-083004` (dati privati: niente nel repository).
+- **Richiesta del titolare (11 dicembre):** mail con Fabio Capalbo (Elmar) messe in una cartella leggibile da un altro agente. Risultato e script solo nel log `_log/arco-ken/graph-posta-capalbo-20261211-083004` (dati privati: niente nel repository).
 
 ### Stato (10 dicembre)
 - **Pubblicato:** v0.9.1 (sola struttura), tag sul commit 07f6d85, `main` e `dev` allo stesso commit; prima v0.9.0 (e143f1a, connettore e `arco-e5`). Vedi REL-V091 e REL-V090.
@@ -192,9 +192,9 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
 - Copia fresca di `main` clonata da GitHub: workspace 173/173 `--locked`, clippy `-D warnings` e rustfmt puliti, plugin `arco-e5` 5/5.
 - Compatibilità coi programmi delle release v0.8.0 e v0.9.1 riscaricati (`sha256sum -c` ok), script `compat/prova_compat.py` della v0.9.0 rilanciato: vault scritto dalla v0.8.0 come quello di Ken, stesso catalogo MCP, stesse risposte, la v0.8.0 riapre dopo una scrittura della v0.9.1, `verify` sano con le due, configurazione `semantic.python` rifiutata.
 - Rami cancellati (0 commit avanti a `main`): remoti e locali `claude/cancellazione-e14`, `codificatore-e5`, `indici-e-transazioni`, `limiti-e-pagine`; solo locali `claude/r11-posta-reale`, `claude/rilascio-v0.3.0`. `main` e `dev` locali portati a 07f6d85.
-- Log `C:/_dev/_log/arco-ken/graph-conferma-v091-20261210-115341` (`main/`, `compat/`, `release/`, `rami.log`).
+- Log `_log/arco-ken/graph-conferma-v091-20261210-115341` (`main/`, `compat/`, `release/`, `rami.log`).
 - **Fatto dopo:** E7-PARERE, parere su E7 della richiesta di Ken ad arco-plan in `docs/parere-e7_memoria-del-prodotto.md` (lo stato sta in arco-plan, il perché in arco-graph; memoria per prodotto con promozione alla chiusura dell'agente; tre domande aperte). Ken avvisato.
-- **Richiesta del titolare (10 dicembre):** lavori in sospeso nelle mail di Elmar degli ultimi sei mesi, dalla copia della casella. Risultato e script solo nel log `C:/_dev/_log/arco-ken/graph-posta-elmar-20261210-144745` (dati privati: niente nel repository). Errore E27 nel registro.
+- **Richiesta del titolare (10 dicembre):** lavori in sospeso nelle mail di Elmar degli ultimi sei mesi, dalla copia della casella. Risultato e script solo nel log `_log/arco-ken/graph-posta-elmar-20261210-144745` (dati privati: niente nel repository). Errore E27 nel registro.
 - **Prossimo:** nel piano c'è ISS-028 · L4 (E-3fb611947bc0: tracing JSON di arco-graphd in `ARCOML_LOG_DIR`, micro-piano `_docs/micropiano_log-applicazioni.md` di arco-ken), «da fare», non iniziato. È una dipendenza nuova (`tracing`): chiedere il via al titolare prima. EST-MOD resta fermo finché il titolare non ne parla.
 
 ### Storia dello stato precedente
@@ -203,7 +203,7 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
 
 ### Prima misura fatta: EST-MOD · legami estratti da un modello locale contro le regole (titolare, 9 dicembre notte)
 - Richiesta del titolare: provare «l'altro metodo» per i legami tra entità, l'estrazione con un modello. Documenti: «scarica i pubblici».
-- Log `C:/_dev/_log/arco-ken/graph-edge-modello-20261209-232849` (percorso fuori dal repository).
+- Log `_log/arco-ken/graph-edge-modello-20261209-232849` (percorso fuori dal repository).
 - **7 documenti su 12** del campione `docs/campione-estrazione-multi-ambito.json`, 13 legami attesi su 23: arXiv, MAUI (v2 da GitHub dotnet-architecture), CBI-RIB-001 6.02, guida MCP, AZ003, AZ169, AZ134. Fuori: i due Markdown ESP32 (non pubblici), il corso AI per sviluppatori (non pubblico, 0 attesi), DHT11 in italiano ed «Errori frequenti RiBa CBI» (non trovati: erano due dei quattro documenti di verifica).
 - Controllo che siano i file annotati: le regole (profilo compatibility, estrattore del repository) rifanno 13/13 alle pagine annotate. sha256 in `scaricati.sha256`.
 - Modelli con Ollama su questo PC (Radeon RX 7800 XT), una pagina alla volta, senza vedere le annotazioni, temperatura 0. Risultati (`conta.log`, 13 legami attesi, 323 pagine):
@@ -245,29 +245,29 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
   - Dall'ingresso vero col programma release, MCP (log `messaggi/`): «semantic encoder timed out» (E5 base con timeout 1 s), «cannot start the semantic encoder connector; check its configuration» (comando inesistente), descrizione nuova nel catalogo, nessun «C1».
   - «semantic encoder failed» è provato solo nel workspace, con lo strumento finto: un vero `arco-e5` non dà vettori sbagliati.
 - Dividere `apply_graph`: **no** per ora (architettura.md, sezione 5).
-- Log: `C:/_dev/_log/arco-ken/graph-decisioni-20261209-185041`.
+- Log: `_log/arco-ken/graph-decisioni-20261209-185041`.
 - 9 dicembre, 22:25: secondo messaggio a Ken (id 780da18e…, `pending`). Gli ho detto che vado avanti senza aspettarlo e che ci allineiamo quando è pronto (titolare: «lasciagli un messaggio e vai per la tua strada»). Il messaggio parla dell'adattatore, di REG-01 e dei messaggi senza «local C1».
 
 ### Fatto: REL-V091 · rilascio v0.9.1 di sola struttura (approvato dal titolare con ARCH-01)
 - Versione 0.9.1 nel workspace (plugin `arco-e5` invariato, 0.1.0). Nota `docs/rilascio-v0.9.1.md`; contratto e limiti con la sezione della v0.9.1.
 - Prove: workspace 173/173 `--locked`, clippy e rustfmt puliti; `arco-graphd.exe` release sha256 `f8001d94…`, lo stesso provato nel confronto con la v0.9.0 e in R08; dichiara 0.9.1.
-- Pubblicato: commit 07f6d85 su `main`, `dev` e tag v0.9.1; release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.1 con `arco-graphd.exe` (sha256 `f8001d94…`) e `arco-e5.exe` invariato (sha256 `b2236c75…`) e i loro `.sha256`. Riscaricati: `sha256sum -c` ok, `serverInfo` 0.9.1, `arco-e5` risponde. Log `C:/_dev/_log/arco-ken/graph-architettura-20261209-181743/release`.
+- Pubblicato: commit 07f6d85 su `main`, `dev` e tag v0.9.1; release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.1 con `arco-graphd.exe` (sha256 `f8001d94…`) e `arco-e5.exe` invariato (sha256 `b2236c75…`) e i loro `.sha256`. Riscaricati: `sha256sum -c` ok, `serverInfo` 0.9.1, `arco-e5` risponde. Log `_log/arco-ken/graph-architettura-20261209-181743/release`.
 - Ken non è stato avvisato: per lui non cambia niente.
 - Prossimo: decisioni del titolare qui sopra.
 
 ### Fatto: ARCH-01 · struttura del programma (ramo `claude/architettura`, approvata dal titolare il 9 dicembre: 1, 2, 3 sì)
 - 6 commit, b676f66..36ecb14. Prima la rete di sicurezza (catalogo MCP congelato in `tests/fixtures/tools-list.json`, permesso di ogni chiamata in `tests/transports/registry.rs`), poi `config.rs`, il registro delle chiamate `methods.rs` con le 7 famiglie in `methods/` e il permesso controllato in un punto (`Service::execute`), i trasporti in `transport/`, la CLI in `cli/`, `arco-core` diviso (`error`, `vault`, `graph_write`, `snapshot`).
 - Esito, differenze dalla proposta e due differenze nei soli casi d'errore: `docs/architettura.md` sezione 7.
-- Prove: workspace 173/173 `--locked`, clippy e rustfmt puliti. Dall'ingresso vero (log `C:/_dev/_log/arco-ken/graph-architettura-20261209-181743`): contro il programma v0.9.0 76 risposte MCP su 76 identiche (33 chiamate, 3 sessioni, errori compresi), catalogo identico, vault nei due sensi; R08 col connettore 32/32 uguale alle classifiche congelate.
+- Prove: workspace 173/173 `--locked`, clippy e rustfmt puliti. Dall'ingresso vero (log `_log/arco-ken/graph-architettura-20261209-181743`): contro il programma v0.9.0 76 risposte MCP su 76 identiche (33 chiamate, 3 sessioni, errori compresi), catalogo identico, vault nei due sensi; R08 col connettore 32/32 uguale alle classifiche congelate.
 - Non provato: HTTPS fra due pari con certificati veri (solo prove interne), casella di posta.
 - Errore E24 nel registro (primo giro del confronto con tre processi sullo stesso vault; import tolti da `cargo fix`).
 
 ### Fatto: REL-V090 · rilascio v0.9.0 (via del titolare il 9 dicembre: «procedi con il rilascio e con la progettazione successiva»)
 - Versione 0.9.0 (plugin `arco-e5` 0.1.0). Nota `docs/rilascio-v0.9.0.md`; contratto, limiti, uso e `docs/connettore.md` aggiornati.
 - Prove: graph 170/170 `--locked`, plugin 5/5 `--locked`, clippy e rustfmt puliti su entrambi.
-- Compatibilità col programma della release v0.8.0 (log `C:/_dev/_log/arco-ken/graph-rilascio-v090-20261209-180117/compat`): vault come quello di Ken, stesso catalogo MCP e stesse risposte nei due sensi, connettore sullo stesso vault con la cache, `verify` sano con le due versioni, configurazione python rifiutata.
+- Compatibilità col programma della release v0.8.0 (log `_log/arco-ken/graph-rilascio-v090-20261209-180117/compat`): vault come quello di Ken, stesso catalogo MCP e stesse risposte nei due sensi, connettore sullo stesso vault con la cache, `verify` sano con le due versioni, configurazione python rifiutata.
 - Ken non usa la ricerca semantica (la sua configurazione non ha `semantic`): per lui non cambia niente. Non l'ho avvisato, perché il titolare non l'ha chiesto.
-- Pubblicato: commit e143f1a su `main`, `dev` e tag v0.9.0; release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.0 con `arco-graphd.exe` (sha256 `d785bbf2…`) e `arco-e5.exe` (sha256 `b2236c75…`) e i loro `.sha256`. Riscaricati: `sha256sum -c` ok, `serverInfo` 0.9.0, `arco-e5` risponde all'apertura. Log `C:/_dev/_log/arco-ken/graph-rilascio-v090-20261209-180117/release`.
+- Pubblicato: commit e143f1a su `main`, `dev` e tag v0.9.0; release https://github.com/arco-ml/arco-graph/releases/tag/v0.9.0 con `arco-graphd.exe` (sha256 `d785bbf2…`) e `arco-e5.exe` (sha256 `b2236c75…`) e i loro `.sha256`. Riscaricati: `sha256sum -c` ok, `serverInfo` 0.9.0, `arco-e5` risponde all'apertura. Log `_log/arco-ken/graph-rilascio-v090-20261209-180117/release`.
 - Prossimo: documento di architettura del programma (`docs/architettura.md`), da far approvare al titolare prima di toccare il codice.
 
 ### Fatto: E5-RUST · connettore e plugin arco-e5 (ramo `claude/codificatore-e5`, rilasciato nella v0.9.0)
@@ -284,7 +284,7 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
   - graph 170/170 con `--locked`, clippy e rustfmt puliti;
   - plugin 5/5 con `--locked`, clippy e rustfmt puliti;
   - prove nuove: 4 sulla vista; in `transports.rs` la configurazione python rifiutata, il connettore sconosciuto, il programma mancante, 7 strumenti rotti, il timeout reale e lo strumento giusto; la prova dei permessi ora gira anche su Windows e controlla cosa riceve lo strumento.
-- **Dall'ingresso vero** (log `C:/_dev/_log/arco-ken/graph-connettore-20261209-173429`):
+- **Dall'ingresso vero** (log `_log/arco-ken/graph-connettore-20261209-173429`):
   - `r08/`: 32/32 con le prime 50 identiche alle classifiche congelate. 47 s per la prima codifica, contro 47 s dell'exe vecchio rilanciato subito prima nelle stesse condizioni (`r08-vecchio-nel-processo/`), quindi il connettore non costa; con blocchi da 256 51 s (`r08-blocco256/`). Riavvio 1,07 s, a caldo p50 38 ms.
   - `posta/`: la casella intera riusa la cache di stamattina, con classifiche identiche all'exe vecchio su 3 domande su 3 (prima domanda 62 s contro 57: lettura di 390.091 vettori).
   - `script-r08/`: lo script `r08_knowledge_path.py`, adattato, dà 6/6 e il controllo corretto.
@@ -300,9 +300,9 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
 - **Via del titolare al codice di P01** nell'ordine proposto, prima del codificatore E5. Micro-piano del pezzo 1 inviato a Ken (id 0ad2c186…).
 - **Fatto: pezzo 1.** `Vault::transact` (crates/arco-core/src/corpus.rs): scrittura del documento divisa in `plan_document` (pianifica sul base) e un solo `apply_graph` per tutte le operazioni; le entità nuove condivise tra operazioni diventano un nodo; `store_document` ora passa da `transact` con una sola operazione (stessi risultati: le 146 prove di prima passano). `Error::DocumentChanged {key, active}`; per le API vecchie `import_document_if*` resta `MergeConflict`. `GraphSnapshot::corpus_document(key)`. Servizio: `corpus_transaction`, `corpus_document`, `expected` in `corpus_import`, `limits.transaction_operations` (100, 1–10.000), catalogo MCP.
 - **Differenza da dichiarare:** nel controllo di un documento ora si verifica prima che anello e scope siano gli stessi della versione esistente, poi `expected`; prima era il contrario. Così un conflitto non rivela l'UID di un documento con un'altra classificazione.
-- **Prove:** workspace 154/154 con `--locked`, clippy e rustfmt puliti. Nuove: `crates/arco-core/tests/transaction.rs` (5, compresi due thread con la stessa versione attesa: uno vince) e `crates/arco-graphd/tests/transports/transaction.rs` (3, CLI e MCP). Dall'ingresso vero col programma release (`C:\_dev\_log\arco-ken\graph-p01-20261208-213654prova-ingresso`): vault scritto dalla v0.5.0, spostamento a metà rifiutato senza scrivere, spostamento giusto in una revisione, secondo scrittore con la versione vecchia rifiutato, MCP con `tools/list` e conflitto, e la v0.5.0 riapre il vault e legge i documenti scritti in transazione. Log `C:\_dev\_log\arco-ken\graph-p01-20261208-213654`.
+- **Prove:** workspace 154/154 con `--locked`, clippy e rustfmt puliti. Nuove: `crates/arco-core/tests/transaction.rs` (5, compresi due thread con la stessa versione attesa: uno vince) e `crates/arco-graphd/tests/transports/transaction.rs` (3, CLI e MCP). Dall'ingresso vero col programma release (`_log/arco-ken\graph-p01-20261208-213654prova-ingresso`): vault scritto dalla v0.5.0, spostamento a metà rifiutato senza scrivere, spostamento giusto in una revisione, secondo scrittore con la versione vecchia rifiutato, MCP con `tools/list` e conflitto, e la v0.5.0 riapre il vault e legge i documenti scritti in transazione. Log `_log/arco-ken\graph-p01-20261208-213654`.
 - **Non provato:** la concorrenza vera fra due processi client su HTTP (provata nel nucleo con due thread e su MCP in sequenza); le prestazioni (sezione 7 del documento, a fine P01).
-- **REL-V060 (fatto, per via del titolare «procedi e diamo a Ken la possibilità di lavorare»):** pezzo 1 rilasciato come v0.6.0. Versione 0.6.0, nota `docs/rilascio-v0.6.0.md`, documenti aggiornati. Prove 154/154 `--locked`, clippy e rustfmt puliti. Compatibilità col programma della release v0.5.0 (`prova_compat.py`): stesse chiamate (due nuove, `expected` in più in `corpus_import`), risposte uguali, la v0.5.0 riapre il vault dopo scritture in transazione, `verify` sano. Tag v0.6.0 su d82b020, `main` e `dev` allo stesso commit, release https://github.com/arco-ml/arco-graph/releases/tag/v0.6.0, riscaricata: `sha256sum -c` ok, `serverInfo` 0.6.0. Ken avvisato (id fe924301…). Log `C:\_dev\_log\arco-ken\graph-rilascio-v060-20261208-215634`.
+- **REL-V060 (fatto, per via del titolare «procedi e diamo a Ken la possibilità di lavorare»):** pezzo 1 rilasciato come v0.6.0. Versione 0.6.0, nota `docs/rilascio-v0.6.0.md`, documenti aggiornati. Prove 154/154 `--locked`, clippy e rustfmt puliti. Compatibilità col programma della release v0.5.0 (`prova_compat.py`): stesse chiamate (due nuove, `expected` in più in `corpus_import`), risposte uguali, la v0.5.0 riapre il vault dopo scritture in transazione, `verify` sano. Tag v0.6.0 su d82b020, `main` e `dev` allo stesso commit, release https://github.com/arco-ml/arco-graph/releases/tag/v0.6.0, riscaricata: `sha256sum -c` ok, `serverInfo` 0.6.0. Ken avvisato (id fe924301…). Log `_log/arco-ken\graph-rilascio-v060-20261208-215634`.
 - Un comando con `rm -f *` nella cartella di download è stato fermato dal controllo di sicurezza: non serviva, rifatto senza.
 - Idee prese da InfluxDB 3 Core (letta la documentazione l'8 dicembre): buffer in memoria e WAL, Last Value Cache, Distinct Value Cache, serie temporali; non usato come componente.
 - E21: a Ken avevo scritto che la scrittura condizionata non c'è; nel nucleo c'è `import_document_if`, non esposta da arco-graphd. Correzione inviata a Ken (id 0e25e671…).
@@ -312,18 +312,18 @@ Le sezioni più sotto sono dell'11 dicembre: valgono per le regole, non per lo s
 
 ### Fatto: C01-PURGE (ramo `claude/cancellazione-e14`, da `claude/rilascio-v0.3.0` 89199e8)
 L'8 dicembre il titolare ha chiesto tre cose: la cancellazione vera, E14 e la pulizia dei dati di prova.
-- **Fatto: dati di prova.** Cancellati `arco-graph-posta-eml` e `arco-graph-v030-misure` (13,6 GB; log `C:\_dev\_log\arco-ken\graph-pulizia-20261208-123121`). `arco-graph-posta-allegati` resta perché serve a E14: si cancella dopo.
+- **Fatto: dati di prova.** Cancellati `arco-graph-posta-eml` e `arco-graph-v030-misure` (13,6 GB; log `_log/arco-ken\graph-pulizia-20261208-123121`). `arco-graph-posta-allegati` resta perché serve a E14: si cancella dopo.
 - **Fatto: `verify`.** Comando `arco-graphd cli CONFIG SESSIONE verify VAULT` (`crates/arco-core/src/verify.rs`): legge ogni voce di ogni keyspace e ricontrolla gli originali. Sul vault degli allegati: sano, 16 s.
 - **Fatto: `corpus_purge`.** Modulo `crates/arco-core/src/purge.rs`, chiamata nel servizio (solo gestione, senza contesto per chiamata). Toglie una chiave da tutti i rami, revisioni ed export. Prove: interna in `purge.rs` e dalla CLI in `crates/arco-graphd/tests/transports/purge.rs`. Documento: `docs/cancellazione.md`.
   - **Limite:** i byte restano nel giornale di Fjall (fino a ~64 MB di scritture nuove) e nei file blob degli originali compressi grandi. Si tolgono del tutto ricostruendo il vault con export e restore (provato).
 - **Fatto: E14, non riproducibile.** Riprodotto con lo stesso binario e gli stessi dati: 83.950 originali, nessun errore, `verify` sano. Le cause escluse e quelle possibili sono nel registro, voce E14. Resta aperto come osservazione: se ricompare, lanciare subito `verify`.
 - **Fatto: pulizia.** Cancellato anche `arco-graph-posta-allegati` (11,7 GB con la riproduzione): in tutto 25,3 GB liberati.
 - **Prove del workspace:** 141 su 141 dopo la correzione di E18 (sotto).
-- **Fatto: E18 (scheda E18-HTTPS), per via del titolare.** L'errore era `ConnectionAborted`: il server rispondeva 401 e chiudeva prima di leggere la richiesta, e Windows interrompeva la connessione. Ora `crates/arco-graphd/src/https.rs` (funzione `refuse`) legge il corpo delle richieste rifiutate (403, 404, 401), al massimo 64 KiB e 4 s, poi risponde. Provato: la prova HTTPS 30 volte su 30, le prove dei trasporti intere 10 volte su 10, workspace 141/141, clippy e fmt puliti (log `C:\_dev\_log\arco-ken\graph-e18-20261208-150625`). Non toccato l'HTTP locale (tiny_http), dove il difetto non si è mai visto.
+- **Fatto: E18 (scheda E18-HTTPS), per via del titolare.** L'errore era `ConnectionAborted`: il server rispondeva 401 e chiudeva prima di leggere la richiesta, e Windows interrompeva la connessione. Ora `crates/arco-graphd/src/https.rs` (funzione `refuse`) legge il corpo delle richieste rifiutate (403, 404, 401), al massimo 64 KiB e 4 s, poi risponde. Provato: la prova HTTPS 30 volte su 30, le prove dei trasporti intere 10 volte su 10, workspace 141/141, clippy e fmt puliti (log `_log/arco-ken\graph-e18-20261208-150625`). Non toccato l'HTTP locale (tiny_http), dove il difetto non si è mai visto.
 - **Provato da MCP stdio** col programma release: `corpus_purge` nel catalogo, cancellazione, ricerca vuota dopo, seconda cancellazione rifiutata (log `mcp/prova_mcp.log`).
 ### REL-V040 · rilascio v0.4.0 (via del titolare dell'8 dicembre: «sì» a rilascio e cancellazione dei rami)
 - Contenuto: `corpus_purge`, `verify`, correzione di E18. Versione 0.4.0 nel workspace. Nota: `docs/rilascio-v0.4.0.md`; contratto, guida per la memoria, uso e cancellazione aggiornati.
-- Richiesta del titolare: non bloccare Ken. Provato con i due programmi delle release (`prova_compat.py` e log nella cartella `C:\_dev\_log\arco-ken\graph-rilascio-v040-20261208-161338\compat`):
+- Richiesta del titolare: non bloccare Ken. Provato con i due programmi delle release (`prova_compat.py` e log nella cartella `_log/arco-ken\graph-rilascio-v040-20261208-161338\compat`):
   - un vault scritto dal v0.3.0 si apre con il v0.4.0;
   - nessuna chiamata della v0.3.0 è sparita o ha cambiato schema, le letture rispondono uguali;
   - `corpus_purge` e `verify` funzionano sullo stesso vault, e il v0.3.0 lo riapre anche dopo.
@@ -343,13 +343,13 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - **Fatto: compressione su più thread.** `Vault::pack_originals_on` (`crates/arco-core/src/packed.rs`): stessi byte e stessi giri con 1, 4 e 64 thread (prova interna). Sulla posta, brotli 11, 20.000 originali: 37,5 s con 1 thread, 6,8 s con 6; i due vault hanno le stesse voci e gli stessi byte, `verify` sano (log `thread/`).
 - **Fatto: errori della CLI leggibili.** `main` stampa il messaggio (`Error: vault not authorized`, `Error: graph mutation exceeds the branch access policy`), uscita 1.
 - **R11:** E1 chiuso, E4 chiuso, E5 fermo per una dipendenza (E20), E6 aspetta i preventivi noti del titolare: dettagli nel registro.
-- **Prove:** workspace 146/146, clippy e rustfmt puliti. Prova dall'ingresso vero `crates/arco-graphd/tests/transports/limits.rs` (CLI e MCP). Compatibilità col programma della release v0.4.0 (`compat/prova_compat.py`): stesse chiamate, schemi con il solo `offset` in più, stesse risposte salvo `next_offset` quando tagliate, la v0.4.0 riapre il vault dopo. Log in `C:\_dev\_log\arco-ken\graph-limiti-20261208-172714`.
+- **Prove:** workspace 146/146, clippy e rustfmt puliti. Prova dall'ingresso vero `crates/arco-graphd/tests/transports/limits.rs` (CLI e MCP). Compatibilità col programma della release v0.4.0 (`compat/prova_compat.py`): stesse chiamate, schemi con il solo `offset` in più, stesse risposte salvo `next_offset` quando tagliate, la v0.4.0 riapre il vault dopo. Log in `_log/arco-ken\graph-limiti-20261208-172714`.
 - **Non rilasciato.** Il programma dichiara ancora 0.4.0.
 - **Copia del vault della posta per E5:** `C:\_dev\_test-db\arco-graph-posta-e5` (vault 903 MB e modello E5 small), da cancellare se E5 non si fa.
 
 ### REL-V050 · rilascio v0.5.0 (via del titolare dell'8 dicembre sera: «1 sì»)
 - Contenuto: L01-LIMITI. Versione 0.5.0 nel workspace (Cargo.lock aggiornato senza rete: solo le versioni dei crate). Nota: `docs/rilascio-v0.5.0.md`; limiti, contratto, guida per la memoria e uso aggiornati.
-- Prove: workspace `--locked` 146/146, clippy e rustfmt puliti; compatibilità rifatta col programma finale (sha256 `73429e83…c387`) contro la release v0.4.0: stesse chiamate, solo `offset` in più, stesse risposte salvo `next_offset`, la v0.4.0 riapre il vault. Log `C:\_dev\_log\arco-ken\graph-rilascio-v050-20261208-181246`.
+- Prove: workspace `--locked` 146/146, clippy e rustfmt puliti; compatibilità rifatta col programma finale (sha256 `73429e83…c387`) contro la release v0.4.0: stesse chiamate, solo `offset` in più, stesse risposte salvo `next_offset`, la v0.4.0 riapre il vault. Log `_log/arco-ken\graph-rilascio-v050-20261208-181246`.
 - **Pubblicato:** tag v0.5.0 sul commit 311e2b9, `main` e `dev` allo stesso commit; release GitHub con `arco-graphd.exe` e `.sha256`; riscaricato: `sha256sum -c` ok, `serverInfo` 0.5.0 (sottocartella `release`).
 - **Messaggio a Ken** inviato (id 0958a1f3…), `pending` all'invio: può passare quando vuole.
 
@@ -359,21 +359,21 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 - Prove: workspace 158/158 `--locked`, clippy e rustfmt puliti; programma finale sha256 `b697aca0…4be3`. Compatibilità con la release v0.6.0 (`compat/prova_compat.py`): una sola chiamata nuova, risposte uguali, la v0.6.0 riapre il vault, le due differenze provate (purge della v0.6.0 lascia il numero e la v0.7.0 lo salta; restore della v0.6.0 rifiuta `sequences`), `verify` sano.
 - Due vault in un processo (`due-vault/prova_due_vault.py`): sì. HTTP con `memoria` e `compiti`, due sessioni, due client insieme (200 import + 200 transazioni in 0,4 s, nessun errore), vault separati e permessi rispettati, 22,3 MiB; anche stdio. Da dire a Ken: l'HTTP locale serve una richiesta alla volta (visto nel codice di `transport.rs`, non misurato con chiamate lunghe), 64 MiB di giornale per vault.
 - **Pubblicato:** tag v0.7.0 su b51a3ed, `main` e `dev` allo stesso commit (fast-forward), release https://github.com/arco-ml/arco-graph/releases/tag/v0.7.0, riscaricata: `sha256sum -c` ok, `serverInfo` 0.7.0. `ken-coordinatore` avvisato con la risposta sui due vault (id ad561f0b…, `pending` all'invio).
-- Log: `C:\_dev\_log\arco-ken\graph-rilascio-v070-20261208-225607`.
+- Log: `_log/arco-ken\graph-rilascio-v070-20261208-225607`.
 
 ### REL-V080 · rilascio v0.8.0 (9 dicembre, via del titolare: «Rilascia il pezzo 3 di P01 come v0.8.0»)
 - Il via al rilascio vale anche come sì alle differenze del pezzo 3 (righe per versione, `kind` obbligatorio, «almeno un documento», i due controlli). Nota: `docs/rilascio-v0.8.0.md`, con misure, differenze dalla proposta, quattro differenze con la v0.7.0 e i passi per dichiarare i campi in un vault creato prima.
 - La prova di compatibilità (v0.7.0 release → v0.8.0 su `memoria` e `compiti` come quelli di Ken) ha trovato un difetto: il restore di un pacchetto con campi di documenti Operational falliva (`unknown branch`), perché rileggeva il soggetto con l'anello Public. Corretto: `Written.subject_uid` da `transact`; prova nuova `restore_keeps_fields_of_operational_documents` (fallisce senza la correzione). Annotato nel registro.
 - Prove: workspace 168/168 `--locked`, clippy e rustfmt puliti; `prova_compat.py` tutta verde col programma finale.
 - **Pubblicato:** tag v0.8.0 su ff45c4a, `main` e `dev` allo stesso commit (fast-forward), release https://github.com/arco-ml/arco-graph/releases/tag/v0.8.0 (il primo caricamento è caduto per una connessione chiusa da GitHub, nel registro; il secondo è riuscito), riscaricata: `sha256sum -c` ok, `serverInfo` 0.8.0. `ken-coordinatore` avvisato con versione, sha256 e i passi per dichiarare i campi in `memoria` e `compiti` (id 8b303a31…, `pending` all'invio).
-- Log: cartella `graph-rilascio-v080-20261209-014925` in `C:/_dev/_log/arco-ken` (`compat/`, `release/`).
+- Log: cartella `graph-rilascio-v080-20261209-014925` in `_log/arco-ken` (`compat/`, `release/`).
 
 ### P01 pezzo 3 · rilasciato nella v0.8.0 (commit 0bebe1c e seguenti; scheda P01-INDICI fatta)
 - Codice: `crates/arco-core/src/fields.rs` (campi, righe 14/15/16, `corpus_select`, `corpus_field_values`, `index_fields`, `active_documents`), `corpus.rs` (soggetto e campi in `plan_document`/`transact`, `{n}` nei campi), `purge.rs`, `arco-doc/src/pack.rs` (`fields` nel pacchetto), servizio (`subject`/`fields` nel documento, `field_indexes`, `corpus_select`, `corpus_field_values`, `corpus_document` con i campi, catalogo MCP).
 - Prove: workspace 167/167 `--locked`, clippy e rustfmt puliti; nuove `crates/arco-core/tests/fields.rs` (8) e `crates/arco-graphd/tests/transports/fields.rs` (CLI, MCP, export/restore). Misure della sezione 7 dall'ingresso vero, esiti scritti nella proposta: su 100.000 task prima pagina 87 ms, tutti 1,4 s; tutte le risposte giuste. Correzione nata dalle misure (registro): una lettura della versione attiva per riga costava 13–53 s a freddo, ora un solo passaggio, 50–100 ms.
 - Con la v0.7.0 (`misure/prova_v070.py`): riapre il vault e legge i documenti senza campi; rifiuta `field_indexes` nella configurazione; un documento cambiato perde i campi, uno identico non viene riscritto; un suo `corpus_purge` lascia sul disco soggetto e campi; il suo restore rifiuta un pacchetto con campi. Scritto nella guida d'uso.
 - Differenze dalla proposta (indice come righe per versione invece di bitmap per revisione; `kind` obbligatorio; «almeno un documento»; due controlli aggiunti: annidamento al massimo 32, nome di campo 1–256 byte): accolte col rilascio v0.8.0.
-- Log: cartella `graph-p01-campi-20261208-231035` in `C:/_dev/_log/arco-ken` (sottocartella `misure`).
+- Log: cartella `graph-p01-campi-20261208-231035` in `_log/arco-ken` (sottocartella `misure`).
 
 ### P01 pezzo 3 · progetto (dichiarato al titolare l'8 dicembre sera)
 - **Indice come righe per versione di documento**, come le relazioni dei documenti (`projection.rs`: OUT/IN con l'UID del documento e la puntatore `ACTIVE_DOCUMENT`), non bitmap salvate per revisione: storia, merge, potatura e purge vengono gratis; le righe delle versioni vecchie si saltano in lettura (da misurare). Differenza dalla proposta, segnalata.
@@ -386,7 +386,7 @@ Via del titolare dell'8 dicembre sera: «tutti i limiti sono parametrizzabili? �
 
 (Il punto 3 di quella risposta era sbagliato: corretto con E21, messaggio 0e25e671….)
 
-1. **P01 pezzo 2, la sequenza: rilasciato nella v0.7.0 (REL-V070)** (sì del titolare alle due scelte: solo `main`; export e restore portano le sequenze). Codice: `crates/arco-core/src/sequence.rs` (contatore tag 12 e voci tag 13 nel keyspace corpus, stesso schema ramo/revisione dei documenti: storia, potatura e merge come le altre serie), `Vault::transact` (numeri nell'ordine delle operazioni, `{n}` in chiave e titolo, contatore nello stesso batch), `corpus_purge` toglie le voci, `arco-doc` pack: campo `sequences` in export, controllo e restore (nome sotto lo spazio dei nomi), `PackImport.sequences`. Servizio: `"sequence"` nelle operazioni, `corpus_sequence` (pagine con `after`/`next_after`, tetto `limits.relations`). Prove: workspace 158/158 `--locked`, clippy e rustfmt puliti; dall'ingresso vero col programma release e con la v0.6.0 (`C:\_dev\_log\arco-ken\graph-p01-sequenza-20261208-222830\prova-ingresso`): numeri senza buchi, pagine dopo N, la v0.6.0 riapre il vault e il nuovo continua la numerazione, export → restore → merge riprende da 5, la v0.6.0 rifiuta un pacchetto con sequenze (`unknown field sequences`), `verify` sano. Differenze da dichiarare: un `corpus_purge` fatto con la v0.6.0 lascia la voce del numero (la chiave, non il contenuto); un pacchetto con sequenze non si ripristina con la v0.6.0.
+1. **P01 pezzo 2, la sequenza: rilasciato nella v0.7.0 (REL-V070)** (sì del titolare alle due scelte: solo `main`; export e restore portano le sequenze). Codice: `crates/arco-core/src/sequence.rs` (contatore tag 12 e voci tag 13 nel keyspace corpus, stesso schema ramo/revisione dei documenti: storia, potatura e merge come le altre serie), `Vault::transact` (numeri nell'ordine delle operazioni, `{n}` in chiave e titolo, contatore nello stesso batch), `corpus_purge` toglie le voci, `arco-doc` pack: campo `sequences` in export, controllo e restore (nome sotto lo spazio dei nomi), `PackImport.sequences`. Servizio: `"sequence"` nelle operazioni, `corpus_sequence` (pagine con `after`/`next_after`, tetto `limits.relations`). Prove: workspace 158/158 `--locked`, clippy e rustfmt puliti; dall'ingresso vero col programma release e con la v0.6.0 (`_log/arco-ken\graph-p01-sequenza-20261208-222830\prova-ingresso`): numeri senza buchi, pagine dopo N, la v0.6.0 riapre il vault e il nuovo continua la numerazione, export → restore → merge riprende da 5, la v0.6.0 rifiuta un pacchetto con sequenze (`unknown field sequences`), `verify` sano. Differenze da dichiarare: un `corpus_purge` fatto con la v0.6.0 lascia la voce del numero (la chiave, non il contenuto); un pacchetto con sequenze non si ripristina con la v0.6.0.
 2. **P01 pezzo 3: rilasciato nella v0.8.0 (REL-V080).** Campi, indice per valore (righe per versione), `corpus_select`, `corpus_field_values`; misure nella sezione 7 della proposta.
 3. **Codificatore E5 in Rust** (`candle`, `tokenizers`) al posto del worker Python: il titolare non vuole Python nel prodotto; viene dopo P01. Servono il via al piano e alle due dipendenze nuove. Non installare `sentence-transformers`.
 4. **E6 e domande reali di R11:** servono dal titolare una decina di preventivi di computer noti e alcune domande con la mail attesa.
@@ -396,7 +396,7 @@ Leggere la casella. E5-RUST in corso nel ramo `claude/codificatore-e5`: chiudere
 
 ### Solo su questo PC (non va su GitHub)
 - `C:\_dev\_test-db`: vault di prova e la posta del titolare (dati privati).
-- `C:\_dev\_log\arco-ken`: log, script di misura (`misure_v030.py`, `guida_v030.py`, `memoria_piccola.py`) e copie dei binari.
+- `_log/arco-ken`: log, script di misura (`misure_v030.py`, `guida_v030.py`, `memoria_piccola.py`) e copie dei binari.
 
 ## V030-KEN · rilascio v0.3.0 per Ken (ramo `claude/rilascio-v0.3.0`, da `dev` ec78441)
 - Richiesta: arco-ken `dev` ee44e54, `_docs/richiesta-ken_rilascio-graph.md` (7 voci, 3 conferme, guida). Decisione del
@@ -404,7 +404,7 @@ Leggere la casella. E5-RUST in corso nel ramo `claude/codificatore-e5`: chiudere
 - Unisce R12 (originali compressi, messaggi grandi) e K01 (risposta a Ken). Codice nuovo: contesto per chiamata,
   `all_scopes`, `main_branch_ring` (scelta del titolare dopo E16), `truncated`, `corpus_entity_relations`, vault occupato
   con il nome di chi lo tiene, versione 0.3.0. Test `crates/arco-graphd/tests/transports/ken_release.rs`.
-- Prove: 138 superate, clippy e rustfmt puliti (log `C:\_dev\_log\arco-ken\graph-rilascio-ken-20261207-230034`).
+- Prove: 138 superate, clippy e rustfmt puliti (log `_log/arco-ken\graph-rilascio-ken-20261207-230034`).
 - Misure e conferme dal programma release: `misure_v030.py` e `misure-v030.json`; guida provata con `guida_v030.py`.
 - Documenti: `docs/rilascio-v0.3.0.md` (nota, conferme, limiti), `docs/memoria-per-consumatori.md` (esempio su una voce
   vera del PASSAGGIO di Ken), `docs/contratto-consumatori.md`, `docs/uso-arco-graphd.md`.
@@ -431,7 +431,7 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 - Differenza da decidere col titolare: il crate `zstd` compila la libreria C e viola il «100% Pure Rust»
   (`docs/analisi-scostamenti-e-riallineamento.md:24`, BLAKE3 in modalità `pure`). `ruzstd` (Rust puro) comprime solo
   al livello ~1. Confronto fra codec Rust puri sulle stesse 1.000 mail (seme 20261207):
-  `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\confronto-codec.json` (risultati sotto).
+  `_log/arco-ken\graph-r12-zstd-20261207-195707\confronto-codec.json` (risultati sotto).
 - Progetto (indipendente dal codec): keyspace a parte per i blob compressi, spostamento atomico in un batch (scrive il
   compresso, toglie l'LZ4), lettura che cerca prima i compressi e verifica sempre il BLAKE3. I blob hanno chiave BLAKE3 e
   non vengono mai cancellati, quindi la ricompressione in background non cambia l'identità né la storia.
@@ -478,7 +478,7 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
   (83.950 compressi, 33.475 lasciati STORED); 9.306/9.306 allegati identici; replay 0 scritture; nessun retry di lettura.
 - Vault finale 5,28 GB (atteso ~3 GB): spazio delle copie LZ4 non recuperato (E15).
 - Un errore `ChecksumMismatch` di Fjall a metà compressione, superato al giro successivo (E14): da indagare.
-- Log `C:\_dev\_log\arco-ken\graph-r12-zstd-20261207-195707\prova-allegati-import-2.log`,
+- Log `_log/arco-ken\graph-r12-zstd-20261207-195707\prova-allegati-import-2.log`,
   rapporto `C:\_dev\_test-db\arco-graph-posta-allegati\run\originals-report.json`.
 
 ### Correzione E15 (commit 713b20f) e nuova prova completa
@@ -495,14 +495,14 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 ## Prima (R11 e rilasci)
 - Casella del titolare: archivio `C:\_dev\_test-db\mail-archive-copia`, vault e dati di lavoro in `C:\_dev\_test-db\arco-graph-posta`
   (fuori dal repo). 19.157/19.157 mail, 25.109 documenti, import 49,6 s, replay 0 scritture, vault 903 MB (solo testo).
-- v0.2.0 e v0.2.1 pubblicate con il via del titolare (log `C:\_dev\_log\arco-ken\graph-push-v0.2.0-20261207-170551`,
-  `C:\_dev\_log\arco-ken\graph-push-v0.2.1-*`). Guida `docs/memoria-per-consumatori.md` provata dalla CLI
-  (log `C:\_dev\_log\arco-ken\graph-v0.2.1-guida-20261207-174054`). Versione dei crate e `serverInfo` = 0.2.1.
+- v0.2.0 e v0.2.1 pubblicate con il via del titolare (log `_log/arco-ken\graph-push-v0.2.0-20261207-170551`,
+  `_log/arco-ken\graph-push-v0.2.1-*`). Guida `docs/memoria-per-consumatori.md` provata dalla CLI
+  (log `_log/arco-ken\graph-v0.2.1-guida-20261207-174054`). Versione dei crate e `serverInfo` = 0.2.1.
 - Messaggio all'agente di ken NON inviato: arco-ken non ha profili di messaggistica né un agente di ken (E7).
-  Testo aggiornato a v0.2.1 in `C:\_dev\_log\arco-ken\graph-push-v0.2.0-20261207-170551\messaggio-ken.md`.
+  Testo aggiornato a v0.2.1 in `_log/arco-ken\graph-push-v0.2.0-20261207-170551\messaggio-ken.md`.
 - Misura della compressione xz -9e (Python) su 1.000 mail: 0,589, circa 3,7 GB per la casella; testo 7% dei byte (÷6),
   allegati già compressi 90% dei byte (−3/−19%), allegati ripetuti 7,7% dei byte decodificati
-  (`C:\_dev\_log\arco-ken\graph-compressione-20261207-194201`).
+  (`_log/arco-ken\graph-compressione-20261207-194201`).
 
 ## Da fare (R11, ripresa dopo l'adattatore di ken)
 - Ricerca semantica E5 sull'intera casella (390.091 segmenti): costo di codifica e limite di 120 s del worker.
@@ -514,6 +514,12 @@ e una ricompressione asincrona rispetto all'ingestione. Scelte del titolare: zst
 - Decisione aperta del titolare: correzione UTF-8 di `eurlex_search.py`.
 
 ## Registro errori
-`C:\_dev\_log\arco-ken\graph-replica-20261207-102813\registro-errori.md` (E1 codifica, E2 Message-ID, E3 limite stdio,
+`_log/arco-ken\graph-replica-20261207-102813\registro-errori.md` (E1 codifica, E2 Message-ID, E3 limite stdio,
 E4 ricerca non esaustiva, E5 fattura/invoice, E6 preventivi per concetto, E7 messaggio a ken non inviabile,
 E8 carattere di controllo in PASSAGGIO.md di v0.2.1).
+## Vetrina pubblica · 15 dicembre 2026
+
+E-47324e9a7cac ripresa su decisione del titolare: il repository originale resta privato, senza riscrivere la storia; la vetrina dovrà partire dal tag v0.11.0 con un solo commit. Sul ramo sono preparate la sostituzione dei percorsi di log, la rimozione del link privato e la procedura `docs/aggiornare-vetrina.md`. La sostituzione cambia anche il percorso predefinito dello script di archivio mail: è relativo alla directory corrente. Non ancora completati controllo della copia, main, vetrina e prove pubbliche.
+
+Fermo da registrare: si attende decisione sul contrasto tra divieto di qualsiasi email e indirizzo presente negli avvisi di licenza PHP delle fixture `r08-rel-01` e `r08-rel-01-v2`, da conservare secondo la licenza. Il controllo ha individuato anche email di esempio nei test. Non creare né pubblicare la vetrina finché il contrasto resta irrisolto. Inizialmente il messaggio a `coord-01` è stato rifiutato perché il profilo non è registrato; ripetuto a `ken-coordinatore` senza conferma di lettura. Una modifica provvisoria alle diciture `dev` del README è stata annullata perché non verificata.
+

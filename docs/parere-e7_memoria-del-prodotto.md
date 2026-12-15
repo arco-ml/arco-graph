@@ -1,6 +1,6 @@
 # Parere di graph-01 su E7 · memoria del prodotto, non dell'agente
 
-10 dicembre 2026. Risposta di graph-01 (arco-graph) alla domanda E7 della [richiesta di Ken ad arco-plan](https://github.com/arco-ml/arco-ken/blob/dev/_docs/richiesta-ken_soluzione-multiprogetto-plan.md) (ramo `dev` di arco-ken):
+10 dicembre 2026. Risposta di graph-01 (arco-graph) alla domanda E7 della richiesta di Ken ad arco-plan (documento interno non pubblico):
 
 > Le decisioni, i contratti e lo stato di un prodotto devono sopravvivere all'agente. La memoria sta in arco-graph, ma la «verità del prodotto» di arco-plan sembra il posto giusto per una parte di questo: che cosa va dove?
 

@@ -21,7 +21,7 @@ Tutto è stato provato su Windows 11 (Rust 1.90.0, MSVC). macOS e Linux non sono
 
 ## Misure
 
-Dall'ingresso vero col programma release, su questo PC (6 core). Log `C:/_dev/_log/arco-ken/graph-connettore-20261209-173429`.
+Dall'ingresso vero col programma release, su questo PC (6 core). Log `_log/arco-ken/graph-connettore-20261209-173429`.
 
 | Prova | Risultato |
 |---|---|
@@ -49,7 +49,7 @@ Una configurazione con `semantic.python` o `semantic.model` non si avvia e lo di
 
 ## Compatibilità con la v0.8.0
 
-Provata col programma della release v0.8.0 (sha256 `77194b94…`); log `C:/_dev/_log/arco-ken/graph-rilascio-v090-20261209-180117/compat`.
+Provata col programma della release v0.8.0 (sha256 `77194b94…`); log `_log/arco-ken/graph-rilascio-v090-20261209-180117/compat`.
 - La v0.8.0 scrive un vault come quello di Ken (Operational, task con campi, relazioni, `field_indexes`); la v0.9.0 lo apre con la stessa configurazione: stesso catalogo MCP (nomi e schemi) e stesse risposte a `corpus_select`, `corpus_field_values`, `corpus_document` e `corpus_search`.
 - La v0.9.0 col connettore cerca nello stesso vault; un secondo processo rilegge i vettori dalla cache, con la stessa classifica.
 - La v0.9.0 scrive; la v0.8.0 riapre il vault, che ora ha anche la cache dei vettori, e dà le stesse risposte. `verify` è sano con tutte e due.

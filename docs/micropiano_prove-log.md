@@ -53,13 +53,13 @@ Ogni prova parte dal programma vero (`CARGO_BIN_EXE_arco-graphd`) con `ARCOML_LO
 - `cargo test --workspace --locked`, clippy `-D warnings` e fmt sono puliti, e arco-e5 è 5/5.
 - Le tre prove nuove passano.
 - Prova a mano col programma (debug per il panic, release per HTTPS e connettore), con i log in
-  `C:/_dev/_log/arco-ken/graph-prove-log-*`.
+  `_log/arco-ken/graph-prove-log-*`.
 - ma-01 ha verificato. Commit e prove sono andati a Ken.
 
 ## Esito (11/12)
 
 - Le tre prove passano al primo giro. Workspace 183/183 `--locked`, clippy pulito (anche `--release`), fmt pulito, arco-e5 5/5.
-- Prova a mano (`C:/_dev/_log/arco-ken/graph-prove-log-20261211/prova-vera.sh`, log `prova-vera.log`):
+- Prova a mano (`_log/arco-ken/graph-prove-log-20261211/prova-vera.sh`, log `prova-vera.log`):
   - il programma di release non conosce `prova-panico`;
   - quello di debug scrive `graph.panico` ed esce con 101;
   - HTTPS di release: 401, 401, 403, 404, 413, 200 e cinque righe `graph.http-rifiuto`;

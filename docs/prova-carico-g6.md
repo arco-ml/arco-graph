@@ -23,7 +23,7 @@ graph-01, 12 dicembre 2026. È il compito E-e6906602092f della storia E-a3b542c4
   - **(b)** un documento numerato `plan/passo/{n}` con la sequenza di graph, senza contatore.
 - **La macchina.** Windows 11, 12 core e 24 thread, SSD, cliente e server sulla stessa macchina.
 
-Log: `C:/_dev/_log/arco-ken/graph-g6-carico-20261212/`:
+Log: `_log/arco-ken/graph-g6-carico-20261212/`:
 - `03-prova-200.log`: il giro breve, 200 elementi;
 - `04-prova-5000.log`: la prova vera;
 - `05-select-varianti.log`: le varianti di `corpus_select`.
@@ -78,7 +78,7 @@ Ho rifatto la prova con lo stesso binario (`arco-graphd` di `claude/plan-in-grap
 - `singole`: un `corpus_document` per chiave e un `get_raw_blob` per testo, come prima;
 - `insieme`: una sola `corpus_documents` con `originals: true`.
 
-Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `11-g6-insieme.log`).
+Log: `_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `11-g6-insieme.log`).
 
 | Misura | singole | insieme |
 |---|---|---|
@@ -105,7 +105,7 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 
 **La strada (a) non regge.** Controllare la versione attiva solo per le righe trovate non basta: con un `not` servono tutte le righe del tipo, e su questo vault ogni lettura a punto costa 0,75 ms, contro i 95 ms di una lettura intera.
 
-**Misure** (log in `C:/_dev/_log/arco-ken/graph-g8-select-20261212/`):
+**Misure** (log in `_log/arco-ken/graph-g8-select-20261212/`):
 
 | «I miei compiti», tutte le pagine | prima | dopo |
 |---|---|---|
@@ -131,7 +131,7 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
   - 40 volte «i miei compiti» (tutte le pagine, `esecutore` = attore e `stato` non `chiuso`);
   - 200 letture a punto con `corpus_document`.
 - Vault «vecchio»: la radice di G8, creata con i blocchi di prima. Vault «nuovo»: caricato con `--g6 … 5000 insieme` dal binario nuovo. Tutti e due sono da 202 MB.
-- Log in `C:/_dev/_log/arco-ken/graph-g10-cache-20261212/`.
+- Log in `_log/arco-ken/graph-g10-cache-20261212/`.
 
 | Vault riaperto | arco-graphd, cache | prima domanda | «i miei compiti» p50 / p95 | lettura a punto p50 | log |
 |---|---|---|---|---|---|
@@ -156,7 +156,7 @@ Log: `C:/_dev/_log/arco-ken/graph-g9-letture-20261212/` (`10-g6-singole.log` e `
 
 ## G12: ricostruire un vault vecchio con export e restore
 
-Compito E-06606125ce28, ordinato da coord-01 come seguito di G10. Il vault vecchio è una copia di quello di G10, 202 MB, creato da arco-graphd v0.10.0 con i blocchi grandi. Binario 39b4194, porte 18810–18812, log in `C:/_dev/_log/arco-ken/graph-g12-ricostruzione-20261212/`.
+Compito E-06606125ce28, ordinato da coord-01 come seguito di G10. Il vault vecchio è una copia di quello di G10, 202 MB, creato da arco-graphd v0.10.0 con i blocchi grandi. Binario 39b4194, porte 18810–18812, log in `_log/arco-ken/graph-g12-ricostruzione-20261212/`.
 
 **Come.**
 1. `cli plan export compiti 0 compiti.arcopack plan`;
@@ -199,7 +199,7 @@ Compito E-d2a9e8e08495, [micro-piano](micropiano-g13-ricostruzione.md).
 - **Vault**: lo stesso vecchio di G12, copia da 202 MB.
 - **Binario**: del lavoro di G13, sha256 4b4db8ab….
 - **Porte**: 18813–18815.
-- **Log**: in `C:/_dev/_log/arco-ken/graph-g13-rebuild-20261212/` (`06-misure.log`, `rebuild.json`).
+- **Log**: in `_log/arco-ken/graph-g13-rebuild-20261212/` (`06-misure.log`, `rebuild.json`).
 - **Macchina**: occupata da altri agenti (turno di MA).
 
 **La ricostruzione.**

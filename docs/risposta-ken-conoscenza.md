@@ -6,7 +6,7 @@
 
 ## Le fonti dei numeri
 
-I numeri citati sono stati misurati. I log si trovano sotto la radice dei log (`paths.log-root`, su questa macchina `C:\_dev\_log\arco-ken`).
+I numeri citati sono stati misurati. I log si trovano sotto la radice dei log (`paths.log-root`, su questa macchina `_log/arco-ken`).
 
 | Sigla | Che cosa | Dove |
 |---|---|---|

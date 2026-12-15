@@ -11,7 +11,7 @@ beside each message, folders.json and archive-status.json (State "complete").
 extract writes WORK/documents.jsonl (one normalized document per message, keys relative to
 ARCHIVE), WORK/extract-report.json and WORK/extract-failures.jsonl. import mounts a Fjall
 vault under WORK/vault and writes WORK/import-report.json. Every run also writes a log in
-the log root (ARCO_LOG_ROOT, default C:/_dev/_log/arco-ken).
+the log root (ARCO_LOG_ROOT, default _log/arco-ken).
 
 With --attachment-files every attachment becomes one document per distinct content, key
 allegati/<sha256>, whose original is the decoded file saved once under WORK/allegati/ (the
@@ -54,7 +54,7 @@ ADDRESS = re.compile(r"[^@\s<>\"']+@[^@\s<>\"']+")
 
 
 def log_dir():
-    root = Path(os.environ.get("ARCO_LOG_ROOT", "C:/_dev/_log/arco-ken"))
+    root = Path(os.environ.get("ARCO_LOG_ROOT", "_log/arco-ken"))
     path = root / ("mail-archive-" + datetime.now().strftime("%Y%m%d-%H%M%S"))
     path.mkdir(parents=True, exist_ok=True)
     return path

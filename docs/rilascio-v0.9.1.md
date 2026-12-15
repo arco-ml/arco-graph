@@ -27,7 +27,7 @@ Le due differenze vengono dal controllo dei permessi, che ora si fa in un punto 
 
 ## Prove
 
-Dall'ingresso vero col programma release, su questo PC. Log `C:/_dev/_log/arco-ken/graph-architettura-20261209-181743`.
+Dall'ingresso vero col programma release, su questo PC. Log `_log/arco-ken/graph-architettura-20261209-181743`.
 
 | Prova | Risultato |
 |---|---|

@@ -201,7 +201,7 @@ Tutte e due sono provate dall'ingresso vero con l'exe della v0.9.0 e con quello 
 
 ### 7.3 Prove dall'ingresso vero (passo 7)
 
-Log in `C:/_dev/_log/arco-ken/graph-architettura-20261209-181743`.
+Log in `_log/arco-ken/graph-architettura-20261209-181743`.
 
 - **Compatibilità** (`compat/confronta.py`, via MCP stdio con tre sessioni: staff, lettore, ospite). La stessa sequenza di 76 chiamate copre le 33 chiamate più una inesistente; 28 di quelle 76 sono rifiuti attesi.
   - Il catalogo `tools/list` è identico, anche con limiti diversi dai predefiniti.
