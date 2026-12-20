@@ -37,6 +37,10 @@ pub fn locked_message(vault: &Path) -> String {
         .ok()
         .and_then(|text| serde_json::from_str::<Owner>(&text).ok());
     match owner {
+        // R-015: two vault names on one folder, opened by this same process.
+        Some(owner) if owner.pid == std::process::id() => {
+            "vault is already open in this process under another name".into()
+        }
         Some(owner) => format!(
             "vault is in use by another process: arco-graphd {} pid {} ({}) since {}",
             owner.version,
@@ -74,4 +78,27 @@ fn utc_now() -> String {
         rest % 3600 / 60,
         rest % 60
     )
+}
+
+#[cfg(test)]
+mod tests {
+    /// R-015: a vault this process already holds, under another name, is not "another process".
+    #[test]
+    fn a_vault_held_by_this_process_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        super::record(dir.path(), false);
+        assert_eq!(
+            super::locked_message(dir.path()),
+            "vault is already open in this process under another name"
+        );
+        let other = format!(
+            r#"{{"pid":{},"version":"0.11.0","service":true,"since":"2026-12-13T15:00:00Z"}}"#,
+            std::process::id().wrapping_add(1)
+        );
+        std::fs::write(dir.path().join(super::FILE), other).unwrap();
+        assert!(
+            super::locked_message(dir.path())
+                .starts_with("vault is in use by another process: arco-graphd 0.11.0 pid"),
+        );
+    }
 }

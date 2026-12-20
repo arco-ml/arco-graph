@@ -153,6 +153,11 @@ pub struct NewNode {
     pub original: Vec<u8>,
     pub access_ring: AccessRing,
     pub scope_id: ScopeId,
+    /// Stable key `<progetto>:<tipo>/<nome>` (NFC), unique in the view of a branch.
+    /// Skipped by rkyv so that receipts of sourced batches written before keys keep their bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[rkyv(with = rkyv::with::Skip)]
+    pub key: Option<String>,
 }
 
 impl NewNode {
@@ -164,6 +169,7 @@ impl NewNode {
             original: original.into(),
             access_ring: AccessRing::Public,
             scope_id: 0,
+            key: None,
         }
     }
 }

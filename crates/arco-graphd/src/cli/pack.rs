@@ -43,14 +43,25 @@ pub(super) fn run(service: &Service, session: &Session, mode: &str, args: &[Stri
                 return Err("write permission required".into());
             }
             let map: ScopeMapping = serde_json::from_slice(&fs::read(extra)?)?;
-            let imported = import_pack(
-                &mounted.vault,
-                branch,
-                &service::session_context(&mounted.vault, permission)?,
-                &fs::read(path)?,
-                &map,
-            )?;
-            print(serde_json::to_value(imported)?);
+            let context = service::session_context(&mounted.vault, permission)?;
+            let imported = import_pack(&mounted.vault, branch, &context, &fs::read(path)?, &map)?;
+            let mut answer = serde_json::to_value(imported)?;
+            // R-015: earlier restores that stopped halfway, said in plain words too.
+            let incomplete: Vec<_> = mounted
+                .vault
+                .branches_for(&context)?
+                .iter()
+                .filter(|record| arco_doc::incomplete_restore(record))
+                .map(|record| record.branch_id)
+                .collect();
+            if !incomplete.is_empty() {
+                eprintln!(
+                    "warning: branches {incomplete:?} are restores that stopped before the end; \
+                     discard them with branch_control discard"
+                );
+                answer["incomplete_restores"] = json!(incomplete);
+            }
+            print(answer);
         }
         _ => unreachable!("validated pack command"),
     }

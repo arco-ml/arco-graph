@@ -13,6 +13,7 @@ compatibility-profile = ["dep:arco-extract-profiles"]
 arco-extract-profiles = { workspace = true, optional = true }
 arco-core.workspace = true
 arco-proto.workspace = true
+base64 = "0.23.1"
 blake3.workspace = true
 calamine = "0.31"
 pdf-extract = "0.10"

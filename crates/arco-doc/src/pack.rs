@@ -1,12 +1,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use arco_core::{
-    Claim, CorpusInput, DocumentFields, DocumentWrite, Entity, FieldValue, ResolvedClaim, Segment,
-    Vault, canonical_label, validate_edge_properties,
+    Claim, CorpusInput, DocumentFields, DocumentWrite, Entity, FieldValue, ResolvedClaim,
+    SEQUENCE_NAME_BYTES, Segment, Vault, canonical_label, validate_edge_properties,
 };
 use arco_proto::{
-    AccessRing, BranchId, BranchPolicy, EdgeProperties, Endpoint, EpistemicStatus, GraphBatch,
-    LineRange, NewEdge, NewNode, ReadContext, ScopeId, SourcedBatch, SourcedEdge, Uid,
+    AccessRing, BranchId, BranchPolicy, BranchRecord, BranchState, EdgeProperties, Endpoint,
+    EpistemicStatus, GraphBatch, LineRange, NewEdge, NewNode, ReadContext, ScopeId, SourcedBatch,
+    SourcedEdge, Uid,
 };
 use serde::{Deserialize, Serialize};
 
@@ -31,6 +32,10 @@ struct Node {
     hash: String,
     ring: AccessRing,
     scope: String,
+    /// Stable key of the node (K1). Absent for nodes without one, so packs without keys keep
+    /// their bytes; older programs refuse a pack with keys.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    key: Option<String>,
 }
 
 // Both snapshot versions restore each mention at the document's own classification.
@@ -129,8 +134,45 @@ pub struct PackImport {
     /// Restored sequences, under the pack's namespace like the document keys.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sequences: Vec<String>,
+    /// Each sequence's name in the pack and the name it was restored under, in the order of
+    /// `sequences` (after v0.11.0). A name too long for the namespace is restored as
+    /// `<namespace>/h/<blake3 of the name>`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sequence_names: Vec<SequenceName>,
 }
 
+/// A restored sequence: the name it had in the pack and the one to continue it with.
+#[derive(Debug, Serialize)]
+pub struct SequenceName {
+    pub origin: String,
+    pub restored: String,
+}
+
+/// The name a pack's sequence is restored under. It goes under the pack's namespace like the
+/// document keys; when that would pass the 256-byte limit, the name is replaced by its blake3,
+/// which is deterministic and 131 bytes in all.
+fn restored_sequence_name(namespace: &blake3::Hash, name: &str) -> String {
+    let full = format!("{namespace}/{name}");
+    if full.len() <= SEQUENCE_NAME_BYTES {
+        full
+    } else {
+        format!("{namespace}/h/{}", blake3::hash(name.as_bytes()))
+    }
+}
+
+/// The name of the branch a restore writes into.
+pub const PACK_BRANCH: &str = "arcopack";
+
+/// The start of the note a restore writes on its branch once everything is in it.
+const COMPLETE_NOTE: &str = "completo";
+
+/// True for a restore that stopped before the end: an active `arcopack` branch without the note
+/// a finished restore writes. It is discarded and the pack restored again.
+pub fn incomplete_restore(record: &BranchRecord) -> bool {
+    record.name == PACK_BRANCH
+        && record.state == BranchState::Active
+        && record.outcome_note.is_empty()
+}
 /// Exports one authorized snapshot, including native edges and document projections.
 pub fn export_pack(
     vault: &Vault,
@@ -143,6 +185,7 @@ pub fn export_pack(
         return Err("missing vault namespace".into());
     }
     let view = vault.snapshot_for(branch, revision, context)?;
+    view.require_complete_export_view()?;
     let policies = vault
         .branches_for(context)?
         .into_iter()
@@ -176,6 +219,7 @@ pub fn export_pack(
                 hash,
                 ring: node.access_ring,
                 scope: scope_name(node.scope_id)?,
+                key: native.keys.get(&uid).cloned(),
             },
         );
     }
@@ -288,7 +332,14 @@ fn validate(pack: &mut Pack) -> Result<()> {
         return Err("invalid or unsupported arcopack".into());
     }
     let mut nodes = BTreeMap::new();
+    let mut keys = BTreeSet::new();
     for node in &pack.nodes {
+        if let Some(key) = &node.key {
+            arco_core::check_node_key(key)?;
+            if !keys.insert(key.as_str()) {
+                return Err("a node key appears twice in the arcopack".into());
+            }
+        }
         if node.uid == 0
             || nodes.insert(node.uid, node).is_some()
             || node.kind.trim().is_empty()
@@ -323,6 +374,7 @@ fn validate(pack: &mut Pack) -> Result<()> {
     for sequence in &pack.sequences {
         let mut numbers = BTreeSet::new();
         if sequence.name.trim().is_empty()
+            || sequence.name.len() > SEQUENCE_NAME_BYTES
             || !names.insert(&sequence.name)
             || sequence.entries.iter().any(|(number, key)| {
                 *number == 0
@@ -332,6 +384,21 @@ fn validate(pack: &mut Pack) -> Result<()> {
             })
         {
             return Err("invalid sequence in arcopack".into());
+        }
+    }
+    // E70: a long name is restored under its hash, and a short name can be that very
+    // `h/<hash>`. Refuse here, before any branch, instead of halfway through the restore.
+    let namespace = blake3::hash(pack.namespace.as_bytes());
+    let mut restored = BTreeMap::new();
+    for sequence in &pack.sequences {
+        let name = restored_sequence_name(&namespace, &sequence.name);
+        if let Some(other) = restored.insert(name.clone(), &sequence.name) {
+            return Err(format!(
+                "two sequences of the arcopack would be restored under the same name {name}: \
+                 \"{other}\" and \"{}\"",
+                sequence.name
+            )
+            .into());
         }
     }
     let mut edges = BTreeSet::new();
@@ -472,7 +539,7 @@ fn stage_graph(
             .collect();
         vault.restore_sequence(
             branch,
-            &format!("{namespace}/{}", sequence.name),
+            &restored_sequence_name(&namespace, &sequence.name),
             sequence.last,
             &entries,
         )?;
@@ -491,6 +558,7 @@ fn stage_graph(
             original: node.original,
             access_ring: node.ring,
             scope_id: id,
+            key: node.key,
         });
     }
     for (ids, batch) in order.chunks(1024).zip(pending.chunks(1024)) {
@@ -503,6 +571,7 @@ fn stage_graph(
                 original: node.original.clone(),
                 access_ring: node.access_ring,
                 scope_id: node.scope_id,
+                key: node.key.clone(),
             })
             .collect();
         let commit = vault.graph_put_batch_on(
@@ -568,7 +637,15 @@ pub fn import_pack(
 ) -> Result<PackImport> {
     let mut pack: Pack = serde_json::from_slice(bytes)?;
     validate(&mut pack)?;
-    vault.snapshot_for(parent, None, context)?;
+    let view = vault.snapshot_for(parent, None, context)?;
+    // A key already taken where the pack lands is refused before a staging branch exists, also
+    // when the node that holds it is outside the caller's rings and scopes (as graph_put_batch).
+    for key in pack.nodes.iter().filter_map(|node| node.key.as_deref()) {
+        if view.node_key_taken(key)? {
+            return Err(format!("node key {key} is already used in the destination").into());
+        }
+    }
+    drop(view);
     let parent = vault
         .branches_for(context)?
         .into_iter()
@@ -619,7 +696,7 @@ pub fn import_pack(
     let branch = vault
         .fork_with_policy(
             parent.branch_id,
-            "arcopack",
+            PACK_BRANCH,
             "Importazione isolata del grafo",
             Some(BranchPolicy {
                 ring,
@@ -636,10 +713,30 @@ pub fn import_pack(
         sequences: pack
             .sequences
             .iter()
-            .map(|sequence| format!("{namespace}/{}", sequence.name))
+            .map(|sequence| restored_sequence_name(&namespace, &sequence.name))
+            .collect(),
+        sequence_names: pack
+            .sequences
+            .iter()
+            .map(|sequence| SequenceName {
+                origin: sequence.name.clone(),
+                restored: restored_sequence_name(&namespace, &sequence.name),
+            })
             .collect(),
     };
-    if let Err(error) = stage_graph(vault, branch, namespace, pack, &destinations) {
+    // The note goes on the branch only when everything is written: a restore stopped halfway
+    // (shutdown, kill, power) leaves an active branch without it, which is how it is recognized.
+    let staged = stage_graph(vault, branch, namespace, pack, &destinations).and_then(|()| {
+        let note = format!(
+            "{COMPLETE_NOTE}: {} documenti, {} nodi, {} archi, {} sequenze",
+            result.documents,
+            result.nodes,
+            result.edges,
+            result.sequences.len()
+        );
+        Ok(vault.note_branch(branch, &note)?)
+    });
+    if let Err(error) = staged {
         vault.discard(branch, "Importazione interrotta")?;
         return Err(error);
     }

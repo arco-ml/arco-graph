@@ -89,11 +89,29 @@ pub(crate) struct Sourcing {
     branch: BranchId,
     document: Uid,
     lines: Vec<LineRange>,
+    pinned: Option<(crate::DocumentVersion, ReadContext)>,
 }
 
 /// The rkyv bytes of the original request were the receipt identity in existing vaults.
 /// Keep that representation for default metadata, including borrowed document bytes.
 fn receipt_digest(input: &SourcedBatch) -> Result<blake3::Hash> {
+    let digest = receipt_digest_without_keys(input)?;
+    if input.nodes.iter().all(|n| n.key.is_none()) {
+        return Ok(digest);
+    }
+    // Node keys are skipped by rkyv: a batch that gives keys is a different request.
+    let mut hash = blake3::Hasher::new_derive_key("arco sourced batch with node keys v3");
+    hash.update(digest.as_bytes());
+    for node in &input.nodes {
+        let key = node.key.as_deref().unwrap_or_default().as_bytes();
+        hash.update(&[u8::from(node.key.is_some())]);
+        hash.update(&(key.len() as u64).to_be_bytes());
+        hash.update(key);
+    }
+    Ok(hash.finalize())
+}
+
+fn receipt_digest_without_keys(input: &SourcedBatch) -> Result<blake3::Hash> {
     if input
         .nodes
         .iter()
@@ -196,6 +214,49 @@ impl Vault {
                 branch,
                 document: input.document,
                 lines,
+                pinned: None,
+            }),
+        )
+    }
+
+    /// Write against an explicitly readable historical document version. The
+    /// ordinary sourced API still requires its source in the current branch.
+    pub fn graph_put_pinned_batch_on(
+        &self,
+        branch: BranchId,
+        input: SourcedBatch,
+        pin: crate::DocumentVersion,
+        context: &ReadContext,
+    ) -> Result<(Commit, bool)> {
+        if input.edges.is_empty() || input.document != pin.uid {
+            return Err(Error::Invalid("invalid pinned sourced batch"));
+        }
+        let mut digest = blake3::Hasher::new_derive_key("arco historical sourced batch v1");
+        digest.update(receipt_digest(&input)?.as_bytes());
+        for n in [branch, pin.branch, pin.revision, pin.uid] {
+            digest.update(&n.to_be_bytes());
+        }
+        digest.update(&pin.blake3);
+        digest.update(&(pin.key.len() as u64).to_be_bytes());
+        digest.update(pin.key.as_bytes());
+        let mut receipt = b"arco_sourced_batch_v1:".to_vec();
+        receipt.extend(branch.to_be_bytes());
+        receipt.extend(digest.finalize().as_bytes());
+        let (edges, lines) = input.edges.into_iter().map(|e| (e.edge, e.lines)).unzip();
+        self.apply_edges(
+            branch,
+            GraphBatch {
+                nodes: input.nodes,
+                edges,
+            },
+            false,
+            None,
+            Some(Sourcing {
+                receipt,
+                branch,
+                document: input.document,
+                lines,
+                pinned: Some((pin, context.clone())),
             }),
         )
     }
@@ -203,6 +264,8 @@ impl Vault {
 
 impl Sourcing {
     pub(crate) fn previous_commit(&self, base: &GraphSnapshot<'_>) -> Result<Option<Commit>> {
+        // A receipt must not bypass historical source ACLs for a narrower retry.
+        self.pinned_view(base)?;
         base.inner
             .get(&base.keys[META], &self.receipt)?
             .map(|bytes| Ok(rkyv::from_bytes::<Commit, ArchiveError>(&aligned(&bytes))?))
@@ -223,19 +286,49 @@ impl Sourcing {
         Ok(())
     }
 
+    fn pinned_view<'a>(&self, base: &GraphSnapshot<'a>) -> Result<Option<GraphSnapshot<'a>>> {
+        let mut historical = None;
+        if let Some((pin, context)) = &self.pinned {
+            let record = branch_record(&base.inner, base.keys, pin.branch)?;
+            if !branch_visible(&record, context) {
+                return Err(Error::AclBranchViolation);
+            }
+            let mut view = GraphSnapshot::open(
+                base.inner.clone(),
+                base.keys,
+                pin.branch,
+                Some(pin.revision),
+            )?;
+            view.context = Some(context.clone());
+            let doc = view
+                .corpus_document(&pin.key)?
+                .ok_or(Error::Invalid("pinned source document is unavailable"))?;
+            let node = view
+                .node(pin.uid)?
+                .ok_or(Error::Invalid("pinned source document is unavailable"))?;
+            if doc.uid != pin.uid || node.raw_blob_id != pin.blake3 {
+                return Err(Error::Invalid("pinned source document does not match hash"));
+            }
+            historical = Some(view);
+        }
+        Ok(historical)
+    }
+
     pub(crate) fn validate(
         &self,
         base: &GraphSnapshot<'_>,
         branch: &BranchRecord,
         open_main: Option<arco_proto::AccessRing>,
     ) -> Result<()> {
-        let document = base
+        let historical = self.pinned_view(base)?;
+        let source = historical.as_ref().unwrap_or(base);
+        let document = source
             .node(self.document)?
             .ok_or(Error::Invalid("source document is not in the branch"))?;
         if !branch_accepts(branch, document.access_ring, document.scope_id, open_main) {
             return Err(Error::AclBranchViolation);
         }
-        let bytes = base
+        let bytes = source
             .original(self.document)?
             .ok_or(Error::Invalid("source document is missing"))?;
         let text = std::str::from_utf8(&bytes)
@@ -254,8 +347,8 @@ impl Sourcing {
     pub(crate) fn citation_at(&self, index: usize, revision: RevSeq) -> CitationRecord {
         CitationRecord(EdgeCitation {
             document: self.document,
-            branch: self.branch,
-            revision,
+            branch: self.pinned.as_ref().map_or(self.branch, |(p, _)| p.branch),
+            revision: self.pinned.as_ref().map_or(revision, |(p, _)| p.revision),
             lines: self.lines[index],
         })
     }
@@ -425,5 +518,16 @@ mod tests {
         let mut updated = input;
         updated.nodes[0].status = arco_proto::EpistemicStatus::Approved;
         assert_ne!(before, receipt_digest(&updated).unwrap());
+        // Computed with the v2 SourcedBatch schema before node keys (K1a).
+        assert_eq!(
+            receipt_digest(&updated).unwrap().to_hex().as_str(),
+            "13391bc7b6756309368dbb45387eb0298ddc7f67d49dad42e6c39e74e16be65d"
+        );
+        let mut keyed = updated;
+        keyed.nodes[0].key = Some("arco-graph:componente/pompa".into());
+        assert_ne!(
+            receipt_digest(&keyed).unwrap().to_hex().as_str(),
+            "13391bc7b6756309368dbb45387eb0298ddc7f67d49dad42e6c39e74e16be65d"
+        );
     }
 }

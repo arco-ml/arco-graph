@@ -102,5 +102,23 @@ Un tetto ora limita **la pagina**, non quello che si può leggere. Le chiamate `
 
 ## Non sono limiti di quantità
 
+- **Una chiave di nodo rivela di esistere** (dopo la v0.10.0, sul ramo `claude/conoscenza-condivisa`). Le chiavi stabili dei nodi sono uniche in tutto il ramo, anche fra anelli e scope diversi. Per questo `node key already used` dice a una sessione che una chiave esiste anche quando il nodo che la tiene le resta nascosto. È voluto: [uso-arco-graphd.md](uso-arco-graphd.md), «Chiave stabile di un nodo».
+
 - **Un vault ha un solo processo proprietario.** È il modo in cui il motore protegge i dati: un secondo processo riceve l'errore di vault occupato, con chi lo tiene.
 - **Un vault o una sessione che non sono nella configurazione richiedono il riavvio**: la configurazione si legge all'avvio. Il ripiego è dichiarare in anticipo i vault con `"create": true` e usare una sessione con `all_scopes`.
+
+## Sync Markdown e un secondo scrittore (R-015, dopo la v0.11.0)
+
+Quando esporta, `sync` sposta da parte il file locale con un rename atomico (`<file>.arco-sync-<pid>-<n>`), ne controlla l'hash e scrive il nuovo contenuto con una scrittura che non sovrascrive. Un salvataggio di un altro fra il controllo e la scrittura dà `conflict` e resta sul disco; prima si perdeva. Limiti:
+
+- Su Linux uno scrittore che tiene il file già aperto e scrive dopo lo spostamento scrive nella copia spostata, che poi si cancella se il suo hash era ancora quello atteso. Un editor che salva con «temporaneo e rename» è coperto.
+- Su Windows un file tenuto aperto da un altro senza condivisione non si sposta: l'esito è `conflict` invece di un errore.
+- Se un altro ricrea il file mentre il nostro è spostato da parte con un contenuto diverso da quello atteso, quel contenuto resta accanto con il nome `.arco-sync-…`; la risposta dice solo `conflict`.
+
+## Percorsi dei vault uguali a meno di maiuscole o forma Unicode (R-015, dopo la v0.11.0)
+
+Due vault della configurazione il cui percorso, sotto la stessa cartella canonica, ha lo stesso nome a meno di maiuscole o di forma Unicode (NFC/NFD) sono rifiutati all'avvio con «configuration names the same vault twice, up to case or Unicode form: a (Dati), b (dati)». Vale su ogni sistema, anche dove il volume li distingue (ext4), così una configurazione si comporta uguale su Windows, Mac e Linux. Prima su NTFS e APFS passava al primo avvio e cadeva a quello dopo. Le minuscole sono quelle di Unicode (`to_lowercase`), non la tabella di APFS: un caso raro di lettere che le due trattano diverse non è coperto. Se un vault risulta occupato da questo stesso processo, il messaggio è «vault is already open in this process under another name».
+
+## Nomi di sequenza al ripristino (R-015, dopo la v0.11.0)
+
+Un nome che sotto lo spazio dei nomi del pacchetto passerebbe i 256 byte si ripristina come `<spazio>/h/<blake3 del nome>`. Se il pacchetto ha anche una sequenza che si chiama proprio `h/<quel blake3>`, le due finirebbero sullo stesso nome: il ripristino si rifiuta prima di creare il ramo, con i due nomi (E70, trovato da revisore-01).

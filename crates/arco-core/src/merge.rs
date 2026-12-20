@@ -166,6 +166,32 @@ impl Vault {
         Ok(target.head_rev)
     }
 
+    /// Writes the note of an active child branch, which stays active: an import marks with it a
+    /// branch it finished writing. Only the branch record changes, not its revision. Merge and
+    /// discard keep the note until discard replaces it with its outcome.
+    pub fn note_branch(&self, branch: BranchId, note: &str) -> Result<()> {
+        if branch == MAIN || note.trim().is_empty() {
+            return Err(Error::Invalid(
+                "a branch note needs a child branch and text",
+            ));
+        }
+        let _turn = self.writer.lock()?;
+        let snapshot = self.db.snapshot();
+        let mut record = branch_record(&snapshot, &self.keys, branch)?;
+        if record.state != BranchState::Active {
+            return Err(Error::Invalid("branch is closed"));
+        }
+        record.outcome_note = note.to_owned();
+        let mut batch = self.db.batch().durability(Some(self.durability));
+        batch.insert(
+            &self.keys[BRANCHES],
+            branch.to_be_bytes().to_vec(),
+            rkyv::to_bytes::<ArchiveError>(&record)?.to_vec(),
+        );
+        batch.commit()?;
+        Ok(())
+    }
+
     pub fn discard(&self, branch: BranchId, outcome: &str) -> Result<RevSeq> {
         self.discard_inner(branch, outcome, None)
     }
@@ -251,9 +277,23 @@ pub struct NativeEdge {
 pub struct NativeSnapshot {
     pub nodes: BTreeMap<Uid, NodeEnvelope>,
     pub edges: Vec<NativeEdge>,
+    /// Stable keys of the nodes that have one (K1).
+    pub keys: BTreeMap<Uid, String>,
 }
 
 impl GraphSnapshot<'_> {
+    /// Refuses a lossless export when the reader cannot see every node in the branch.
+    pub fn require_complete_export_view(&self) -> Result<()> {
+        let all = GraphState::read(self)?;
+        let visible = visible_state(self)?;
+        if all.nodes.keys().any(|uid| !visible.nodes.contains_key(uid)) {
+            return Err(Error::Invalid(
+                "export needs a session that sees every document of the branch",
+            ));
+        }
+        Ok(())
+    }
+
     /// Returns the native graph in one authorized view for lossless snapshot transfer.
     pub fn native_snapshot(&self) -> Result<NativeSnapshot> {
         let state = visible_state(self)?;
@@ -297,9 +337,16 @@ impl GraphSnapshot<'_> {
                 },
             });
         }
+        let mut keys = BTreeMap::new();
+        for &uid in state.nodes.keys() {
+            if let Some(key) = self.node_key(uid)? {
+                keys.insert(uid, key);
+            }
+        }
         Ok(NativeSnapshot {
             nodes: state.nodes,
             edges,
+            keys,
         })
     }
 }
@@ -480,4 +527,21 @@ impl Changes {
         }
         predicate_changes.stage(batch, target, branch, revision)
     }
+}
+
+/// Use the same versioned node and ACL postings as a merge, without replacing identity.
+pub(crate) fn stage_native_revision(
+    batch: &mut OwnedWriteBatch,
+    target: &GraphSnapshot<'_>,
+    branch: BranchId,
+    revision: RevSeq,
+    indexes: (bool, bool),
+    uid: Uid,
+    node: NodeEnvelope,
+) -> Result<()> {
+    Changes {
+        nodes: BTreeMap::from([(uid, Some(node))]),
+        edges: BTreeMap::new(),
+    }
+    .stage(batch, target, branch, revision, indexes)
 }

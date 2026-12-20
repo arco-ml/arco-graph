@@ -41,6 +41,28 @@ pub enum Error {
         entered: u64,
         left: u64,
     },
+    /// K2: the shared zone of a project keeps only what may travel between machines.
+    #[error(
+        "shared zone: ring {ring:?} is refused, a shared zone accepts only Public and Operational"
+    )]
+    SharedZoneRing { ring: arco_proto::AccessRing },
+    /// E-94e0b29d0a08: a vault that already holds something above Operational, in any branch or
+    /// revision, does not open as a shared zone. `names` are the first keys (or UIDs) found.
+    /// Without management permission the caller gets the count only: `names` is then empty.
+    #[error("{}", holds(*count, names))]
+    SharedZoneHolds { count: usize, names: Vec<String> },
+}
+
+fn holds(count: usize, names: &[String]) -> String {
+    let mut text = format!(
+        "shared zone: the vault holds {count} documents or nodes above Operational, in some branch or revision, so it does not open as a shared zone"
+    );
+    if !names.is_empty() {
+        let quoted: Vec<_> = names.iter().map(|name| format!("\"{name}\"")).collect();
+        text.push_str("; the first: ");
+        text.push_str(&quoted.join(", "));
+    }
+    text
 }
 
 impl Error {

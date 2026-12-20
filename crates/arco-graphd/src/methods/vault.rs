@@ -25,6 +25,16 @@ struct PackOriginals {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct SetProject {
+    #[serde(rename = "vault")]
+    _vault: String,
+    project: String,
+    #[serde(default)]
+    replace: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RestoreSequence {
     #[serde(rename = "vault")]
     _vault: String,
@@ -100,12 +110,62 @@ fn status(call: &Call<'_>, parameters: Value) -> Result<Value> {
         .get(call.vault)
         .and_then(|vault| vault.codec)
         .map(|codec| json!({"codec":codec.name(),"level":codec.level(),"progress":progress}));
+    // K3: the project the shared knowledge of this vault is exported under, while it is mounted.
+    let project = mounted
+        .map(|mounted| mounted.vault.project())
+        .transpose()?
+        .flatten();
     // G10: the block cache the mounted vault was opened with, so `cache_mb` can be checked.
     let cache_bytes = mounted.map(|mounted| mounted.vault.block_cache_capacity());
-    Ok(
-        json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes,"cache_bytes":cache_bytes,
-        "originals":originals}),
-    )
+    let mut status = json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes,
+        "cache_bytes":cache_bytes,"originals":originals,"project":project});
+    // R-015: restores that stopped halfway, among the branches this call sees, while mounted.
+    if let Some(mounted) = mounted {
+        let incomplete: Vec<_> = mounted
+            .vault
+            .branches_for(&call.permission.context)?
+            .iter()
+            .filter(|record| arco_doc::incomplete_restore(record))
+            .map(|record| record.branch_id)
+            .collect();
+        if !incomplete.is_empty() {
+            status["incomplete_restores"] = json!(incomplete);
+        }
+    }
+    Ok(status)
+}
+
+pub(super) const SET_PROJECT: Method = Method {
+    name: "vault_set_project",
+    description: "Set the project of the vault, under which its shared knowledge is exported (K3). Changing it needs replace, and writes a register line",
+    access: Access::Manage,
+    required: &["project"],
+    optional: &["replace"],
+    schema: Some(set_project_schema),
+    federation: false,
+    run: Run::Vault(set_project),
+};
+
+fn set_project_schema(schema: &mut Value, _: &crate::limits::Limits) {
+    schema["properties"]["project"] = json!({"type":"string",
+        "description":"Lowercase ASCII letters and digits, with - _ or ."});
+    schema["properties"]["replace"] = json!({"type":"boolean",
+        "description":"Needed to change a project already set; the change writes a register line"});
+}
+
+fn set_project(call: &Call<'_>, parameters: Value) -> Result<Value> {
+    let p: SetProject = serde_json::from_value(parameters)?;
+    let mounted = call.service.vault(call.session, call.vault)?;
+    let by = call
+        .service
+        .config
+        .sessions
+        .iter()
+        .find(|(_, session)| std::ptr::eq(*session, call.session))
+        .map_or("sconosciuta", |(name, _)| name.as_str());
+    Ok(serde_json::to_value(
+        mounted.vault.set_project(&p.project, p.replace, by)?,
+    )?)
 }
 
 pub(super) const UNMOUNT: Method = Method {

@@ -49,6 +49,11 @@ fn run() -> Result<()> {
     let command = args
         .next()
         .ok_or("expected cli, stdio, http, https or hash-token")?;
+    if command == "--version" {
+        no_arguments(args)?;
+        println!("arco-graphd {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
     if command == "hash-token" {
         let mut token = String::new();
         std::io::stdin().take(1025).read_to_string(&mut token)?;

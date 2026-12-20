@@ -34,6 +34,13 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
+## v0.12.0 · conoscenza condivisa
+
+- **Zona condivisa** (K2). `"shared_zone": true` in una voce di `vaults` limita il vault agli anelli Public e Operational: documenti, nodi, rami e restore. Una scrittura più alta è rifiutata senza scrivere niente. L'errore JSON-RPC è **`-32011`**, con il testo `shared zone: ring <anello> is refused, a shared zone accepts only Public and Operational` e `data: {"refused":"shared_zone","ring":<anello>}`; in MCP gli stessi dati sono in `structuredContent`. Il vault non si monta come zona condivisa se `main_branch_ring` o un suo ramo sono più alti di Operational, o se contiene già un documento o un nodo più alto, in qualunque ramo o revisione: `-32011` con `data: {"refused":"shared_zone","above":N,"first":[…]}` (i primi 20 nomi, solo a una sessione con `manage`; alle altre solo il numero). Senza l'impostazione, tutto è come prima ([uso](uso-arco-graphd.md#configurazione)).
+- **Project del vault ed export E1** (K3a). `vault_set_project {vault, project, replace?}` (permesso `manage`) mette il project. `vault_status` lo dice in `project` mentre il vault è montato. `cli export-conoscenza VAULT REPO` scrive i nodi con chiave e i documenti del project (K3b: i documenti del piano sono di `arco-plan`, le entità vanno per chiave dentro i documenti) in `REPO/conoscenza/arco/`, in JSON canonico ([uso](uso-arco-graphd.md)). Rifiuta senza scrivere niente se nel vault c'è anche un solo documento o nodo sopra Operational. **Un'incompatibilità**: le chiavi di documento che cominciano con `arco-graph/` sono riservate al vault, e una scrittura lì è rifiutata. Nei rami remoti di arco-ken, arco-plan e arco-vault nessun codice le usa (ricerca del 12 dicembre 2026).
+- **Import E1 su un vault vuoto** (K3c). `cli import-conoscenza VAULT REPO` (permesso `manage`) riscrive una cartella E1 in un vault vuoto: export → import → export dà gli stessi byte. Controlla tutto prima di scrivere e rifiuta senza scrivere niente. Gli archi verso altri project li elenca in `archi_esterni` e non li scrive ([uso](uso-arco-graphd.md)).
+- **Chiave stabile dei nodi** (K1). `graph_put_batch` accetta `key` in ogni nodo. `graph_get_node` legge per `key` oppure per `uid`; per UID risponde come prima, più `key` quando il nodo ne ha una. I nodi con chiave viaggiano anche nell'export `.arcopack` e nel restore. Dettagli in [uso-arco-graphd.md](uso-arco-graphd.md).
+
 ## Dopo la v0.10.0 · sul ramo `claude/plan-in-graph`
 
 Non rilasciato. Niente di incompatibile: si aggiungono solo due metodi, e il catalogo MCP ha due strumenti in più.
@@ -114,7 +121,7 @@ Nessuna chiamata tolta o cambiata: un adattatore scritto per la v0.6.0 riceve le
 
 - **Sequenza.** Un'operazione di `corpus_transaction` con `"sequence": "<nome>"` numera un documento nuovo con il numero successivo, senza buchi; `{n}` nella chiave e nel titolo diventa il numero. Solo sul ramo `main`.
 - **`corpus_sequence`.** I documenti di una sequenza dopo il numero `after`, a pagine con `next_after`.
-- **Export e restore** portano le sequenze nel campo `sequences` del pacchetto; la risposta di `restore` le elenca.
+- **Export e restore** portano le sequenze nel campo `sequences` del pacchetto; la risposta di `restore` le elenca. Dopo la v0.11.0 la risposta ha anche `sequence_names`: per ogni sequenza, `{"origin": nome nel pacchetto, "restored": nome con cui continuarla}`. Un nome che sotto lo spazio dei nomi supererebbe 256 byte si ripristina come `<spazio>/h/<blake3 del nome>` (131 byte); `sequences` resta un elenco di stringhe. Un ripristino finito scrive sul suo ramo `arcopack` la nota `completo: D documenti, N nodi, A archi, S sequenze` (in `outcome_note`). Un ramo `arcopack` attivo senza nota è un ripristino interrotto (arresto, kill, corrente): `branch_control list` lo segna con `incomplete: true`, `vault_status` di un vault montato ne dà i numeri in `incomplete_restores`, il `restore` dopo li dice in `incomplete_restores` e con un avviso su stderr, e `branch_control merge` lo rifiuta. Si scarta con `branch_control discard` e si rifà il ripristino. Un ramo `arcopack` attivo fatto con la v0.11.0 o prima non ha la nota: anche quello conta come interrotto.
 - **Due differenze con la v0.6.0:** un `corpus_purge` fatto con la v0.6.0 lascia nella sequenza la chiave del documento (non il contenuto); un pacchetto con sequenze non si ripristina con la v0.6.0.
 
 Uso: [uso-arco-graphd.md](uso-arco-graphd.md#documenti-numerati-la-sequenza-dalla-v070).

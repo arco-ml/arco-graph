@@ -63,7 +63,7 @@ pub(super) fn field_schema(field: &str) -> Value {
         "offset" => json!({"type":"integer","minimum":0,"default":0,
             "description":"Skip this many results: pass next_offset from the previous page, with the same revision."}),
         "batch" => json!({"type":"object","required":["nodes","edges"], "properties":{
-            "nodes":{"type":"array","description":"Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255)."},
+            "nodes":{"type":"array","description":"Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255), and an optional stable key <progetto>:<tipo>/<nome>, unique in the branch and never reused."},
             "edges":{"type":"array","description":"Each edge takes source, predicate, target, optional status, weight_cost, confidence (0–100) and attrs_json (JSON bytes). Endpoints use {New:index} or {Existing:uid}."}
         }}),
         "pattern" | "document" => json!({"type":"object"}),

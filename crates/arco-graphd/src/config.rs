@@ -64,6 +64,10 @@ pub(crate) struct VaultConfig {
     /// default, as before.
     #[serde(default)]
     pub(crate) keep_history: bool,
+    /// `true` makes this vault the shared zone of a project (`<progetto>.condivisa`, K2): every
+    /// write and every branch stay at Public or Operational. Off by default, as before.
+    #[serde(default)]
+    pub(crate) shared_zone: bool,
     #[serde(skip)]
     pub(crate) codec: Option<Codec>,
     #[serde(skip)]
@@ -153,7 +157,8 @@ impl Config {
             connector.resolve(&root)?;
         }
         let mut paths = BTreeSet::new();
-        for vault in config.vaults.values_mut() {
+        let mut identities = BTreeMap::<std::path::PathBuf, (&str, String)>::new();
+        for (name, vault) in config.vaults.iter_mut() {
             vault.extraction_profile.validate()?;
             if let Some(mb) = vault.cache_mb {
                 crate::limits::check("cache_mb", mb, 1, 65_536)?;
@@ -172,6 +177,30 @@ impl Config {
                 vault.semantic_connector = Some(connector.clone());
             }
             let candidate = root.join(&vault.path);
+            // R-015: on a volume that ignores case (NTFS, default APFS) or Unicode form (APFS),
+            // `Dati` and `dati` are one folder. The check uses the name as written, under its
+            // canonical parent, so it refuses at the first start and at every one after, alike
+            // on every system.
+            // A path without a filename (such as `.`) keeps only the canonical check below.
+            if let (Some(file), Some(parent)) = (candidate.file_name(), candidate.parent()) {
+                let written = file.to_string_lossy().into_owned();
+                let folded: String = unicode_normalization::UnicodeNormalization::nfc(
+                    written.to_lowercase().as_str(),
+                )
+                .collect();
+                let identity = parent.canonicalize()?.join(folded);
+                if let Some((other, other_written)) = identities.get(&identity) {
+                    if *other_written != written {
+                        return Err(format!(
+                            "configuration names the same vault twice, up to case or Unicode \
+                             form: {other} ({other_written}), {name} ({written})"
+                        )
+                        .into());
+                    }
+                    return Err("configuration aliases the same vault more than once".into());
+                }
+                identities.insert(identity, (name.as_str(), written));
+            }
             vault.path = if candidate.exists() {
                 candidate.canonicalize()?
             } else {

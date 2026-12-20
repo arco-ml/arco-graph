@@ -108,6 +108,7 @@ fn batch(document: Uid, text: &str, ring: AccessRing, scope_id: u32) -> Result<S
             original: label.as_bytes().to_vec(),
             access_ring: ring,
             scope_id,
+            key: None,
         })
         .collect();
     let edges = std::iter::once(("usa", 0, 1))

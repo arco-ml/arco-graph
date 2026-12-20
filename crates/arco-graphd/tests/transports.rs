@@ -18,10 +18,22 @@ mod documents;
 mod fields;
 #[path = "transports/ken_release.rs"]
 mod ken_release;
+#[path = "transports/knowledge_compare.rs"]
+mod knowledge_compare;
+#[path = "transports/knowledge_export.rs"]
+mod knowledge_export;
+#[path = "transports/knowledge_import.rs"]
+mod knowledge_import;
+#[path = "transports/knowledge_text.rs"]
+mod knowledge_text;
 #[path = "transports/limits.rs"]
 mod limits;
 #[path = "transports/log_file.rs"]
 mod log_file;
+#[path = "transports/node_keys.rs"]
+mod node_keys;
+#[path = "transports/open_main_scopes.rs"]
+mod open_main_scopes;
 #[path = "transports/originals.rs"]
 mod originals;
 #[path = "transports/purge.rs"]
@@ -34,10 +46,14 @@ mod registry;
 mod select_guard;
 #[path = "transports/sequence_restore.rs"]
 mod sequence_restore;
+#[path = "transports/shared_zone.rs"]
+mod shared_zone;
 #[path = "transports/transaction.rs"]
 mod transaction;
 #[path = "transports/traverse.rs"]
 mod traverse;
+#[path = "transports/vault_identity.rs"]
+mod vault_identity;
 
 const TOKEN: &str = "test-fixture-only-64-byte-token-0123456789abcd";
 

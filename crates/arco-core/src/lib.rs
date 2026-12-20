@@ -14,10 +14,16 @@ mod fields;
 mod forward_read;
 mod graph_write;
 mod history;
+#[cfg(test)]
+mod k0_ids_tests;
+mod knowledge_alignment;
 mod merge;
 mod motif;
+mod native_revision;
+mod node_keys;
 mod packed;
 mod predicate_index;
+mod project;
 mod projection;
 mod purge;
 mod query;
@@ -34,8 +40,8 @@ mod verify;
 mod writer;
 
 pub use corpus::{
-    Claim, CorpusDocument, CorpusInput, DocumentWrite, Entity, EntityRef, Expected, Guard,
-    ResolvedClaim, Segment, SelectGuard, SourceLocation, Written,
+    Claim, CorpusDocument, CorpusInput, DocumentVersion, DocumentWrite, Entity, EntityRef,
+    Expected, Guard, ResolvedClaim, Segment, SelectGuard, SourceLocation, Written, entity_label,
 };
 pub use document_links::{
     DOCUMENT_LINK_PREDICATE, DocumentLinkInput, DocumentReference, DocumentTarget,
@@ -46,9 +52,14 @@ pub use fields::{
     Condition, DocumentFields, FIELD_NAME_BYTES, FieldCount, FieldValue, Select, SelectPage,
     SelectRow, SelectSource,
 };
+pub use knowledge_alignment::{
+    KnowledgeAlignment, KnowledgeCitation, KnowledgeReference, KnowledgeState,
+};
 pub use merge::{DiffCounts, GraphDiff, NativeEdge, NativeSnapshot};
 pub use motif::MotifHash;
+pub use node_keys::{NODE_KEY_BYTES, check_node_key};
 pub use packed::PackReport;
+pub use project::{ProjectChange, check_project_name};
 pub use projection::{
     CorpusCitation, CorpusPaths, CorpusRelation, ENTITY_RELATIONS_MAX, EntityRelations,
 };
@@ -105,7 +116,12 @@ pub struct Vault {
     native_text_max_bytes: Option<usize>,
     pack_state: std::sync::Mutex<packed::PackState>,
     main_branch_ring: Option<AccessRing>,
+    /// K2: Operational for a shared zone, `None` otherwise.
+    ring_ceiling: Option<AccessRing>,
 }
+
+/// K2: the highest ring of a shared zone.
+pub(crate) const SHARED_ZONE_CEILING: AccessRing = AccessRing::Operational;
 
 fn main_branch(revision: RevSeq) -> BranchRecord {
     BranchRecord {

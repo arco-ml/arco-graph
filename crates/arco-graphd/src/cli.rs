@@ -1,5 +1,5 @@
 //! The `cli` command: one call of the registry (`call`) or one local operation on a vault,
-//! for one configured session. Every command prints JSON on stdout.
+//! for one configured session. JSON on stdout, or explicit --umano for knowledge import.
 use arco_proto::{AccessRing, BranchId};
 use serde_json::{Value, json};
 
@@ -92,7 +92,185 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
         }
         ("derive", args) => derive::run(service, session, args),
         ("export" | "restore", args) => pack::run(service, session, mode, args),
+        ("export-conoscenza", args) => {
+            let KnowledgeArgs { name, repo, text, dry_run, operational, human } = knowledge_args(args)?;
+            if dry_run || human {
+                return Err("--prova and --umano belong to import-conoscenza".into());
+            }
+            // K3a: the shared knowledge of the vault's project into REPO/conoscenza/arco.
+            let permission = session.permission(name)?;
+            if !permission.manage {
+                return Err("management permission required".into());
+            }
+            let op = if let Some(op) = operational {
+                if op == name { return Err("the operational vault must differ from the shared vault".into()); }
+                if !session.permission(op)?.manage {return Err("management permission required on operational vault".into());}
+                if service.config.vaults.get(op).ok_or("unknown vault")?.shared_zone {
+                    return Err("knowledge alignment belongs in the operational vault".into());
+                }
+                service.comparison_vault(session,op)?
+            } else {None};
+            let mounted = service.vault(session, name)?;
+            let context = crate::service::session_context(&mounted.vault, permission)?;
+            let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage)?;
+            print(serde_json::to_value(written)?);
+            Ok(())
+        }
+        ("import-conoscenza", args) => {
+            let KnowledgeArgs { name, repo, text, dry_run, operational, human } = knowledge_args(args)?;
+            if dry_run { return knowledge_probe(service,session,name,repo,text,operational,human); }
+            if human && operational.is_none() { return Err("--umano requires --operativo (or --prova)".into()); }
+            let operational = if let Some(op) = operational {
+                if op == name { return Err("the operational vault must differ from the shared vault".into()); }
+                if !session.permission(op)?.manage { return Err("management permission required on operational vault".into()); }
+                Some(service.vault(session, op)?)
+            } else { None };
+            // K3c: REPO/conoscenza/arco into an empty vault, through a staging branch.
+            let permission = session.permission(name)?;
+            if !permission.manage {
+                return Err("management permission required".into());
+            }
+            let mounted = service.vault(session, name)?;
+            let context = crate::service::session_context(&mounted.vault, permission)?;
+            let by = service
+                .config
+                .sessions
+                .iter()
+                .find(|(_, other)| std::ptr::eq(*other, session))
+                .map_or("sconosciuta", |(name, _)| name.as_str());
+            if let Some(op) = operational {
+                let report = arco_doc::sync_knowledge(&mounted.vault, &context, std::path::Path::new(repo), text, &op.vault, by)?;
+                let failed = report.confronto.conflitti > 0 || report.errore.is_some();
+                if human { println!("{}\n{}", report.testo, report.confronto.human_text()); }
+                else { print(serde_json::to_value(report)?); }
+                if failed { return Err("knowledge synchronization incomplete; inspect report".into()); }
+                return Ok(());
+            }
+            let import = if text { arco_doc::import_knowledge_text } else { arco_doc::import_knowledge };
+            let written = import(&mounted.vault, &context, std::path::Path::new(repo), by)?;
+            mounted.vault.flush()?;
+            print(serde_json::to_value(written)?);
+            Ok(())
+        }
+
         ("sync", args) => sync::run(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, restore, sync, reindex-search, verify or rebuild".into()),
+        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify or rebuild".into()),
     }
+}
+
+fn knowledge_probe(
+    service: &Service,
+    session: &Session,
+    name: &str,
+    repo: &str,
+    text: bool,
+    operational: Option<&str>,
+    human: bool,
+) -> Result<()> {
+    let permission = session.permission(name)?;
+    if !permission.manage {
+        return Err("management permission required".into());
+    }
+    let op = if let Some(op) = operational {
+        if op == name {
+            return Err("the operational vault must differ from the shared vault".into());
+        }
+        if !session.permission(op)?.manage {
+            return Err("management permission required on operational vault".into());
+        }
+        if service
+            .config
+            .vaults
+            .get(op)
+            .ok_or("unknown vault")?
+            .shared_zone
+        {
+            return Err("knowledge alignment belongs in the operational vault".into());
+        }
+        service.comparison_vault(session, op)?
+    } else {
+        None
+    };
+    let operational = op.as_ref().map(|v| v.vault());
+    let mounted = service.comparison_vault(session, name)?;
+    let comparison = if let Some(mounted) = &mounted {
+        let context = crate::service::session_context(mounted.vault(), permission)?;
+        arco_doc::compare_knowledge(
+            mounted.vault(),
+            &context,
+            std::path::Path::new(repo),
+            text,
+            operational,
+        )?
+    } else {
+        arco_doc::compare_knowledge_missing_for(
+            std::path::Path::new(repo),
+            text,
+            operational,
+            &permission.context,
+        )?
+    };
+    let conflict = comparison.conflitti > 0 || !comparison.problemi.is_empty();
+    if human {
+        println!("{}Nessuna scrittura (--prova).", comparison.human_text());
+    } else {
+        print(serde_json::to_value(comparison)?);
+    }
+    if conflict {
+        Err("knowledge comparison found conflicts; no writes".into())
+    } else {
+        Ok(())
+    }
+}
+
+struct KnowledgeArgs<'a> {
+    name: &'a str,
+    repo: &'a str,
+    text: bool,
+    dry_run: bool,
+    operational: Option<&'a str>,
+    human: bool,
+}
+
+fn knowledge_args(args: &[String]) -> Result<KnowledgeArgs<'_>> {
+    let [name, repo, options @ ..] = args else {
+        return Err("knowledge operation expects VAULT REPO [--formato arco|testo] [--operativo VAULT] [--prova] [--umano]".into());
+    };
+    let mut parsed = KnowledgeArgs {
+        name,
+        repo,
+        text: false,
+        dry_run: false,
+        operational: None,
+        human: false,
+    };
+    let mut format_seen = false;
+    let mut rest = options;
+    while let Some((option, tail)) = rest.split_first() {
+        match (option.as_str(), tail) {
+            ("--umano", _) if !parsed.human => {
+                parsed.human = true;
+                rest = tail;
+            }
+            ("--prova", _) if !parsed.dry_run => {
+                parsed.dry_run = true;
+                rest = tail;
+            }
+            ("--operativo", [op, more @ ..]) if parsed.operational.is_none() => {
+                parsed.operational = Some(op);
+                rest = more;
+            }
+            ("--formato", [format, more @ ..]) if !format_seen => {
+                parsed.text = match format.as_str() {
+                    "testo" => true,
+                    "arco" => false,
+                    _ => return Err("--formato expects arco or testo".into()),
+                };
+                format_seen = true;
+                rest = more;
+            }
+            _ => return Err("unknown, duplicate or incomplete knowledge option".into()),
+        }
+    }
+    Ok(parsed)
 }

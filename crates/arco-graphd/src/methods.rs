@@ -103,6 +103,7 @@ pub(crate) const METHODS: &[&Method] = &[
     &vault::UNMOUNT,
     &vault::PACK_ORIGINALS,
     &vault::PURGE,
+    &vault::SET_PROJECT,
     &graph::PUT_BATCH,
     &graph::UPDATE_NODE,
     &graph::GET_NODE,
@@ -217,6 +218,7 @@ mod tests {
                 "vault_unmount",
                 "vault_pack_originals",
                 "corpus_purge",
+                "vault_set_project",
                 "graph_federation_probe",
                 "corpus_sequence_restore"
             ]

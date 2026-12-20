@@ -3,12 +3,16 @@
 use std::path::Path;
 
 use arco_proto::{
-    AccessRing, BranchId, BranchPolicy, BranchRecord, BranchState, ReadContext, RevSeq, Uid,
+    AccessRing, BranchId, BranchPolicy, BranchRecord, BranchState, NodeEnvelope, ReadContext,
+    RevSeq, Uid,
 };
 use fjall::{Database, PersistMode, Readable};
 use rkyv::rancor::Error as ArchiveError;
 
-use crate::storage::{BRANCHES, META, open_keyspaces};
+use crate::storage::{BRANCHES, CORPUS, META, NODES, number, open_keyspaces};
+
+/// How many names a refused shared zone gives in its error (E-94e0b29d0a08).
+const SHARED_ZONE_NAMES: usize = 20;
 use crate::{
     Error, GraphSnapshot, HEAD, MAIN, NEXT_BRANCH, NEXT_PRED, NEXT_UID, Result, Vault, acl,
     aligned, change_log, counter, forward_read, history, main_branch, next_revision,
@@ -32,6 +36,9 @@ pub struct VaultOptions {
     /// Let the main branch hold documents of every scope up to this ring. `None` keeps the
     /// main branch to its own policy (public, global scope only).
     pub main_branch_ring: Option<AccessRing>,
+    /// K2: the vault is the shared zone of a project (`<progetto>.condivisa`). Every write, every
+    /// branch and the main branch stay at Public or Operational.
+    pub shared_zone: bool,
     /// Bytes of Fjall's block cache for this vault (G10). Memory is taken only by the blocks
     /// read. Fjall splits the cache in shards (four per thread), and a block larger than a
     /// shard is never kept: with the 32 MiB of Fjall's default, the whole index and filter
@@ -46,6 +53,7 @@ impl Default for VaultOptions {
             forward_cache_bytes: 64 * 1024 * 1024,
             native_text_max_bytes: None,
             main_branch_ring: None,
+            shared_zone: false,
             block_cache_bytes: DEFAULT_BLOCK_CACHE_BYTES,
         }
     }
@@ -141,7 +149,143 @@ impl Vault {
             native_text_max_bytes: options.native_text_max_bytes,
             pack_state: std::sync::Mutex::default(),
             main_branch_ring: options.main_branch_ring,
+            ring_ceiling: options.shared_zone.then_some(crate::SHARED_ZONE_CEILING),
         })
+        .and_then(|vault| {
+            vault.check_shared_zone()?;
+            Ok(vault)
+        })
+    }
+
+    /// A shared zone refuses a main branch, or a branch already in the vault, above Operational.
+    fn check_shared_zone(&self) -> Result<()> {
+        let Some(ceiling) = self.ring_ceiling else {
+            return Ok(());
+        };
+        if let Some(ring) = self.main_branch_ring.filter(|ring| *ring > ceiling) {
+            return Err(Error::SharedZoneRing { ring });
+        }
+        let snapshot = self.db.snapshot();
+        for entry in snapshot.iter(&self.keys[BRANCHES]) {
+            let (_, value) = entry.into_inner()?;
+            let record = rkyv::from_bytes::<BranchRecord, ArchiveError>(&aligned(&value))?;
+            if record.branch_ring > ceiling {
+                return Err(Error::SharedZoneRing {
+                    ring: record.branch_ring,
+                });
+            }
+        }
+        let (count, names) = self.scan_above(&snapshot, ceiling)?;
+        if count == 0 {
+            return Ok(());
+        }
+        Err(Error::SharedZoneHolds { count, names })
+    }
+
+    /// K3a (coord-01, 1672471f): how many documents or nodes are above Operational, in any
+    /// branch or revision, deleted ones too, and the first 20 names. Edges have no ring of their
+    /// own: an edge is above Operational through a node it touches, which this counts.
+    pub fn above_operational(&self) -> Result<(usize, Vec<String>)> {
+        self.scan_above(&self.db.snapshot(), crate::SHARED_ZONE_CEILING)
+    }
+
+    /// K3c: how many nodes the vault holds, in every branch and revision, deleted ones too,
+    /// besides the documents whose key starts with `reserved` (the vault's own: project, register).
+    /// A discarded branch does not count: what it held never reached main, and a failed import
+    /// discards its staging branch.
+    pub fn nodes_besides(&self, reserved: &str) -> Result<usize> {
+        let snapshot = self.db.snapshot();
+        let mut own = std::collections::BTreeSet::new();
+        for entry in snapshot.prefix(&self.keys[CORPUS], [crate::corpus::DOCUMENT]) {
+            let (_, value) = entry.into_inner()?;
+            let document =
+                rkyv::from_bytes::<crate::corpus::CorpusDocument, ArchiveError>(&aligned(&value))?;
+            if document.key.starts_with(reserved) {
+                own.insert(document.uid);
+            }
+        }
+        let mut others = std::collections::BTreeSet::new();
+        let mut states = std::collections::BTreeMap::new();
+        for entry in snapshot.iter(&self.keys[NODES]) {
+            let (key, _) = entry.into_inner()?;
+            let branch = BranchId::from_be_bytes(number(&key[0..8])?);
+            let state = match states.get(&branch) {
+                Some(state) => *state,
+                None => {
+                    let state = history::branch_record(&snapshot, &self.keys, branch)?.state;
+                    states.insert(branch, state);
+                    state
+                }
+            };
+            let uid = Uid::from_be_bytes(number(&key[8..16])?);
+            if state != BranchState::Discarded && !own.contains(&uid) {
+                others.insert(uid);
+            }
+        }
+        Ok(others.len())
+    }
+
+    /// E-94e0b29d0a08: every version of every node, in every branch, deleted ones too.
+    /// Documents have their node, so this sees documents, nodes and old revisions alike.
+    fn scan_above(
+        &self,
+        snapshot: &fjall::Snapshot,
+        ceiling: AccessRing,
+    ) -> Result<(usize, Vec<String>)> {
+        let mut above = std::collections::BTreeSet::new();
+        for entry in snapshot.iter(&self.keys[NODES]) {
+            let (key, value) = entry.into_inner()?;
+            let node = rkyv::from_bytes::<NodeEnvelope, ArchiveError>(&aligned(&value))?;
+            if node.access_ring > ceiling {
+                above.insert(Uid::from_be_bytes(number(&key[8..16])?));
+            }
+        }
+        if above.is_empty() {
+            return Ok((0, Vec::new()));
+        }
+        Ok((
+            above.len(),
+            self.names_of(snapshot, &above, SHARED_ZONE_NAMES)?,
+        ))
+    }
+
+    /// Up to `limit` names for these nodes, in UID order: a document key, a node key, or the UID.
+    fn names_of(
+        &self,
+        snapshot: &fjall::Snapshot,
+        uids: &std::collections::BTreeSet<Uid>,
+        limit: usize,
+    ) -> Result<Vec<String>> {
+        let wanted: std::collections::BTreeSet<Uid> = uids.iter().copied().take(limit).collect();
+        let mut names = std::collections::BTreeMap::new();
+        for entry in snapshot.prefix(&self.keys[CORPUS], [crate::corpus::DOCUMENT]) {
+            let (_, value) = entry.into_inner()?;
+            let document =
+                rkyv::from_bytes::<crate::corpus::CorpusDocument, ArchiveError>(&aligned(&value))?;
+            if wanted.contains(&document.uid) {
+                names.insert(document.uid, document.key);
+            }
+        }
+        for entry in snapshot.prefix(&self.keys[CORPUS], [crate::node_keys::KEY_OF_NODE]) {
+            let (key, value) = entry.into_inner()?;
+            let uid = Uid::from_be_bytes(number(&key[33..41])?);
+            if wanted.contains(&uid) && !names.contains_key(&uid) {
+                names.insert(uid, String::from_utf8_lossy(&value).into_owned());
+            }
+        }
+        Ok(wanted
+            .into_iter()
+            .map(|uid| names.remove(&uid).unwrap_or_else(|| format!("uid {uid}")))
+            .collect())
+    }
+
+    /// K2: in a shared zone a write above Operational is refused, with its own error, before the
+    /// branch policy is looked at.
+    pub(crate) fn zone_accepts(&self, ring: AccessRing) -> Result<()> {
+        match self.ring_ceiling {
+            Some(ceiling) if ring > ceiling => Err(Error::SharedZoneRing { ring }),
+            _ => Ok(()),
+        }
     }
 
     pub fn path(&self) -> &Path {
@@ -209,7 +353,9 @@ impl Vault {
         snapshot.series = Some(&self.series);
         snapshot.forward_cache = Some(&self.forward_cache);
         snapshot.active_cache = Some(&self.active_cache);
-        snapshot.full_branch_access = self.posting_touches;
+        // A closed branch policy bounds the scopes in its monotone lineage. An open main
+        // admits scopes outside that record, inherited by its forks as well: use ACL masks.
+        snapshot.full_branch_access = self.posting_touches && self.main_branch_ring.is_none();
         snapshot.acl_epochs = self.acl_epochs;
         Ok(snapshot)
     }
@@ -284,6 +430,7 @@ impl Vault {
             .ok_or(Error::Exhausted(NEXT_BRANCH))?;
         let revision = next_revision(&snapshot, &self.keys)?;
         let policy = acl::fork_policy(&parent, policy)?;
+        self.zone_accepts(policy.ring)?;
         let record = BranchRecord {
             branch_id,
             parent_branch: parent.branch_id,

@@ -373,6 +373,39 @@ fn a_sequence_numbers_new_documents_without_gaps_and_reads_after_a_number() -> R
 }
 
 #[test]
+fn failed_final_key_link_derivation_writes_nothing_and_consumes_no_numbers() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let vault = Vault::open(dir.path(), PersistMode::Buffer)?;
+    let before = vault.snapshot()?.revision();
+    let mut keys = Vec::new();
+    let refused = vault.transact_with_selections_and_links_for(
+        0,
+        None,
+        vec![],
+        vec![],
+        vec![numbered("first"), numbered("second")],
+        |index, input| {
+            keys.push(input.key.clone());
+            if index == 1 {
+                Err(Error::Invalid("link derivation failed"))
+            } else {
+                Ok(Some(arco_core::DocumentLinkInput::default()))
+            }
+        },
+    );
+    assert!(matches!(
+        refused,
+        Err(Error::Invalid("link derivation failed"))
+    ));
+    assert_eq!(keys, ["plan/log/1", "plan/log/2"]);
+    assert_eq!(vault.snapshot()?.revision(), before);
+    assert_eq!(page(&vault, 0, 10)?, (vec![], None));
+    let next = vault.transact(0, vec![numbered("retry")])?;
+    assert_eq!(next[0].number, Some(("log/arco".into(), 1)));
+    Ok(())
+}
+
+#[test]
 fn numbered_documents_are_refused_off_main_with_a_version_or_without_a_placeholder() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let vault = Vault::open(dir.path(), PersistMode::Buffer)?;

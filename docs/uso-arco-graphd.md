@@ -40,9 +40,72 @@ In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i 
 **Scope, agenti e contesto per chiamata (dalla v0.3.0)**
 - `main_branch_ring` in una voce di `vaults`, per esempio `"Operational"`, fa accettare al ramo principale documenti di ogni scope fino a quell'anello. Senza, il ramo principale accetta solo documenti `Public` dello scope 0. Chi legge vede solo gli scope e gli anelli del proprio contesto.
 - `"keep_history": true` in una voce di `vaults` (dalla v0.10.0) impedisce le due chiamate che accorciano la storia del vault: `corpus_purge` e `branch_control` con `prune` sono rifiutati anche alla gestione, con l'errore `<chiamata> is refused: vault <nome> keeps its history ("keep_history": true)`. Non rende il vault immutabile: `branch_control` con `discard` di un ramo secondario resta ammesso, e lascia intatta la storia di main e dei rami uniti. Serve ai vault con audit, come quello del piano. Senza l'impostazione, tutto è come prima.
+- **Zona condivisa di un progetto: `"shared_zone": true`** in una voce di `vaults` (K2, dopo la v0.10.0, sul ramo `claude/conoscenza-condivisa`).
+  - **A che cosa serve.** Fa del vault la zona condivisa di un progetto, quella che si allinea fra le macchine. Per convenzione si chiama `<progetto>.condivisa`, accanto al vault operativo `<progetto>`; il nome però non decide niente, decide l'impostazione.
+  - **Che cosa accetta.** Solo gli anelli Public e Operational. Un documento (`corpus_import`, `corpus_transaction`, sync), un nodo (`graph_put_batch`), un ramo aperto con una policy più alta (`branch_control` `fork`) o il restore di un pacchetto che contiene di più vengono rifiutati, senza scrivere niente, con l'errore `shared zone: ring <anello> is refused, a shared zone accepts only Public and Operational`. In JSON-RPC il codice è `-32011`, con `data: {"refused":"shared_zone","ring":<anello>}`; in MCP gli stessi dati sono in `structuredContent`, come per il conflitto (`-32010`).
+  - **Quando non si monta.** Il vault non si monta come zona condivisa, e la prima chiamata dà errore (`-32011`), in tre casi:
+    - `main_branch_ring` è più alto di Operational;
+    - il vault ha un ramo più alto;
+    - il vault contiene già un documento o un nodo più alto, in qualunque ramo o revisione, anche cancellato. L'errore dice quanti sono e, solo a una sessione con `manage`, i primi 20 nomi (chiave del documento, chiave del nodo o UID), in `data: {"refused":"shared_zone","above":N,"first":[…]}`. Una sessione senza `manage` ha solo il numero (`first` vuoto). I nomi non vanno nel log del servizio.
+
+    Per controllare, il montaggio legge tutte le versioni dei nodi. Su un vault con 267.378 voci di nodi (quello di G6, 216 MB) il montaggio dura circa 1,2 s, come senza zona: la differenza sta nel rumore (difetto E-94e0b29d0a08).
+  - **Configurazione tipica.** Le scritture Operational su main vogliono `"main_branch_ring": "Operational"`, come per ogni vault.
+  - **Compatibilità.** Senza l'impostazione, tutto è come prima. Una v0.10.0 rifiuta il campo (`unknown field shared_zone`).
+- **Project del vault ed export della conoscenza condivisa** (K3a e K3b, dopo la v0.10.0, sul ramo `claude/conoscenza-condivisa`).
+  - **Il project.** È il nome sotto cui il vault esporta: le chiavi esportate sono `<project>:…`. Sta nel vault, come documento `arco-graph/progetto` del ramo main, e quindi viaggia con il vault e ha la sua storia.
+    - Si mette con `vault_set_project {vault, project, replace?}`, con il permesso `manage`. Il nome è fatto di lettere ASCII minuscole e cifre, con `-`, `_` o `.`.
+    - Lo stesso project una seconda volta non scrive niente (`changed: false`). Un project diverso vuole `replace: true`.
+    - Ogni cambio scrive, nella stessa transazione, una riga numerata `arco-graph/registro/{n}` con `{"da","a","sessione"}` (la sessione per nome).
+    - `vault_status` lo dice in `project` mentre il vault è montato, come `disk_bytes`; da smontato vale `null`.
+  - **Chiavi riservate.** Le chiavi di documento che cominciano con `arco-graph/` sono del vault. Le scritture dei consumatori lì sono rifiutate, senza scrivere niente: `document keys under arco-graph/ are kept by the vault for its project and register`. Così un cambio di project non passa da un `corpus_import`.
+  - **L'export E1.** `arco-graphd cli CONFIG SESSIONE export-conoscenza VAULT REPO`, con il permesso `manage`, scrive `REPO/conoscenza/arco/`:
+    - un file per ogni nodo con chiave del project (K1), in `<tipo>/<nome>.json`. Nel nome, `%`, `/`, `:` e i caratteri che Windows rifiuta diventano `%XX`; un nome che Windows tiene per i dispositivi (`CON`, `NUL`, `COM1`…) o che finisce con un punto ha il primo o l'ultimo carattere codificato. Così il percorso è lo stesso su Windows e su Linux e torna alla chiave uno a uno;
+    - nel file: `chiave`, `tipo`, `stato`, `orizzonte`, `anello`, `scope` (per nome), `testo` (oppure `testo_base64` se non è UTF-8 o se la forma NFC lo cambierebbe), `blake3` dell'originale e `archi` verso altri nodi con chiave (`predicato`, `a`, `stato`, `confidenza`, `costo`, `attributi`). Non c'è nessun UID né numero di predicato o di scope;
+    - un file per ogni documento del project (K3b), con la sua chiave E1:
+      - `plan/<tipo>/<id>` diventa `arco-plan:<tipo>/<id>`, quindi è del project arco-plan;
+      - una chiave che ha già la forma `<progetto>:<tipo>/<nome>` resta com'è;
+      - ogni altra chiave diventa `<project>:documento/<key>`, e così anche una chiave che il ritorno leggerebbe in un altro modo. La strada inversa ridà sempre la chiave del vault;
+      - le chiavi riservate `arco-graph/` (project e registro) non sono conoscenza e non si esportano.
+    - nel file di un documento c'è quanto serve a riscriverlo:
+      - `titolo`, `segmenti` (`luogo`: `righe`, `pagina` o `foglio` e `riga`; `testo`);
+      - `affermazioni` (`soggetto` e `oggetto` come `{tipo, nome}` scritti, `predicato`, `segmento`);
+      - `campi` (`soggetto` e `valori`) e `riferimenti` (`alias`, e `a` con il `documento` per chiave E1 o l'`alias`, e la `riga`), se ci sono;
+      - `sequenza` (`nome`, `numero`) per un documento numerato;
+      - poi, come per i nodi, `stato`, `orizzonte`, `anello`, `scope`, `testo` o `testo_base64`, `blake3` e `archi`.
+    - **Le entità non hanno un file.** Vivono dentro i documenti che le nominano. Un arco verso un'entità la nomina con `<project>:<tipo>/<nome>`, con tipo e nome come il corpus distingue le entità: minuscole e spazi ridotti a uno. Due entità diverse (di un altro anello o scope) che darebbero la stessa chiave fermano l'export, senza scrivere niente: `entities of different scopes or rings give the same key: "…"`.
+    - Un arco verso un documento usa la chiave E1 del documento, anche quella di un altro project (`arco-plan:…`). Un arco con una citazione la scrive come `citazione` (`documento`, `righe`), se cita la versione attiva del documento.
+    - `indice.json`, con `formato: "arco-conoscenza/1"`, il project, per ogni file chiave, file e `blake3` del file, e `sequenze` (`nome` e `ultimo` numero dato; non quella del registro del vault);
+    - JSON canonico: ogni stringa in NFC, chiavi in ordine di byte a ogni livello, senza spazi, una riga finale. Due export dello stesso vault danno gli stessi byte;
+    - la cartella è scritta accanto (`conoscenza/.arco-nuovo`) e sostituita intera, quindi un file lasciato lì a mano sparisce e un export fallito lascia la cartella com'era.
+  - **Che cosa resta fuori, e lo dice il risultato.**
+    - `nodi_senza_chiave`: i nodi senza chiave restano locali.
+    - `nodi` e `documenti`: quanti file di ciascun genere.
+    - `nodi_di_altri_progetti`: i nodi e i documenti con chiave di un altro project.
+    - `archi_saltati`: ogni arco non esportato, con `da`, `predicato` e `motivo` (arrivo senza chiave, citazione di una versione che non è più quella attiva).
+  - **L'import E1 su un vault vuoto** (K3c). `arco-graphd cli CONFIG SESSIONE import-conoscenza VAULT REPO`, con il permesso `manage`, scrive `REPO/conoscenza/arco/` in un vault vuoto. Il giro export → import → export dà gli stessi byte.
+    - **Vuoto** vuol dire: nessun documento e nessun nodo, in nessun ramo e in nessuna revisione, tranne i documenti del vault `arco-graph/` (project e registro). Un ramo scartato non conta: quello che conteneva non è mai arrivato su main, e un import fallito scarta così il suo ramo di attesa. Altrimenti: `the vault is not empty (N documents or nodes): K3c imports only into an empty vault`. L'import con confronto (nuovo, uguale, cambiato, conflitto) arriva con K5.
+    - **Il project.** Un vault senza project prende quello di `indice.json`, con la sua riga nel registro. La riga si scrive dopo tutti i controlli e prima del ramo di attesa, perché il registro è numerato e le sequenze stanno solo su main. Se poi l'import si ferma durante la scrittura, il vault resta vuoto ma con il project: l'import della stessa cartella si rifà, quello di un altro project è rifiutato (E-23a74e01f325). Un vault con lo stesso project va bene; con un altro project rifiuta.
+    - **Prima legge e controlla tutto, e se rifiuta non scrive niente.** Rifiuta quando:
+      - `formato` non è `arco-conoscenza/1`;
+      - un file dell'indice manca, oppure il suo `blake3` non è quello dell'indice;
+      - il `blake3` dell'originale non torna;
+      - nella cartella c'è un file che l'indice non nomina;
+      - uno `scope` (per nome) non è registrato nel vault (li elenca: nessuno scope viene creato da solo) o è fuori dalla sessione;
+      - un anello è sopra Operational.
+    - **Poi scrive tutto in un ramo di attesa** e alla fine lo fonde su main. Se qualcosa fallisce, il ramo si scarta e main resta com'era.
+      - L'ordine: documenti (chiave del vault ripresa dalla chiave E1, riferimenti tradotti allo stesso modo, campi, poi lo stato e l'orizzonte del documento); sequenze (ultimo numero e numeri dei documenti, così la numerazione continua); nodi con chiave; archi, anche quelli con citazione.
+      - Le entità le ricreano i documenti, e gli archi le trovano per chiave E1.
+    - **Gli archi verso un nodo di un altro project** (`arco-plan:…`, `arco-ken:…`), che non è né nella cartella né nel vault, non si scrivono. L'esito li elenca in `archi_esterni` (`da`, `predicato`, `a`), e una riesportazione non li ha.
+    - L'esito: `progetto`, `cartella`, `documenti`, `nodi`, `archi`, `sequenze`, `archi_esterni`.
+    - `testi_normalizzati`: i documenti con un titolo, un segmento, un nome o un campo non in NFC. Nel file sono in NFC, quindi quel testo non torna identico byte per byte; l'originale sì.
+  - **Solo Public e Operational.** Se nel vault c'è anche un solo documento o nodo sopra Operational, di qualunque progetto o di nessuno, in qualunque ramo o revisione, anche cancellato, l'export non scrive niente, qualunque cosa veda la sessione (coord-01). Un arco non ha un anello suo: è sopra Operational per un nodo che tocca, e quindi è contato. L'errore dice quanti sono, `the vault holds N documents or nodes above Operational: shared knowledge takes only Public and Operational`, e a una sessione con `manage` anche i primi 20 nomi, come il montaggio della zona condivisa. La lettura è la stessa del montaggio: circa 1,2 s sul vault di G6. Per togliere un documento sopra Operational c'è `corpus_purge`: toglie la chiave da ogni ramo e revisione, e dopo l'export va (verifica di vault-01). Una semplice cancellazione invece non basta, perché le revisioni vecchie restano.
+  - **Rifiuti.** Non esporta un vault senza project (`the vault has no project: set it with vault_set_project`). Non esporta nemmeno due chiavi che differiscono solo per le maiuscole, perché su Windows sarebbero un solo file; in una zona condivisa queste chiavi sono già rifiutate alla scrittura. In tutti e due i casi non scrive niente.
 - `"all_scopes": true` nel permesso di una sessione le fa vedere tutti gli scope registrati nel vault, anche quelli registrati con `scope_register` dopo l'avvio.
 - Ogni chiamata, tranne `vault_mount`, `vault_unmount`, `vault_status`, `vault_pack_originals` e `graph_federation_probe`, accetta `"context": {"max_ring": …, "allowed_scopes": [...]}`. La chiamata può solo restringere la sessione: uno scope o un anello in più produce un errore. Il contesto vale anche per le scritture.
 - Chi apre un vault scrive `arco-graphd-owner.json` nella sua cartella (pid, versione, servizio o riga di comando, ora UTC). Un secondo processo lo legge e lo nomina nell'errore di vault occupato.
+
+Il ramo conoscenza aggiunge [E2 Markdown reimportabile](conoscenza-e2.md):
+`export-conoscenza VAULT REPO --formato testo`, importazione analoga. E1 resta il predefinito.
 
 Esempi e misure nella guida per la memoria (documento interno) e nella [nota di rilascio v0.3.0](rilascio-v0.3.0.md).
 
@@ -60,6 +123,18 @@ HTTP accetta JSON-RPC su `POST /rpc`. I metodi includono montaggio, stato e smon
 ## Ipotesi e tentativi precedenti
 
 Un nodo di un batch accetta `status` e `horizon` (0–255). Un arco accetta `status`, `weight_cost` finito, `confidence` (0–100) e `attrs_json` come byte di un valore JSON. I campi omessi prendono i valori `Extracted`, orizzonte 0, costo 0, confidenza 100 e attributi vuoti. Lo spazio dei nomi `arco_citation_v1` è riservato alle citazioni verificate. `graph_get_node` e `graph_get_edge` restituiscono i metadati visibili nella vista richiesta.
+
+**Chiave stabile di un nodo (dopo la v0.10.0, sul ramo `claude/conoscenza-condivisa`).**
+- Un nodo di un batch accetta anche `key`, nella forma `<progetto>:<tipo>/<nome>`:
+  - progetto e tipo in minuscole ASCII, cifre e `-_.`;
+  - nome senza spazi;
+  - NFC, al più 512 byte.
+- La chiave è unica nella storia del ramo e non si libera mai. Una chiave già usata (`node key already used`) o di forma sbagliata fa rifiutare tutto il batch, che non scrive niente.
+- `graph_get_node` prende `uid` oppure `key`, mai tutti e due:
+  - per UID risponde come prima, con `key` in più solo se il nodo ce l'ha;
+  - per chiave risponde `{"node":…,"uid":…}`, con tutti e due nulli se nessun nodo visibile ha quella chiave.
+- I nodi senza chiave restano come sono. La v0.9.2 apre un vault che ha nodi con chiave e li legge, senza vederne la chiave.
+- **Una chiave nascosta si scopre dal rifiuto, ed è voluto.** Per le letture, una chiave tenuta da un nodo fuori dagli anelli o dagli scope della sessione non c'è: `graph_get_node` risponde null. Ma la chiave è unica in tutto il ramo, quindi chi prova a prenderla riceve `node key already used`, e il restore di un `.arcopack` riceve `node key … is already used in the destination`. Così una sessione sa che quella chiave esiste, anche se non vede il nodo e non ne legge niente: l'unicità vale più del segreto sul nome. Chi tiene segreto anche il nome non lo mette nella chiave.
 
 I batch JSON precedenti continuano a usare i valori predefiniti. Nel client Rust embedded, chi costruisce direttamente `NewNode` aggiunge `status: Default::default()` e `horizon: 0`, oppure usa `NewNode::public` per un nodo pubblico. Il letterale `NewEdge` richiede `properties: Default::default()` per i metadati predefiniti.
 
@@ -298,7 +373,7 @@ arco-graphd cli config.json plan call corpus_sequence '{"vault":"plan","sequence
 - **Solo su `main`.** In un altro ramo la richiesta è rifiutata: `sequences are only on the main branch`.
 - **Permessi e storia.** Un numero il cui documento la sessione non vede viene saltato; con `revision` si leggono i numeri dati fino ad allora.
 - **Cancellazione.** `corpus_purge` toglie anche il numero del documento; il numero resta usato e non torna.
-- **Export e restore.** Il pacchetto porta le sequenze (ultimo numero e numeri dei documenti esportati). Il restore le ricrea nel ramo di import, sotto lo stesso spazio dei nomi delle chiavi (la risposta di `restore` le elenca in `sequences`); dopo il merge la numerazione riprende dall'ultimo numero. Un pacchetto con sequenze non si ripristina con la v0.6.0 o precedenti (`unknown field sequences`); uno senza sequenze sì.
+- **Export e restore.** Il pacchetto porta le sequenze (ultimo numero e numeri dei documenti esportati). Il restore le ricrea nel ramo di import, sotto lo stesso spazio dei nomi delle chiavi (la risposta di `restore` le elenca in `sequences` e, dopo la v0.11.0, in `sequence_names` con il nome di origine accanto a quello ripristinato; un nome troppo lungo per stare sotto lo spazio dei nomi diventa `<spazio>/h/<blake3 del nome>`); dopo il merge la numerazione riprende dall'ultimo numero. Un ripristino interrotto a metà lascia un ramo `arcopack` attivo senza la nota `completo: …`: l'elenco dei rami lo segna `incomplete`, il merge lo rifiuta, si scarta e si rifà il ripristino. Un pacchetto con sequenze non si ripristina con la v0.6.0 o precedenti (`unknown field sequences`); uno senza sequenze sì.
 - **Con la v0.6.0** il vault si riapre e i documenti numerati si leggono come gli altri; il programma nuovo continua la numerazione. Ma un `corpus_purge` fatto con la v0.6.0 non toglie il numero del documento: la chiave resta nella sequenza (non il contenuto) e la lettura la salta.
 
 #### Ripristinare una sequenza da un altro archivio (dopo la v0.10.0, G7)

@@ -50,6 +50,16 @@ pub(crate) fn named(tag: u8, branch: BranchId, id: &[u8; 32]) -> Vec<u8> {
     [&[tag][..], &branch.to_be_bytes(), id].concat()
 }
 
+/// What a view sees of the document that took a number.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Row {
+    Visible,
+    /// The document is there, outside the view's read context.
+    Hidden,
+    /// The document was removed.
+    Removed,
+}
+
 /// A page of a sequence, in number order.
 #[derive(Debug, Default)]
 pub struct SequencePage {
@@ -124,23 +134,94 @@ impl GraphSnapshot<'_> {
         Ok(page)
     }
 
-    /// Every number of a sequence in this view with the key that took it, for export.
+    /// Every number of a sequence in this view with the key that took it, for export, and the
+    /// last number given.
+    ///
+    /// In a view with a read context (`snapshot_for`) the rows are only those of documents the
+    /// context sees (R-015): the row of a document outside it is hidden. A row whose document
+    /// was removed is not hidden, but has no document to give either. When a hidden row has
+    /// the highest number, the last number would tell it exists: the view then gives the
+    /// highest number that is not hidden (coord-01, Q4). A context that sees every document gives
+    /// every row and the true last number. Every public view has a context, also
+    /// `Vault::snapshot` (public ring, global scope); only the writer's own view has none.
     pub fn sequence_numbers(&self, name: &str) -> Result<(u64, Vec<(u64, String)>)> {
         check_name(name)?;
-        let entries = self
-            .sequence_entries(name, 0)?
+        let last = self.sequence_last(name)?;
+        let rows = self.sequence_rows(name)?;
+        if self.context.is_none() {
+            let entries = rows.into_iter().map(|(number, key, _)| (number, key));
+            return Ok((last, entries.collect()));
+        }
+        let open = rows
+            .iter()
+            .filter(|(_, _, row)| *row != Row::Hidden)
+            .map(|(number, _, _)| *number)
+            .max()
+            .unwrap_or(0);
+        let hidden_above = rows
+            .iter()
+            .any(|(number, _, row)| *row == Row::Hidden && *number > open);
+        let entries = rows
             .into_iter()
-            .map(|(number, key)| {
-                String::from_utf8(key)
-                    .map(|key| (number, key))
-                    .map_err(|_| Error::Corrupt("sequence entry key is not UTF-8"))
-            })
-            .collect::<Result<Vec<_>>>()?;
-        Ok((self.sequence_last(name)?, entries))
+            .filter(|(_, _, row)| *row == Row::Visible)
+            .map(|(number, key, _)| (number, key))
+            .collect();
+        Ok((if hidden_above { open } else { last }, entries))
+    }
+
+    /// Every row of a sequence with its key and what this view sees of its document.
+    fn sequence_rows(&self, name: &str) -> Result<Vec<(u64, String, Row)>> {
+        let mut rows = Vec::new();
+        for (number, key) in self.sequence_entries(name, 0)? {
+            let key = String::from_utf8(key)
+                .map_err(|_| Error::Corrupt("sequence entry key is not UTF-8"))?;
+            let row = match self.corpus_version(
+                crate::corpus::DOCUMENT,
+                blake3::hash(key.as_bytes()).as_bytes(),
+            )? {
+                None => Row::Removed,
+                Some(bytes) => {
+                    let document = rkyv::from_bytes::<CorpusDocument, crate::ArchiveError>(
+                        &crate::aligned(&bytes),
+                    )?;
+                    if self.node(document.uid)?.is_some() {
+                        Row::Visible
+                    } else if self.stored_node(document.uid)?.is_some() {
+                        Row::Hidden
+                    } else {
+                        Row::Removed
+                    }
+                }
+            };
+            rows.push((number, key, row));
+        }
+        Ok(rows)
     }
 
     /// Names of the sequences visible in this view.
+    ///
+    /// In a view with a read context a sequence is left out when its rows are all hidden or
+    /// removed and at least one is hidden (R-015): a reader who sees none of its documents
+    /// does not learn it exists. A sequence whose documents were all removed stays, so its
+    /// numbers are not given again after an export.
     pub fn sequence_names(&self) -> Result<Vec<String>> {
+        let names = self.stored_sequence_names()?;
+        if self.context.is_none() {
+            return Ok(names);
+        }
+        let mut shown = Vec::with_capacity(names.len());
+        for name in names {
+            let rows = self.sequence_rows(&name)?;
+            let visible = rows.iter().any(|(_, _, row)| *row == Row::Visible);
+            let hidden = rows.iter().any(|(_, _, row)| *row == Row::Hidden);
+            if visible || !hidden {
+                shown.push(name);
+            }
+        }
+        Ok(shown)
+    }
+
+    fn stored_sequence_names(&self) -> Result<Vec<String>> {
         let mut names = std::collections::BTreeSet::new();
         for &(branch, at) in &self.lineage {
             let prefix = [&[SEQUENCE][..], &branch.to_be_bytes()].concat();
@@ -164,7 +245,134 @@ pub(crate) fn counter_value(last: u64, name: &str) -> Vec<u8> {
     [&last.to_be_bytes()[..], name.as_bytes()].concat()
 }
 
+struct SequenceExtension {
+    last: u64,
+    entries: Vec<(u64, String)>,
+}
+
+fn prepare_extension(
+    base: &GraphSnapshot<'_>,
+    name: &str,
+    last: u64,
+    entries: &[(u64, String)],
+    require_documents: bool,
+) -> Result<Option<SequenceExtension>> {
+    check_name(name)?;
+    if entries
+        .iter()
+        .any(|(number, _)| *number == 0 || *number > last)
+    {
+        return Err(Error::Invalid("a sequence number is outside its counter"));
+    }
+    let numbers: std::collections::BTreeSet<_> = entries.iter().map(|(n, _)| *n).collect();
+    let keys: std::collections::BTreeSet<_> = entries.iter().map(|(_, key)| key.as_str()).collect();
+    if numbers.len() != entries.len() || keys.len() != entries.len() {
+        return Err(Error::Invalid("duplicate sequence slot or document"));
+    }
+    let before = base.sequence_last(name)?;
+    let previous = base.sequence_entries(name, 0)?;
+    let mut added = Vec::new();
+    for (number, key) in entries {
+        if let Some(old) = previous.get(number) {
+            if old.as_slice() != key.as_bytes() {
+                return Err(Error::MergeConflict(
+                    "a sequence slot names another document",
+                ));
+            }
+        } else {
+            if *number <= before {
+                return Err(Error::MergeConflict(
+                    "a sequence number was already allocated",
+                ));
+            }
+            if previous
+                .values()
+                .any(|old| old.as_slice() == key.as_bytes())
+            {
+                return Err(Error::MergeConflict(
+                    "a document already has a sequence number",
+                ));
+            }
+            added.push((*number, key.clone()));
+        }
+        if require_documents && base.corpus_document(key)?.is_none() {
+            return Err(Error::Invalid("a sequence entry names a missing document"));
+        }
+    }
+    let next = before.max(last);
+    if next == before
+        && added.is_empty()
+        && base.corpus_version(SEQUENCE, &counter_id(name))?.is_some()
+    {
+        return Ok(None);
+    }
+    Ok(Some(SequenceExtension {
+        last: next,
+        entries: added,
+    }))
+}
+
 impl Vault {
+    /// Extend imported sequence metadata without replacing its existing slots or lowering its
+    /// counter. Existing rows may be repeated identically. New rows must be above the previous
+    /// counter: a hole may be a purged row, not an unused number. A retry consumes no revision.
+    /// Like restore_sequence, this is a vault-owner SDK operation; it allocates no document.
+    /// A waiting branch carries the changes through the ordinary merge conflict checks.
+    pub fn extend_sequence(
+        &self,
+        branch: BranchId,
+        name: &str,
+        last: u64,
+        entries: &[(u64, String)],
+    ) -> Result<RevSeq> {
+        let _turn = self.writer.lock()?;
+        let base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
+        let mut record = branch_record(&base.inner, &self.keys, branch)?;
+        if record.state != BranchState::Active {
+            return Err(Error::Invalid("branch is closed"));
+        }
+        let Some(planned) = prepare_extension(&base, name, last, entries, true)? else {
+            return Ok(record.head_rev);
+        };
+        record.head_rev = crate::next_revision(&base.inner, &self.keys)?;
+        let mut batch = self.db.batch().durability(Some(self.durability));
+        batch.insert(
+            &self.keys[CORPUS],
+            revised(&named(SEQUENCE, branch, &counter_id(name)), record.head_rev),
+            counter_value(planned.last, name),
+        );
+        for (number, key) in planned.entries {
+            batch.insert(
+                &self.keys[CORPUS],
+                revised(
+                    &named(SEQUENCE_ENTRY, branch, &entry_id(name, number)),
+                    record.head_rev,
+                ),
+                key.as_bytes().to_vec(),
+            );
+        }
+        self.publish(&mut batch, &record)?;
+        batch.commit()?;
+        Ok(record.head_rev)
+    }
+
+    /// Read-only slot/counter preflight for an import; does not reserve anything. Pending
+    /// documents need not exist yet: the caller validates them and extend_sequence checks
+    /// their presence when staging. Like restore, this is a vault-owner SDK operation.
+    pub fn sequence_extension_needed(
+        &self,
+        branch: BranchId,
+        name: &str,
+        last: u64,
+        entries: &[(u64, String)],
+    ) -> Result<bool> {
+        let base = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
+        if branch_record(&base.inner, &self.keys, branch)?.state != BranchState::Active {
+            return Err(Error::Invalid("branch is closed"));
+        }
+        Ok(prepare_extension(&base, name, last, entries, false)?.is_some())
+    }
+
     /// Recreates a sequence in a branch from an export: its last number and the keys that took
     /// each number. Every key must be a document of the branch. Used by restore.
     pub fn restore_sequence(

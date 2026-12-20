@@ -784,3 +784,653 @@ fn an_unknown_document_field_is_refused_in_both_writes() {
         Value::Null
     );
 }
+
+fn numbered_page(key: &str, text: &str) -> Value {
+    json!({"document":{"key":key,"title":key,"ring":"Public","scope":0,
+        "original":text.as_bytes(),"segments":[],"claims":[]},
+        "document_format":"markdown","sequence":"registro/note"})
+}
+
+fn page(vault: &str, key: &str, text: &str) -> Value {
+    json!({"vault":vault,"document_format":"markdown","document":{"key":key,"title":key,
+        "ring":"Public","scope":0,"original":text.as_bytes(),"segments":[],"claims":[]}})
+}
+
+fn link_targets(config: &Path, vault: &str, source: &str) -> Vec<String> {
+    let reply = call(
+        config,
+        "plan",
+        "corpus_document_links",
+        json!({"vault":vault,"source_key":source,"limit":100}),
+    );
+    let mut found: Vec<String> = reply["links"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|link| format!("{}:{}", link["line"], link["target_key"].as_str().unwrap()))
+        .collect();
+    found.sort();
+    found
+}
+
+/// R-015: a numbered Markdown page is found by its number. Its wiki alias and the targets
+/// resolved from a numbered folder had `{n}`, so `[[1-nota]]` found nothing.
+#[test]
+fn a_numbered_markdown_page_has_the_alias_and_links_of_its_final_key() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true},
+                  "n":{"path":"n","durability":"buffer","create":true}},
+        "sessions":{"plan":{"vaults":{"m":{"manage":true,"write":true},"n":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let nota = "# Nota\n";
+    let indice = "# Indice\nVedi [l'allegato](allegato.md).\n";
+    // E71 (revisore-01): a link whose own text has {n} keeps it, as from the final key.
+    let manuale = "# Manuale\nVedi [quello](../{n}/target.md).\nE [questo](target.md).\nE [codificato](../%7Bn%3A0%7D/target.md).\n";
+    // E71, second round (revisore-01): a key that already holds a would-be placeholder.
+    let guida = "# Guida\nVedi [codificato](../%7Bn%3A1%7D/target.md).\n";
+    let fonte = "# Fonte\nVedi [[1-nota]].\nE [la nota](1-nota.md).\n";
+    // In m the two pages are numbered; in n the same pages are written at their final keys.
+    for (key, text) in [
+        ("registro/{n}-nota.md", nota),
+        ("registro/{n}/indice.md", indice),
+        ("manuale/{n}/indice.md", manuale),
+        ("guida/{n}/{n:0}/indice.md", guida),
+    ] {
+        call(
+            &path,
+            "plan",
+            "corpus_transaction",
+            json!({"vault":"m","operations":[numbered_page(key, text)]}),
+        );
+    }
+    for (key, text) in [
+        ("registro/1-nota.md", nota),
+        ("registro/2/indice.md", indice),
+        ("manuale/3/indice.md", manuale),
+        ("guida/4/{n:0}/indice.md", guida),
+    ] {
+        call(&path, "plan", "corpus_import", page("n", key, text));
+    }
+    for vault in ["m", "n"] {
+        for (key, text) in [
+            ("registro/2/allegato.md", "# Allegato\n"),
+            ("registro/fonte.md", fonte),
+            ("manuale/{n}/target.md", "# Letterale\n"),
+            ("manuale/3/target.md", "# Numerato\n"),
+            ("manuale/{n:0}/target.md", "# Codificato\n"),
+            ("guida/4/{n:1}/target.md", "# Guida\n"),
+        ] {
+            call(&path, "plan", "corpus_import", page(vault, key, text));
+        }
+    }
+    for vault in ["m", "n"] {
+        assert_eq!(
+            link_targets(&path, vault, "registro/fonte.md"),
+            ["2:registro/1-nota.md", "3:registro/1-nota.md"],
+            "{vault}"
+        );
+        assert_eq!(
+            link_targets(&path, vault, "registro/2/indice.md"),
+            ["2:registro/2/allegato.md"],
+            "{vault}"
+        );
+        assert_eq!(
+            link_targets(&path, vault, "manuale/3/indice.md"),
+            [
+                "2:manuale/{n}/target.md",
+                "3:manuale/3/target.md",
+                "4:manuale/{n:0}/target.md"
+            ],
+            "{vault}"
+        );
+        assert_eq!(
+            link_targets(&path, vault, "guida/4/{n:0}/indice.md"),
+            ["2:guida/4/{n:1}/target.md"],
+            "{vault}"
+        );
+    }
+}
+
+/// E78: literal names cannot exhaust an implementation-only pool of placeholders.
+#[test]
+fn a_numbered_page_keeps_sixty_four_literal_marker_links() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true},
+                  "n":{"path":"n","durability":"buffer","create":true}},
+        "sessions":{"plan":{"vaults":{"m":{"manage":true,"write":true},"n":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let text = format!(
+        "# Index\n{}",
+        (0..64)
+            .map(|i| format!("[link {i}](../%7Bn%3A{i}%7D/target.md)\n"))
+            .collect::<String>()
+    );
+    for vault in ["m", "n"] {
+        let targets: Vec<_> = (0..64)
+            .map(|i| {
+                let mut target =
+                    numbered_page(&format!("manuale/{{n:{i}}}/target.md"), "# Target\n");
+                target.as_object_mut().unwrap().remove("sequence");
+                target
+            })
+            .collect();
+        call(
+            &path,
+            "plan",
+            "corpus_transaction",
+            json!({"vault":vault,"operations":targets}),
+        );
+    }
+    call(
+        &path,
+        "plan",
+        "corpus_import",
+        page("n", "manuale/1/indice.md", &text),
+    );
+    let expected = link_targets(&path, "n", "manuale/1/indice.md");
+    assert_eq!(expected.len(), 64);
+    call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m", "operations":[
+            numbered_page("manuale/{n}/indice.md", &text)
+        ]}),
+    );
+    assert_eq!(link_targets(&path, "m", "manuale/1/indice.md"), expected);
+}
+
+/// E79: the tldr heading must be matched against the actual numbered filename, including
+/// the second number of a batch and the next number after reopening the vault.
+#[test]
+fn a_numbered_tldr_filename_uses_its_final_heading_and_next_sequence_number() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true,"document_reference_profile":"tldr"},
+                  "n":{"path":"n","durability":"buffer","create":true,"document_reference_profile":"tldr"}},
+        "sessions":{"plan":{"vaults":{"m":{"manage":true,"write":true},"n":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    for vault in ["m", "n"] {
+        call(
+            &path,
+            "plan",
+            "corpus_import",
+            page(vault, "manuale/other.md", "# other\n"),
+        );
+    }
+    let text = |n| format!("# tool-{n}\n\n> See `other`.\n");
+    call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m", "operations":[
+            numbered_page("manuale/tool-{n}.md", &text(1)),
+            numbered_page("manuale/tool-{n}.md", &text(2))
+        ]}),
+    );
+    call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m", "operations":[
+            numbered_page("manuale/tool-{n}.md", &text(3)),
+            numbered_page("manuale/tool-{n}.md", &text(999))
+        ]}),
+    );
+    for n in 1..=4 {
+        let key = format!("manuale/tool-{n}.md");
+        call(
+            &path,
+            "plan",
+            "corpus_import",
+            page("n", &key, &text(if n == 4 { 999 } else { n })),
+        );
+        let expected = link_targets(&path, "n", &key);
+        if n == 4 {
+            assert!(expected.is_empty());
+        } else {
+            assert_eq!(expected, ["3:manuale/other.md"]);
+        }
+        assert_eq!(link_targets(&path, "m", &key), expected, "{key}");
+    }
+}
+
+/// R-015: a sequence valid at its source, with a name of 192 to 256 bytes, no longer fitted
+/// under the 65-byte namespace and broke the restore halfway. Its restored name is now the
+/// blake3 of the name, said in `sequence_names`, and its numbers continue from there.
+#[test]
+fn a_long_sequence_name_is_restored_under_its_hash_and_continues() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true},
+                  "nuovo":{"path":"nuovo","durability":"buffer","create":true}},
+        "sessions":{"plan":{"vaults":{"m":{"manage":true,"write":true},"nuovo":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let long = format!("registro/{}", "x".repeat(247));
+    assert_eq!(long.len(), 256);
+    for (sequence, key) in [
+        (long.as_str(), "plan/lungo/{n}"),
+        ("registro/arco-ken", "plan/registro/{n}"),
+    ] {
+        for _ in 0..2 {
+            let mut row = numbered("riga");
+            row["sequence"] = json!(sequence);
+            row["document"]["key"] = json!(key);
+            call(
+                &path,
+                "plan",
+                "corpus_transaction",
+                json!({"vault":"m","operations":[row]}),
+            );
+        }
+    }
+    let pack = folder.path().join("m.arcopack");
+    let run = |args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&path)
+            .arg("plan")
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    run(&["export", "m", "0", pack.to_str().unwrap(), "plan"]);
+    let mapping = folder.path().join("mappa.json");
+    std::fs::write(&mapping, r#"{"scopes":{}}"#).unwrap();
+    let restored = run(&[
+        "restore",
+        "nuovo",
+        "0",
+        pack.to_str().unwrap(),
+        mapping.to_str().unwrap(),
+    ]);
+    let pairs = restored["sequence_names"].as_array().unwrap();
+    assert_eq!(pairs.len(), 2, "{restored}");
+    let restored_name = |origin: &str| {
+        pairs.iter().find(|pair| pair["origin"] == origin).unwrap()["restored"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let short = restored_name("registro/arco-ken");
+    let namespace = short.trim_end_matches("/registro/arco-ken").to_owned();
+    let hashed = restored_name(&long);
+    assert_eq!(
+        hashed,
+        format!("{namespace}/h/{}", blake3::hash(long.as_bytes()))
+    );
+    assert_eq!(hashed.len(), 131);
+    let mut listed: Vec<&str> = restored["sequences"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|name| name.as_str().unwrap())
+        .collect();
+    listed.sort_unstable();
+    let mut expected = vec![short.as_str(), hashed.as_str()];
+    expected.sort_unstable();
+    assert_eq!(listed, expected);
+    call(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"merge","branch":restored["branch"]}),
+    );
+    let page = sequence_page(&path, "nuovo", &hashed, 0, 10);
+    assert_eq!(
+        numbers(&page),
+        [1, 2].map(|n| (n, format!("{namespace}/plan/lungo/{n}")))
+    );
+    let mut next = numbered("dopo il ripristino");
+    next["sequence"] = json!(hashed);
+    next["document"]["key"] = json!(format!("{namespace}/plan/lungo/{{n}}"));
+    let continued = call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"nuovo","operations":[next]}),
+    );
+    assert_eq!(continued["documents"][0]["number"], 3);
+}
+
+fn branches(config: &Path, vault: &str) -> Vec<Value> {
+    call(
+        config,
+        "plan",
+        "branch_control",
+        json!({"vault":vault,"action":"list"}),
+    )
+    .as_array()
+    .unwrap()
+    .clone()
+}
+
+fn incomplete(config: &Path, vault: &str) -> Vec<u64> {
+    branches(config, vault)
+        .iter()
+        .filter(|record| record["incomplete"] == true)
+        .map(|record| record["branch_id"].as_u64().unwrap())
+        .collect()
+}
+
+/// R-015: a restore stopped halfway (shutdown, kill, power) left an active branch that looked
+/// complete and could be merged. A finished restore now writes a note on its branch; an
+/// `arcopack` branch without it is listed as incomplete, its merge is refused (coord-01, Q1 a),
+/// and the next restore says so. The test makes that branch the way a crash leaves it: forked,
+/// active, with no note.
+#[test]
+fn a_restore_stopped_halfway_is_recognized_and_never_merged() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true},
+                  "nuovo":{"path":"nuovo","durability":"buffer","create":true}},
+        "sessions":{"plan":{"vaults":{"m":{"manage":true,"write":true},"nuovo":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    call(
+        &path,
+        "plan",
+        "corpus_transaction",
+        json!({"vault":"m","operations":[numbered("una riga")]}),
+    );
+    let pack = folder.path().join("m.arcopack");
+    let mapping = folder.path().join("mappa.json");
+    std::fs::write(&mapping, r#"{"scopes":{}}"#).unwrap();
+    let cli = |args: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&path)
+            .arg("plan")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    assert!(
+        cli(&["export", "m", "0", pack.to_str().unwrap(), "plan"])
+            .status
+            .success()
+    );
+    let restore = || {
+        let output = cli(&[
+            "restore",
+            "nuovo",
+            "0",
+            pack.to_str().unwrap(),
+            mapping.to_str().unwrap(),
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        (
+            serde_json::from_slice::<Value>(&output.stdout).unwrap(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    };
+
+    // A finished restore: its note, not incomplete, nothing said.
+    let (first, warning) = restore();
+    let done = first["branch"].as_u64().unwrap();
+    let record = branches(&path, "nuovo")
+        .into_iter()
+        .find(|record| record["branch_id"] == done)
+        .unwrap();
+    assert_eq!(
+        record["outcome_note"], "completo: 1 documenti, 1 nodi, 0 archi, 1 sequenze",
+        "{record}"
+    );
+    assert!(record.get("incomplete").is_none(), "{record}");
+    assert!(first.get("incomplete_restores").is_none(), "{first}");
+    assert!(warning.is_empty(), "{warning}");
+
+    // What a crash leaves: an active arcopack branch without the note.
+    let stopped = call(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"fork","branch":0,"name":"arcopack",
+            "premise":"Importazione isolata del grafo"}),
+    )["branch_id"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(incomplete(&path, "nuovo"), [stopped]);
+    let refused = call_error(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"merge","branch":stopped}),
+    );
+    assert!(
+        refused.contains(&format!(
+            "branch {stopped} is a restore that stopped before the end: discard it with branch_control discard"
+        )),
+        "{refused}"
+    );
+    // vault_status on a mounted vault lists it too.
+    let mut mcp = Mcp::start(&path, "plan");
+    let tool = |mcp: &mut Mcp, id: u64, name: &str, arguments: Value| {
+        let reply = mcp.send(json!({"jsonrpc":"2.0","id":id,"method":"tools/call",
+            "params":{"name":name,"arguments":arguments}}));
+        serde_json::from_str::<Value>(reply["result"]["content"][0]["text"].as_str().unwrap())
+            .unwrap()
+    };
+    tool(
+        &mut mcp,
+        1,
+        "branch_control",
+        json!({"vault":"nuovo","action":"list"}),
+    );
+    let status = tool(&mut mcp, 2, "vault_status", json!({"vault":"nuovo"}));
+    assert_eq!(status["incomplete_restores"], json!([stopped]), "{status}");
+    drop(mcp);
+
+    // The next restore says it, in the answer and in plain words.
+    let (second, warning) = restore();
+    assert_eq!(second["incomplete_restores"], json!([stopped]), "{second}");
+    assert!(
+        warning.contains(&format!(
+            "branches [{stopped}] are restores that stopped before the end"
+        )),
+        "{warning}"
+    );
+    assert_eq!(incomplete(&path, "nuovo"), [stopped]);
+
+    // Discarded, it is gone; a finished restore merges.
+    call(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"discard","branch":stopped,"outcome":"interrotto"}),
+    );
+    assert!(incomplete(&path, "nuovo").is_empty());
+    call(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"merge","branch":done}),
+    );
+}
+
+/// R-015: the sequence rows of an export. A session that sees every document exports every
+/// sequence whole. A restricted session never gets a pack with traces of documents it does not
+/// see: the export is refused whole (it was before R-015 too), so the filter of
+/// `sequence_names` and `sequence_numbers` is proved in the core test `sequence_visibility`.
+#[test]
+fn a_restricted_session_gets_no_pack_with_traces_of_invisible_sequences() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true,"main_branch_ring":"Secret"}},
+        "sessions":{
+            "plan":{"vaults":{"m":{"manage":true,"write":true,
+                "context":{"max_ring":"Secret","allowed_scopes":[1]}}}},
+            "ristretto":{"vaults":{"m":{"manage":true,
+                "context":{"max_ring":"Secret","allowed_scopes":[]}}}}
+        }
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let scope = call(
+        &path,
+        "plan",
+        "scope_register",
+        json!({"vault":"m","name":"riservato"}),
+    )["scope"]
+        .as_u64()
+        .unwrap();
+    assert_eq!(scope, 1);
+    for (sequence, key, scope) in [
+        ("visibile/registro", "plan/aperto/{n}", 0),
+        ("visibile/registro", "plan/aperto/{n}", 1),
+        ("nascosto/registro", "plan/chiuso/{n}", 1),
+        ("nascosto/registro", "plan/chiuso/{n}", 1),
+        ("nascosto/registro", "plan/chiuso/{n}", 1),
+    ] {
+        let mut row = numbered("riga");
+        row["sequence"] = json!(sequence);
+        row["document"]["key"] = json!(key);
+        row["document"]["scope"] = json!(scope);
+        call(
+            &path,
+            "plan",
+            "corpus_transaction",
+            json!({"vault":"m","operations":[row]}),
+        );
+    }
+    let export = |session: &str, file: &str| {
+        let pack = folder.path().join(file);
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&path)
+            .arg(session)
+            .args(["export", "m", "0", pack.to_str().unwrap(), "plan"])
+            .output()
+            .unwrap();
+        (output, pack)
+    };
+    let (output, pack) = export("plan", "intero.arcopack");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let whole: Value = serde_json::from_slice(&std::fs::read(pack).unwrap()).unwrap();
+    let sequences: Vec<(String, u64, usize)> = whole["sequences"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| {
+            (
+                s["name"].as_str().unwrap().to_owned(),
+                s["last"].as_u64().unwrap(),
+                s["entries"].as_array().unwrap().len(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sequences,
+        [
+            ("nascosto/registro".to_owned(), 3, 3),
+            ("visibile/registro".to_owned(), 2, 2)
+        ]
+    );
+    let (output, pack) = export("ristretto", "ristretto.arcopack");
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("export needs a session that sees every document of the branch")
+    );
+    assert!(!pack.exists());
+}
+
+/// E70 (revisore-01): a short sequence name can be the very `h/<hash>` a long one is restored
+/// under. The pack is refused before any branch, with both names, instead of halfway.
+#[test]
+fn two_sequences_restored_under_one_name_are_refused_before_the_branch() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true},
+                  "nuovo":{"path":"nuovo","durability":"buffer","create":true}},
+        "sessions":{"plan":{"vaults":{"m":{"manage":true,"write":true},"nuovo":{"manage":true,"write":true}}}}
+    });
+    std::fs::write(&path, config.to_string()).unwrap();
+    let long = "c".repeat(256);
+    let short = format!("h/{}", blake3::hash(long.as_bytes()));
+    for (sequence, key) in [
+        (long.as_str(), "plan/lungo/{n}"),
+        (short.as_str(), "plan/corto/{n}"),
+    ] {
+        let mut row = numbered("riga");
+        row["sequence"] = json!(sequence);
+        row["document"]["key"] = json!(key);
+        call(
+            &path,
+            "plan",
+            "corpus_transaction",
+            json!({"vault":"m","operations":[row]}),
+        );
+    }
+    let pack = folder.path().join("m.arcopack");
+    let mapping = folder.path().join("mappa.json");
+    std::fs::write(&mapping, r#"{"scopes":{}}"#).unwrap();
+    let cli = |args: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .arg("cli")
+            .arg(&path)
+            .arg("plan")
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    assert!(
+        cli(&["export", "m", "0", pack.to_str().unwrap(), "plan"])
+            .status
+            .success()
+    );
+    let before = call(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"list"}),
+    );
+    let output = cli(&[
+        "restore",
+        "nuovo",
+        "0",
+        pack.to_str().unwrap(),
+        mapping.to_str().unwrap(),
+    ]);
+    assert!(!output.status.success());
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        error.contains("two sequences of the arcopack would be restored under the same name")
+            && error.contains(&format!("\"{long}\""))
+            && error.contains(&format!("\"{short}\"")),
+        "{error}"
+    );
+    let after = call(
+        &path,
+        "plan",
+        "branch_control",
+        json!({"vault":"nuovo","action":"list"}),
+    );
+    assert_eq!(after, before, "a branch was created");
+}

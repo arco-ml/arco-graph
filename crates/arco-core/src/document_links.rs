@@ -83,6 +83,21 @@ pub struct DocumentLinkInput {
 }
 
 impl DocumentLinkInput {
+    /// Gives a numbered document's links its number, in the same turn as its key and title. The
+    /// links of a Markdown page were computed from the submitted key with `placeholder` where the
+    /// key has `{n}`: its alias and the targets resolved from its folder carry it. When the
+    /// placeholder is one no link text holds, replacing it equals computing the links from the
+    /// final key (R-015, E71).
+    pub fn number(&mut self, placeholder: &str, number: &str) {
+        for alias in &mut self.aliases {
+            *alias = alias.replace(placeholder, number);
+        }
+        for reference in &mut self.references {
+            let (DocumentTarget::Key(name) | DocumentTarget::Alias(name)) = &mut reference.target;
+            *name = name.replace(placeholder, number);
+        }
+    }
+
     pub(crate) fn prepare(&mut self, input: &CorpusInput) -> Result<()> {
         self.aliases.sort_unstable();
         self.aliases.dedup();
@@ -202,6 +217,14 @@ impl GraphSnapshot<'_> {
                 rkyv::from_bytes::<LinkRecord, ArchiveError>(&aligned(&bytes)).map_err(Error::from)
             })
             .transpose()
+    }
+
+    /// The aliases and references a visible document version was written with (K3b export).
+    pub fn document_link_input(&self, document: Uid) -> Result<Option<DocumentLinkInput>> {
+        if self.node(document)?.is_none() {
+            return Ok(None);
+        }
+        Ok(self.link_record(document)?.map(|record| record.links))
     }
 
     /// Visible, uniquely resolved document-to-document links. Source and target are logical

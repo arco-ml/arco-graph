@@ -137,7 +137,18 @@ pub struct CorpusDocument {
     pub scope: ScopeId,
     pub segments: Vec<Segment>,
     pub claims: Vec<ResolvedClaim>,
-    digest: [u8; 32],
+    pub(crate) digest: [u8; 32],
+}
+
+/// A readable document version, pinned to a storage view rather than a logical
+/// key's current head. Its revision may be the merge publication revision.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct DocumentVersion {
+    pub key: String,
+    pub uid: Uid,
+    pub branch: BranchId,
+    pub revision: RevSeq,
+    pub blake3: [u8; 32],
 }
 
 pub(crate) const DOCUMENT: u8 = 1;
@@ -156,6 +167,11 @@ fn prefix(tag: u8, branch: BranchId) -> Vec<u8> {
 
 fn named(tag: u8, branch: BranchId, id: &[u8; 32]) -> Vec<u8> {
     [prefix(tag, branch).as_slice(), id].concat()
+}
+
+/// The name by which the corpus tells two entities apart: canonical, lowercase, single spaces.
+pub fn entity_label(label: &str) -> String {
+    normalized(label)
 }
 
 pub(crate) fn normalized(label: &str) -> String {
@@ -263,9 +279,34 @@ pub struct DocumentWrite {
     pub sequence: Option<String>,
     /// The entity this document describes and its fields. `None` writes a version without them.
     pub fields: Option<crate::fields::DocumentFields>,
+    /// For a numbered document whose links were computed from its key with a placeholder in
+    /// place of `{n}`: the placeholder, which takes the number in the links. A `{n}` that a
+    /// link's own text holds stays, as it would computing the links from the final key.
+    /// `None` numbers every `{n}` of the links.
+    pub links_placeholder: Option<String>,
 }
 
 impl DocumentWrite {
+    /// Validate final, unnumbered content without opening or writing a vault. Checks the same
+    /// input, fields and explicit links as a public transaction. This is not a check of CAS,
+    /// branch policy, endpoint visibility or sequence allocation. A numbered writer must still
+    /// derive and prepare its final links in the exclusive turn, after numbering (R-015 B4).
+    pub fn validate_final_input(&self) -> Result<()> {
+        if self.input.key.starts_with(crate::project::RESERVED) {
+            return Err(Error::Invalid(
+                "document keys under arco-graph/ are kept by the vault for its project and register",
+            ));
+        }
+        check_input(&self.input)?;
+        if let Some(fields) = &self.fields {
+            crate::fields::check(fields)?;
+        }
+        if let Some(links) = &self.links {
+            links.clone().prepare(&self.input)?;
+        }
+        Ok(())
+    }
+
     pub fn new(input: CorpusInput) -> Self {
         Self {
             input,
@@ -274,6 +315,7 @@ impl DocumentWrite {
             links: None,
             sequence: None,
             fields: None,
+            links_placeholder: None,
         }
     }
 }
@@ -400,6 +442,7 @@ impl Vault {
             links,
             sequence: None,
             fields: None,
+            links_placeholder: None,
         };
         match self.transact(branch, vec![write]) {
             // The single-document API keeps its synchronization error.
@@ -448,6 +491,17 @@ impl Vault {
         self.transact_with_selections_for(branch, reader, guards, Vec::new(), writes)
     }
 
+    /// Internal project/register writes may use the keys reserved to the vault.
+    pub(crate) fn transact_kept(
+        &self,
+        branch: BranchId,
+        reader: Option<&arco_proto::ReadContext>,
+        guards: Vec<Guard>,
+        writes: Vec<DocumentWrite>,
+    ) -> Result<Vec<Written>> {
+        self.transact_prepared_for(branch, reader, guards, Vec::new(), writes, |_, _| Ok(None))
+    }
+
     /// [`Vault::transact_guarded_for`] with select guards too (G11). Each one is checked in
     /// the writer's turn, after the key guards: the entities its selection answers at the head
     /// must be those it answered at its revision, seen by the same reader. If not, nothing is
@@ -461,6 +515,50 @@ impl Vault {
         guards: Vec<Guard>,
         selections: Vec<SelectGuard>,
         writes: Vec<DocumentWrite>,
+    ) -> Result<Vec<Written>> {
+        self.transact_with_selections_and_links_for(
+            branch,
+            reader,
+            guards,
+            selections,
+            writes,
+            |_, _| Ok(None),
+        )
+    }
+
+    /// Like [`Vault::transact_with_selections_for`], but lets the caller derive links from
+    /// each final document input, after numbering in the exclusive writer's turn (R-015 B4).
+    /// The callback receives the operation's index; `Some` replaces its submitted links,
+    /// while `None` keeps them. An error writes nothing and consumes no sequence number.
+    /// Derivation must not acquire this vault's writer lock again. The core knows no format.
+    pub fn transact_with_selections_and_links_for(
+        &self,
+        branch: BranchId,
+        reader: Option<&arco_proto::ReadContext>,
+        guards: Vec<Guard>,
+        selections: Vec<SelectGuard>,
+        writes: Vec<DocumentWrite>,
+        derive_links: impl FnMut(usize, &CorpusInput) -> Result<Option<DocumentLinkInput>>,
+    ) -> Result<Vec<Written>> {
+        if writes
+            .iter()
+            .any(|write| write.input.key.starts_with(crate::project::RESERVED))
+        {
+            return Err(Error::Invalid(
+                "document keys under arco-graph/ are kept by the vault for its project and register",
+            ));
+        }
+        self.transact_prepared_for(branch, reader, guards, selections, writes, derive_links)
+    }
+
+    fn transact_prepared_for(
+        &self,
+        branch: BranchId,
+        reader: Option<&arco_proto::ReadContext>,
+        guards: Vec<Guard>,
+        selections: Vec<SelectGuard>,
+        writes: Vec<DocumentWrite>,
+        mut derive_links: impl FnMut(usize, &CorpusInput) -> Result<Option<DocumentLinkInput>>,
     ) -> Result<Vec<Written>> {
         if writes.is_empty() {
             return Err(Error::Invalid("a transaction needs at least one document"));
@@ -550,7 +648,7 @@ impl Vault {
         let mut numbers = Vec::with_capacity(writes.len());
         let mut checked = Vec::with_capacity(writes.len());
         let mut keys = std::collections::BTreeSet::new();
-        for mut write in writes {
+        for (index, mut write) in writes.into_iter().enumerate() {
             let number = match write.sequence.take() {
                 Some(name) => {
                     let last = match counters.get(&name) {
@@ -563,6 +661,10 @@ impl Vault {
                     let placeholder = crate::sequence::NUMBER_PLACEHOLDER;
                     write.input.key = write.input.key.replace(placeholder, &text);
                     write.input.title = write.input.title.replace(placeholder, &text);
+                    if let Some(links) = &mut write.links {
+                        let placeholder = write.links_placeholder.as_deref().unwrap_or(placeholder);
+                        links.number(placeholder, &text);
+                    }
                     if let Some(fields) = &mut write.fields {
                         crate::fields::number_fields(fields, number);
                     }
@@ -571,6 +673,9 @@ impl Vault {
                 }
                 None => None,
             };
+            if let Some(links) = derive_links(index, &write.input)? {
+                write.links = Some(links);
+            }
             if let Some(submitted) = &mut write.links {
                 submitted.prepare(&write.input)?;
             }
@@ -785,6 +890,7 @@ impl Vault {
             fields,
             ..
         } = write;
+        self.zone_accepts(input.ring)?;
         if !crate::acl::branch_accepts(record, input.ring, input.scope, self.main_branch_ring) {
             return Err(Error::AclBranchViolation);
         }
@@ -891,6 +997,7 @@ impl Vault {
             original: std::mem::take(&mut input.original),
             access_ring: input.ring,
             scope_id: input.scope,
+            key: None,
         });
         let mut entities = BTreeMap::new();
         for entity in input
@@ -937,6 +1044,7 @@ impl Vault {
                     original: entity.name.as_bytes().to_vec(),
                     access_ring: input.ring,
                     scope_id: input.scope,
+                    key: None,
                 });
                 created.insert(id, index);
                 EntityNode::Pending(index)
@@ -983,7 +1091,7 @@ impl Vault {
     }
 }
 
-type DocumentVersion = ([u8; 49], fjall::UserValue);
+type StoredDocumentVersion = ([u8; 49], fjall::UserValue);
 
 impl GraphSnapshot<'_> {
     /// Resolve the same identity keys used by import, keeping separate compartments separate.
@@ -1080,7 +1188,7 @@ impl GraphSnapshot<'_> {
         Ok(None)
     }
 
-    pub(crate) fn corpus_versions(&self) -> Result<Vec<DocumentVersion>> {
+    pub(crate) fn corpus_versions(&self) -> Result<Vec<StoredDocumentVersion>> {
         let mut versions = BTreeMap::new();
         for &(branch, at) in &self.lineage {
             for entry in self
@@ -1127,6 +1235,127 @@ impl GraphSnapshot<'_> {
         Ok(self.node(document.uid)?.map(|_| document))
     }
 
+    /// Resolve content known by hash through this branch's retained lineage.
+    /// Hidden historical versions are not returned; no active head is replaced.
+    pub fn corpus_document_version(
+        &self,
+        key: &str,
+        hash: &[u8; 32],
+    ) -> Result<Option<DocumentVersion>> {
+        self.document_version_exact(key, hash, None)
+    }
+
+    fn document_version_exact(
+        &self,
+        key: &str,
+        hash: &[u8; 32],
+        uid: Option<Uid>,
+    ) -> Result<Option<DocumentVersion>> {
+        for &(branch, limit) in self.lineage.iter().rev() {
+            let record = crate::history::branch_record(&self.inner, self.keys, branch)?;
+            if self
+                .context
+                .as_ref()
+                .is_some_and(|c| !crate::acl::branch_visible(&record, c))
+            {
+                continue;
+            }
+            let mut start = prefix(DOCUMENT, branch);
+            start.extend(blake3::hash(key.as_bytes()).as_bytes());
+            let mut candidates = vec![];
+            for entry in self.inner.prefix(&self.keys[CORPUS], start) {
+                let (stored, bytes) = entry.into_inner()?;
+                let stored: [u8; 49] = crate::number(&stored)?;
+                let revision = RevSeq::from_be_bytes(crate::number(&stored[41..])?);
+                if revision <= limit {
+                    candidates.push((revision, bytes));
+                }
+            }
+            for (revision, bytes) in candidates.into_iter().rev() {
+                let doc = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?;
+                if uid.is_some_and(|wanted| wanted != doc.uid) {
+                    continue;
+                }
+                let mut historical =
+                    GraphSnapshot::open(self.inner.clone(), self.keys, branch, Some(revision))?;
+                historical.context = self.context.clone();
+                if let Some(node) = historical.node(doc.uid)?
+                    && node.raw_blob_id == *hash
+                {
+                    return Ok(Some(DocumentVersion {
+                        key: key.into(),
+                        uid: doc.uid,
+                        branch,
+                        revision,
+                        blake3: *hash,
+                    }));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// Recover the portable document identity of an existing local citation.
+    pub fn cited_document_version(
+        &self,
+        citation: &arco_proto::EdgeCitation,
+    ) -> Result<Option<DocumentVersion>> {
+        let record = crate::history::branch_record(&self.inner, self.keys, citation.branch)?;
+        if self
+            .context
+            .as_ref()
+            .is_some_and(|c| !crate::acl::branch_visible(&record, c))
+        {
+            return Ok(None);
+        }
+        let mut historical = GraphSnapshot::open(
+            self.inner.clone(),
+            self.keys,
+            citation.branch,
+            Some(citation.revision),
+        )?;
+        historical.context = self.context.clone();
+        let Some(node) = historical.node(citation.document)? else {
+            return Ok(None);
+        };
+        let doc = historical
+            .corpus_documents()?
+            .into_iter()
+            .find(|d| d.uid == citation.document);
+        let Some(doc) = doc else {
+            // Legacy writers could cite a still-readable UID after another
+            // version became active. Recover its key through retained records.
+            for &(branch, limit) in historical.lineage.iter().rev() {
+                for entry in historical
+                    .inner
+                    .prefix(&historical.keys[CORPUS], prefix(DOCUMENT, branch))
+                {
+                    let (key, bytes) = entry.into_inner()?;
+                    let key: [u8; 49] = crate::number(&key)?;
+                    if RevSeq::from_be_bytes(crate::number(&key[41..])?) > limit {
+                        continue;
+                    }
+                    let doc = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?;
+                    if doc.uid == citation.document {
+                        return historical.document_version_exact(
+                            &doc.key,
+                            &node.raw_blob_id,
+                            Some(doc.uid),
+                        );
+                    }
+                }
+            }
+            return Ok(None);
+        };
+        Ok(Some(DocumentVersion {
+            key: doc.key,
+            uid: doc.uid,
+            branch: citation.branch,
+            revision: citation.revision,
+            blake3: node.raw_blob_id,
+        }))
+    }
+
     /// Resolve one logical document key to its visible active version and classification.
     pub fn corpus_document_node(
         &self,
@@ -1155,6 +1384,8 @@ pub(crate) fn merge_changes(
         ENTITY,
         crate::sequence::SEQUENCE,
         crate::sequence::SEQUENCE_ENTRY,
+        crate::node_keys::NODE_KEY,
+        crate::node_keys::KEY_OF_NODE,
     ] {
         let mut latest_local = BTreeMap::new();
         for entry in child

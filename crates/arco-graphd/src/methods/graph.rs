@@ -26,6 +26,16 @@ struct Node {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct GetNode {
+    #[serde(flatten)]
+    view: View,
+    uid: Option<Uid>,
+    /// K1c: the stable key `<progetto>:<tipo>/<nome>` instead of the UID.
+    key: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct UpdateNode {
     #[serde(flatten)]
     view: View,
@@ -125,17 +135,40 @@ pub(super) const GET_NODE: Method = Method {
     name: "graph_get_node",
     description: "Read a visible node and its cognitive metadata",
     access: Access::Read,
-    required: &["uid"],
-    optional: VIEW,
-    schema: None,
+    required: &[],
+    optional: &["branch", "revision", "uid", "key"],
+    schema: Some(uid_or_key),
     federation: false,
     run: Run::View(get_node),
 };
 
+fn uid_or_key(schema: &mut Value, _: &Limits) {
+    schema["anyOf"] = json!([{"required":["uid"]},{"required":["key"]}]);
+}
+
+/// A node read by UID answers as before v0.9.3, with `key` added only when the node has one.
+/// Read by key, the answer also names the UID; a key nobody visible holds answers null.
 fn get_node(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
-    let p: Node = serde_json::from_value(parameters)?;
+    let p: GetNode = serde_json::from_value(parameters)?;
     let view = p.view.open(call.vault(), call.context())?;
-    let node = view.node(p.uid)?.map(|n| json!({"kind":n.kind,"status":n.status,"horizon":n.horizon,"access_ring":n.access_ring,"scope_id":n.scope_id}));
+    let (uid, by_key) = match (p.uid, p.key) {
+        (Some(uid), None) => (Some(uid), false),
+        (None, Some(key)) => (view.node_by_key(&key)?, true),
+        _ => return Err("graph_get_node takes exactly one of uid and key".into()),
+    };
+    let mut node = Value::Null;
+    if let Some(uid) = uid
+        && let Some(n) = view.node(uid)?
+    {
+        node = json!({"kind":n.kind,"status":n.status,"horizon":n.horizon,"access_ring":n.access_ring,"scope_id":n.scope_id});
+        if let Some(key) = view.node_key(uid)? {
+            node["key"] = json!(key);
+        }
+    }
+    let uid = if node.is_null() { None } else { uid };
+    if by_key {
+        return Ok(json!({"node":node,"uid":uid}));
+    }
     Ok(json!({"node":node}))
 }
 

@@ -196,11 +196,18 @@ fn document_write(
         return Err("document classification is outside this context".into());
     }
     let links = if operation.document_format == Some(Format::Markdown) {
-        Some(markdown_document_links(
-            &document.key,
-            std::str::from_utf8(&document.original)?,
-            service.document_reference_profile(vault)?,
-        ))
+        let text = std::str::from_utf8(&document.original)?;
+        // Numbered pages are extracted in the writer's turn, from the actual final key.
+        // Synthetic keys can change format-dependent recognition (notably TLDR headings).
+        if operation.sequence.is_none() {
+            Some(markdown_document_links(
+                &document.key,
+                text,
+                service.document_reference_profile(vault)?,
+            ))
+        } else {
+            None
+        }
     } else {
         None
     };
@@ -211,6 +218,7 @@ fn document_write(
         links,
         sequence: operation.sequence,
         fields,
+        links_placeholder: None,
     })
 }
 
@@ -305,6 +313,17 @@ fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
             GuardKind::Select(selection) => selections.push(selection),
         }
     }
+    let deferred_links: Vec<_> = p
+        .operations
+        .iter()
+        .map(|operation| {
+            operation.sequence.is_some() && operation.document_format == Some(Format::Markdown)
+        })
+        .collect();
+    let profile = call
+        .call
+        .service
+        .document_reference_profile(call.call.vault)?;
     let writes = p
         .operations
         .into_iter()
@@ -317,12 +336,21 @@ fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
             )
         })
         .collect::<Result<Vec<_>>>()?;
-    let documents = vault.transact_with_selections_for(
+    let documents = vault.transact_with_selections_and_links_for(
         p.view.branch,
         Some(call.context()),
         guards,
         selections,
         writes,
+        |index, document| {
+            if !deferred_links[index] {
+                return Ok(None);
+            }
+            // document_write has already checked UTF-8 before entering the writer's turn.
+            let text = std::str::from_utf8(&document.original)
+                .map_err(|_| arco_core::Error::Invalid("Markdown document is not UTF-8"))?;
+            Ok(Some(markdown_document_links(&document.key, text, profile)))
+        },
     )?;
     let written = documents.iter().any(|item| item.written);
     let revision = documents

@@ -94,6 +94,22 @@ pub struct Service {
     catalog: std::sync::OnceLock<Value>,
 }
 
+/// A comparison uses an already mounted vault, or a temporary offline reader. It must not
+/// create a missing vault, build configured field indexes, write an owner note or start work.
+pub(crate) enum ComparisonVault {
+    Mounted(Arc<Mounted>),
+    Offline(Box<Vault>),
+}
+
+impl ComparisonVault {
+    pub(crate) fn vault(&self) -> &Vault {
+        match self {
+            Self::Mounted(m) => &m.vault,
+            Self::Offline(v) => v,
+        }
+    }
+}
+
 impl Service {
     pub fn load(path: &Path) -> Result<Self> {
         let (config, tokens) = Config::load(path)?;
@@ -214,6 +230,15 @@ impl Service {
             Err(error) if error.is_locked() => {
                 return Err(owner::locked_message(&config.path).into());
             }
+            // E-94e0b29d0a08 (coord-01, b6321642): the names go only to management; the
+            // others learn how many there are.
+            Err(arco_core::Error::SharedZoneHolds { count, .. }) if !permission.manage => {
+                return Err(arco_core::Error::SharedZoneHolds {
+                    count,
+                    names: Vec::new(),
+                }
+                .into());
+            }
             opened => opened?,
         };
         // Builds the index of a field declared since the last mount; no write when unchanged.
@@ -239,6 +264,34 @@ impl Service {
         }
         mounted.insert(name.into(), Arc::clone(&vault));
         Ok(vault)
+    }
+
+    pub(crate) fn comparison_vault(
+        &self,
+        session: &Session,
+        name: &str,
+    ) -> Result<Option<ComparisonVault>> {
+        session.permission(name)?;
+        let config = self.config.vaults.get(name).ok_or("unknown vault")?;
+        if let Some(mounted) = self
+            .mounted
+            .lock()
+            .map_err(|_| "vault manager unavailable")?
+            .get(name)
+        {
+            return Ok(Some(ComparisonVault::Mounted(Arc::clone(mounted))));
+        }
+        if !config.path.join("version").is_file() {
+            return Ok(None);
+        }
+        let (durability, options) = open_options(config);
+        let opened = match Vault::open_with_options(&config.path, durability, options) {
+            Err(error) if error.is_locked() => {
+                return Err(owner::locked_message(&config.path).into());
+            }
+            other => other?,
+        };
+        Ok(Some(ComparisonVault::Offline(Box::new(opened))))
     }
 
     /// Unmounts a vault nobody else is using; the caller has checked the permission.
@@ -397,5 +450,6 @@ fn open_options(config: &crate::config::VaultConfig) -> (PersistMode, VaultOptio
         options.block_cache_bytes = mb << 20;
     }
     options.main_branch_ring = config.main_branch_ring;
+    options.shared_zone = config.shared_zone;
     (durability, options)
 }

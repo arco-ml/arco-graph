@@ -28,9 +28,9 @@ fn response(id: Value, payload: Result<Value>) -> Value {
         Ok(result) => json!({"jsonrpc":"2.0","id":id,"result":result}),
         Err(error) => {
             REASON.with(|reason| *reason.borrow_mut() = Some(log_reason(error.as_ref())));
-            match conflict(error.as_ref()) {
-                Some(data) => json!({"jsonrpc":"2.0","id":id,"error":{
-                    "code":DOCUMENT_CHANGED,"message":error.to_string(),"data":data}}),
+            match structured(error.as_ref()) {
+                Some((code, data)) => json!({"jsonrpc":"2.0","id":id,"error":{
+                    "code":code,"message":error.to_string(),"data":data}}),
                 None => error_response(id, -32000, &error.to_string()),
             }
         }
@@ -41,23 +41,37 @@ fn response(id: Value, payload: Result<Value>) -> Value {
 /// alike. The message keeps the text of before, so a reader of the text still works.
 pub(crate) const DOCUMENT_CHANGED: i32 = -32010;
 
-/// The data of a conflict: the key and the active version the writer found (null when the
-/// document is absent or the session does not see it).
-fn conflict(error: &(dyn std::error::Error + 'static)) -> Option<Value> {
+/// K2: the JSON-RPC code of a write refused by the shared zone of a project, because its ring
+/// is above Operational. The message keeps the text, for the readers of the text.
+pub(crate) const SHARED_ZONE_RING: i32 = -32011;
+
+/// The code and the data of a refusal that has its own code. A conflict carries the key and the
+/// active version the writer found (null when the document is absent or the session does not
+/// see it); a shared zone refusal carries the ring it refused.
+fn structured(error: &(dyn std::error::Error + 'static)) -> Option<(i32, Value)> {
     match error.downcast_ref::<arco_core::Error>()? {
-        arco_core::Error::DocumentChanged { key, active } => {
-            Some(json!({"conflict":"document_changed","key":key,"active":active}))
-        }
-        // G11: the same conflict for a select guard, with how many entities entered and left.
+        arco_core::Error::DocumentChanged { key, active } => Some((
+            DOCUMENT_CHANGED,
+            json!({"conflict":"document_changed","key":key,"active":active}),
+        )),
+        arco_core::Error::SharedZoneRing { ring } => Some((
+            SHARED_ZONE_RING,
+            json!({"refused":"shared_zone","ring":ring}),
+        )),
+        arco_core::Error::SharedZoneHolds { count, names } => Some((
+            SHARED_ZONE_RING,
+            json!({"refused":"shared_zone","above":count,"first":names}),
+        )),
         arco_core::Error::SelectionChanged {
             key,
             revision,
             entered,
             left,
-        } => Some(
+        } => Some((
+            DOCUMENT_CHANGED,
             json!({"conflict":"document_changed","key":key,"active":null,
-            "guard":"select","revision":revision,"entered":entered,"left":left}),
-        ),
+                "guard":"select","revision":revision,"entered":entered,"left":left}),
+        )),
         _ => None,
     }
 }
@@ -312,7 +326,7 @@ fn answer(
                             *reason.borrow_mut() = Some(log_reason(error.as_ref()));
                         });
                         let mut result = json!({"content":[{"type":"text","text":error.to_string()}],"isError":true});
-                        if let Some(data) = conflict(error.as_ref()) {
+                        if let Some((_, data)) = structured(error.as_ref()) {
                             result["structuredContent"] = data;
                         }
                         result
@@ -336,6 +350,23 @@ fn answer(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_zone_refusal_leaves_the_names_out_of_the_log() {
+        let error = arco_core::Error::SharedZoneHolds {
+            count: 2,
+            names: vec!["riservato/uno".into(), "arco-graph:segreto/x".into()],
+        };
+        let reason = log_reason(&error);
+        assert!(
+            !reason.contains("riservato") && !reason.contains("segreto"),
+            "{reason}"
+        );
+        assert!(
+            reason.contains("holds 2 documents or nodes above Operational"),
+            "{reason}"
+        );
+    }
 
     #[test]
     fn a_refusal_reason_keeps_no_quoted_text_and_ids_carry_no_token() {

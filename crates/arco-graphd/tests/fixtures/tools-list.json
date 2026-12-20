@@ -132,6 +132,31 @@
       "name": "corpus_purge"
     },
     {
+      "description": "Set the project of the vault, under which its shared knowledge is exported (K3). Changing it needs replace, and writes a register line",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "description": "Lowercase ASCII letters and digits, with - _ or .",
+            "type": "string"
+          },
+          "replace": {
+            "description": "Needed to change a project already set; the change writes a register line",
+            "type": "boolean"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault",
+          "project"
+        ],
+        "type": "object"
+      },
+      "name": "vault_set_project"
+    },
+    {
       "description": "Commit a graph batch with cognitive node and edge metadata",
       "inputSchema": {
         "additionalProperties": false,
@@ -144,7 +169,7 @@
                 "type": "array"
               },
               "nodes": {
-                "description": "Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255).",
+                "description": "Each node takes kind, original bytes, access_ring, scope_id, optional status and horizon (0–255), and an optional stable key <progetto>:<tipo>/<nome>, unique in the branch and never reused.",
                 "type": "array"
               }
             },
@@ -273,6 +298,18 @@
       "description": "Read a visible node and its cognitive metadata",
       "inputSchema": {
         "additionalProperties": false,
+        "anyOf": [
+          {
+            "required": [
+              "uid"
+            ]
+          },
+          {
+            "required": [
+              "key"
+            ]
+          }
+        ],
         "oneOf": null,
         "properties": {
           "branch": {
@@ -302,6 +339,9 @@
             },
             "type": "object"
           },
+          "key": {
+            "type": "string"
+          },
           "revision": {
             "minimum": 0,
             "type": "integer"
@@ -315,8 +355,7 @@
           }
         },
         "required": [
-          "vault",
-          "uid"
+          "vault"
         ],
         "type": "object"
       },

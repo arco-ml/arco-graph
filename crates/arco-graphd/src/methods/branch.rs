@@ -145,7 +145,19 @@ fn control(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     action.access().check(call.call.permission)?;
     let (vault, context) = (call.vault(), call.context());
     match action {
-        BranchAction::List => Ok(serde_json::to_value(vault.branches_for(context)?)?),
+        BranchAction::List => {
+            // R-015: a restore that stopped halfway says so (`incomplete`).
+            let records = vault.branches_for(context)?;
+            let mut listed = Vec::with_capacity(records.len());
+            for record in &records {
+                let mut item = serde_json::to_value(record)?;
+                if arco_doc::incomplete_restore(record) {
+                    item["incomplete"] = json!(true);
+                }
+                listed.push(item);
+            }
+            Ok(Value::Array(listed))
+        }
         BranchAction::Fork {
             branch,
             name,
@@ -163,6 +175,14 @@ fn control(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
                 .into_iter()
                 .find(|r| r.branch_id == branch)
                 .ok_or("unknown branch")?;
+            // coord-01, Q1 (a): a restore that stopped halfway is never merged.
+            if arco_doc::incomplete_restore(&record) {
+                return Err(format!(
+                    "branch {branch} is a restore that stopped before the end: discard it with \
+                     branch_control discard and restore the pack again"
+                )
+                .into());
+            }
             vault.snapshot_for(record.parent_branch, None, context)?;
             Ok(json!({"revision":vault.merge(branch)?}))
         }

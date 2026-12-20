@@ -262,6 +262,11 @@ impl Vault {
             sourcing.validate(&base, &record, self.main_branch_ring)?;
         }
 
+        crate::node_keys::check_new(
+            &base,
+            input.nodes.iter().filter_map(|node| node.key.as_deref()),
+            self.ring_ceiling.is_some(),
+        )?;
         let revision = next_revision(&base.inner, &self.keys)?;
         let mut next_uid = u64::from_be_bytes(counter(&base.inner, &self.keys, NEXT_UID)?);
         let first_new_pred = u32::from_be_bytes(counter(&base.inner, &self.keys, NEXT_PRED)?);
@@ -284,6 +289,7 @@ impl Vault {
             if node.kind.trim().is_empty() {
                 return Err(Error::Invalid("node kind is empty"));
             }
+            self.zone_accepts(node.access_ring)?;
             if !acl::branch_accepts(
                 &record,
                 node.access_ring,
@@ -294,6 +300,17 @@ impl Vault {
             }
             let uid = next_uid;
             next_uid = next_uid.checked_add(1).ok_or(Error::Exhausted(NEXT_UID))?;
+            if let Some(key) = &node.key {
+                crate::node_keys::stage(
+                    &mut batch,
+                    &self.keys,
+                    branch,
+                    revision,
+                    uid,
+                    key,
+                    self.ring_ceiling.is_some(),
+                );
+            }
             let kind = text::canonical_label(&node.kind);
             let indexed = self
                 .native_text_max_bytes
