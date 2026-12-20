@@ -80,6 +80,20 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             }
         }
         ("import", args) => import::run(service, session, args),
+        ("dichiara-segreto", []) => {
+            // K6: the value comes from stdin, never from the command line; only hashes go out.
+            let value = std::io::read_to_string(std::io::stdin())?;
+            let value = value.trim_end_matches(['\r', '\n']);
+            if value.is_empty() {
+                return Err("dichiara-segreto reads the value from standard input".into());
+            }
+            let hashes: Vec<_> = arco_doc::declare_secret(value)
+                .into_iter()
+                .map(|secret| json!({"blake3":secret.blake3.to_hex().to_string(),"bytes":secret.bytes}))
+                .collect();
+            print(json!(hashes));
+            Ok(())
+        }
         ("document-links", [vault, branch, revision @ ..]) => {
             let revision = match revision {
                 [] => None,
@@ -112,7 +126,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             } else {None};
             let mounted = service.vault(session, name)?;
             let context = crate::service::session_context(&mounted.vault, permission)?;
-            let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage)?;
+            let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage, &service.config.vaults.get(name).ok_or("unknown vault")?.declared_secrets()?)?;
             print(serde_json::to_value(written)?);
             Ok(())
         }
@@ -154,7 +168,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
         }
 
         ("sync", args) => sync::run(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify or rebuild".into()),
+        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild or dichiara-segreto".into()),
     }
 }
 

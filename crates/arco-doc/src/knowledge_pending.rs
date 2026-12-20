@@ -483,6 +483,7 @@ pub fn export_knowledge_with_operational(
     is_text: bool,
     operational: Option<&Vault>,
     names: bool,
+    declared: &[crate::DeclaredSecret],
 ) -> Result<KnowledgeExport> {
     if operational.is_some_and(|op| std::ptr::eq(vault, op)) {
         return Err("the operational vault must differ from the shared vault".into());
@@ -492,7 +493,8 @@ pub fn export_knowledge_with_operational(
         .map(|op| op.knowledge_state(&project))
         .transpose()?
         .unwrap_or_default();
-    let (data, problems) = collect(vault, context, names, 0, &state.references)?;
+    let (mut data, problems) = collect(vault, context, names, 0, &state.references)?;
+    data.declared = declared.to_vec();
     if let Some(p) = problems.first() {
         return Err(format!("{}: {}", p.chiave.as_deref().unwrap_or("import"), p.motivo).into());
     }

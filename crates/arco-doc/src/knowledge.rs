@@ -54,6 +54,9 @@ pub struct KnowledgeExport {
     /// Documents whose title, segments, claims or fields hold text that is not NFC: the file has
     /// it in NFC, so that text does not come back byte for byte (the original does).
     pub testi_normalizzati: Vec<String>,
+    /// K6: texts where a path inside the repository was made relative.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub percorsi_resi_relativi: Vec<crate::Relativized>,
 }
 
 /// Canonical JSON: every string in NFC, object keys in byte order at every depth, no spaces, a
@@ -246,10 +249,11 @@ pub fn export_knowledge(
     repo: &Path,
     names: bool,
 ) -> Result<KnowledgeExport> {
-    crate::export_knowledge_with_operational(vault, context, repo, false, None, names)
+    crate::export_knowledge_with_operational(vault, context, repo, false, None, names, &[])
 }
 
-pub(crate) fn write_knowledge(data: ExportData, repo: &Path) -> Result<KnowledgeExport> {
+pub(crate) fn write_knowledge(mut data: ExportData, repo: &Path) -> Result<KnowledgeExport> {
+    crate::knowledge_forbidden::guard(&mut data, repo, FOLDER, "json")?;
     let mut files = BTreeMap::new();
     let mut index = Vec::new();
     for (key, (file, entry)) in data.files {
@@ -274,6 +278,8 @@ pub(crate) struct ExportData {
     pub known_keys: BTreeSet<String>,
     pub sequences: Vec<Value>,
     pub report: KnowledgeExport,
+    /// K6: the secrets declared for this vault; an export that holds one is refused.
+    pub declared: Vec<crate::DeclaredSecret>,
 }
 
 pub(crate) fn collect_knowledge(
@@ -305,6 +311,14 @@ pub(crate) fn collect_knowledge_on(
             let quoted: Vec<_> = first.iter().map(|name| format!("\"{name}\"")).collect();
             text.push_str("; the first: ");
             text.push_str(&quoted.join(", "));
+            for name in &first {
+                let file = file_of(&document_key(&project, name))
+                    .map(|file| file.trim_end_matches(".json").to_owned())
+                    .unwrap_or_else(|_| "indice".to_owned());
+                text.push_str(&format!(
+                    "; file conoscenza/{{arco,testo}}/{file} node \"{name}\" field anello: ring above Operational"
+                ));
+            }
         }
         return Err(text.into());
     }
@@ -560,12 +574,14 @@ pub(crate) fn collect_knowledge_on(
         nodi_di_altri_progetti: other_projects,
         archi_saltati: skipped,
         testi_normalizzati: normalized_texts,
+        percorsi_resi_relativi: vec![],
     };
     Ok(ExportData {
         files,
         known_keys: keys.into_values().collect(),
         sequences,
         report,
+        declared: vec![],
     })
 }
 

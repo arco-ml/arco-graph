@@ -68,6 +68,9 @@ pub(crate) struct VaultConfig {
     /// write and every branch stay at Public or Operational. Off by default, as before.
     #[serde(default)]
     pub(crate) shared_zone: bool,
+    /// K6: secrets that stop an export of this vault, by hash: never in clear text here.
+    #[serde(default)]
+    declared_secrets: Vec<SecretHash>,
     #[serde(skip)]
     pub(crate) codec: Option<Codec>,
     #[serde(skip)]
@@ -117,6 +120,32 @@ impl Session {
 }
 
 const MAX_REQUEST_CEILING: u64 = 1024 * 1024 * 1024;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SecretHash {
+    blake3: String,
+    bytes: usize,
+}
+
+impl VaultConfig {
+    pub(crate) fn declared_secrets(&self) -> Result<Vec<arco_doc::DeclaredSecret>> {
+        self.declared_secrets
+            .iter()
+            .map(|secret| {
+                let blake3 = blake3::Hash::from_hex(&secret.blake3)
+                    .map_err(|_| "declared_secrets: blake3 must be 64 hex characters")?;
+                if secret.bytes == 0 {
+                    return Err("declared_secrets: bytes must be above zero".into());
+                }
+                Ok(arco_doc::DeclaredSecret {
+                    blake3,
+                    bytes: secret.bytes,
+                })
+            })
+            .collect()
+    }
+}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

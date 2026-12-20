@@ -22,6 +22,8 @@ mod ken_release;
 mod knowledge_compare;
 #[path = "transports/knowledge_export.rs"]
 mod knowledge_export;
+#[path = "transports/knowledge_forbidden.rs"]
+mod knowledge_forbidden;
 #[path = "transports/knowledge_import.rs"]
 mod knowledge_import;
 #[path = "transports/knowledge_text.rs"]

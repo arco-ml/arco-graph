@@ -183,13 +183,14 @@ pub fn export_knowledge_text(
     repo: &Path,
     names: bool,
 ) -> Result<KnowledgeExport> {
-    crate::export_knowledge_with_operational(vault, context, repo, true, None, names)
+    crate::export_knowledge_with_operational(vault, context, repo, true, None, names, &[])
 }
 
 pub(crate) fn write_knowledge_text(
     mut data: crate::knowledge::ExportData,
     repo: &Path,
 ) -> Result<KnowledgeExport> {
+    crate::knowledge_forbidden::guard(&mut data, repo, FOLDER, "md")?;
     let mut files = BTreeMap::new();
     let mut nodes = Vec::new();
     for (key, (_, entry)) in data.files {

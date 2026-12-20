@@ -1,0 +1,416 @@
+//! K6: what stops an export, from the real entry point, on E1 and E2. Each refusal names file,
+//! node, field and kind, never the value, and leaves the folder as it was. A path inside the
+//! repository goes out relative. Every value here is made at run time: none is a real secret.
+
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Output, Stdio};
+
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use serde_json::{Value, json};
+
+use super::call;
+
+const FORMATS: [(&str, &str, &str); 2] = [("arco", "arco", "json"), ("testo", "testo", "md")];
+
+/// What `cli … dichiara-segreto` prints for `value`, read from standard input.
+fn declare(config: &Path, value: &str) -> Vec<Value> {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+        .arg("cli")
+        .arg(config)
+        .args(["agente", "dichiara-segreto"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(value.as_bytes())
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    assert!(!String::from_utf8_lossy(&out.stdout).contains(value));
+    serde_json::from_slice(&out.stdout).unwrap()
+}
+
+fn config(path: &Path, declared: &[&str]) {
+    write_config(path, &[]);
+    let secrets: Vec<Value> = declared
+        .iter()
+        .flat_map(|value| declare(path, value))
+        .collect();
+    write_config(path, &secrets);
+}
+
+fn write_config(path: &Path, secrets: &[Value]) {
+    let config = json!({
+        "vaults":{"m":{"path":"m","durability":"buffer","create":true,"main_branch_ring":"Secret","declared_secrets":secrets},
+            "n":{"path":"n","durability":"buffer","create":true}},
+        "sessions":{"agente":{"vaults":{
+            "m":{"write":true,"manage":true,"context":{"max_ring":"Secret","allowed_scopes":[]}},
+            "n":{"write":true,"manage":true}}}}
+    });
+    std::fs::write(path, config.to_string()).unwrap();
+}
+
+fn document(config: &Path, key: &str, title: &str, text: &str, ring: &str) {
+    call(
+        config,
+        "agente",
+        "corpus_import",
+        json!({"vault":"m","document":{"key":key,"title":title,"original":text.as_bytes(),
+            "ring":ring,"scope":0,"segments":[],"claims":[]}}),
+    );
+}
+
+fn project(config: &Path, vault: &str) {
+    call(
+        config,
+        "agente",
+        "vault_set_project",
+        json!({"vault":vault,"project":"prova"}),
+    );
+}
+
+fn cli(config: &Path, command: &str, vault: &str, repo: &Path, format: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+        .arg("cli")
+        .arg(config)
+        .args(["agente", command, vault])
+        .arg(repo)
+        .args(["--formato", format])
+        .output()
+        .unwrap()
+}
+
+fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut found = BTreeMap::new();
+    let mut stack = vec![folder.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                stack.push(path);
+            } else {
+                found.insert(
+                    path.strip_prefix(folder)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/"),
+                    std::fs::read(&path).unwrap(),
+                );
+            }
+        }
+    }
+    found
+}
+
+/// A clean export first, then the bad document: both formats must refuse, say `kind` and
+/// `field`, never show `value`, and leave every file as the clean export wrote it.
+fn refused(
+    key: &str,
+    title: &str,
+    text: &str,
+    value: &str,
+    field: &str,
+    kind: &str,
+    declared: &[&str],
+) {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("config.json");
+    config(&path, declared);
+    project(&path, "m");
+    document(&path, "pulito", "pulito", "niente di riservato", "Public");
+    let repo = temp.path().join("repo");
+    for (format, _, _) in FORMATS {
+        let out = cli(&path, "export-conoscenza", "m", &repo, format);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    let before = files(&repo);
+    document(&path, key, title, text, "Public");
+    for (format, folder, extension) in FORMATS {
+        let out = cli(&path, "export-conoscenza", "m", &repo, format);
+        let shown = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(!out.status.success(), "{kind} {format}: {shown}");
+        for wanted in [
+            kind,
+            field,
+            &format!("conoscenza/{folder}"),
+            &format!(".{extension} node "),
+        ] {
+            assert!(
+                shown.contains(wanted) || (key.contains(value) && wanted.ends_with(" node ")),
+                "{wanted}: {shown}"
+            );
+        }
+        assert!(
+            !shown.contains(value),
+            "{kind} {format} shows the value: {shown}"
+        );
+        assert_eq!(files(&repo), before, "{kind} {format}: the folder changed");
+    }
+}
+
+fn case(text: &str, value: &str, kind: &str) {
+    refused("nota", "nota", text, value, "field testo:", kind, &[]);
+}
+
+#[test]
+fn a_secret_in_a_known_form_stops_the_export() {
+    for value in [
+        format!("ghp_{}", "a1".repeat(18)),
+        format!("AKIA{}", "Q7".repeat(8)),
+        format!("-----BEGIN RSA {} KEY-----", "PRIVATE"),
+        format!("Server=x;Password={}", "gatto1"),
+        format!("Server=x;pwd={}", "gatto5"),
+        format!("password = {}", "gatto due"),
+        format!("Password: {}", "gatto3"),
+        format!("{{\"password\": \"{}\"}}", "gatto4"),
+        format!("accountkey={}", "abcd".repeat(8)),
+    ] {
+        case(
+            &format!("ecco {value} qui"),
+            &value,
+            "segreto in forma nota",
+        );
+    }
+    let token = format!("ghp_{}", "b2".repeat(18));
+    refused(
+        "nota",
+        &token,
+        "testo pulito",
+        &token,
+        "field titolo:",
+        "segreto in forma nota",
+        &[],
+    );
+    refused(
+        &format!("chiave/{token}"),
+        "nota",
+        "testo",
+        &token,
+        "field chiave:",
+        "segreto in forma nota",
+        &[],
+    );
+}
+
+#[test]
+fn a_declared_secret_its_fragments_and_its_encodings_stop_the_export() {
+    let secret = "cavallo blu al mare 42";
+    let fragment = &secret[7..15];
+    let utf16: Vec<u8> = secret.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let unaligned = BASE64.encode(format!("x={secret}"));
+    let hex: String = secret.bytes().map(|b| format!("{b:02x}")).collect();
+    let percent: String = secret.bytes().map(|b| format!("%{b:02X}")).collect();
+    for text in [
+        secret.to_owned(),
+        format!("solo {fragment}..."),
+        BASE64.encode(secret),
+        hex,
+        percent,
+        BASE64.encode(utf16),
+        unaligned,
+        secret.replace(' ', "+"),
+        secret[secret.len() - 9..].to_owned(),
+        BASE64.encode(&secret[3..17]),
+    ] {
+        refused(
+            "nota",
+            "nota",
+            &text,
+            &text,
+            "field testo:",
+            "segreto dichiarato",
+            &[secret],
+        );
+    }
+}
+
+#[test]
+fn a_high_entropy_text_stops_the_export() {
+    let value = "q7Rk2ZpX9mVb4TnL8sWc3HjF6dGy1AeU5oKi0xYt".to_owned();
+    case(&format!("chiave {value}"), &value, "testo ad alta entropia");
+}
+
+#[test]
+fn a_secret_ring_stops_the_export_on_both_formats() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("config.json");
+    config(&path, &[]);
+    project(&path, "m");
+    document(
+        &path,
+        "riservato",
+        "riservato",
+        "contenuto-riservato",
+        "Secret",
+    );
+    let repo = temp.path().join("repo");
+    for (format, _, _) in FORMATS {
+        let out = cli(&path, "export-conoscenza", "m", &repo, format);
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success() && error.contains("above Operational"),
+            "{error}"
+        );
+        assert!(
+            error.contains("file conoscenza/{arco,testo}/documento/riservato node")
+                && error.contains("field anello:"),
+            "{error}"
+        );
+        assert!(!error.contains("contenuto-riservato"), "{error}");
+        assert!(!repo.exists(), "nothing written");
+    }
+}
+
+#[test]
+fn an_absolute_path_outside_the_repository_stops_the_export() {
+    for (value, kind) in [
+        ("C:\\fuori\\dati", "percorso assoluto di Windows"),
+        ("/Users/tizio/dati", "percorso assoluto /Users"),
+        ("/home/tizio/dati", "percorso assoluto /home"),
+        ("/mnt/c/fuori/dati", "percorso assoluto /mnt"),
+        ("\\\\server\\quota\\dati", "percorso di rete"),
+        ("/root/dati", "percorso assoluto /root"),
+        ("~/dati", "percorso della cartella utente"),
+        ("X:/fuori/dati", "percorso assoluto di Windows"),
+        ("file://server/quota/dati", "percorso di rete"),
+        ("//server/quota/dati", "percorso di rete"),
+        ("\\\\?\\UNC\\s\\quota\\dati", "percorso di rete"),
+        ("/users/tizio/dati", "percorso assoluto /Users"),
+        ("file://localhost/home/tizio", "percorso assoluto /home"),
+        ("file:///C:/fuori", "percorso assoluto di Windows"),
+    ] {
+        case(&format!("vedi {value} ora"), value, kind);
+    }
+}
+
+#[test]
+fn a_path_inside_the_repository_goes_out_relative_and_reads_back() {
+    for (format, folder, _) in FORMATS {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("config.json");
+        config(&path, &[]);
+        project(&path, "m");
+        let repo = temp.path().join("repo");
+        let inside = repo.join("src").join("lib.rs");
+        let root = repo.display().to_string();
+        let text = format!("vedi {} e poi basta\n", inside.display());
+        document(&path, "nota", "nota", &text, "Public");
+        let out = cli(&path, "export-conoscenza", "m", &repo, format);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(
+            report["percorsi_resi_relativi"][0]["campo"], "testo",
+            "{report}"
+        );
+        let written = files(&repo.join("conoscenza").join(folder));
+        assert!(!written.is_empty());
+        for bytes in written.values() {
+            let content = String::from_utf8_lossy(bytes);
+            assert!(
+                !content.contains(&root) && !content.contains(&root.replace('\\', "\\\\")),
+                "{content}"
+            );
+        }
+        assert!(
+            written
+                .values()
+                .any(|b| String::from_utf8_lossy(b).contains("vedi src/lib.rs e poi basta")),
+            "{format}"
+        );
+        project(&path, "n");
+        let back = cli(&path, "import-conoscenza", "n", &repo, format);
+        assert!(
+            back.status.success(),
+            "{format}: {}",
+            String::from_utf8_lossy(&back.stderr)
+        );
+    }
+}
+
+/// Fields, segments and sequence names are read too, and made relative like the text.
+#[test]
+fn nested_fields_and_sequences_are_checked_and_made_relative() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("config.json");
+    config(&path, &[]);
+    project(&path, "m");
+    let repo = temp.path().join("repo");
+    let inside = |name: &str| repo.join(name).display().to_string();
+    let write = |key: &str, sequence: Option<&str>, field: &str, segment: &str| {
+        let mut operation = json!({"document":{"key":key,"title":"t","ring":"Public","scope":0,
+            "original":b"testo".to_vec(),"claims":[],
+            "segments":[{"location":{"Page":1},"text":segment}],
+            "subject":{"kind":"elemento","name":key},"fields":{"nota":field}}});
+        if let Some(sequence) = sequence {
+            operation["sequence"] = json!(sequence);
+        }
+        call(
+            &path,
+            "agente",
+            "corpus_transaction",
+            json!({"vault":"m","operations":[operation]}),
+        );
+    };
+    write(
+        "registro/{n}",
+        Some(&format!("righe di {}", inside("diario"))),
+        &inside("campo"),
+        &inside("pezzo"),
+    );
+    for (format, folder, _) in FORMATS {
+        let out = cli(&path, "export-conoscenza", "m", &repo, format);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let changed = report["percorsi_resi_relativi"].to_string();
+        for field in [
+            "campi.valori.nota",
+            "segmenti[0].testo",
+            "indice.json",
+            "sequenza.nome",
+        ] {
+            assert!(changed.contains(field), "{field}: {changed}");
+        }
+        let root = repo.display().to_string();
+        for bytes in files(&repo.join("conoscenza").join(folder)).values() {
+            let content = String::from_utf8_lossy(bytes);
+            assert!(
+                !content.contains(&root) && !content.contains(&root.replace('\\', "\\\\")),
+                "{content}"
+            );
+        }
+    }
+    let before = files(&repo);
+    write("registro/fuori", None, "/home/tizio/x", "pulito");
+    for (format, _, _) in FORMATS {
+        let out = cli(&path, "export-conoscenza", "m", &repo, format);
+        let error = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            !out.status.success() && error.contains("field campi.valori.nota:"),
+            "{error}"
+        );
+        assert_eq!(files(&repo), before);
+    }
+}

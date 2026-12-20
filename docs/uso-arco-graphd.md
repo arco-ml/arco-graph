@@ -107,6 +107,40 @@ In ciascuna voce di `vaults`, il campo opzionale `forward_cache_bytes` limita i 
 Il ramo conoscenza aggiunge [E2 Markdown reimportabile](conoscenza-e2.md):
 `export-conoscenza VAULT REPO --formato testo`, importazione analoga. E1 resta il predefinito.
 
+### Che cosa ferma l'esportazione (K6)
+
+Prima di scrivere un byte, E1 ed E2 controllano ogni testo. Se trovano uno di questi casi non scrivono nulla ed
+escono con errore: file, nodo, campo e tipo, mai il valore.
+
+- segreti in forma nota: token GitHub, chiavi AWS, `AccountKey=`/`SharedAccessKey=`, `-----BEGIN … PRIVATE KEY-----`,
+  `password`, `passwd` e `pwd` seguiti da `=` o `:` e da un valore (anche con spazi o in JSON), e i campi con quei
+  nomi; maiuscole e minuscole valgono uguale;
+- testo ad alta entropia: almeno 32 caratteri con maiuscole, minuscole e cifre, almeno 4,3 bit per carattere;
+- segreti dichiarati e loro frammenti, anche codificati una volta in base64, esadecimale o percent (UTF-8 o UTF-16);
+- anelli Secret o Coordination (controllo già presente: dà il conteggio e, con `manage`, le chiavi);
+- percorsi assoluti fuori dal repository: `X:\`, `X:/`, `\\server\`, `/Users/`, `/home/`, `/root/`, `/mnt/<lettera>/`, `~/`, e gli indirizzi `file://` con un server o con uno di questi.
+
+Un percorso **dentro** il repository di destinazione diventa relativo con `/`; l'esito lo elenca in
+`percorsi_resi_relativi`. Il testo esportato è quindi diverso da quello nel vault. Una regola che parla di percorsi
+si scrive in forma neutra (`<radice>\…`, `password=<valore>`).
+
+I segreti dichiarati stanno nella configurazione del vault condiviso, solo come hash BLAKE3 e lunghezza in byte:
+
+```json
+"declared_secrets": [{"blake3": "<64 cifre esadecimali>", "bytes": 22}]
+```
+
+La voce si ricava con il comando, che legge il valore dallo standard input (mai dalla riga di comando) e stampa
+solo hash: quello dell'intero e quelli di ogni finestra di 8 byte, così si riconosce ogni frammento di almeno 8 byte.
+
+```
+arco-graphd cli config.json operatore dichiara-segreto < file-con-il-valore
+```
+
+Gli hash di finestre di 8 byte si possono indovinare a forza bruta: la configurazione che li contiene va protetta
+come un segreto.
+
+
 Esempi e misure nella guida per la memoria (documento interno) e nella [nota di rilascio v0.3.0](rilascio-v0.3.0.md).
 
 Per HTTP, aggiungere alla sessione `token_hash` con il BLAKE3 del token. Il comando `hash-token` legge il token da stdin. Il client invia `Authorization: Bearer …` al listener di loopback. Il server applica i controlli su host, origine e sessione prima di accedere al vault. MCP usa messaggi JSON-RPC delimitati da newline su stdio. [Specifica dei trasporti MCP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)

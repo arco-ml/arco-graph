@@ -24,13 +24,17 @@ fn main() -> std::process::ExitCode {
     log::init();
     let command = std::env::args().nth(1).unwrap_or_default();
     tracing::info!(codice = "graph.avvio", comando = %command, "avvio");
-    match run() {
+    let mut unopened = None;
+    match run(&mut unopened) {
         Ok(()) => {
             tracing::info!(codice = "graph.arresto", comando = %command, "arresto");
             std::process::ExitCode::SUCCESS
         }
         Err(error) => {
             eprintln!("Error: {error}");
+            if let Some(path) = unopened {
+                eprintln!("Cannot open configuration: {path}");
+            }
             tracing::error!(
                 codice = "graph.errore",
                 comando = %command,
@@ -44,7 +48,16 @@ fn main() -> std::process::ExitCode {
     }
 }
 
-fn run() -> Result<()> {
+const USAGE: &str = "arco-graphd --version\n\
+arco-graphd --help\n\
+arco-graphd hash-token\n\
+arco-graphd cli CONFIG SESSION COMMAND [ARGS...]\n\
+arco-graphd stdio CONFIG SESSION\n\
+arco-graphd http CONFIG ADDRESS\n\
+arco-graphd https CONFIG\n\
+";
+
+fn run(unopened: &mut Option<String>) -> Result<()> {
     let mut args = std::env::args().skip(1);
     let command = args
         .next()
@@ -52,6 +65,11 @@ fn run() -> Result<()> {
     if command == "--version" {
         no_arguments(args)?;
         println!("arco-graphd {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    if command == "--help" {
+        no_arguments(args)?;
+        print!("{USAGE}");
         return Ok(());
     }
     if command == "hash-token" {
@@ -69,7 +87,15 @@ fn run() -> Result<()> {
     if command == "prova-panico" {
         panic!("panic di prova (solo nelle build di debug)");
     }
+    if !matches!(command.as_str(), "cli" | "stdio" | "http" | "https") {
+        return Err(format!("unknown command: {command}").into());
+    }
     let config = args.next().ok_or("missing configuration path")?;
+    // Named on stderr only: the path stays out of the log fields.
+    if let Err(error) = std::fs::File::open(&config) {
+        *unopened = Some(config);
+        return Err(error.into());
+    }
     let service = Service::load(Path::new(&config))?;
     if matches!(command.as_str(), "stdio" | "http" | "https") {
         service.enable_background();
@@ -89,7 +115,7 @@ fn run() -> Result<()> {
             transport::http::serve(&service, selector.parse()?)
         }
         "cli" => cli::run(&service, service.session(&selector)?, args.collect()),
-        _ => Err("unknown command".into()),
+        _ => unreachable!("checked before reading the configuration"),
     }
 }
 

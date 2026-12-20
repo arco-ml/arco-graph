@@ -7,7 +7,7 @@ Usarlo come memoria (documento interno) · [Nota di rilascio v0.8.0](rilascio-v0
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.10.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.13.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -33,6 +33,12 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## v0.13.0 · divieti di esportazione / export prohibitions
+
+- **Incompatibile.** `export-conoscenza` (E1 ed E2) non scrive nulla se trova un segreto o un percorso assoluto fuori dal repository; l'errore dà file, nodo, campo e tipo, mai il valore. I percorsi dentro il repository diventano relativi ed elencati in `percorsi_resi_relativi`. Regole in [uso di arco-graphd](uso-arco-graphd.md).
+- **Breaking.** `export-conoscenza` (E1 and E2) writes nothing when it finds a secret or an absolute path outside the repository; the error gives file, node, field and kind, never the value. Paths inside the repository become relative and are listed in `percorsi_resi_relativi`.
+- `arco-graphd --help`; un comando sconosciuto e una configurazione che non si apre sono nominati su stderr. / Unknown commands and unopenable configurations are named on stderr.
 
 ## v0.12.0 · conoscenza condivisa
 
