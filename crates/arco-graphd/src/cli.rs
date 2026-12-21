@@ -80,12 +80,13 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             }
         }
         ("import", args) => import::run(service, session, args),
-        ("dichiara-segreto", []) => {
+        // `dichiara-segreto` is the v0.13.0 name, kept until at least v0.15.0 (R-025).
+        ("declare-secret" | "dichiara-segreto", []) => {
             // K6: the value comes from stdin, never from the command line; only hashes go out.
             let value = std::io::read_to_string(std::io::stdin())?;
             let value = value.trim_end_matches(['\r', '\n']);
             if value.is_empty() {
-                return Err("dichiara-segreto reads the value from standard input".into());
+                return Err("declare-secret reads the value from standard input".into());
             }
             let hashes: Vec<_> = arco_doc::declare_secret(value)
                 .into_iter()
@@ -127,7 +128,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             let mounted = service.vault(session, name)?;
             let context = crate::service::session_context(&mounted.vault, permission)?;
             let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage, &service.config.vaults.get(name).ok_or("unknown vault")?.declared_secrets()?)?;
-            print(serde_json::to_value(written)?);
+            print(with_english_names(serde_json::to_value(written)?));
             Ok(())
         }
         ("import-conoscenza", args) => {
@@ -168,7 +169,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
         }
 
         ("sync", args) => sync::run(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild or dichiara-segreto".into()),
+        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild or declare-secret".into()),
     }
 }
 
@@ -287,4 +288,17 @@ fn knowledge_args(args: &[String]) -> Result<KnowledgeArgs<'_>> {
         }
     }
     Ok(parsed)
+}
+
+/// R-025: the export report gains English names next to the v0.13.0 ones, which stay unchanged.
+fn with_english_names(mut report: serde_json::Value) -> serde_json::Value {
+    let relativized: Option<Vec<_>> = report["percorsi_resi_relativi"].as_array().map(|list| {
+        list.iter()
+            .map(|item| json!({"key":item["chiave"],"field":item["campo"]}))
+            .collect()
+    });
+    if let Some(relativized) = relativized {
+        report["relativized_paths"] = relativized.into();
+    }
+    report
 }

@@ -7,7 +7,7 @@ Usarlo come memoria (documento interno) · [Nota di rilascio v0.8.0](rilascio-v0
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.13.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.13.1`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -33,6 +33,11 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## v0.13.1 · nomi inglesi / English names
+
+- Il comando `declare-secret` affianca `dichiara-segreto`; l'esito di `export-conoscenza` dà anche `relativized_paths` (`key`, `field`) oltre a `percorsi_resi_relativi`. I nomi vecchi restano almeno fino alla v0.15.0; la rimozione sarà dichiarata in una nota di rilascio.
+- The `declare-secret` command sits next to `dichiara-segreto`; the `export-conoscenza` report also gives `relativized_paths` (`key`, `field`) besides `percorsi_resi_relativi`. The old names stay at least until v0.15.0; removal will be declared in a release note.
 
 ## v0.13.0 · divieti di esportazione / export prohibitions
 

@@ -15,12 +15,19 @@ use super::call;
 
 const FORMATS: [(&str, &str, &str); 2] = [("arco", "arco", "json"), ("testo", "testo", "md")];
 
-/// What `cli … dichiara-segreto` prints for `value`, read from standard input.
+/// What `cli … declare-secret` prints for `value`, read from standard input. The v0.13.0 name
+/// must print the same.
 fn declare(config: &Path, value: &str) -> Vec<Value> {
+    let hashes = declare_as(config, "declare-secret", value);
+    assert_eq!(declare_as(config, "dichiara-segreto", value), hashes);
+    hashes
+}
+
+fn declare_as(config: &Path, command: &str, value: &str) -> Vec<Value> {
     let mut child = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
         .arg("cli")
         .arg(config)
-        .args(["agente", "dichiara-segreto"])
+        .args(["agente", command])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -319,6 +326,12 @@ fn a_path_inside_the_repository_goes_out_relative_and_reads_back() {
         let report: Value = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(
             report["percorsi_resi_relativi"][0]["campo"], "testo",
+            "{report}"
+        );
+        let old = &report["percorsi_resi_relativi"][0];
+        assert_eq!(
+            report["relativized_paths"][0],
+            serde_json::json!({"key": old["chiave"], "field": old["campo"]}),
             "{report}"
         );
         let written = files(&repo.join("conoscenza").join(folder));

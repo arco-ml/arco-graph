@@ -73,6 +73,7 @@ fn run(unopened: &mut Option<String>) -> Result<()> {
         return Ok(());
     }
     if command == "hash-token" {
+        no_arguments(args)?;
         let mut token = String::new();
         std::io::stdin().take(1025).read_to_string(&mut token)?;
         let token = token.trim_end_matches(['\r', '\n']);

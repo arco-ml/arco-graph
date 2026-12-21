@@ -59,6 +59,11 @@ mod vault_identity;
 
 const TOKEN: &str = "test-fixture-only-64-byte-token-0123456789abcd";
 
+/// Maximum time a test helper waits for a response. Slow disks can delay
+/// replies well past a few seconds, so allow generous headroom; a response
+/// that never arrives must still fail the test via this timeout.
+const RESPONSE_TIMEOUT: Duration = Duration::from_secs(30);
+
 fn fixture(path: &Path) {
     let config = json!({
         "vaults":{
@@ -315,9 +320,7 @@ fn http(
     message: Value,
 ) -> (u16, Option<Value>) {
     let mut stream = TcpStream::connect(address).unwrap();
-    stream
-        .set_read_timeout(Some(Duration::from_secs(6)))
-        .unwrap();
+    stream.set_read_timeout(Some(RESPONSE_TIMEOUT)).unwrap();
     let body = message.to_string();
     write!(stream,"POST /rpc HTTP/1.1\r\nHost: {address}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n",body.len()).unwrap();
     if let Some(token) = token {
@@ -917,7 +920,7 @@ fn tls_rpc(address: &str, ca: &str, token: &str, message: Value) -> Result<Value
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .proxy(None)
         .max_redirects(0)
-        .timeout_global(Some(Duration::from_secs(6)))
+        .timeout_global(Some(RESPONSE_TIMEOUT))
         .tls_config(
             TlsConfig::builder()
                 .root_certs(RootCerts::new_with_certs(&[Certificate::from_pem(

@@ -121,7 +121,7 @@ escono con errore: file, nodo, campo e tipo, mai il valore.
 - percorsi assoluti fuori dal repository: `X:\`, `X:/`, `\\server\`, `/Users/`, `/home/`, `/root/`, `/mnt/<lettera>/`, `~/`, e gli indirizzi `file://` con un server o con uno di questi.
 
 Un percorso **dentro** il repository di destinazione diventa relativo con `/`; l'esito lo elenca in
-`percorsi_resi_relativi`. Il testo esportato è quindi diverso da quello nel vault. Una regola che parla di percorsi
+`relativized_paths` (`key`, `field`; dalla v0.13.0 anche `percorsi_resi_relativi` con `chiave`, `campo`). Il testo esportato è quindi diverso da quello nel vault. Una regola che parla di percorsi
 si scrive in forma neutra (`<radice>\…`, `password=<valore>`).
 
 I segreti dichiarati stanno nella configurazione del vault condiviso, solo come hash BLAKE3 e lunghezza in byte:
@@ -134,8 +134,10 @@ La voce si ricava con il comando, che legge il valore dallo standard input (mai 
 solo hash: quello dell'intero e quelli di ogni finestra di 8 byte, così si riconosce ogni frammento di almeno 8 byte.
 
 ```
-arco-graphd cli config.json operatore dichiara-segreto < file-con-il-valore
+arco-graphd cli config.json operatore declare-secret < file-con-il-valore
 ```
+
+I nomi della v0.13.0, `dichiara-segreto` e `percorsi_resi_relativi`, restano validi almeno fino alla v0.15.0.
 
 Gli hash di finestre di 8 byte si possono indovinare a forza bruta: la configurazione che li contiene va protetta
 come un segreto.
