@@ -7,7 +7,7 @@ Usarlo come memoria (documento interno) · [Nota di rilascio v0.8.0](rilascio-v0
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.14.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.15.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -33,6 +33,13 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## v0.15.0 · ritiri e modi di importazione / retirements and import modes
+
+- Comandi `retire-knowledge` e `restore-retired` (gestione); l'esportazione della conoscenza può contenere voci `stato: ritirata`, che la 0.14.0 non legge: una cartella con ritiri o ripristini dichiara il formato `arco-conoscenza/2` (o `arco-conoscenza-testo/2`) e la 0.14.0 la rifiuta per intero.
+- `retire-knowledge` and `restore-retired` commands (management); exported knowledge may hold `stato: ritirata` entries, which 0.14.0 cannot read: a folder with retirements or restores declares format `arco-conoscenza/2` (or `arco-conoscenza-testo/2`) and 0.14.0 refuses it as a whole.
+- **Cambia il predefinito:** `import-conoscenza` senza `--mode` non scrive più, mostra solo il confronto (`preview`). Per scrivere serve `--mode ours|theirs|merge|branch`; `merge` è il comportamento di prima. Vedi [modi di importazione](importazione.md).
+- **The default changes:** `import-conoscenza` without `--mode` no longer writes, it only compares (`preview`). Writing needs `--mode ours|theirs|merge|branch`; `merge` is the previous behaviour. See [import modes](importazione.md).
 
 ## v0.14.0 · backup e ripristino / backup and restore
 

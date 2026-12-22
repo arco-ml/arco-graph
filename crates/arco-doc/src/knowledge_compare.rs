@@ -23,19 +23,19 @@ pub enum KnowledgeOutcome {
     Conflitto,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ComparisonRow {
     pub chiave: String,
     pub esito: KnowledgeOutcome,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct KnowledgeProblem {
     pub chiave: Option<String>,
     pub motivo: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct KnowledgeComparison {
     pub progetto: String,
     pub cartella: &'static str,
@@ -50,6 +50,9 @@ pub struct KnowledgeComparison {
     pub problemi: Vec<KnowledgeProblem>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub versioni_superate: Vec<crate::SupersededCitation>,
+    /// E-8a9a: the vault's and the folder's version of every key that diverged.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub conflict_versions: Vec<Value>,
 }
 
 impl KnowledgeComparison {
@@ -328,6 +331,7 @@ pub(crate) fn compare(
         riferimenti_esterni: external(project, entries, known),
         problemi: Vec::new(),
         versioni_superate: vec![],
+        conflict_versions: vec![],
     }
 }
 
@@ -350,7 +354,10 @@ pub fn compare_knowledge(
         .map(|v| v.knowledge_state(project))
         .transpose()?
         .unwrap_or_default();
-    Ok(crate::knowledge_apply::plan(vault, context, 0, &index, &entries, &base, text)?.comparison)
+    let choice = Default::default();
+    let plan =
+        crate::knowledge_apply::plan(vault, context, 0, &index, &entries, &base, text, &choice)?;
+    Ok(plan.comparison)
 }
 
 /// A missing shared vault is an empty comparison input, not a reason to create a database.

@@ -30,6 +30,7 @@ mod purge;
 mod query;
 mod rebuild;
 mod retention;
+mod retire;
 mod scopes;
 mod search;
 mod sequence;

@@ -1,4 +1,5 @@
 //! K5b2: one read-only plan, then a waiting branch and a guarded merge.
+use crate::knowledge_compare::ComparisonRow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -31,15 +32,93 @@ pub struct KnowledgeSync {
     /// True when a storage error prevents determining whether the shared operation committed.
     pub esito_incerto: bool,
     pub ramo_attesa: Option<BranchId>,
+    /// One waiting branch `conflitto/<key>` for each key that diverged on both sides (S5).
+    pub rami_conflitto: Vec<ConflictBranch>,
     pub riferimenti_conservati: Option<usize>,
     pub errore: Option<String>,
     pub testo: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ConflictBranch {
+    pub chiave: String,
+    pub ramo: BranchId,
+}
+
+/// Note of a conflict branch that holds the whole incoming version.
+const CONFLICT_READY: &str = "Versione in arrivo completa";
+/// Outcome of a conflict branch this module could not prepare: it is not a choice of the user.
+const CONFLICT_FAILED: &str = "Ramo di conflitto non preparato";
+
+fn conflict_name(key: &str) -> String {
+    format!("conflitto/{key}")
+}
+
+/// Ties a conflict branch to the exact incoming version it was made for.
+fn retirement(key: &str) -> Value {
+    serde_json::json!({"chiave": key, "stato": crate::knowledge::RETIRED})
+}
+
+/// The retirement as a folder holds it, with when it was made.
+fn retirement_at(key: &str, when: &Value) -> Value {
+    let mut entry = retirement(key);
+    entry["quando"] = when.clone();
+    entry
+}
+
+/// Beside the alignment of a retired key: which retirement was answered.
+fn answered_key(key: &str) -> String {
+    format!("~ritiro/{key}")
+}
+
+fn answered_digest(when: &Value) -> [u8; 32] {
+    *blake3::hash(when.to_string().as_bytes()).as_bytes()
+}
+
+fn retirement_digest(key: &str) -> [u8; 32] {
+    *blake3::hash(canonical(&retirement(key)).as_bytes()).as_bytes()
+}
+
+fn conflict_premise(key: &str, entry: &Value) -> String {
+    let one = BTreeMap::from([(key.to_owned(), entry.clone())]);
+    format!("versione in arrivo {:?}", digests(&one).get(key))
 }
 
 struct Sequence {
     name: String,
     last: u64,
     rows: Vec<(u64, String)>,
+}
+
+/// E-8a9a: how an import treats a key that diverged, as git would.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ImportMode {
+    /// Nothing is written while a conflict has no choice; it waits on `conflitto/<key>` (K7).
+    #[default]
+    Merge,
+    /// Apply what has no conflict and keep the vault's version of the rest.
+    Ours,
+    /// Take the folder's version of every conflict.
+    Theirs,
+    /// Write on a waiting branch only: review it with `branch_control`, then merge or discard.
+    Branch,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ImportChoice {
+    pub mode: ImportMode,
+    /// `merge` only: the choice for one key, `true` takes the folder.
+    pub takes: BTreeMap<String, bool>,
+}
+
+impl ImportChoice {
+    fn theirs(&self, key: &str) -> Option<bool> {
+        match self.mode {
+            ImportMode::Merge => self.takes.get(key).copied(),
+            ImportMode::Ours => Some(false),
+            ImportMode::Theirs | ImportMode::Branch => Some(true),
+        }
+    }
 }
 
 pub(crate) struct ImportPlan {
@@ -50,6 +129,23 @@ pub(crate) struct ImportPlan {
     needs_write: bool,
     edge_entries: BTreeMap<String, Value>,
     entries: BTreeMap<String, Value>,
+    /// Keys that diverged on both sides, with nothing else blocking them.
+    diverged: Vec<String>,
+    /// Keys whose incoming version was already discarded: the vault's version stands.
+    kept: BTreeSet<String>,
+    /// K7: nodes to retire: unchanged here since the last alignment, retired in the folder.
+    retire: BTreeMap<String, Uid>,
+    /// Retirements that diverged: they wait on a conflict branch like any diverged key.
+    retire_waiting: BTreeMap<String, Uid>,
+    stamps: BTreeMap<String, Value>,
+    /// Retired here by an import, back in the folder: restored before being written.
+    revive: BTreeMap<String, Uid>,
+    /// The same, when it takes a choice: restored on the conflict branch only.
+    revive_waiting: BTreeMap<String, Uid>,
+    /// Retirements this vault now agrees with, or answered: the next alignment records them.
+    retired_seen: BTreeMap<String, Value>,
+    /// Edges that wait with a restored node, on its conflict branch: node, source, edges.
+    with_node: BTreeMap<String, BTreeMap<String, Vec<Value>>>,
 }
 
 fn accepted(outcome: KnowledgeOutcome) -> bool {
@@ -152,6 +248,7 @@ fn document_content(vault: &Vault, project: &str, key: &str, entry: &Value) -> R
     Ok(format!("{:?}|{:?}|{:?}", write.input, write.fields, links))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn plan(
     vault: &Vault,
     context: &ReadContext,
@@ -160,6 +257,7 @@ pub(crate) fn plan(
     entries: &BTreeMap<String, Value>,
     state: &KnowledgeState,
     is_text: bool,
+    choice: &ImportChoice,
 ) -> Result<ImportPlan> {
     let project = text(index, "progetto", "indice.json")?;
     let mut normalized = entries.clone();
@@ -207,6 +305,35 @@ pub(crate) fn plan(
         &digests(&now),
         known,
     );
+    let mut kept = BTreeSet::new();
+    if comparison
+        .nodi
+        .iter()
+        .any(|r| r.esito == KnowledgeOutcome::Conflitto)
+    {
+        let discarded: BTreeSet<_> = vault
+            .branches_for(context)?
+            .into_iter()
+            .filter(|b| b.state == BranchState::Discarded && b.outcome_note != CONFLICT_FAILED)
+            .map(|b| (b.name, b.premise))
+            .collect();
+        for row in comparison
+            .nodi
+            .iter_mut()
+            .filter(|r| r.esito == KnowledgeOutcome::Conflitto)
+        {
+            if now.contains_key(&row.chiave)
+                && let Some(entry) = entries.get(&row.chiave)
+                && discarded.contains(&(
+                    conflict_name(&row.chiave),
+                    conflict_premise(&row.chiave, entry),
+                ))
+            {
+                row.esito = KnowledgeOutcome::CambiatoNelVault;
+                kept.insert(row.chiave.clone());
+            }
+        }
+    }
     for problem in pending_problems {
         if let Some(key) = &problem.chiave {
             conflict(&mut comparison, key, &problem.motivo);
@@ -255,6 +382,102 @@ pub(crate) fn plan(
             row.esito = KnowledgeOutcome::Uguale;
         }
     }
+    // A node retired by the last alignment that the folder holds again: the folder changed.
+    // A node the folder marks as restored, retired here without that retirement being the
+    // common base: both sides made a gesture, so it is asked, never settled in silence.
+    let mut revive = BTreeMap::new();
+    let mut revive_waiting = BTreeMap::new();
+    let marked: BTreeSet<&str> = index["ripristinate"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|key| key.as_str())
+        .collect();
+    let refused: BTreeSet<_> = vault
+        .branches_for(context)?
+        .into_iter()
+        .filter(|b| b.state == BranchState::Discarded && b.outcome_note != CONFLICT_FAILED)
+        .map(|b| (b.name, b.premise))
+        .collect();
+    for row in &mut comparison.nodi {
+        let Some(entry) = entries.get(&row.chiave) else {
+            continue;
+        };
+        if now.contains_key(&row.chiave) {
+            continue;
+        }
+        let Some(uid) = view.node_by_key(&row.chiave)? else {
+            continue;
+        };
+        if view.retired_node(uid)?.is_none() {
+            continue;
+        }
+        if state.alignment.get(&row.chiave) == Some(&retirement_digest(&row.chiave)) {
+            row.esito = KnowledgeOutcome::CambiatoNelFile;
+            revive.insert(row.chiave.clone(), uid);
+        } else if marked.contains(row.chiave.as_str()) {
+            if refused.contains(&(
+                conflict_name(&row.chiave),
+                conflict_premise(&row.chiave, entry),
+            )) {
+                row.esito = KnowledgeOutcome::CambiatoNelVault;
+                kept.insert(row.chiave.clone());
+            } else {
+                row.esito = KnowledgeOutcome::Conflitto;
+                revive_waiting.insert(row.chiave.clone(), uid);
+            }
+        }
+    }
+    // E-8a9a: the choices, before every check below, so that what protects the vault still
+    // applies to what was chosen.
+    let mut chosen = BTreeSet::new();
+    let mut versions = Vec::new();
+    for row in &mut comparison.nodi {
+        let diverged = row.esito == KnowledgeOutcome::Conflitto || kept.contains(&row.chiave);
+        let (Some(mine), Some(theirs)) = (now.get(&row.chiave), entries.get(&row.chiave)) else {
+            continue;
+        };
+        if !diverged || blocked.contains(&row.chiave) {
+            continue;
+        }
+        versions.push(serde_json::json!({"key": row.chiave, "mine": mine, "theirs": theirs}));
+        match choice.theirs(&row.chiave) {
+            Some(true) => {
+                row.esito = KnowledgeOutcome::CambiatoNelFile;
+                kept.remove(&row.chiave);
+            }
+            Some(false) => {
+                row.esito = KnowledgeOutcome::CambiatoNelVault;
+                kept.insert(row.chiave.clone());
+            }
+            None => continue,
+        }
+        chosen.insert(row.chiave.clone());
+    }
+    // A node restored elsewhere and retired here has no version of mine: the choice is the same.
+    for (key, uid) in revive_waiting.clone() {
+        let Some(row) = comparison.nodi.iter_mut().find(|row| row.chiave == key) else {
+            continue;
+        };
+        versions.push(
+            serde_json::json!({"key": key, "mine": retirement(&key), "theirs": entries[&key]}),
+        );
+        match choice.theirs(&key) {
+            Some(true) => {
+                row.esito = KnowledgeOutcome::CambiatoNelFile;
+                revive_waiting.remove(&key);
+                revive.insert(key.clone(), uid);
+            }
+            Some(false) => {
+                row.esito = KnowledgeOutcome::CambiatoNelVault;
+                revive_waiting.remove(&key);
+                kept.insert(key.clone());
+            }
+            None => continue,
+        }
+        chosen.insert(key);
+    }
+    comparison.conflict_versions = versions;
     // Operational approvals are immutable even before the relation can materialize.
     for relation in state
         .references
@@ -284,6 +507,7 @@ pub(crate) fn plan(
             changed(r.esito)
                 && entries[&r.chiave]["tipo"] != DOCUMENT
                 && !now.contains_key(&r.chiave)
+                && !revive.contains_key(&r.chiave)
         })
         .map(|r| r.chiave.clone())
         .collect();
@@ -528,7 +752,7 @@ pub(crate) fn plan(
         .iter()
         .filter(|r| r.esito == KnowledgeOutcome::Conflitto)
         .count();
-    let selected: BTreeSet<_> = comparison
+    let mut selected: BTreeSet<_> = comparison
         .nodi
         .iter()
         .filter(|r| changed(r.esito))
@@ -635,7 +859,310 @@ pub(crate) fn plan(
         project,
         &logical_future,
     )?;
+    // K7, last: a retirement is applied only to a node left as it was at the last alignment,
+    // with every edge that points to it already dropped by its own source. A key this vault
+    // never had is not reserved; a missing file says nothing.
+    let mut retire = BTreeMap::new();
+    let mut retire_waiting = BTreeMap::new();
+    let mut retired_seen = BTreeMap::new();
+    // Retired in the folder, alive here by choice (discarded, or brought back by hand).
+    let mut stays = BTreeSet::new();
+    let stamps: BTreeMap<String, Value> = index["ritirate"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(key, _)| key.starts_with(&format!("{project}:")))
+        .map(|(key, when)| (key.clone(), when.clone()))
+        .collect();
+    let wanted: Vec<String> = stamps.keys().cloned().collect();
+    if !wanted.is_empty() {
+        let discarded: BTreeSet<_> = vault
+            .branches_for(context)?
+            .into_iter()
+            .filter(|b| b.state == BranchState::Discarded && b.outcome_note != CONFLICT_FAILED)
+            .map(|b| (b.name, b.premise))
+            .collect();
+        let now_digests = digests(&now);
+        for key in &wanted {
+            let found = view.node_by_key(key)?;
+            let mut outcome = KnowledgeOutcome::Uguale;
+            let mut row_uid = None;
+            if let Some(uid) = found
+                && view.node(uid)?.is_some()
+            {
+                row_uid = Some(uid);
+                if choice.theirs(key).is_none()
+                    && discarded.contains(&(
+                        conflict_name(key),
+                        conflict_premise(key, &retirement_at(key, &stamps[key])),
+                    ))
+                {
+                    outcome = KnowledgeOutcome::CambiatoNelVault;
+                } else {
+                    outcome = KnowledgeOutcome::CambiatoNelFile;
+                    if !now_digests.contains_key(key)
+                        || now_digests.get(key) != state.alignment.get(key)
+                    {
+                        outcome = KnowledgeOutcome::Conflitto;
+                    }
+                    for edge in native
+                        .edges
+                        .iter()
+                        .filter(|e| e.target == uid || e.source == uid)
+                    {
+                        if edge.properties.status == EpistemicStatus::Approved {
+                            comparison.problemi.push(KnowledgeProblem {
+                                chiave: Some(key.clone()),
+                                motivo: "cannot retire a node with an Approved edge".into(),
+                            });
+                            outcome = KnowledgeOutcome::Conflitto;
+                        }
+                        if edge.source == uid {
+                            continue;
+                        }
+                        let dropped = keys.get(&edge.source).is_some_and(|source| {
+                            comparison
+                                .nodi
+                                .iter()
+                                .any(|r| r.chiave == *source && accepted(r.esito))
+                                && entries.get(source).is_some_and(|entry| {
+                                    !entry["archi"]
+                                        .as_array()
+                                        .into_iter()
+                                        .flatten()
+                                        .any(|e| e["a"] == key.as_str())
+                                })
+                        });
+                        let together = keys
+                            .get(&edge.source)
+                            .is_some_and(|source| wanted.contains(source));
+                        if !dropped && !together {
+                            outcome = KnowledgeOutcome::Conflitto;
+                        }
+                    }
+                }
+            }
+            // Brought back here after a retirement: never retired again unasked. If the last
+            // alignment already had the retirement, the node is back by choice and stays.
+            if let Some(uid) = row_uid {
+                if state.alignment.get(key) == Some(&retirement_digest(key))
+                    && state.alignment.get(&answered_key(key))
+                        == Some(&answered_digest(&stamps[key]))
+                {
+                    outcome = KnowledgeOutcome::CambiatoNelVault;
+                } else if outcome == KnowledgeOutcome::CambiatoNelFile && view.was_retired(uid)? {
+                    outcome = KnowledgeOutcome::Conflitto;
+                }
+            }
+            if outcome == KnowledgeOutcome::Conflitto
+                && !comparison
+                    .problemi
+                    .iter()
+                    .any(|p| p.chiave.as_deref() == Some(key.as_str()))
+            {
+                match choice.theirs(key) {
+                    Some(true) => outcome = KnowledgeOutcome::CambiatoNelFile,
+                    Some(false) => {
+                        outcome = KnowledgeOutcome::CambiatoNelVault;
+                        kept.insert(key.clone());
+                    }
+                    None => {}
+                }
+                if choice.theirs(key).is_some() {
+                    chosen.insert(key.clone());
+                }
+            }
+            if row_uid.is_some() && outcome == KnowledgeOutcome::CambiatoNelVault {
+                stays.insert(key.clone());
+            }
+            let answered = outcome == KnowledgeOutcome::CambiatoNelFile
+                || outcome == KnowledgeOutcome::CambiatoNelVault
+                || (found.is_some() && row_uid.is_none());
+            if answered {
+                retired_seen.insert(key.clone(), stamps[key].clone());
+            }
+            if let Some(uid) = row_uid {
+                match outcome {
+                    KnowledgeOutcome::CambiatoNelFile => {
+                        retire.insert(key.clone(), uid);
+                    }
+                    KnowledgeOutcome::Conflitto => {
+                        retire_waiting.insert(key.clone(), uid);
+                    }
+                    _ => {}
+                }
+            }
+            comparison.nodi.push(ComparisonRow {
+                chiave: key.clone(),
+                esito: outcome,
+            });
+        }
+        comparison.nodi.sort_by(|a, b| a.chiave.cmp(&b.chiave));
+        comparison.conflitti = comparison
+            .nodi
+            .iter()
+            .filter(|r| r.esito == KnowledgeOutcome::Conflitto)
+            .count();
+    }
+    // K7: an edge the folder holds toward a node retired here at some time is never left out
+    // in silence: it comes back with the node, waits with it, or its source is asked about.
+    let mut with_node: BTreeMap<String, BTreeMap<String, Vec<Value>>> = BTreeMap::new();
+    let mut brought_back = false;
+    for row in &mut comparison.nodi {
+        let from_vault = row.esito == KnowledgeOutcome::CambiatoNelVault;
+        if (!from_vault && row.esito != KnowledgeOutcome::CambiatoNelFile)
+            || kept.contains(&row.chiave)
+            || retire.contains_key(&row.chiave)
+        {
+            continue;
+        }
+        let (Some(mine), Some(theirs)) = (now.get(&row.chiave), entries.get(&row.chiave)) else {
+            continue;
+        };
+        // The source dropped its edge only because the other side retired the target: a
+        // node that stays here keeps the edges that point to it.
+        if !from_vault {
+            let same = |a: &Value, b: &Value| a["predicato"] == b["predicato"] && a["a"] == b["a"];
+            let theirs_edges = theirs["archi"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let spared: Vec<Value> = mine["archi"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|e| {
+                    e["a"].as_str().is_some_and(|to| stays.contains(to))
+                        && !theirs_edges.iter().any(|other| same(e, other))
+                })
+                .cloned()
+                .collect();
+            if !spared.is_empty() {
+                edge_entries
+                    .get_mut(&row.chiave)
+                    .and_then(|entry| entry["archi"].as_array_mut())
+                    .ok_or("archi must be an array")?
+                    .extend(spared);
+                kept.insert(row.chiave.clone());
+            }
+        }
+        let held: BTreeSet<(String, String)> = mine["archi"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|e| (e["predicato"].to_string(), e["a"].to_string()))
+            .collect();
+        let mut missing = Vec::new();
+        let mut targets = BTreeSet::new();
+        let mut rest = theirs.clone();
+        if let Some(edges) = rest.get_mut("archi").and_then(Value::as_array_mut) {
+            let mut left = Vec::new();
+            for edge in edges.drain(..) {
+                let pair = (edge["predicato"].to_string(), edge["a"].to_string());
+                let to = edge["a"].as_str().unwrap_or_default().to_owned();
+                let lost = !held.contains(&pair)
+                    && match view.node_by_key(&to)? {
+                        Some(uid) => {
+                            view.was_retired(uid)?
+                                && !retire.contains_key(&to)
+                                // Retired and staying so: nothing to bring back.
+                                && (view.retired_node(uid)?.is_none()
+                                    || revive.contains_key(&to)
+                                    || revive_waiting.contains_key(&to))
+                        }
+                        None => false,
+                    };
+                if lost {
+                    missing.push(edge);
+                    targets.insert(to);
+                } else {
+                    left.push(edge);
+                }
+            }
+            *edges = left;
+        }
+        if missing.is_empty() {
+            continue;
+        }
+        let only_these = canonical(&rest) == canonical(mine);
+        let waits = targets.iter().all(|to| revive_waiting.contains_key(to));
+        let comes = targets.iter().all(|to| revive.contains_key(to));
+        if only_these && waits {
+            for edge in missing {
+                let to = edge["a"].as_str().unwrap_or_default().to_owned();
+                with_node
+                    .entry(to)
+                    .or_default()
+                    .entry(row.chiave.clone())
+                    .or_default()
+                    .push(edge);
+            }
+        } else if !from_vault {
+            // The folder's file is applied whole, edges included.
+        } else if only_these && comes {
+            let entry = edge_entries
+                .entry(row.chiave.clone())
+                .or_insert_with(|| serde_json::json!({"archi": []}));
+            entry["archi"]
+                .as_array_mut()
+                .ok_or("archi must be an array")?
+                .extend(missing);
+            brought_back = true;
+        } else if refused.contains(&(
+            conflict_name(&row.chiave),
+            conflict_premise(&row.chiave, theirs),
+        )) {
+            kept.insert(row.chiave.clone());
+        } else {
+            // E-8a9a: a mode answers this conflict too, as it does the others.
+            comparison
+                .conflict_versions
+                .push(serde_json::json!({"key": row.chiave, "mine": mine, "theirs": theirs}));
+            match choice.theirs(&row.chiave) {
+                Some(true) => {
+                    row.esito = KnowledgeOutcome::CambiatoNelFile;
+                    selected.insert(row.chiave.clone());
+                    edge_entries.insert(row.chiave.clone(), theirs.clone());
+                    brought_back = true;
+                    chosen.insert(row.chiave.clone());
+                }
+                Some(false) => {
+                    kept.insert(row.chiave.clone());
+                    chosen.insert(row.chiave.clone());
+                }
+                None => row.esito = KnowledgeOutcome::Conflitto,
+            }
+        }
+    }
+    comparison.conflitti = comparison
+        .nodi
+        .iter()
+        .filter(|r| r.esito == KnowledgeOutcome::Conflitto)
+        .count();
+    let needs_write = needs_write || !retire.is_empty() || brought_back;
+    for key in choice.takes.keys().filter(|key| !chosen.contains(*key)) {
+        comparison.problemi.push(KnowledgeProblem {
+            chiave: Some(key.clone()),
+            motivo: "--take names no conflict that can be chosen".into(),
+        });
+    }
+    let diverged = comparison
+        .nodi
+        .iter()
+        .filter(|r| {
+            r.esito == KnowledgeOutcome::Conflitto
+                && (now.contains_key(&r.chiave) || revive_waiting.contains_key(&r.chiave))
+                && (entries.contains_key(&r.chiave) || retire_waiting.contains_key(&r.chiave))
+                && !comparison
+                    .problemi
+                    .iter()
+                    .any(|p| p.chiave.as_deref() == Some(r.chiave.as_str()))
+        })
+        .map(|r| r.chiave.clone())
+        .collect();
     Ok(ImportPlan {
+        diverged,
+        kept,
         comparison,
         scopes,
         selected,
@@ -643,6 +1170,13 @@ pub(crate) fn plan(
         needs_write,
         edge_entries,
         entries: normalized,
+        retire,
+        retire_waiting,
+        stamps,
+        revive,
+        revive_waiting,
+        retired_seen,
+        with_node,
     })
 }
 
@@ -712,6 +1246,9 @@ fn stage(
     {
         let entry = &entries[key];
         let input = native_from_entry(key, entry, plan.scopes[text(entry, "scope", key)?])?;
+        if let Some(&uid) = plan.revive.get(key) {
+            vault.restore_bare_node_on(branch, uid)?;
+        }
         let view = vault.snapshot_for(branch, None, context)?;
         if let Some(uid) = view.node_by_key(key)? {
             let expected = view.node(uid)?.ok_or("missing native node")?;
@@ -860,9 +1397,106 @@ fn stage(
             done.archi += 1;
         }
     }
+    for &uid in plan.retire.values() {
+        vault.delete_node_on(branch, uid)?;
+        done.nodi += 1;
+    }
     done.archi_esterni.sort();
     done.archi_esterni.dedup();
     Ok(done)
+}
+
+/// S5: the incoming version of one diverged key waits on its own branch; main is not touched.
+/// `branch_control merge` takes the file, `discard` keeps the vault. An identical waiting branch
+/// is reused.
+#[allow(clippy::too_many_arguments)]
+fn conflict_branch(
+    vault: &Vault,
+    context: &ReadContext,
+    project: &str,
+    key: &str,
+    plan: &ImportPlan,
+    is_text: bool,
+) -> Result<BranchId> {
+    let retiring = plan.retire_waiting.get(key).copied();
+    let entry = match retiring {
+        Some(_) => retirement_at(key, &plan.stamps[key]),
+        None => plan.entries[key].clone(),
+    };
+    let name = conflict_name(key);
+    let premise = conflict_premise(key, &entry);
+    if let Some(waiting) = vault.branches_for(context)?.into_iter().find(|b| {
+        b.state == BranchState::Active
+            && b.outcome_note == CONFLICT_READY
+            && b.name == name
+            && b.premise == premise
+    }) {
+        return Ok(waiting.branch_id);
+    }
+    let policy = BranchPolicy {
+        ring: context.max_ring.min(AccessRing::Operational),
+        scopes: context.allowed_scopes.clone(),
+    };
+    let branch = vault
+        .fork_for_session(0, &name, &premise, None, Some(policy), context)?
+        .branch_id;
+    if let Some(uid) = retiring {
+        let prepared = vault
+            .delete_node_on(branch, uid)
+            .and_then(|_| vault.note_branch(branch, CONFLICT_READY));
+        if let Err(e) = prepared {
+            let discarded = vault.discard(branch, CONFLICT_FAILED);
+            return Err(format!(
+                "conflict branch for {key} not prepared: {e}; discard: {discarded:?}"
+            )
+            .into());
+        }
+        return Ok(branch);
+    }
+    let mut own_edges = BTreeMap::from([(key.to_owned(), entry.clone())]);
+    for (source, edges) in plan.with_node.get(key).into_iter().flatten() {
+        own_edges.insert(source.clone(), serde_json::json!({"archi": edges}));
+    }
+    let one = ImportPlan {
+        comparison: plan.comparison.clone(),
+        scopes: plan.scopes.clone(),
+        selected: BTreeSet::from([key.to_owned()]),
+        sequences: vec![],
+        needs_write: true,
+        edge_entries: own_edges,
+        entries: plan.entries.clone(),
+        diverged: vec![],
+        kept: BTreeSet::new(),
+        retire: BTreeMap::new(),
+        retire_waiting: BTreeMap::new(),
+        stamps: BTreeMap::new(),
+        revive: plan
+            .revive_waiting
+            .get_key_value(key)
+            .map(|(key, uid)| (key.clone(), *uid))
+            .into_iter()
+            .collect(),
+        revive_waiting: BTreeMap::new(),
+        retired_seen: BTreeMap::new(),
+        with_node: BTreeMap::new(),
+    };
+    let prepared = stage(
+        vault,
+        context,
+        branch,
+        project,
+        &plan.entries,
+        &one,
+        is_text,
+    )
+    .and_then(|_| Ok(vault.note_branch(branch, CONFLICT_READY)?));
+    if let Err(e) = prepared {
+        let discarded = vault.discard(branch, CONFLICT_FAILED);
+        return Err(
+            format!("conflict branch for {key} not prepared: {e}; discard: {discarded:?}").into(),
+        );
+    }
+    Ok(branch)
 }
 
 /// Apply only incoming-only changes. Divergent vault data and conflicts are never overwritten.
@@ -875,13 +1509,45 @@ pub fn sync_knowledge(
     operational: &Vault,
     by: &str,
 ) -> Result<KnowledgeSync> {
+    let choice = ImportChoice::default();
+    sync_knowledge_with(vault, context, repo, is_text, operational, by, &choice)
+}
+
+/// `sync_knowledge` with the mode and the choices of E-8a9a.
+pub fn sync_knowledge_with(
+    vault: &Vault,
+    context: &ReadContext,
+    repo: &Path,
+    is_text: bool,
+    operational: &Vault,
+    by: &str,
+    choice: &ImportChoice,
+) -> Result<KnowledgeSync> {
     if std::ptr::eq(vault, operational) {
         return Err("the operational vault must differ from the shared vault".into());
     }
     let (index, entries) = read(repo, is_text)?;
     let project = text(&index, "progetto", "indice.json")?;
     let base = operational.knowledge_state(project)?;
-    let mut prepared = plan(vault, context, 0, &index, &entries, &base, is_text)?;
+    let mut prepared = plan(vault, context, 0, &index, &entries, &base, is_text, choice)?;
+    let aside = choice.mode == ImportMode::Branch;
+    if aside && vault.project()?.is_none() {
+        return Err("branch mode needs a vault that already has its project".into());
+    }
+    // One waiting branch per folder content: the same import again finds it.
+    let name = if aside {
+        let digest = blake3::hash(format!("{:?}", digests(&entries)).as_bytes());
+        format!("import/{}", &digest.to_hex()[..12])
+    } else {
+        STAGING.to_owned()
+    };
+    let ready = aside
+        .then(|| vault.branches_for(context))
+        .transpose()?
+        .into_iter()
+        .flatten()
+        .find(|b| b.state == BranchState::Active && b.name == name)
+        .map(|b| b.branch_id);
     // A pin captured in the first read is intent, not the next active head.
     let entries = prepared.entries.clone();
     let mut done = empty(project, is_text);
@@ -889,10 +1555,28 @@ pub fn sync_knowledge(
     let mut error = None;
     let mut uncertain = false;
     let mut waiting = None;
+    let mut branches = vec![];
     if prepared.comparison.conflitti > 0 {
-        error = Some("knowledge conflicts found; no merge attempted".into());
+        let mut message = String::from("knowledge conflicts found; no merge attempted");
+        for key in &prepared.diverged {
+            match conflict_branch(vault, context, project, key, &prepared, is_text) {
+                Ok(branch) => branches.push(ConflictBranch {
+                    chiave: key.clone(),
+                    ramo: branch,
+                }),
+                Err(e) => message.push_str(&format!("; {e}")),
+            }
+        }
+        if !branches.is_empty()
+            && let Err(e) = vault.flush()
+        {
+            message.push_str(&format!("; flush of the conflict branches failed: {e}"));
+        }
+        error = Some(message);
     } else if !prepared.comparison.problemi.is_empty() {
         error = Some("import preflight found a blocking condition; no merge attempted".into());
+    } else if ready.is_some() {
+        waiting = ready;
     } else if prepared.needs_write || vault.project()?.is_none() {
         let attempt = (|| -> Result<()> {
             if vault.project()?.is_none() {
@@ -905,7 +1589,7 @@ pub fn sync_knowledge(
             let branch = vault
                 .fork_for_session(
                     0,
-                    STAGING,
+                    &name,
                     "Allineamento selettivo della conoscenza",
                     None,
                     Some(policy),
@@ -915,7 +1599,9 @@ pub fn sync_knowledge(
             waiting = Some(branch);
             // The fork is the comparison snapshot: a change between initial read and fork cannot
             // be treated as still equal to the old base. Merge guards later changes on main.
-            prepared = match plan(vault, context, branch, &index, &entries, &base, is_text) {
+            prepared = match plan(
+                vault, context, branch, &index, &entries, &base, is_text, choice,
+            ) {
                 Ok(value) => value,
                 Err(e) => {
                     let discarded = vault.discard(branch, "Preflight del fork non applicabile");
@@ -950,6 +1636,7 @@ pub fn sync_knowledge(
                     &prepared,
                     is_text,
                 ) {
+                    Ok(written) if aside => done = written,
                     Ok(written) => match vault.merge(branch) {
                         Ok(_) => {
                             done = written;
@@ -985,7 +1672,13 @@ pub fn sync_knowledge(
     }
     let mut confirmed = false;
     let mut kept = base.references.len();
-    if error.is_none() {
+    if aside && error.is_none() {
+        // Nothing was applied: the operational base moves only after a merge and a new import.
+        if let Err(e) = vault.flush() {
+            uncertain = true;
+            error = Some(format!("flush of the waiting branch failed: {e}"));
+        }
+    } else if error.is_none() {
         if let Err(e) = vault.flush() {
             uncertain = true;
             error = Some(format!(
@@ -1021,9 +1714,14 @@ pub fn sync_knowledge(
                 let mut next = base.clone();
                 next.references = remaining;
                 for (key, digest) in digests(entries) {
-                    if after.get(&key) == Some(&digest) {
+                    if after.get(&key) == Some(&digest) || prepared.kept.contains(&key) {
                         next.alignment.insert(key, digest);
                     }
+                }
+                for (key, when) in &prepared.retired_seen {
+                    next.alignment.insert(key.clone(), retirement_digest(key));
+                    next.alignment
+                        .insert(answered_key(key), answered_digest(when));
                 }
                 operational
                     .confirm_knowledge_state(project, &base, &next)
@@ -1051,6 +1749,17 @@ pub fn sync_knowledge(
         prepared.comparison.conflitti,
         confirmed
     );
+    for branch in &branches {
+        summary.push_str(&format!(
+            " Conflitto su {}: ramo {}, branch_control merge prende il file, discard tiene il vault.",
+            branch.chiave, branch.ramo
+        ));
+    }
+    if let (true, Some(branch)) = (aside, waiting) {
+        summary.push_str(&format!(
+            " In attesa sul ramo {branch}: rivedi con branch_control diff, poi merge o discard."
+        ));
+    }
     if confirmed {
         summary.push_str(&format!(" Riferimenti operativi conservati: {kept}."));
     }
@@ -1068,6 +1777,7 @@ pub fn sync_knowledge(
         base_confermata: confirmed,
         esito_incerto: uncertain,
         ramo_attesa: waiting,
+        rami_conflitto: branches,
         riferimenti_conservati: confirmed.then_some(kept),
         errore: error,
         testo: summary,

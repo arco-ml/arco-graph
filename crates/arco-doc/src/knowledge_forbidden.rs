@@ -555,7 +555,12 @@ pub(crate) fn guard(
             }));
     }
     for (_, entry) in data.files.values_mut() {
-        for edge in entry["archi"].as_array_mut().into_iter().flatten() {
+        for edge in entry
+            .get_mut("archi")
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+        {
             let Some(citation) = edge.get_mut("citazione") else {
                 continue;
             };

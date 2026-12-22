@@ -10,6 +10,12 @@ fn cli(path: &Path, mode: &str, vault: &str, repo: &Path, format: &str) -> Outpu
         .args(["cli", path.to_str().unwrap(), "agente", mode, vault])
         .arg(repo)
         .args(["--formato", format])
+        // E-8a9a: an import writes only with a mode.
+        .args(if mode == "import-conoscenza" {
+            &["--mode", "merge"][..]
+        } else {
+            &[]
+        })
         .output()
         .unwrap()
 }

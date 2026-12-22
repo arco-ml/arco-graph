@@ -30,6 +30,7 @@ fn cli(path: &Path, mode: &str, vault: &str, repo: &Path, options: &[&str]) -> O
         .args(["cli", path.to_str().unwrap(), "s", mode, vault])
         .arg(repo)
         .args(options)
+        .args(written(mode, options))
         .output()
         .unwrap()
 }
@@ -106,6 +107,16 @@ fn edit_header(file: &Path, field: &str, change: impl FnOnce(&mut Value)) {
     assert!(change.is_none(), "missing header {field}");
     result.push_str(&markdown[end + 1..]);
     std::fs::write(file, result).unwrap();
+}
+
+/// E-8a9a: an import writes only with a mode; `merge` is what these tests had before it.
+fn written(mode: &str, options: &[&str]) -> &'static [&'static str] {
+    if mode == "import-conoscenza" && !options.contains(&"--prova") && !options.contains(&"--mode")
+    {
+        &["--mode", "merge"]
+    } else {
+        &[]
+    }
 }
 
 fn apply(path: &Path, repo: &Path) -> Value {
@@ -428,15 +439,33 @@ fn selective_conflicts_and_approved_edges_refuse_before_merge_and_keep_base_and_
         assert!(!actual.status.success(), "{case}");
         let report: Value = serde_json::from_slice(&actual.stdout).unwrap();
         assert_eq!(report["confronto"]["nodi"], comparison["nodi"], "{case}");
+        // Only a real divergence gets a waiting branch (S5); a refused edit of an approved edge does not.
+        assert_eq!(
+            report["rami_conflitto"].as_array().unwrap().len(),
+            usize::from(case == "both"),
+            "{case}: {report}"
+        );
         assert_eq!(report["applicato"], false, "{case}: {report}");
         assert_eq!(report["base_confermata"], false, "{case}: {report}");
         assert!(report["errore"].is_string());
         assert!(report["testo"].is_string());
-        assert_eq!(
-            before,
-            [storage(&path, "shared"), storage(&path, "op")],
-            "{case}"
-        );
+        // A conflict branch adds a branch to the shared vault; main stays as it was.
+        if case != "both" {
+            assert_eq!(
+                before,
+                [storage(&path, "shared"), storage(&path, "op")],
+                "{case}"
+            );
+        }
+        assert_eq!(before[1], storage(&path, "op"), "{case}");
+        let statuses = if case == "both" {
+            [
+                call(&path, "s", "vault_status", json!({"vault":"shared"})),
+                statuses[1].clone(),
+            ]
+        } else {
+            statuses
+        };
         assert_eq!(
             statuses,
             [
@@ -2416,4 +2445,1002 @@ fn pending_intent_diverging_from_a_new_physical_edge_is_reported_without_overwri
     assert_eq!(checks, [storage(&path, "shared"), storage(&path, "op")]);
     assert_eq!(files_before, files(&repo));
     assert_eq!(before_state, operational_state(&path));
+}
+
+#[test]
+fn a_real_conflict_waits_on_its_branch_until_merge_takes_the_file_or_discard_keeps_the_vault() {
+    for choice in ["merge", "discard"] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        config(&path);
+        seed_apply(&path);
+        let repo = dir.path().join("repo");
+        export(&path, &repo, "source", "testo");
+        apply(&path, &repo);
+        let node = |branch: Option<u64>| {
+            let mut args = json!({"vault":"shared","key":"p:nota/a"});
+            if let Some(branch) = branch {
+                args["branch"] = json!(branch);
+            }
+            call(&path, "s", "graph_get_node", args)
+        };
+        call(
+            &path,
+            "s",
+            "graph_update_node",
+            json!({"vault":"shared","uid":node(None)["uid"],"horizon":7}),
+        );
+        edit_body(&repo.join("conoscenza/testo/nota/a.md"), "file divergence");
+        let on_main = node(None);
+        let run = || {
+            let output = cli(
+                &path,
+                "import-conoscenza",
+                "shared",
+                &repo,
+                &["--operativo", "op", "--formato", "testo"],
+            );
+            (
+                output.status.success(),
+                serde_json::from_slice::<Value>(&output.stdout).unwrap(),
+            )
+        };
+
+        let (success, report) = run();
+        assert!(!success, "{report}");
+        assert_eq!(report["rami_conflitto"][0]["chiave"], "p:nota/a");
+        let branch = report["rami_conflitto"][0]["ramo"].as_u64().unwrap();
+        assert_eq!(node(None), on_main, "main must not change");
+        assert_ne!(node(Some(branch)), on_main);
+        // The same import again reuses the waiting branch.
+        assert_eq!(run().1["rami_conflitto"][0]["ramo"], branch);
+
+        let mut args = json!({"vault":"shared","action":choice,"branch":branch});
+        if choice == "discard" {
+            args["outcome"] = json!("tengo la versione del vault");
+        }
+        call(&path, "s", "branch_control", args);
+        assert_eq!(node(None) == on_main, choice == "discard", "{choice}");
+
+        let (success, report) = run();
+        assert!(success, "{choice}: {report}");
+        assert_eq!(report["base_confermata"], true, "{choice}: {report}");
+        assert_eq!(report["rami_conflitto"], json!([]), "{choice}");
+        assert_eq!(
+            states(&report["confronto"])["p:nota/a"],
+            if choice == "merge" {
+                "uguale"
+            } else {
+                "cambiato_nel_vault"
+            },
+            "{report}"
+        );
+        // A newer file after the choice is a change of the file or a new conflict, never ignored.
+        edit_body(&repo.join("conoscenza/testo/nota/a.md"), "file again");
+        let (success, report) = run();
+        assert_eq!(success, choice == "merge", "{choice}: {report}");
+        assert_eq!(
+            states(&report["confronto"])["p:nota/a"],
+            if choice == "merge" {
+                "cambiato_nel_file"
+            } else {
+                "conflitto"
+            },
+            "{report}"
+        );
+    }
+}
+
+fn retirement(path: &Path, mode: &str, vault: &str, key: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+        .args(["cli", path.to_str().unwrap(), "s", mode, vault, key])
+        .output()
+        .unwrap()
+}
+
+/// K7: two machines (`source` retires, `shared` imports), with the five conditions of the go.
+#[test]
+fn a_retirement_reaches_only_an_unchanged_node_and_can_be_undone() {
+    for format in ["testo", "arco"] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        config(&path);
+        seed_apply(&path);
+        let repo = dir.path().join("repo");
+        let run = || {
+            let output = cli(
+                &path,
+                "import-conoscenza",
+                "shared",
+                &repo,
+                &["--operativo", "op", "--formato", format],
+            );
+            (
+                output.status.success(),
+                serde_json::from_slice::<Value>(&output.stdout).unwrap(),
+            )
+        };
+        let present = |vault: &str, key: &str| {
+            let args = json!({"vault":vault,"key":key}).to_string();
+            let output = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+                .args([
+                    "cli",
+                    path.to_str().unwrap(),
+                    "s",
+                    "call",
+                    "graph_get_node",
+                    &args,
+                ])
+                .output()
+                .unwrap();
+            output.status.success()
+                && serde_json::from_slice::<Value>(&output.stdout)
+                    .is_ok_and(|node| !node["uid"].is_null())
+        };
+        export(&path, &repo, "source", format);
+        assert!(run().0);
+        assert!(present("shared", "p:nota/b"));
+        let changed = call(
+            &path,
+            "s",
+            "graph_get_node",
+            json!({"vault":"shared","key":"p:nota/c"}),
+        );
+        call(
+            &path,
+            "s",
+            "graph_update_node",
+            json!({"vault":"shared","uid":changed["uid"],"horizon":7}),
+        );
+
+        // b is untouched here, c was changed here, d is a key this vault never saw.
+        call(
+            &path,
+            "s",
+            "graph_put_batch",
+            json!({"vault":"source","batch":{"nodes":[{"key":"p:nota/d","kind":"nota",
+                "original":b"d","access_ring":"Public","scope_id":0}],"edges":[]}}),
+        );
+        for key in ["p:nota/b", "p:nota/c", "p:nota/d"] {
+            ok(retirement(&path, "retire-knowledge", "source", key));
+        }
+        assert!(
+            !retirement(&path, "retire-knowledge", "source", "p:nota/b")
+                .status
+                .success()
+        );
+        assert!(
+            !retirement(&path, "retire-knowledge", "source", "p:nota/zzz")
+                .status
+                .success()
+        );
+        export(&path, &repo, "source", format);
+
+        // Conflict on c: nothing is applied to main, a branch waits.
+        let (success, report) = run();
+        assert!(!success, "{format}: {report}");
+        assert!(present("shared", "p:nota/b") && present("shared", "p:nota/c"));
+        assert_eq!(
+            states(&report["confronto"])["p:nota/c"],
+            "conflitto",
+            "{report}"
+        );
+        assert_eq!(
+            states(&report["confronto"])["p:nota/b"],
+            "cambiato_nel_file",
+            "{report}"
+        );
+        assert_eq!(
+            report["rami_conflitto"][0]["chiave"], "p:nota/c",
+            "{report}"
+        );
+        assert!(!report["backup"]["shared"].is_null(), "{report}");
+        let branch = report["rami_conflitto"][0]["ramo"].as_u64().unwrap();
+        call(
+            &path,
+            "s",
+            "branch_control",
+            json!({"vault":"shared","action":"discard","branch":branch,"outcome":"tengo c"}),
+        );
+
+        // With c kept, the retirement of b is applied; d is not reserved.
+        let (success, report) = run();
+        assert!(success, "{format}: {report}");
+        assert!(!present("shared", "p:nota/b"), "{report}");
+        assert!(present("shared", "p:nota/c") && present("shared", "p:nota/omitted"));
+        assert!(
+            run().0,
+            "a second import of the same folder changes nothing"
+        );
+        call(
+            &path,
+            "s",
+            "graph_put_batch",
+            json!({"vault":"shared","batch":{"nodes":[{"key":"p:nota/d","kind":"nota",
+                "original":b"d","access_ring":"Public","scope_id":0}],"edges":[]}}),
+        );
+
+        // The edge a -> b of the alignment comes back with the node.
+        let a_names_b = |name: &str| {
+            let folder = dir.path().join(name);
+            export(&path, &folder, "shared", format);
+            files(&folder.join("conoscenza"))
+                .iter()
+                .any(|(file, bytes)| {
+                    file.contains("nota/a.") && String::from_utf8_lossy(bytes).contains("p:nota/b")
+                })
+        };
+        assert!(!a_names_b("without"));
+        ok(retirement(&path, "restore-retired", "shared", "p:nota/b"));
+        assert!(present("shared", "p:nota/b"));
+        assert!(a_names_b("restored"));
+        assert!(
+            !retirement(&path, "restore-retired", "shared", "p:nota/b")
+                .status
+                .success()
+        );
+    }
+}
+
+/// K7: the retired node stays readable in history, and an edge made here towards it since the
+/// last alignment keeps it from being retired.
+#[test]
+fn a_retired_node_is_read_in_history_and_a_local_edge_blocks_the_retirement() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.json");
+    config(&path);
+    seed_apply(&path);
+    let repo = dir.path().join("repo");
+    export(&path, &repo, "source", "testo");
+    apply(&path, &repo);
+    let node = |vault: &str, key: &str| {
+        call(
+            &path,
+            "s",
+            "graph_get_node",
+            json!({"vault":vault,"key":key}),
+        )
+    };
+    let omitted = node("shared", "p:nota/omitted")["uid"].clone();
+    let target = node("shared", "p:nota/vault-only")["uid"].clone();
+    call(
+        &path,
+        "s",
+        "graph_put_batch",
+        json!({"vault":"shared","batch":{"nodes":[],"edges":[{"source":{"Existing":omitted},
+            "predicate":"usa","target":{"Existing":target}}]}}),
+    );
+    let before = node("source", "p:nota/vault-only");
+    let retired = ok(retirement(
+        &path,
+        "retire-knowledge",
+        "source",
+        "p:nota/vault-only",
+    ));
+    let old = call(
+        &path,
+        "s",
+        "graph_get_node",
+        json!({"vault":"source","uid":before["uid"],
+            "revision":retired["revision"].as_u64().unwrap() - 1}),
+    );
+    assert_eq!(old["node"]["key"], "p:nota/vault-only", "{old}");
+    export(&path, &repo, "source", "testo");
+    let output = cli(
+        &path,
+        "import-conoscenza",
+        "shared",
+        &repo,
+        &["--operativo", "op", "--formato", "testo"],
+    );
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(!output.status.success(), "{report}");
+    assert_eq!(
+        states(&report["confronto"])["p:nota/vault-only"],
+        "conflitto",
+        "{report}"
+    );
+    assert_eq!(node("shared", "p:nota/vault-only")["uid"], target);
+}
+
+/// K7: a node restored after a retirement is not retired again by the folder
+/// the other vault sends back, whether or not that vault has seen the restore.
+#[test]
+fn a_restored_node_survives_the_round_trip_between_two_vaults() {
+    for format in ["testo", "arco"] {
+        for b_sees_the_restore in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("config.json");
+            config(&path);
+            seed_apply(&path);
+            let (ab, ba) = (dir.path().join("ab"), dir.path().join("ba"));
+            let import = |vault: &str, op: &str, repo: &Path| {
+                let output = cli(
+                    &path,
+                    "import-conoscenza",
+                    vault,
+                    repo,
+                    &["--operativo", op, "--formato", format],
+                );
+                (
+                    output.status.success(),
+                    serde_json::from_slice::<Value>(&output.stdout).unwrap(),
+                )
+            };
+            let present = |vault: &str| {
+                let args = json!({"vault":vault,"key":"p:nota/b"}).to_string();
+                let output = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+                    .args([
+                        "cli",
+                        path.to_str().unwrap(),
+                        "s",
+                        "call",
+                        "graph_get_node",
+                        &args,
+                    ])
+                    .output()
+                    .unwrap();
+                output.status.success()
+                    && serde_json::from_slice::<Value>(&output.stdout)
+                        .is_ok_and(|node| !node["uid"].is_null())
+            };
+            export(&path, &ab, "source", format);
+            assert!(import("source", "op2", &ab).0);
+            assert!(import("shared", "op", &ab).0);
+
+            ok(retirement(&path, "retire-knowledge", "source", "p:nota/b"));
+            export(&path, &ab, "source", format);
+            assert!(import("shared", "op", &ab).0);
+            assert!(!present("shared"));
+
+            ok(retirement(&path, "restore-retired", "source", "p:nota/b"));
+            if b_sees_the_restore {
+                export(&path, &ab, "source", format);
+                let (success, report) = import("shared", "op", &ab);
+                assert!(success, "{report}");
+                assert!(present("shared"), "{report}");
+            }
+            export(&path, &ba, "shared", format);
+            let (success, report) = import("source", "op2", &ba);
+            assert!(present("source"), "{format} {b_sees_the_restore}: {report}");
+            assert_eq!(success, b_sees_the_restore, "{format}: {report}");
+            if !success {
+                assert_eq!(
+                    states(&report["confronto"])["p:nota/b"],
+                    "conflitto",
+                    "{report}"
+                );
+            }
+        }
+    }
+}
+
+/// K7: a node restored where the retirement had been imported stays, though the folder that
+/// retired it has not changed.
+#[test]
+fn a_restore_after_an_imported_retirement_is_kept() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.json");
+    config(&path);
+    seed_apply(&path);
+    let repo = dir.path().join("repo");
+    export(&path, &repo, "source", "testo");
+    apply(&path, &repo);
+    ok(retirement(&path, "retire-knowledge", "source", "p:nota/b"));
+    export(&path, &repo, "source", "testo");
+    apply(&path, &repo);
+    ok(retirement(&path, "restore-retired", "shared", "p:nota/b"));
+    let report = apply(&path, &repo);
+    assert_eq!(
+        states(&report["confronto"])["p:nota/b"],
+        "cambiato_nel_vault",
+        "{report}"
+    );
+    let node = call(
+        &path,
+        "s",
+        "graph_get_node",
+        json!({"vault":"shared","key":"p:nota/b"}),
+    );
+    assert!(!node["uid"].is_null(), "{node}");
+}
+
+/// K7, A -> B -> A: the restore made on the other machine reaches the one that retired, by
+/// itself when the retirement is its base, otherwise through a conflict it can answer.
+#[test]
+fn a_restore_made_on_the_other_side_is_never_dropped_in_silence() {
+    for format in ["testo", "arco"] {
+        for case in ["aligned", "merge", "discard", "theirs", "ours"] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("config.json");
+            config(&path);
+            seed_apply(&path);
+            let (ab, ba) = (dir.path().join("ab"), dir.path().join("ba"));
+            let run = |vault: &str, op: &str, repo: &Path| {
+                let output = cli(
+                    &path,
+                    "import-conoscenza",
+                    vault,
+                    repo,
+                    &["--operativo", op, "--formato", format],
+                );
+                (
+                    output.status.success(),
+                    serde_json::from_slice::<Value>(&output.stdout).unwrap(),
+                )
+            };
+            let present = |vault: &str| {
+                let args = json!({"vault":vault,"key":"p:nota/b"}).to_string();
+                let output = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+                    .args([
+                        "cli",
+                        path.to_str().unwrap(),
+                        "s",
+                        "call",
+                        "graph_get_node",
+                        &args,
+                    ])
+                    .output()
+                    .unwrap();
+                output.status.success()
+                    && serde_json::from_slice::<Value>(&output.stdout)
+                        .is_ok_and(|node| !node["uid"].is_null())
+            };
+            let declared = |repo: &Path| {
+                let folder = if format == "testo" { "testo" } else { "arco" };
+                let index = repo.join("conoscenza").join(folder).join("indice.json");
+                serde_json::from_slice::<Value>(&std::fs::read(index).unwrap()).unwrap()["formato"]
+                    .as_str()
+                    .unwrap()
+                    .to_owned()
+            };
+            export(&path, &ab, "source", format);
+            assert!(declared(&ab).ends_with("/1"));
+            assert!(run("source", "op2", &ab).0);
+            assert!(run("shared", "op", &ab).0);
+
+            ok(retirement(&path, "retire-knowledge", "source", "p:nota/b"));
+            export(&path, &ab, "source", format);
+            assert!(declared(&ab).ends_with("/2"));
+            if case == "aligned" {
+                assert!(run("source", "op2", &ab).0);
+            }
+            assert!(run("shared", "op", &ab).0);
+            ok(retirement(&path, "restore-retired", "shared", "p:nota/b"));
+            export(&path, &ba, "shared", format);
+            assert!(declared(&ba).ends_with("/2"));
+
+            let (success, report) = run("source", "op2", &ba);
+            if case == "aligned" {
+                assert!(success && present("source"), "{format}: {report}");
+                continue;
+            }
+            assert!(!success && !present("source"), "{format} {case}: {report}");
+            assert_eq!(
+                states(&report["confronto"])["p:nota/b"],
+                "conflitto",
+                "{report}"
+            );
+            assert_eq!(
+                report["rami_conflitto"][0]["chiave"], "p:nota/b",
+                "{report}"
+            );
+            if case == "theirs" || case == "ours" {
+                let options = ["--operativo", "op2", "--formato", format, "--mode", case];
+                ok(cli(&path, "import-conoscenza", "source", &ba, &options));
+                assert_eq!(present("source"), case == "theirs", "{format} {case}");
+                continue;
+            }
+            let mut answer = json!({"vault":"source","action":case,
+                "branch":report["rami_conflitto"][0]["ramo"]});
+            if case == "discard" {
+                answer["outcome"] = json!("resta ritirato");
+            }
+            call(&path, "s", "branch_control", answer);
+            let (success, report) = run("source", "op2", &ba);
+            assert!(success, "{format} {case}: {report}");
+            assert_eq!(
+                present("source"),
+                case == "merge",
+                "{format} {case}: {report}"
+            );
+        }
+    }
+}
+
+/// E-8a9a: the modes on a real conflict between two vaults; without a mode nothing is written.
+#[test]
+fn every_import_mode_does_what_it_says_on_a_real_conflict() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.json");
+    config(&path);
+    seed_apply(&path);
+    let repo = dir.path().join("repo");
+    export(&path, &repo, "source", "testo");
+    apply(&path, &repo);
+    let node = |key: &str, branch: Option<u64>| {
+        let mut args = json!({"vault":"shared","key":key});
+        if let Some(branch) = branch {
+            args["branch"] = json!(branch);
+        }
+        call(&path, "s", "graph_get_node", args)
+    };
+    // a and b diverge on both sides.
+    for name in ["a", "b"] {
+        let uid = node(&format!("p:nota/{name}"), None)["uid"].clone();
+        call(
+            &path,
+            "s",
+            "graph_update_node",
+            json!({"vault":"shared","uid":uid,"horizon":7}),
+        );
+        edit_body(
+            &repo.join(format!("conoscenza/testo/nota/{name}.md")),
+            "folder side",
+        );
+    }
+    let (a, b) = (node("p:nota/a", None), node("p:nota/b", None));
+    let run = |options: &[&str]| {
+        let mut all = vec!["--operativo", "op", "--formato", "testo"];
+        all.extend_from_slice(options);
+        let output = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .args([
+                "cli",
+                path.to_str().unwrap(),
+                "s",
+                "import-conoscenza",
+                "shared",
+            ])
+            .arg(&repo)
+            .args(all)
+            .output()
+            .unwrap();
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap_or_default();
+        (
+            output.status.success(),
+            report,
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
+    };
+    let unchanged = || {
+        assert_eq!(node("p:nota/a", None), a);
+        assert_eq!(node("p:nota/b", None), b);
+    };
+
+    // Default and preview: the two versions of each conflict, nothing written.
+    for options in [&[][..], &["--mode", "preview"]] {
+        let (success, report, _) = run(options);
+        assert!(!success, "{report}");
+        assert_eq!(report["prova"], true, "{report}");
+        assert_eq!(
+            report["conflict_versions"].as_array().unwrap().len(),
+            2,
+            "{report}"
+        );
+        unchanged();
+    }
+    // Merge with one choice missing, or one naming no conflict: main is not written.
+    let (success, report, _) = run(&["--mode", "merge", "--take", "p:nota/a=theirs"]);
+    assert!(!success && report["applicato"] == false, "{report}");
+    unchanged();
+    let (success, report, _) = run(&[
+        "--mode",
+        "merge",
+        "--take",
+        "p:nota/a=theirs",
+        "--take",
+        "p:nota/b=ours",
+        "--take",
+        "p:nota/c=ours",
+    ]);
+    assert!(!success && report["applicato"] == false, "{report}");
+    unchanged();
+    assert!(run(&["--take", "p:nota/a=ours"]).2.contains("--take needs"));
+    assert!(run(&["--mode", "ours", "--prova"]).2.contains("--prova"));
+
+    // Branch: a waiting branch with the folder's version, main untouched, reused if repeated.
+    let (success, report, error) = run(&["--mode", "branch"]);
+    assert!(success, "{report} {error}");
+    assert_eq!(report["applicato"], false, "{report}");
+    let branch = report["ramo_attesa"].as_u64().unwrap();
+    assert_eq!(report["receipt"]["mode"], "branch", "{report}");
+    assert_ne!(node("p:nota/a", Some(branch)), a);
+    unchanged();
+    assert_eq!(run(&["--mode", "branch"]).1["ramo_attesa"], branch);
+    call(
+        &path,
+        "s",
+        "branch_control",
+        json!({"vault":"shared","action":"discard",
+        "branch":branch,"outcome":"reviewed"}),
+    );
+
+    // Merge with every choice: a takes the folder, b keeps the vault; the choice is remembered.
+    let (success, report, error) = run(&[
+        "--mode",
+        "merge",
+        "--take",
+        "p:nota/a=theirs",
+        "--take",
+        "p:nota/b=ours",
+    ]);
+    assert!(success, "{report} {error}");
+    assert_ne!(node("p:nota/a", None), a);
+    assert_eq!(node("p:nota/b", None), b);
+    assert_eq!(report["receipt"]["choices"]["p:nota/b"], "ours", "{report}");
+    let receipts: Vec<_> = std::fs::read_dir(dir.path().join("receipts/shared"))
+        .unwrap()
+        .collect();
+    assert!(receipts.len() >= 2);
+    let (success, report, _) = run(&[]);
+    assert!(success, "{report}");
+    assert_eq!(
+        states(&report)["p:nota/b"],
+        "cambiato_nel_vault",
+        "{report}"
+    );
+
+    // Ours applies the rest and keeps mine; theirs takes the folder.
+    for (mode, taken) in [("ours", false), ("theirs", true)] {
+        let uid = node("p:nota/c", None)["uid"].clone();
+        let horizon = if taken { 5 } else { 6 };
+        call(
+            &path,
+            "s",
+            "graph_update_node",
+            json!({"vault":"shared","uid":uid,"horizon":horizon}),
+        );
+        edit_body(
+            &repo.join("conoscenza/testo/nota/c.md"),
+            &format!("folder {mode}"),
+        );
+        let before = node("p:nota/c", None);
+        let (success, report, error) = run(&["--mode", mode]);
+        assert!(success, "{mode}: {report} {error}");
+        assert_eq!(node("p:nota/c", None) != before, taken, "{mode}: {report}");
+    }
+}
+
+/// E-8a9a with K7: a retirement of a node changed here is a conflict that the modes answer.
+#[test]
+fn the_modes_answer_a_retirement_that_conflicts() {
+    for (mode, kept) in [("ours", true), ("theirs", false)] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        config(&path);
+        seed_apply(&path);
+        let repo = dir.path().join("repo");
+        export(&path, &repo, "source", "testo");
+        apply(&path, &repo);
+        let node = || {
+            call(
+                &path,
+                "s",
+                "graph_get_node",
+                json!({"vault":"shared","key":"p:nota/c"}),
+            )
+        };
+        let uid = node()["uid"].clone();
+        call(
+            &path,
+            "s",
+            "graph_update_node",
+            json!({"vault":"shared","uid":uid,"horizon":7}),
+        );
+        ok(retirement(&path, "retire-knowledge", "source", "p:nota/c"));
+        export(&path, &repo, "source", "testo");
+        let options = ["--operativo", "op", "--formato", "testo", "--mode", mode];
+        let report = ok(cli(&path, "import-conoscenza", "shared", &repo, &options));
+        let output = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .args(["cli", path.to_str().unwrap(), "s", "call", "graph_get_node"])
+            .arg(json!({"vault":"shared","key":"p:nota/c"}).to_string())
+            .output()
+            .unwrap();
+        let present = serde_json::from_slice::<Value>(&output.stdout)
+            .is_ok_and(|node| !node["uid"].is_null());
+        assert_eq!(present, kept, "{mode}: {report}");
+        // The answer is remembered: the same folder asks nothing again.
+        ok(cli(
+            &path,
+            "import-conoscenza",
+            "shared",
+            &repo,
+            &options[..4],
+        ));
+    }
+}
+
+/// Two machines on one config: `source` is A (aligned on `op2`), `shared` is B (on `op`).
+struct Pair {
+    dir: tempfile::TempDir,
+    path: std::path::PathBuf,
+    format: &'static str,
+    step: std::cell::Cell<u32>,
+}
+
+impl Pair {
+    /// Both aligned on the same folder; `b -next-> c` besides the seeded `a -old-> b`.
+    fn new(format: &'static str) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        config(&path);
+        seed_apply(&path);
+        let pair = Pair {
+            dir,
+            path,
+            format,
+            step: Default::default(),
+        };
+        let uid = |key: &str| {
+            call(
+                &pair.path,
+                "s",
+                "graph_get_node",
+                json!({"vault":"source","key":key}),
+            )["uid"]
+                .clone()
+        };
+        let (b, c) = (uid("p:nota/b"), uid("p:nota/c"));
+        call(
+            &pair.path,
+            "s",
+            "graph_put_batch",
+            json!({"vault":"source","batch":{"nodes":[],"edges":[{"source":{"Existing":b},
+                "predicate":"next","target":{"Existing":c}}]}}),
+        );
+        let first = pair.folder("source");
+        assert!(pair.import("source", &first).0);
+        assert!(pair.import("shared", &first).0);
+        pair
+    }
+
+    fn folder(&self, vault: &str) -> std::path::PathBuf {
+        self.step.set(self.step.get() + 1);
+        let repo = self.dir.path().join(format!("f{}", self.step.get()));
+        export(&self.path, &repo, vault, self.format);
+        repo
+    }
+
+    fn import(&self, vault: &str, repo: &Path) -> (bool, Value) {
+        let op = if vault == "source" { "op2" } else { "op" };
+        let options = ["--operativo", op, "--formato", self.format];
+        let output = cli(&self.path, "import-conoscenza", vault, repo, &options);
+        let report = serde_json::from_slice(&output.stdout)
+            .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)));
+        (output.status.success(), report)
+    }
+
+    fn branches(&self, vault: &str, report: &Value, action: &str) {
+        for waiting in report["rami_conflitto"].as_array().unwrap() {
+            let mut args = json!({"vault":vault,"action":action,"branch":waiting["ramo"]});
+            if action == "discard" {
+                args["outcome"] = json!("no");
+            }
+            call(&self.path, "s", "branch_control", args);
+        }
+    }
+
+    /// Merges every conflict until the folder imports; returns how many times it asked.
+    fn settle(&self, vault: &str, repo: &Path) -> u32 {
+        for asked in 0..4 {
+            let (success, report) = self.import(vault, repo);
+            if success {
+                return asked;
+            }
+            assert!(
+                !report["rami_conflitto"].as_array().unwrap().is_empty(),
+                "{report}"
+            );
+            self.branches(vault, &report, "merge");
+        }
+        panic!("the folder never imports");
+    }
+
+    /// Whether `from` names `to` in the edges of a fresh export of the vault.
+    fn edge(&self, vault: &str, from: &str, to: &str) -> bool {
+        self.step.set(self.step.get() + 1);
+        let repo = self.dir.path().join(format!("f{}", self.step.get()));
+        export(&self.path, &repo, vault, "arco");
+        files(&repo.join("conoscenza/arco"))
+            .iter()
+            .filter(|(file, _)| file.contains(&format!("nota/{from}.")))
+            .any(|(_, bytes)| {
+                let entry: Value = serde_json::from_slice(bytes).unwrap();
+                entry["archi"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|e| e["a"] == format!("p:nota/{to}"))
+            })
+    }
+
+    fn gesture(&self, mode: &str, vault: &str, name: &str) {
+        ok(retirement(
+            &self.path,
+            mode,
+            vault,
+            &format!("p:nota/{name}"),
+        ));
+    }
+
+    fn touch(&self, vault: &str, name: &str) {
+        let key = format!("p:nota/{name}");
+        let node = call(
+            &self.path,
+            "s",
+            "graph_get_node",
+            json!({"vault":vault,"key":key}),
+        );
+        call(
+            &self.path,
+            "s",
+            "graph_update_node",
+            json!({"vault":vault,"uid":node["uid"],"horizon":7}),
+        );
+    }
+
+    /// A retires `names`, B takes it, B restores them.
+    fn restored_on_b(&self, names: &[&str]) {
+        for name in names {
+            self.gesture("retire-knowledge", "source", name);
+        }
+        let ab = self.folder("source");
+        assert!(self.import("shared", &ab).0);
+        for name in names {
+            self.gesture("restore-retired", "shared", name);
+        }
+    }
+}
+
+/// K7: the edges come back with the node, or it is asked.
+#[test]
+fn edges_toward_a_restored_node_are_never_lost_in_silence() {
+    for format in ["testo", "arco"] {
+        // Merge: node and both edges together; a second round leaves no difference.
+        let pair = Pair::new(format);
+        pair.restored_on_b(&["b"]);
+        let ba = pair.folder("shared");
+        assert_eq!(pair.settle("source", &ba), 1, "{format}");
+        assert!(
+            pair.edge("source", "a", "b") && pair.edge("source", "b", "c"),
+            "{format}"
+        );
+        let ab = pair.folder("source");
+        assert_eq!(pair.settle("shared", &ab), 0, "{format}");
+        assert!(
+            pair.edge("shared", "a", "b") && pair.edge("shared", "b", "c"),
+            "{format}"
+        );
+
+        // Discard: neither, and it is not asked again.
+        let pair = Pair::new(format);
+        pair.restored_on_b(&["b"]);
+        let ba = pair.folder("shared");
+        let (success, report) = pair.import("source", &ba);
+        assert!(!success, "{report}");
+        pair.branches("source", &report, "discard");
+        assert_eq!(pair.settle("source", &ba), 0, "{format}");
+        assert!(!pair.edge("source", "a", "b"), "{format}");
+
+        // The retirement is the common base: node and edge come back by themselves.
+        let pair = Pair::new(format);
+        pair.gesture("retire-knowledge", "source", "b");
+        let ab = pair.folder("source");
+        assert!(pair.import("source", &ab).0);
+        assert!(pair.import("shared", &ab).0);
+        pair.gesture("restore-retired", "shared", "b");
+        let ba = pair.folder("shared");
+        assert_eq!(pair.settle("source", &ba), 0, "{format}");
+        assert!(
+            pair.edge("source", "a", "b") && pair.edge("source", "b", "c"),
+            "{format}"
+        );
+
+        // a changed on A too: asked about a, and the edge is there once it is answered.
+        let pair = Pair::new(format);
+        pair.restored_on_b(&["b"]);
+        pair.touch("source", "a");
+        let ba = pair.folder("shared");
+        let (success, report) = pair.import("source", &ba);
+        assert!(!success, "{report}");
+        assert_eq!(
+            states(&report["confronto"])["p:nota/a"],
+            "conflitto",
+            "{report}"
+        );
+        pair.branches("source", &report, "merge");
+        pair.settle("source", &ba);
+        assert!(pair.edge("source", "a", "b"), "{format}");
+
+        // Both ends retired and restored: the edge comes back, always by being asked.
+        let pair = Pair::new(format);
+        pair.restored_on_b(&["a", "b"]);
+        let ba = pair.folder("shared");
+        assert!(pair.settle("source", &ba) >= 1, "{format}");
+        assert!(
+            pair.edge("source", "a", "b") && pair.edge("source", "b", "c"),
+            "{format}"
+        );
+        assert_eq!(pair.settle("source", &ba), 0, "{format}");
+
+        // The restore made on A reaches B with the edges.
+        let pair = Pair::new(format);
+        pair.gesture("retire-knowledge", "source", "b");
+        let ab = pair.folder("source");
+        assert!(pair.import("shared", &ab).0);
+        pair.gesture("restore-retired", "source", "b");
+        let ab = pair.folder("source");
+        assert_eq!(pair.settle("shared", &ab), 0, "{format}");
+        assert!(
+            pair.edge("shared", "a", "b") && pair.edge("shared", "b", "c"),
+            "{format}"
+        );
+    }
+}
+
+/// K7, N7: a restore made by hand stands against the retirement already taken, not a new one.
+#[test]
+fn a_new_retirement_asks_again_after_a_restore_by_hand() {
+    for format in ["testo", "arco"] {
+        let pair = Pair::new(format);
+        pair.gesture("retire-knowledge", "source", "b");
+        let first = pair.folder("source");
+        assert!(pair.import("shared", &first).0);
+        pair.gesture("restore-retired", "shared", "b");
+        assert_eq!(pair.settle("shared", &first), 0, "{format}");
+        assert!(pair.edge("shared", "a", "b"), "{format}");
+        pair.gesture("restore-retired", "source", "b");
+        pair.gesture("retire-knowledge", "source", "b");
+        let again = pair.folder("source");
+        let (success, report) = pair.import("shared", &again);
+        assert!(!success, "{format}: {report}");
+        assert_eq!(
+            states(&report["confronto"])["p:nota/b"],
+            "conflitto",
+            "{report}"
+        );
+    }
+}
+
+/// K7: discard keeps the node and the edges toward it, also
+/// on the next import of the same folder.
+#[test]
+fn a_discarded_retirement_keeps_the_edges_toward_the_node() {
+    for format in ["testo", "arco"] {
+        for (a, b) in [("source", "shared"), ("shared", "source")] {
+            let p = Pair::new(format);
+            p.touch(b, "b");
+            p.gesture("retire-knowledge", a, "b");
+            let repo = p.folder(a);
+            let (ok, r) = p.import(b, &repo);
+            assert!(!ok, "{format} {a}>{b}: {r}");
+            p.branches(b, &r, "discard");
+            for turn in 0..2 {
+                let (ok, r) = p.import(b, &repo);
+                assert!(ok, "{format} {a}>{b} turn {turn}: {r}");
+                assert!(p.edge(b, "a", "b"), "{format} {a}>{b} turn {turn}: {r}");
+            }
+        }
+    }
+}
+
+/// K7 with the modes (A11): the conflict raised on the source of an edge is answered too.
+#[test]
+fn a_mode_answers_the_conflict_on_the_source_of_an_edge() {
+    for (mode, theirs) in [("theirs", true), ("ours", false)] {
+        let pair = Pair::new("testo");
+        pair.restored_on_b(&["b"]);
+        pair.touch("source", "a");
+        let ba = pair.folder("shared");
+        let options = ["--operativo", "op2", "--formato", "testo", "--mode", mode];
+        for turn in 0..2 {
+            let output = cli(&pair.path, "import-conoscenza", "source", &ba, &options);
+            assert!(
+                output.status.success(),
+                "{mode} turn {turn}: {}",
+                String::from_utf8_lossy(&output.stdout)
+            );
+            assert_eq!(pair.edge("source", "a", "b"), theirs, "{mode} turn {turn}");
+        }
+    }
 }

@@ -29,7 +29,7 @@ use crate::knowledge::{
 
 /// An edge of the folder whose node of arrival is neither in the folder nor in the vault: it
 /// belongs to another project and comes with K5. Not written, and listed (coord-01 14b052ed).
-#[derive(Debug, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 pub struct External {
     pub da: String,
     pub predicato: String,
@@ -182,13 +182,15 @@ pub fn check_import_target(vault: &Vault, context: &ReadContext) -> Result<()> {
     Ok(())
 }
 
+use crate::knowledge::RETIRED;
+
 pub(crate) fn read_knowledge(repo: &Path) -> Result<(Value, BTreeMap<String, Value>)> {
     let folder = repo.join(FOLDER);
     let index: Value = serde_json::from_slice(
         &std::fs::read(folder.join("indice.json"))
             .map_err(|error| format!("{FOLDER}/indice.json: {error}"))?,
     )?;
-    if index["formato"] != FORMAT {
+    if index["formato"] != FORMAT && index["formato"] != crate::knowledge::FORMAT_RETIREMENTS {
         return Err(format!("the folder is not {FORMAT}").into());
     }
     // Read and check everything first.
@@ -196,10 +198,12 @@ pub(crate) fn read_knowledge(repo: &Path) -> Result<(Value, BTreeMap<String, Val
     files_under(&folder, "", &mut present)?;
     present.remove("indice.json");
     let mut entries: BTreeMap<String, Value> = BTreeMap::new();
+    let mut retired = BTreeMap::new();
+    let mut restored = BTreeSet::new();
     for item in index["nodi"].as_array().ok_or("indice.json has no nodi")? {
         let key = text(item, "chiave", "indice.json")?;
         let file = text(item, "file", key)?;
-        if entries.contains_key(key) {
+        if entries.contains_key(key) || retired.contains_key(key) {
             return Err(format!("\"{key}\" is twice in indice.json").into());
         }
         if file_of(key)? != file {
@@ -212,11 +216,18 @@ pub(crate) fn read_knowledge(repo: &Path) -> Result<(Value, BTreeMap<String, Val
         if blake3::hash(&bytes).to_hex().as_str() != text(item, "blake3", key)? {
             return Err(format!("\"{key}\": the file {file} does not match its blake3").into());
         }
-        let entry: Value = serde_json::from_slice(&bytes)?;
+        let mut entry: Value = serde_json::from_slice(&bytes)?;
         if entry["chiave"] != key {
             return Err(format!("the file {file} holds another key").into());
         }
-        entries.insert(key.to_owned(), entry);
+        if take_restored(&mut entry) {
+            restored.insert(key.to_owned());
+        }
+        if is_retirement(&entry)? {
+            retired.insert(key.to_owned(), entry["quando"].clone());
+        } else {
+            entries.insert(key.to_owned(), entry);
+        }
     }
     if !present.is_empty() {
         let quoted: Vec<_> = present.iter().map(|file| format!("\"{file}\"")).collect();
@@ -227,7 +238,42 @@ pub(crate) fn read_knowledge(repo: &Path) -> Result<(Value, BTreeMap<String, Val
         .into());
     }
 
-    Ok((index, entries))
+    Ok((with_retired(index, retired, restored), entries))
+}
+
+/// K7: a retired node travels as `{"chiave", "stato": "ritirata"}` and nothing else.
+pub(crate) fn is_retirement(entry: &Value) -> Result<bool> {
+    if entry["stato"] != RETIRED {
+        return Ok(false);
+    }
+    if entry.as_object().is_some_and(|fields| fields.len() == 3) && entry["quando"].is_i64() {
+        Ok(true)
+    } else {
+        Err(format!(
+            "\"{}\": a retirement holds only chiave, stato and quando",
+            entry["chiave"]
+        )
+        .into())
+    }
+}
+
+/// The restore mark is not content: it leaves the entry and goes to `ripristinate`.
+pub(crate) fn take_restored(entry: &mut Value) -> bool {
+    entry
+        .as_object_mut()
+        .and_then(|fields| fields.remove(crate::knowledge::RESTORED))
+        .is_some_and(|mark| mark == true)
+}
+
+/// Retirements stay apart from the entries: `ritirate` in the index, never written as nodes.
+pub(crate) fn with_retired(
+    mut index: Value,
+    retired: BTreeMap<String, Value>,
+    restored: BTreeSet<String>,
+) -> Value {
+    index["ritirate"] = Value::Object(retired.into_iter().collect());
+    index["ripristinate"] = restored.into_iter().collect::<Vec<_>>().into();
+    index
 }
 
 /// Shared read-only preflight for E1/E2. Final document inputs use the core's actual content

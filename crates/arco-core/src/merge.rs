@@ -79,6 +79,75 @@ impl Vault {
         Ok(record.head_rev)
     }
 
+    /// K7: put a retired node back, with the edges it had whose other end is still there.
+    pub fn restore_node_on(&self, branch: BranchId, uid: Uid) -> Result<RevSeq> {
+        self.restore_node(branch, uid, true)
+    }
+
+    /// An import brings a retired node back without its old edges: the folder says which.
+    pub fn restore_bare_node_on(&self, branch: BranchId, uid: Uid) -> Result<RevSeq> {
+        self.restore_node(branch, uid, false)
+    }
+
+    fn restore_node(&self, branch: BranchId, uid: Uid, with_edges: bool) -> Result<RevSeq> {
+        let mut turn = self.writer.lock()?;
+        turn.hints.clear_branch(branch);
+        let view = GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, None)?;
+        let mut record = branch_record(&view.inner, &self.keys, branch)?;
+        if record.state != BranchState::Active {
+            return Err(Error::Invalid("branch is closed"));
+        }
+        let Some(mut node) = view.retired_node(uid)? else {
+            return Err(Error::Invalid("the node is not retired"));
+        };
+        let mut edges = BTreeMap::new();
+        if with_edges {
+            let key = node_key(branch, uid);
+            let Some(entry) = view
+                .inner
+                .range(
+                    &self.keys[NODES],
+                    key.to_vec()..=revised(&key, record.head_rev),
+                )
+                .next_back()
+            else {
+                return Err(Error::Invalid("the node was not retired on this branch"));
+            };
+            let retired_at = RevSeq::from_be_bytes(number(&entry.key()?[key.len()..])?);
+            let before =
+                GraphSnapshot::open(self.db.snapshot(), &self.keys, branch, Some(retired_at - 1))?;
+            for edge in before.incident_edges(uid)? {
+                let other = if edge.0 == uid { edge.2 } else { edge.0 };
+                if (other == uid || view.node(other)?.is_some())
+                    && let Some(meta) = before.edge_meta(edge.0, edge.1, edge.2)?
+                {
+                    edges.insert(edge, Some(meta));
+                }
+            }
+        }
+        node.is_deleted = false;
+        node.updated_at_ms = timestamp_ms();
+        let changes = Changes {
+            nodes: BTreeMap::from([(uid, Some(node))]),
+            edges,
+        };
+        record.head_rev = next_revision(&view.inner, &self.keys)?;
+        let mut batch = self.db.batch().durability(Some(self.durability));
+        changes.stage(
+            &mut batch,
+            &view,
+            branch,
+            record.head_rev,
+            (self.predicate_index, self.posting_touches),
+        )?;
+        if self.acl_epochs {
+            crate::acl::stage_epoch(&mut batch, &self.keys, branch, record.head_rev);
+        }
+        self.publish(&mut batch, &record)?;
+        batch.commit()?;
+        Ok(record.head_rev)
+    }
+
     pub fn merge(&self, child: BranchId) -> Result<RevSeq> {
         if child == MAIN {
             return Err(Error::Invalid("main has no merge destination"));

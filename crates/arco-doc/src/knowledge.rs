@@ -252,7 +252,16 @@ pub fn export_knowledge(
     crate::export_knowledge_with_operational(vault, context, repo, false, None, names, &[])
 }
 
+/// The `stato` of a retired node in the shared folder.
+pub(crate) const RETIRED: &str = "ritirata";
+/// The mark of a node brought back after a retirement.
+pub(crate) const RESTORED: &str = "ripristinata";
+/// A folder that holds a retirement or a restore declares it in its index, so that a version
+/// which cannot read them refuses it whole. Without them the format is the usual one.
+pub(crate) const FORMAT_RETIREMENTS: &str = "arco-conoscenza/2";
+
 pub(crate) fn write_knowledge(mut data: ExportData, repo: &Path) -> Result<KnowledgeExport> {
+    add_retired(&mut data)?;
     crate::knowledge_forbidden::guard(&mut data, repo, FOLDER, "json")?;
     let mut files = BTreeMap::new();
     let mut index = Vec::new();
@@ -262,9 +271,14 @@ pub(crate) fn write_knowledge(mut data: ExportData, repo: &Path) -> Result<Knowl
             "blake3":blake3::hash(text.as_bytes()).to_hex().to_string()}));
         files.insert(file, text.into_bytes());
     }
+    let format = if data.retired.is_empty() && data.restored.is_empty() {
+        FORMAT
+    } else {
+        FORMAT_RETIREMENTS
+    };
     files.insert(
         "indice.json".into(),
-        canonical(&json!({"formato":FORMAT,
+        canonical(&json!({"formato":format,
         "progetto":data.report.progetto,"nodi":index,"sequenze":data.sequences}))
         .into_bytes(),
     );
@@ -272,9 +286,28 @@ pub(crate) fn write_knowledge(mut data: ExportData, repo: &Path) -> Result<Knowl
     Ok(data.report)
 }
 
+/// K7: retirements are files like the others, so the K6 guard reads them too.
+pub(crate) fn add_retired(data: &mut ExportData) -> Result<()> {
+    for (key, when) in &data.retired {
+        // `quando` tells a new retirement of the same key from the one already answered.
+        let entry = json!({"chiave": key, "stato": RETIRED, "quando": when});
+        data.files.insert(key.clone(), (file_of(key)?, entry));
+    }
+    for key in &data.restored {
+        if let Some((_, entry)) = data.files.get_mut(key) {
+            entry[RESTORED] = Value::Bool(true);
+        }
+    }
+    Ok(())
+}
+
 /// A single snapshot, shared by E1 and E2; no export files written while collecting.
 pub(crate) struct ExportData {
     pub files: BTreeMap<String, (String, Value)>,
+    /// K7: keys retired in the vault, with when; written as files, never compared as nodes.
+    pub retired: Vec<(String, i64)>,
+    /// Keys retired once and brought back: their file says so, the comparison does not.
+    pub restored: Vec<String>,
     pub known_keys: BTreeSet<String>,
     pub sequences: Vec<Value>,
     pub report: KnowledgeExport,
@@ -576,7 +609,23 @@ pub(crate) fn collect_knowledge_on(
         testi_normalizzati: normalized_texts,
         percorsi_resi_relativi: vec![],
     };
+    let mut retired = Vec::new();
+    for (uid, key) in view.retired_node_keys()? {
+        if key.starts_with(&prefix)
+            && let Some(tombstone) = view.retired_node(uid)?
+        {
+            retired.push((key, tombstone.updated_at_ms));
+        }
+    }
+    let mut restored = Vec::new();
+    for (uid, key) in &native.keys {
+        if files.contains_key(key) && native.nodes.contains_key(uid) && view.was_retired(*uid)? {
+            restored.push(key.clone());
+        }
+    }
     Ok(ExportData {
+        restored,
+        retired,
         files,
         known_keys: keys.into_values().collect(),
         sequences,

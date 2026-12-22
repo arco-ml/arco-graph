@@ -25,7 +25,9 @@ pub use knowledge::{
     KnowledgeExport, Skipped, canonical, document_key, entity_key, export_knowledge, file_of,
     local_document_key,
 };
-pub use knowledge_apply::{KnowledgeSync, sync_knowledge};
+pub use knowledge_apply::{
+    ConflictBranch, ImportChoice, ImportMode, KnowledgeSync, sync_knowledge, sync_knowledge_with,
+};
 pub use knowledge_compare::{
     KnowledgeComparison, KnowledgeOutcome, KnowledgeProblem, compare_knowledge,
     compare_knowledge_missing, compare_knowledge_missing_for, import_knowledge_with_alignment,

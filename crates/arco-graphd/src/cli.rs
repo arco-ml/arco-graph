@@ -1,5 +1,6 @@
 //! The `cli` command: one call of the registry (`call`) or one local operation on a vault,
 //! for one configured session. JSON on stdout, or explicit --umano for knowledge import.
+use arco_doc::{ImportChoice, ImportMode};
 use arco_proto::{AccessRing, BranchId};
 use serde_json::{Value, json};
 
@@ -113,6 +114,39 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             print(json!(hashes));
             Ok(())
         }
+        // K7: retiring is a delete on main; earlier revisions still read the node and
+        // restore-retired brings it back. Management only.
+        ("retire-knowledge" | "restore-retired", [name, key]) => {
+            let permission = session.permission(name)?;
+            if !permission.manage {
+                return Err("management permission required".into());
+            }
+            let mounted = service.vault(session, name)?;
+            let context = crate::service::session_context(&mounted.vault, permission)?;
+            let view = mounted.vault.snapshot_for(0, None, &context)?;
+            let uid = view.node_by_key(key)?.ok_or("unknown key")?;
+            let revision = if mode == "retire-knowledge" {
+                if view.node(uid)?.is_none() {
+                    return Err("the node is already retired".into());
+                }
+                let approved = view.native_snapshot()?.edges.iter().any(|edge| {
+                    (edge.source == uid || edge.target == uid)
+                        && edge.properties.status == arco_proto::EpistemicStatus::Approved
+                });
+                if approved {
+                    return Err("cannot retire a node with an Approved edge".into());
+                }
+                mounted.vault.delete_node_on(0, uid)?
+            } else {
+                if view.retired_node(uid)?.is_none() {
+                    return Err("the node is not retired".into());
+                }
+                mounted.vault.restore_node_on(0, uid)?
+            };
+            mounted.vault.flush()?;
+            print(json!({"key": key, "revision": revision}));
+            Ok(())
+        }
         ("document-links", [vault, branch, revision @ ..]) => {
             let revision = match revision {
                 [] => None,
@@ -126,9 +160,9 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
         ("derive", args) => derive::run(service, session, args),
         ("export" | "restore", args) => pack::run(service, session, mode, args),
         ("export-conoscenza", args) => {
-            let KnowledgeArgs { name, repo, text, dry_run, operational, human } = knowledge_args(args)?;
-            if dry_run || human {
-                return Err("--prova and --umano belong to import-conoscenza".into());
+            let KnowledgeArgs { name, repo, text, dry_run, operational, human, mode, takes } = knowledge_args(args)?;
+            if dry_run || human || mode.is_some() || !takes.is_empty() {
+                return Err("--mode, --take, --prova and --umano belong to import-conoscenza".into());
             }
             // K3a: the shared knowledge of the vault's project into REPO/conoscenza/arco.
             let permission = session.permission(name)?;
@@ -150,8 +184,15 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             Ok(())
         }
         ("import-conoscenza", args) => {
-            let KnowledgeArgs { name, repo, text, dry_run, operational, human } = knowledge_args(args)?;
-            if dry_run { return knowledge_probe(service,session,name,repo,text,operational,human); }
+            let KnowledgeArgs { name, repo, text, dry_run, operational, human, mode, takes } = knowledge_args(args)?;
+            // E-8a9a: without --mode nothing is written.
+            let Some(mode) = mode.flatten() else {
+                if !takes.is_empty() { return Err("--take needs --mode merge".into()); }
+                return knowledge_probe(service,session,name,repo,text,operational,human);
+            };
+            if dry_run { return Err("--prova is --mode preview: it takes no other mode".into()); }
+            if !takes.is_empty() && mode != ImportMode::Merge { return Err("--take needs --mode merge".into()); }
+            if mode == ImportMode::Branch && operational.is_none() { return Err("--mode branch requires --operativo".into()); }
             if human && operational.is_none() { return Err("--umano requires --operativo (or --prova)".into()); }
             let operational_name = operational;
             let operational = if let Some(op) = operational {
@@ -183,12 +224,15 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
                 backups.insert(vault.to_string(), report["id"].clone());
             }
             if let Some(op) = operational {
-                let report = arco_doc::sync_knowledge(&mounted.vault, &context, std::path::Path::new(repo), text, &op.vault, by)?;
+                let choice = ImportChoice { mode, takes };
+                let report = arco_doc::sync_knowledge_with(&mounted.vault, &context, std::path::Path::new(repo), text, &op.vault, by, &choice)?;
+                let receipt = receipt(service, name, repo, text, &choice, &backups, report.applicato, report.ramo_attesa)?;
                 let failed = report.confronto.conflitti > 0 || report.errore.is_some();
-                if human { println!("{}\n{}\nbackup: {}", report.testo, report.confronto.human_text(), Value::Object(backups)); }
+                if human { println!("{}\n{}\nbackup: {}\nreceipt: {receipt}", report.testo, report.confronto.human_text(), Value::Object(backups)); }
                 else {
                     let mut answer = serde_json::to_value(report)?;
                     answer["backup"] = Value::Object(backups);
+                    answer["receipt"] = receipt;
                     print(answer);
                 }
                 if failed { return Err("knowledge synchronization incomplete; inspect report".into()); }
@@ -197,14 +241,17 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             let import = if text { arco_doc::import_knowledge_text } else { arco_doc::import_knowledge };
             let written = import(&mounted.vault, &context, std::path::Path::new(repo), by)?;
             mounted.vault.flush()?;
+            let choice = ImportChoice { mode, takes };
+            let receipt = receipt(service, name, repo, text, &choice, &backups, true, None)?;
             let mut answer = serde_json::to_value(written)?;
+            answer["receipt"] = receipt;
             answer["backup"] = Value::Object(backups);
             print(answer);
             Ok(())
         }
 
         ("sync", args) => sync::run(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild or declare-secret".into()),
+        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild, declare-secret, retire-knowledge or restore-retired".into()),
     }
 }
 
@@ -280,11 +327,59 @@ struct KnowledgeArgs<'a> {
     dry_run: bool,
     operational: Option<&'a str>,
     human: bool,
+    /// `None`: not given; `Some(None)`: preview.
+    mode: Option<Option<ImportMode>>,
+    takes: std::collections::BTreeMap<String, bool>,
+}
+
+/// E-8a9a: what was imported, how and from where, kept beside the backups.
+#[allow(clippy::too_many_arguments)]
+fn receipt(
+    service: &Service,
+    name: &str,
+    repo: &str,
+    text: bool,
+    choice: &ImportChoice,
+    backups: &serde_json::Map<String, Value>,
+    applied: bool,
+    branch: Option<BranchId>,
+) -> Result<Value> {
+    let folder = if text {
+        "conoscenza/testo"
+    } else {
+        "conoscenza/arco"
+    };
+    let index = std::fs::read(std::path::Path::new(repo).join(folder).join("indice.json"))?;
+    let receipt = json!({
+        "mode": format!("{:?}", choice.mode).to_lowercase(),
+        "choices": choice.takes.iter()
+            .map(|(key, theirs)| (key.clone(), Value::from(if *theirs { "theirs" } else { "ours" })))
+            .collect::<serde_json::Map<_, _>>(),
+        "source": {"folder": folder, "index_blake3": blake3::hash(&index).to_hex().to_string()},
+        "applied": applied,
+        "waiting_branch": branch,
+        "backup": backups,
+    });
+    let folder = service
+        .backups_folder(name)?
+        .parent()
+        .and_then(std::path::Path::parent)
+        .ok_or("vault has no parent")?
+        .join("receipts")
+        .join(name);
+    std::fs::create_dir_all(&folder)?;
+    let id = backups
+        .get(name)
+        .map(ToString::to_string)
+        .unwrap_or_default();
+    let id = id.trim_matches('"');
+    std::fs::write(folder.join(format!("{id}.json")), receipt.to_string())?;
+    Ok(receipt)
 }
 
 fn knowledge_args(args: &[String]) -> Result<KnowledgeArgs<'_>> {
     let [name, repo, options @ ..] = args else {
-        return Err("knowledge operation expects VAULT REPO [--formato arco|testo] [--operativo VAULT] [--prova] [--umano]".into());
+        return Err("knowledge operation expects VAULT REPO [--formato arco|testo] [--operativo VAULT] [--mode preview|ours|theirs|merge|branch] [--take KEY=ours|theirs] [--prova] [--umano]".into());
     };
     let mut parsed = KnowledgeArgs {
         name,
@@ -293,6 +388,8 @@ fn knowledge_args(args: &[String]) -> Result<KnowledgeArgs<'_>> {
         dry_run: false,
         operational: None,
         human: false,
+        mode: None,
+        takes: Default::default(),
     };
     let mut format_seen = false;
     let mut rest = options;
@@ -301,6 +398,31 @@ fn knowledge_args(args: &[String]) -> Result<KnowledgeArgs<'_>> {
             ("--umano", _) if !parsed.human => {
                 parsed.human = true;
                 rest = tail;
+            }
+            ("--mode", [mode, more @ ..]) if parsed.mode.is_none() => {
+                parsed.mode = Some(match mode.as_str() {
+                    "preview" => None,
+                    "ours" => Some(ImportMode::Ours),
+                    "theirs" => Some(ImportMode::Theirs),
+                    "merge" => Some(ImportMode::Merge),
+                    "branch" => Some(ImportMode::Branch),
+                    _ => return Err("--mode expects preview, ours, theirs, merge or branch".into()),
+                });
+                rest = more;
+            }
+            ("--take", [take, more @ ..]) => {
+                let (key, side) = take
+                    .rsplit_once('=')
+                    .ok_or("--take expects KEY=ours|theirs")?;
+                let theirs = match side {
+                    "ours" => false,
+                    "theirs" => true,
+                    _ => return Err("--take expects KEY=ours|theirs".into()),
+                };
+                if parsed.takes.insert(key.to_owned(), theirs).is_some() {
+                    return Err("--take names a key twice".into());
+                }
+                rest = more;
             }
             ("--prova", _) if !parsed.dry_run => {
                 parsed.dry_run = true;

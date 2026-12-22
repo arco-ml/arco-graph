@@ -90,6 +90,12 @@ fn cli(config: &Path, command: &str, vault: &str, repo: &Path, format: &str) -> 
         .args(["agente", command, vault])
         .arg(repo)
         .args(["--formato", format])
+        // E-8a9a: an import writes only with a mode.
+        .args(if command == "import-conoscenza" {
+            &["--mode", "merge"][..]
+        } else {
+            &[]
+        })
         .output()
         .unwrap()
 }

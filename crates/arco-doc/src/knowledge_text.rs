@@ -14,6 +14,8 @@ use crate::{KnowledgeExport, KnowledgeImport};
 
 const FOLDER: &str = "conoscenza/testo";
 const FORMAT: &str = "arco-conoscenza-testo/1";
+/// As in E1: the index of a folder with retirements or restores.
+const FORMAT_RETIREMENTS: &str = "arco-conoscenza-testo/2";
 
 fn markdown_file(key: &str) -> Result<String> {
     let file = file_of(key)?;
@@ -44,6 +46,18 @@ fn unescape(text: &str) -> Result<String> {
 
 fn render(entry: &Value) -> Result<String> {
     let mut header = entry.as_object().ok_or("E2 needs an object")?.clone();
+    if crate::knowledge_import::is_retirement(entry)? {
+        header.insert("formato".into(), json!(FORMAT));
+        let mut out = String::from("---\n");
+        for (field, value) in BTreeMap::from_iter(header) {
+            out.push_str(&format!(
+                "{field}: {}\n",
+                canonical(&value).trim_end_matches('\n')
+            ));
+        }
+        out.push_str("---\n");
+        return Ok(out);
+    }
     let body = header
         .remove("testo")
         .and_then(|v| v.as_str().map(str::to_owned));
@@ -116,6 +130,9 @@ fn parse(markdown: &str) -> Result<Value> {
     }
     if header.remove("formato") != Some(json!(FORMAT)) {
         return Err("E2 format is not arco-conoscenza-testo/1".into());
+    }
+    if header.get("stato") == Some(&json!(crate::knowledge::RETIRED)) && header.len() == 3 {
+        return Ok(Value::Object(header));
     }
     let origin = header
         .remove("origine")
@@ -190,6 +207,7 @@ pub(crate) fn write_knowledge_text(
     mut data: crate::knowledge::ExportData,
     repo: &Path,
 ) -> Result<KnowledgeExport> {
+    crate::knowledge::add_retired(&mut data)?;
     crate::knowledge_forbidden::guard(&mut data, repo, FOLDER, "md")?;
     let mut files = BTreeMap::new();
     let mut nodes = Vec::new();
@@ -198,9 +216,14 @@ pub(crate) fn write_knowledge_text(
         files.insert(file.clone(), render(&entry)?.into_bytes());
         nodes.push(json!({"chiave":key,"file":file}));
     }
+    let format = if data.retired.is_empty() && data.restored.is_empty() {
+        FORMAT
+    } else {
+        FORMAT_RETIREMENTS
+    };
     files.insert(
         "indice.json".into(),
-        canonical(&json!({"formato":FORMAT,
+        canonical(&json!({"formato":format,
         "progetto":data.report.progetto,"nodi":nodes,"sequenze":data.sequences}))
         .into_bytes(),
     );
@@ -224,10 +247,12 @@ pub fn import_knowledge_text(
 pub(crate) fn read_knowledge_text(repo: &Path) -> Result<(Value, BTreeMap<String, Value>)> {
     let folder = repo.join(FOLDER);
     let index: Value = serde_json::from_slice(&std::fs::read(folder.join("indice.json"))?)?;
-    if index["formato"] != FORMAT {
+    if index["formato"] != FORMAT && index["formato"] != FORMAT_RETIREMENTS {
         return Err("the folder is not arco-conoscenza-testo/1".into());
     }
     let mut entries = BTreeMap::new();
+    let mut retired = BTreeMap::new();
+    let mut restored = BTreeSet::new();
     let mut names = BTreeSet::new();
     let mut present = BTreeSet::new();
     files_under(&folder, "", &mut present)?;
@@ -247,21 +272,31 @@ pub(crate) fn read_knowledge_text(repo: &Path) -> Result<(Value, BTreeMap<String
         if !present.remove(&file) {
             return Err("E2 indexed file is missing".into());
         }
-        let entry = parse(&std::fs::read_to_string(folder.join(file))?)?;
+        let mut entry = parse(&std::fs::read_to_string(folder.join(file))?)?;
         if entry["chiave"] != key {
             return Err("E2 front matter key differs from indice.json".into());
         }
-        entries.insert(key.to_owned(), entry);
+        if crate::knowledge_import::take_restored(&mut entry) {
+            restored.insert(key.to_owned());
+        }
+        if crate::knowledge_import::is_retirement(&entry)? {
+            retired.insert(key.to_owned(), entry["quando"].clone());
+        } else {
+            entries.insert(key.to_owned(), entry);
+        }
     }
     if !present.is_empty() {
         return Err("E2 files not named by indice.json; no import written".into());
     }
+    let index = crate::knowledge_import::with_retired(index, retired, restored);
     // Both representations in one repository must agree; importing the chosen one cannot
     // silently discard an edit in the other. The full three-way comparison belongs to K5.
     if repo.join("conoscenza/arco/indice.json").exists() {
         let (e1, original) = read_knowledge(repo)?;
         if e1["progetto"] != index["progetto"]
             || e1["sequenze"] != index["sequenze"]
+            || e1["ritirate"] != index["ritirate"]
+            || e1["ripristinate"] != index["ripristinate"]
             || original != entries
         {
             return Err("E1/E2 conflict: the two representations differ; no import written".into());

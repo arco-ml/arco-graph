@@ -41,6 +41,12 @@ fn cli_as(path: &Path, session: &str, mode: &str, vault: &str, repo: &Path) -> O
     Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
         .args(["cli", path.to_str().unwrap(), session, mode, vault])
         .arg(repo)
+        // E-8a9a: an import writes only with a mode.
+        .args(if mode == "import-conoscenza" {
+            &["--mode", "merge"][..]
+        } else {
+            &[]
+        })
         .output()
         .unwrap()
 }
@@ -222,6 +228,10 @@ fn export_import_into_an_empty_vault_and_export_again_give_the_same_bytes() {
     // K8: the vault was backed up before being written.
     let backup = imported.as_object_mut().unwrap().remove("backup").unwrap();
     assert!(backup["n"].is_string(), "{backup}");
+    // E-8a9a: the receipt says how and from where.
+    let receipt = imported.as_object_mut().unwrap().remove("receipt").unwrap();
+    assert_eq!(receipt["mode"], "merge", "{receipt}");
+    assert!(receipt["source"]["index_blake3"].is_string(), "{receipt}");
     assert_eq!(
         imported,
         json!({"progetto":"arco-graph","cartella":"conoscenza/arco","documenti":4,"nodi":2,
