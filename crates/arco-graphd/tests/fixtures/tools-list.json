@@ -132,6 +132,25 @@
       "name": "corpus_purge"
     },
     {
+      "description": "Back up the vault while it serves, into its backups folder, keeping 7 daily and 4 weekly copies (management only)",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "keep": {
+            "type": "string"
+          },
+          "vault": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vault"
+        ],
+        "type": "object"
+      },
+      "name": "vault_backup"
+    },
+    {
       "description": "Set the project of the vault, under which its shared knowledge is exported (K3). Changing it needs replace, and writes a register line",
       "inputSchema": {
         "additionalProperties": false,

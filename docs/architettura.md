@@ -75,7 +75,7 @@ src/
   service.rs         Service: vault montati, sessioni, execute() che usa il registro
   methods.rs         il registro delle chiamate (sotto)
   methods/
-    vault.rs         vault_mount, vault_unmount, vault_status, vault_pack_originals, corpus_purge
+    vault.rs         vault_mount, vault_unmount, vault_status, vault_pack_originals, corpus_purge, vault_backup
     graph.rs         graph_put_batch, graph_get_node, graph_get_edge, graph_traverse, …
     corpus_write.rs  corpus_import, corpus_transaction, corpus_sequence
     corpus_read.rs   corpus_document, corpus_select, corpus_field_values, corpus_relations, …

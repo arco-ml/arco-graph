@@ -157,6 +157,31 @@ pub fn import_knowledge(
     import_entries(vault, context, by, &index, &entries)
 }
 
+/// Refuses a vault an import cannot write: also asked before taking the pre-import backup.
+pub fn check_import_target(vault: &Vault, context: &ReadContext) -> Result<()> {
+    // R-015: an import stopped halfway (shutdown, kill, power) leaves its waiting branch
+    // active, and its nodes would make the vault look not empty. Say which branch it is.
+    if let Some(stopped) = vault
+        .branches_for(context)?
+        .into_iter()
+        .find(|branch| branch.name == STAGING && branch.state == BranchState::Active)
+    {
+        return Err(format!(
+            "an earlier import stopped halfway: branch {}, discard it with branch_control discard",
+            stopped.branch_id
+        )
+        .into());
+    }
+    let others = vault.nodes_besides(RESERVED)?;
+    if others > 0 {
+        return Err(format!(
+            "the vault is not empty ({others} documents or nodes): K3c imports only into an empty vault"
+        )
+        .into());
+    }
+    Ok(())
+}
+
 pub(crate) fn read_knowledge(repo: &Path) -> Result<(Value, BTreeMap<String, Value>)> {
     let folder = repo.join(FOLDER);
     let index: Value = serde_json::from_slice(
@@ -359,26 +384,7 @@ pub(crate) fn import_entries(
     let mut bound = entries.clone();
     crate::knowledge_pending::bind_hashes(Some(vault), context, 0, &project, &mut bound, &[])?;
     let entries = &bound;
-    // R-015: an import stopped halfway (shutdown, kill, power) leaves its waiting branch
-    // active, and its nodes would make the vault look not empty. Say which branch it is.
-    if let Some(stopped) = vault
-        .branches_for(context)?
-        .into_iter()
-        .find(|branch| branch.name == STAGING && branch.state == BranchState::Active)
-    {
-        return Err(format!(
-            "an earlier import stopped halfway: branch {}, discard it with branch_control discard",
-            stopped.branch_id
-        )
-        .into());
-    }
-    let others = vault.nodes_besides(RESERVED)?;
-    if others > 0 {
-        return Err(format!(
-            "the vault is not empty ({others} documents or nodes): K3c imports only into an empty vault"
-        )
-        .into());
-    }
+    check_import_target(vault, context)?;
 
     let scopes = validate_entries(Some(vault), context, index, entries)?;
     let ring = entries.iter().try_fold(

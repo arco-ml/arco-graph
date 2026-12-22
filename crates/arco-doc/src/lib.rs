@@ -31,7 +31,7 @@ pub use knowledge_compare::{
     compare_knowledge_missing, compare_knowledge_missing_for, import_knowledge_with_alignment,
 };
 pub use knowledge_forbidden::{DeclaredSecret, FRAGMENT_BYTES, Relativized, declare_secret};
-pub use knowledge_import::{External, KnowledgeImport, import_knowledge};
+pub use knowledge_import::{External, KnowledgeImport, check_import_target, import_knowledge};
 pub use knowledge_pending::{SupersededCitation, export_knowledge_with_operational};
 pub use knowledge_text::{export_knowledge_text, import_knowledge_text};
 pub use pack::{

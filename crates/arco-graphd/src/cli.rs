@@ -79,6 +79,24 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
                 Err("the rebuilt vault differs from the source: keep the source".into())
             }
         }
+        ("restore-backup", [name, id, destination]) => {
+            // K8: always into a new folder; the configuration is changed by hand.
+            if !session.permission(name)?.manage {
+                return Err("restoring a backup requires management permission".into());
+            }
+            if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+                return Err("a backup is named by its digits, as vault_backup returns it".into());
+            }
+            let (durability, options) = service.vault_options(name)?;
+            let manifest = arco_core::restore_backup(
+                &service.backups_folder(name)?.join(id),
+                std::path::Path::new(destination),
+                durability,
+                &options,
+            )?;
+            print(json!({"restored":true,"taken_unix_millis":manifest.taken_unix_millis}));
+            Ok(())
+        }
         ("import", args) => import::run(service, session, args),
         // `dichiara-segreto` is the v0.13.0 name, kept until at least v0.15.0 (R-025).
         ("declare-secret" | "dichiara-segreto", []) => {
@@ -135,6 +153,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             let KnowledgeArgs { name, repo, text, dry_run, operational, human } = knowledge_args(args)?;
             if dry_run { return knowledge_probe(service,session,name,repo,text,operational,human); }
             if human && operational.is_none() { return Err("--umano requires --operativo (or --prova)".into()); }
+            let operational_name = operational;
             let operational = if let Some(op) = operational {
                 if op == name { return Err("the operational vault must differ from the shared vault".into()); }
                 if !session.permission(op)?.manage { return Err("management permission required on operational vault".into()); }
@@ -153,18 +172,34 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
                 .iter()
                 .find(|(_, other)| std::ptr::eq(*other, session))
                 .map_or("sconosciuta", |(name, _)| name.as_str());
+            // K8: no import without a backup of every vault it writes; restore with restore-backup.
+            // Each import keeps its own copy; a vault that would be refused is not even copied.
+            if operational.is_none() {
+                arco_doc::check_import_target(&mounted.vault, &context)?;
+            }
+            let mut backups = serde_json::Map::new();
+            for vault in std::iter::once(name).chain(operational_name) {
+                let report = service.execute(session, "vault_backup", json!({"vault":vault,"keep":true}))?;
+                backups.insert(vault.to_string(), report["id"].clone());
+            }
             if let Some(op) = operational {
                 let report = arco_doc::sync_knowledge(&mounted.vault, &context, std::path::Path::new(repo), text, &op.vault, by)?;
                 let failed = report.confronto.conflitti > 0 || report.errore.is_some();
-                if human { println!("{}\n{}", report.testo, report.confronto.human_text()); }
-                else { print(serde_json::to_value(report)?); }
+                if human { println!("{}\n{}\nbackup: {}", report.testo, report.confronto.human_text(), Value::Object(backups)); }
+                else {
+                    let mut answer = serde_json::to_value(report)?;
+                    answer["backup"] = Value::Object(backups);
+                    print(answer);
+                }
                 if failed { return Err("knowledge synchronization incomplete; inspect report".into()); }
                 return Ok(());
             }
             let import = if text { arco_doc::import_knowledge_text } else { arco_doc::import_knowledge };
             let written = import(&mounted.vault, &context, std::path::Path::new(repo), by)?;
             mounted.vault.flush()?;
-            print(serde_json::to_value(written)?);
+            let mut answer = serde_json::to_value(written)?;
+            answer["backup"] = Value::Object(backups);
+            print(answer);
             Ok(())
         }
 

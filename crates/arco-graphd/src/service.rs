@@ -207,6 +207,16 @@ impl Service {
         ))
     }
 
+    /// Where the backups of a vault go: `backups/<name>` beside the vault folder.
+    pub(crate) fn backups_folder(&self, name: &str) -> Result<std::path::PathBuf> {
+        let path = &self.config.vaults.get(name).ok_or("unknown vault")?.path;
+        Ok(path
+            .parent()
+            .ok_or("vault has no parent")?
+            .join("backups")
+            .join(name))
+    }
+
     pub fn vault(&self, session: &Session, name: &str) -> Result<Arc<Mounted>> {
         let permission = session.permission(name)?;
         let config = self.config.vaults.get(name).ok_or("unknown vault")?;

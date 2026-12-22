@@ -218,7 +218,10 @@ fn export_import_into_an_empty_vault_and_export_again_give_the_same_bytes() {
         json!({"vault":"n","project":"arco-graph"}),
     );
     scope(&path, "n");
-    let imported = ok(cli(&path, "import-conoscenza", "n", &first));
+    let mut imported = ok(cli(&path, "import-conoscenza", "n", &first));
+    // K8: the vault was backed up before being written.
+    let backup = imported.as_object_mut().unwrap().remove("backup").unwrap();
+    assert!(backup["n"].is_string(), "{backup}");
     assert_eq!(
         imported,
         json!({"progetto":"arco-graph","cartella":"conoscenza/arco","documenti":4,"nodi":2,
@@ -551,4 +554,41 @@ fn an_import_after_one_stopped_halfway_names_the_branch_to_discard() {
     );
     let imported = ok(cli(&path, "import-conoscenza", "o", &repo));
     assert_eq!(imported["nodi"], 2, "{imported}");
+}
+
+#[test]
+fn a_second_import_keeps_the_copy_of_the_first_and_a_refused_one_copies_nothing() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    config(&path);
+    source(&path);
+    let repo = folder.path().join("repo");
+    ok(cli(&path, "export-conoscenza", "m", &repo));
+    call(
+        &path,
+        "agente",
+        "vault_set_project",
+        json!({"vault":"n","project":"arco-graph"}),
+    );
+    scope(&path, "n");
+    let list = || {
+        let mut names: Vec<String> = std::fs::read_dir(folder.path().join("backups").join("n"))
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        names
+    };
+    ok(cli(&path, "import-conoscenza", "n", &repo));
+    let before = list();
+    assert_eq!(before.len(), 1);
+    // Refused: no new copy, the earlier one stays.
+    assert!(!cli(&path, "import-conoscenza", "n", &repo).status.success());
+    assert_eq!(list(), before);
+    // A later backup of the same day does not push out the pre-import copy.
+    call(&path, "agente", "vault_backup", json!({"vault":"n"}));
+    call(&path, "agente", "vault_backup", json!({"vault":"n"}));
+    let after = list();
+    assert!(after.contains(&before[0]), "{after:?}");
+    assert_eq!(after.len(), 2, "{after:?}");
 }

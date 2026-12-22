@@ -8,7 +8,7 @@ use std::path::Path;
 use std::time::Instant;
 
 use fjall::{Database, PersistMode, Readable};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::storage::{Keyspaces, open_keyspaces};
 use crate::{Error, Result, Vault, VaultOptions};
@@ -16,12 +16,14 @@ use crate::{Error, Result, Vault, VaultOptions};
 /// Bytes of keys and values in one write batch of the copy.
 const BATCH_BYTES: usize = 32 << 20;
 
-#[derive(Debug, Default, Clone, Serialize)]
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct KeyspaceCopy {
     pub keyspace: String,
     pub entries: u64,
     pub key_bytes: u64,
     pub value_bytes: u64,
+    /// BLAKE3 of every key and value in order, each with its length.
+    pub blake3: String,
 }
 
 #[derive(Debug, Default, Clone, Serialize)]
@@ -74,9 +76,14 @@ impl Vault {
             };
             let mut batch = target.batch().durability(None);
             let mut pending = 0;
+            let mut digest = blake3::Hasher::new();
             for entry in snapshot.iter(&self.keys[name]) {
                 let (key, value) = entry.into_inner()?;
                 copy.entries += 1;
+                for part in [&key, &value] {
+                    digest.update(&(part.len() as u64).to_le_bytes());
+                    digest.update(part);
+                }
                 copy.key_bytes += key.len() as u64;
                 copy.value_bytes += value.len() as u64;
                 pending += key.len() + value.len();
@@ -88,6 +95,7 @@ impl Vault {
                 }
             }
             batch.commit()?;
+            copy.blake3 = digest.finalize().to_hex().to_string();
             report.keyspaces.push(copy);
         }
         target.persist(PersistMode::SyncAll)?;

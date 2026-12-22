@@ -7,7 +7,7 @@ Usarlo come memoria (documento interno) · [Nota di rilascio v0.8.0](rilascio-v0
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.13.1`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.14.0`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -33,6 +33,11 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## v0.14.0 · backup e ripristino / backup and restore
+
+- Chiamata nuova `vault_backup` (permesso di gestione, argomento facoltativo `keep`) e comando `restore-backup`; `import-conoscenza` fa prima il backup di ogni vault che scrive e lo riporta in `backup`. Vedi [backup](backup.md).
+- New `vault_backup` call (management, optional `keep`) and `restore-backup` command; `import-conoscenza` first backs up every vault it writes and reports it in `backup`. See [backup](backup.md).
 
 ## v0.13.1 · nomi inglesi / English names
 

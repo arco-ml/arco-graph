@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod acl;
+mod backup;
 mod change_log;
 pub mod codec;
 mod compact_fanout;
@@ -39,6 +40,7 @@ mod vault;
 mod verify;
 mod writer;
 
+pub use backup::{BackupManifest, BackupReport, restore_backup};
 pub use corpus::{
     Claim, CorpusDocument, CorpusInput, DocumentVersion, DocumentWrite, Entity, EntityRef,
     Expected, Guard, ResolvedClaim, Segment, SelectGuard, SourceLocation, Written, entity_label,

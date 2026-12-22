@@ -219,6 +219,31 @@ fn pack_originals(call: &Call<'_>, parameters: Value) -> Result<Value> {
     }))
 }
 
+pub(super) const BACKUP: Method = Method {
+    name: "vault_backup",
+    description: "Back up the vault while it serves, into its backups folder, keeping 7 daily and 4 weekly copies (management only)",
+    access: Access::Manage,
+    required: &[],
+    optional: &["keep"],
+    schema: None,
+    federation: false,
+    run: Run::Vault(backup),
+};
+
+fn backup(call: &Call<'_>, params: Value) -> Result<Value> {
+    let keep = params["keep"].as_bool().unwrap_or(false);
+    let (_, options) = call.service.vault_options(call.vault)?;
+    let folder = call.service.backups_folder(call.vault)?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_millis();
+    let mounted = call.service.vault(call.session, call.vault)?;
+    let report = mounted
+        .vault
+        .backup_into(&folder, &options, u64::try_from(now)?, keep)?;
+    Ok(serde_json::to_value(report)?)
+}
+
 pub(super) const PURGE: Method = Method {
     name: "corpus_purge",
     description: "Remove a document key for good from every branch, revision and export (management only)",
