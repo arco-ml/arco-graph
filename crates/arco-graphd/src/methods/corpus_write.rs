@@ -182,6 +182,22 @@ impl DocumentInput {
 }
 
 /// Checks one document against the call's context and prepares its explicit Markdown links.
+/// E-72d6: in a shared zone a key the export would refuse is refused when it is written. The
+/// message does not repeat the key, which may be the secret itself.
+pub(super) fn shared_zone_key(service: &Service, vault: &str, key: &str) -> Result<()> {
+    let config = service.config.vaults.get(vault).ok_or("unknown vault")?;
+    if !config.shared_zone {
+        return Ok(());
+    }
+    match arco_doc::forbidden_key(key, &config.declared_secrets()?) {
+        Some(kind) => Err(format!(
+            "this key is not allowed in a shared zone ({kind}): nothing was written, choose another key"
+        )
+        .into()),
+        None => Ok(()),
+    }
+}
+
 fn document_write(
     service: &Service,
     vault: &str,
@@ -190,6 +206,7 @@ fn document_write(
 ) -> Result<arco_core::DocumentWrite> {
     let fields = operation.document.take_fields()?;
     let document = operation.document.into_input()?;
+    shared_zone_key(service, vault, &document.key)?;
     if document.ring > context.max_ring
         || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
     {

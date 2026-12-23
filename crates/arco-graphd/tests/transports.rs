@@ -30,6 +30,14 @@ mod knowledge_forbidden;
 mod knowledge_import;
 #[path = "transports/knowledge_text.rs"]
 mod knowledge_text;
+#[path = "transports/layer.rs"]
+mod layer;
+#[path = "transports/layer_publish.rs"]
+mod layer_publish;
+#[path = "transports/layer_subscribe.rs"]
+mod layer_subscribe;
+#[path = "transports/layer_sync.rs"]
+mod layer_sync;
 #[path = "transports/limits.rs"]
 mod limits;
 #[path = "transports/log_file.rs"]

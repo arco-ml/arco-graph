@@ -4,8 +4,9 @@
 use arco_proto::{NodeEnvelope, Uid};
 use fjall::Readable;
 
+use crate::corpus::DOCUMENT;
 use crate::storage::{CORPUS, NODES, node_key, revised};
-use crate::{ArchiveError, GraphSnapshot, Result, aligned, number};
+use crate::{ArchiveError, CorpusDocument, GraphSnapshot, Result, aligned, number};
 
 impl GraphSnapshot<'_> {
     /// The newest record of `uid` in this view when it is a tombstone the session may see.
@@ -41,6 +42,29 @@ impl GraphSnapshot<'_> {
             }
         }
         Ok(false)
+    }
+
+    /// The node of the newest version of a document key, active or retired. A document has no
+    /// node key: it is retired and restored by this UID, like any node.
+    pub fn document_uid(&self, key: &str) -> Result<Option<Uid>> {
+        let id = blake3::hash(key.as_bytes());
+        let Some(bytes) = self.corpus_version(DOCUMENT, id.as_bytes())? else {
+            return Ok(None);
+        };
+        let uid = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?.uid;
+        Ok((self.node(uid)?.is_some() || self.retired_node(uid)?.is_some()).then_some(uid))
+    }
+
+    /// The keys of the documents retired in this view, among those the session may see.
+    pub fn retired_documents(&self) -> Result<Vec<(Uid, String)>> {
+        let mut retired = Vec::new();
+        for (_, bytes) in self.corpus_versions()? {
+            let document = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&bytes))?;
+            if self.retired_node(document.uid)?.is_some() {
+                retired.push((document.uid, document.key));
+            }
+        }
+        Ok(retired)
     }
 
     /// The keys of the nodes retired in this view, among those the session may see.

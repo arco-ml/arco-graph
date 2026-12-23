@@ -636,3 +636,11 @@ Il pacchetto esporta uno snapshot autorizzato con originali verificati da hash, 
 Il writer di sviluppo sceglie il formato dalle proprietà degli archi visibili. Un grafo con archi predefiniti usa `arco.snapshot.v2`, comprese le citazioni già supportate da v2. Un arco con stato, confidenza, peso o attributi personalizzati richiede `arco.snapshot.v3`. Il reader di sviluppo ripristina v2 e v3. Il reader precedente rifiuta il pacchetto v3. Entrambi i formati ricreano le entità alla classificazione del documento. Le proiezioni che citano UID di un’altra classificazione restano fuori dal perimetro del trasferimento. [Contratto per i consumatori](contratto-consumatori.md)
 
 Con i rinvii Markdown di R09-LINK, v2/v3 trasferiscono i byte degli originali. Gli alias e i selettori che risolvono `references_document` rimangono nel vault di origine. Un ripristino del solo pacchetto perde questa proiezione, compresi i rinvii ancora in attesa di un destinatario.
+
+## Leggere la cartella di uno strato con altri strumenti
+
+Chi legge la cartella di uno strato con strumenti diversi da arco-graph usa il commit di git e non i file di lavoro: durante una pubblicazione, fra i due rinomini, `conoscenza/` può mancare. `layer-sync`, `layer-subscribe` e `layer-check` leggono comunque la generazione intera.
+
+## Reading a layer folder with other tools
+
+Read a layer folder with tools other than arco-graph from the git commit, not from the working files: during a publication, between the two renames, `conoscenza/` may be missing. `layer-sync`, `layer-subscribe` and `layer-check` still read a whole generation.

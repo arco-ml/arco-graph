@@ -8,6 +8,7 @@ use crate::service::{Result, Service, Session};
 
 mod derive;
 mod import;
+mod layer;
 mod pack;
 mod sync;
 
@@ -123,8 +124,23 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             }
             let mounted = service.vault(session, name)?;
             let context = crate::service::session_context(&mounted.vault, permission)?;
+            // `@code` is how an export names a key that it must not repeat.
+            let named = key.starts_with('@').then(|| arco_doc::key_of_locator(&mounted.vault, &context, key)).transpose()?;
+            let given = key;
+            let key = named.as_ref().unwrap_or(key);
             let view = mounted.vault.snapshot_for(0, None, &context)?;
-            let uid = view.node_by_key(key)?.ok_or("unknown key")?;
+            // A node by its stable key; a document by its key in the vault or in the folder.
+            let uid = match view.node_by_key(key)? {
+                Some(uid) => uid,
+                None => match view.document_uid(key)? {
+                    Some(uid) => uid,
+                    None => {
+                        let project = key.split_once(':').map_or("", |(project, _)| project);
+                        view.document_uid(&arco_doc::local_document_key(project, key))?
+                            .ok_or("unknown key")?
+                    }
+                },
+            };
             let revision = if mode == "retire-knowledge" {
                 if view.node(uid)?.is_none() {
                     return Err("the node is already retired".into());
@@ -144,7 +160,8 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
                 mounted.vault.restore_node_on(0, uid)?
             };
             mounted.vault.flush()?;
-            print(json!({"key": key, "revision": revision}));
+            // Named by its code, the key is not repeated here either.
+            print(json!({"key": given, "revision": revision}));
             Ok(())
         }
         ("document-links", [vault, branch, revision @ ..]) => {
@@ -179,7 +196,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             } else {None};
             let mounted = service.vault(session, name)?;
             let context = crate::service::session_context(&mounted.vault, permission)?;
-            let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage, &service.config.vaults.get(name).ok_or("unknown vault")?.declared_secrets()?)?;
+            let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage, &service.config.vaults.get(name).ok_or("unknown vault")?.declared_secrets()?, &layer::left(service, name)?)?;
             print(with_english_names(serde_json::to_value(written)?));
             Ok(())
         }
@@ -250,8 +267,47 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             Ok(())
         }
 
+        // Layers, block G3: the folder only. `layer-publish` (G6) will write it from a copy.
+        ("layer-stamp", [repo, layer, publisher, successor @ ..]) if successor.len() <= 1 => {
+            let written = arco_doc::stamp_layer(
+                std::path::Path::new(repo),
+                &arco_doc::LayerStamp {
+                    layer: layer.clone(),
+                    publisher: publisher.clone(),
+                    published_at: crate::log::utc_now().1,
+                    successor: successor.first().cloned(),
+                },
+            )?;
+            print(serde_json::to_value(written)?);
+            Ok(())
+        }
+        ("layer-check", [repo, layer @ ..]) if layer.len() <= 1 => {
+            let manifest = arco_doc::check_layer(
+                &layer::readable_root(std::path::Path::new(repo)),
+                layer.first().map(String::as_str),
+            )?;
+            print(serde_json::to_value(manifest)?);
+            Ok(())
+        }
+        ("layer-init" | "layer-subscribe" | "layer-show", args) => {
+            print(layer::run(service, session, mode, args)?);
+            Ok(())
+        }
+        ("layer-publish", [layer]) => {
+            print(layer::publish(service, session, layer)?);
+            Ok(())
+        }
+        ("layer-sync", args) => {
+            let (answer, done) = layer::sync(service, session, args)?;
+            print(answer);
+            if done {
+                Ok(())
+            } else {
+                Err("layer-sync refused: see the answer".into())
+            }
+        }
         ("sync", args) => sync::run(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild, declare-secret, retire-knowledge or restore-retired".into()),
+        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild, declare-secret, retire-knowledge, restore-retired, layer-init, layer-subscribe, layer-show, layer-sync, layer-publish, layer-stamp or layer-check".into()),
     }
 }
 

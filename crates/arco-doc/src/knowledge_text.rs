@@ -200,7 +200,16 @@ pub fn export_knowledge_text(
     repo: &Path,
     names: bool,
 ) -> Result<KnowledgeExport> {
-    crate::export_knowledge_with_operational(vault, context, repo, true, None, names, &[])
+    crate::export_knowledge_with_operational(
+        vault,
+        context,
+        repo,
+        true,
+        None,
+        names,
+        &[],
+        &Default::default(),
+    )
 }
 
 pub(crate) fn write_knowledge_text(

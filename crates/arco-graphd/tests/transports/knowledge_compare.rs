@@ -3509,3 +3509,210 @@ fn taking_theirs_on_an_edge_conflict_keeps_the_change_made_only_in_the_vault() {
         }
     }
 }
+
+/// E-a79e: a document with fields is retired like a note: gone from reads, search and fields on
+/// both copies, not brought back by the other copy, and restored whole.
+#[test]
+fn a_retired_document_leaves_every_copy_and_comes_back_on_restore() {
+    for format in ["testo", "arco"] {
+        let pair = Pair::new(format);
+        let (path, local) = (pair.path.clone(), "scoperta/x");
+        call(
+            &path,
+            "s",
+            "corpus_import",
+            json!({"vault":"source","document":{"key":local,"title":"Scoperta",
+                "original":b"misura zeta","ring":"Public","scope":0,
+                "segments":[{"text":"misura zeta","location":{"Lines":{"first":1,"last":1}}}],
+                "claims":[],
+                "subject":{"kind":"modello","name":"m1"},"fields":{"banda":60}}}),
+        );
+        // The first use of a new scope or subject: both copies agree before the retirement.
+        let first = pair.folder("source");
+        assert_eq!(pair.settle("shared", &first), 0, "{format}");
+
+        let seen = |vault: &str| {
+            let read = call(
+                &path,
+                "s",
+                "corpus_document",
+                json!({"vault":vault,"key":local}),
+            );
+            let found = call(
+                &path,
+                "s",
+                "corpus_search",
+                json!({"vault":vault,"query":"zeta"}),
+            );
+            let selected = call(
+                &path,
+                "s",
+                "corpus_select",
+                json!({"vault":vault,"kind":"modello"}),
+            );
+            (read.to_string(), found.to_string(), selected.to_string())
+        };
+        let present = |vault: &str, expected: bool, step: &str| {
+            let (read, found, selected) = seen(vault);
+            assert_eq!(
+                read.contains("Scoperta"),
+                expected,
+                "{format} {step} read {read}"
+            );
+            assert_eq!(
+                found.contains(local),
+                expected,
+                "{format} {step} search {found}"
+            );
+            assert_eq!(
+                selected.contains(local),
+                expected,
+                "{format} {step} select {selected}"
+            );
+        };
+        present("source", true, "start");
+        present("shared", true, "start");
+
+        // By the key of the folder here, by the key of the vault for the restore.
+        ok(retirement(
+            &path,
+            "retire-knowledge",
+            "source",
+            "p:documento/scoperta/x",
+        ));
+        present("source", false, "retired");
+        let retired = pair.folder("source");
+        assert_eq!(pair.settle("shared", &retired), 0, "{format}");
+        present("shared", false, "travelled");
+        // Back and forth again: the other copy does not bring it back.
+        let back = pair.folder("shared");
+        assert_eq!(pair.settle("source", &back), 0, "{format}");
+        present("source", false, "round trip");
+
+        ok(retirement(&path, "restore-retired", "source", local));
+        present("source", true, "restored");
+        let restored = pair.folder("source");
+        assert_eq!(pair.settle("shared", &restored), 0, "{format}");
+        present("shared", true, "restore travelled");
+    }
+}
+
+/// E-a79e: a copy that changed the document since the last exchange is asked, and the answer
+/// is applied both ways.
+#[test]
+fn a_document_retired_on_one_side_and_changed_on_the_other_is_asked() {
+    for action in ["merge", "discard"] {
+        let pair = Pair::new("testo");
+        let path = pair.path.clone();
+        let write = |vault: &str, text: &str| {
+            call(
+                &path,
+                "s",
+                "corpus_import",
+                json!({"vault":vault,"document":{"key":"d.md","title":"D","original":text.as_bytes(),
+                    "ring":"Public","scope":0,"claims":[],
+                    "segments":[{"text":text,"location":{"Lines":{"first":1,"last":1}}}]}}),
+            );
+        };
+        write("source", "uno");
+        let first = pair.folder("source");
+        assert_eq!(pair.settle("shared", &first), 0);
+        write("shared", "due");
+        ok(retirement(&path, "retire-knowledge", "source", "d.md"));
+        let retired = pair.folder("source");
+        let (success, report) = pair.import("shared", &retired);
+        assert!(!success, "{report}");
+        pair.branches("shared", &report, action);
+        assert_eq!(pair.settle("shared", &retired), 0, "{action}");
+        let found = call(
+            &path,
+            "s",
+            "corpus_search",
+            json!({"vault":"shared","query":"due"}),
+        );
+        assert_eq!(
+            found.to_string().contains("d.md"),
+            action == "discard",
+            "{action} {found}"
+        );
+    }
+}
+
+/// E-a79e: the claims go with the retired document, and an edge citing it keeps exporting.
+#[test]
+fn a_retired_document_takes_its_claims_and_keeps_the_edges_that_cite_it() {
+    let pair = Pair::new("arco");
+    let path = pair.path.clone();
+    let doc = call(
+        &path,
+        "s",
+        "corpus_import",
+        json!({"vault":"source","document":{"key":"fonte.md","title":"Fonte","original":b"uno",
+            "ring":"Public","scope":0,
+            "segments":[{"text":"uno","location":{"Lines":{"first":1,"last":1}}}],
+            "claims":[{"subject":{"kind":"modello","name":"m1"},"predicate":"usa",
+                "object":{"kind":"driver","name":"dx"},"segment":0}]}}),
+    )["document"]
+        .as_u64()
+        .unwrap();
+    {
+        let v = arco_core::Vault::open(
+            pair.dir.path().join("source"),
+            arco_core::PersistMode::Buffer,
+        )
+        .unwrap();
+        let s = v.snapshot().unwrap();
+        let a = s.node_by_key("p:nota/a").unwrap().unwrap();
+        let c = s.node_by_key("p:nota/c").unwrap().unwrap();
+        v.graph_put_sourced_batch_on(
+            0,
+            arco_proto::SourcedBatch {
+                document: doc,
+                nodes: vec![],
+                edges: vec![arco_proto::SourcedEdge {
+                    edge: arco_proto::NewEdge {
+                        source: arco_proto::Endpoint::Existing(a),
+                        target: arco_proto::Endpoint::Existing(c),
+                        predicate: "cites".into(),
+                        properties: Default::default(),
+                    },
+                    lines: arco_proto::LineRange { first: 1, last: 1 },
+                }],
+            },
+        )
+        .unwrap();
+        v.flush().unwrap();
+    }
+    let first = pair.folder("source");
+    assert_eq!(pair.settle("shared", &first), 0);
+    let claims = |vault: &str| {
+        call(
+            &path,
+            "s",
+            "corpus_relations",
+            json!({"vault":vault,"limit":50}),
+        )
+        .to_string()
+    };
+    assert!(claims("shared").contains("usa"), "{}", claims("shared"));
+    ok(retirement(&path, "retire-knowledge", "source", "fonte.md"));
+    assert!(!claims("source").contains("usa"), "{}", claims("source"));
+    assert!(
+        !retirement(&path, "retire-knowledge", "source", "fonte.md")
+            .status
+            .success()
+    );
+    let retired = pair.folder("source");
+    assert_eq!(pair.settle("shared", &retired), 0);
+    assert!(!claims("shared").contains("usa"), "{}", claims("shared"));
+    assert!(pair.edge("source", "a", "c") && pair.edge("shared", "a", "c"));
+    ok(retirement(
+        &path,
+        "restore-retired",
+        "source",
+        "p:documento/fonte.md",
+    ));
+    let restored = pair.folder("source");
+    assert_eq!(pair.settle("shared", &restored), 0);
+    assert!(claims("shared").contains("usa"), "{}", claims("shared"));
+}

@@ -123,9 +123,93 @@ fn password_field(name: &str, value: &Value) -> bool {
         && value.as_str().is_some_and(secret_value)
 }
 
+/// E-72d6: why a key cannot be used in a shared zone, or `None`: the same rule the export
+/// applies, asked when the key is written.
+pub fn forbidden_key(key: &str, declared: &[DeclaredSecret]) -> Option<&'static str> {
+    forbidden(key, declared)
+}
+
+/// A piece of a name made of words: `Coder`, `32B`, `Q4`, `driverX`, `2025`, `1106b`.
+fn word(piece: &str) -> bool {
+    type Class = fn(&u8) -> bool;
+    let (upper, lower, digit): (Class, Class, Class) = (
+        u8::is_ascii_uppercase,
+        u8::is_ascii_lowercase,
+        u8::is_ascii_digit,
+    );
+    let shape = |parts: &[(Class, usize, usize)]| {
+        let mut rest = piece.as_bytes();
+        parts.iter().all(|(class, least, most)| {
+            let n = rest.iter().take(*most).take_while(|b| class(b)).count();
+            rest = &rest[n..];
+            n >= *least
+        }) && rest.is_empty()
+    };
+    compound(piece)
+        || piece.len() <= 12
+            && (shape(&[(upper, 0, 1), (lower, 1, 11), (upper, 0, 1), (digit, 0, 3)])
+                || shape(&[
+                    (upper, 1, 6),
+                    (digit, 0, 4),
+                    (u8::is_ascii_alphabetic, 0, 1),
+                ])
+                || shape(&[(digit, 1, 8), (u8::is_ascii_alphabetic, 0, 3)])
+                || shape(&[(lower, 1, 8), (digit, 1, 4), (lower, 0, 1)]))
+}
+
+/// The longer words of real names: `DeepSeek`, `TheBloke`, `MiniCPM`, `cognitivecomputations`.
+/// Every part is a word with a vowel and the whole is at least six letters, so that a random
+/// group of four characters gains nothing from it.
+fn compound(piece: &str) -> bool {
+    let vowels = |part: &str| part.bytes().filter(|b| b"aeiouyAEIOUY".contains(b)).count();
+    if piece.len() > 24 || !piece.is_ascii() {
+        return false;
+    }
+    let letters = piece.trim_end_matches(|c: char| c.is_ascii_digit());
+    if piece.len() - letters.len() > 3 {
+        return false;
+    }
+    let body = letters.trim_end_matches(|c: char| c.is_ascii_uppercase());
+    let capitals = letters.len() - body.len();
+    if body.len() > 12 && capitals == 0 && body.bytes().all(|b| b.is_ascii_lowercase()) {
+        return vowels(body) >= 4;
+    }
+    // The humps: each starts at a capital, the first one also at a small letter.
+    let mut humps = Vec::new();
+    let mut from = 0;
+    for (at, byte) in body.bytes().enumerate() {
+        if !byte.is_ascii_alphabetic() {
+            return false;
+        }
+        if byte.is_ascii_uppercase() && at > 0 {
+            humps.push(&body[from..at]);
+            from = at;
+        }
+    }
+    humps.push(&body[from..]);
+    letters.len() >= 6
+        && humps.len() <= 3
+        && (humps.len() >= 2 && capitals <= 4 || (2..=4).contains(&capitals) && body.len() >= 4)
+        && humps.iter().all(|hump| {
+            hump.len() >= 3
+                && vowels(hump) > 0
+                && hump.bytes().skip(1).all(|b| b.is_ascii_lowercase())
+        })
+}
+
+/// A long run that is a name (model, driver, engine) and not a token: at least three short
+/// words between `-`, `_` or `/`. A random token does not come out this way.
+fn name_like(run: &str) -> bool {
+    let pieces: Vec<_> = run
+        .split(['-', '_', '/'])
+        .filter(|piece| !piece.is_empty())
+        .collect();
+    pieces.len() >= 3 && pieces.iter().all(|piece| word(piece))
+}
+
 fn high_entropy(text: &str) -> bool {
     text.split(|c: char| !c.is_ascii() || !token_byte(c as u8) || c == '=')
-        .filter(|run| run.len() >= ENTROPY_LENGTH)
+        .filter(|run| run.len() >= ENTROPY_LENGTH && !name_like(run))
         .any(|run| {
             let bytes = run.as_bytes();
             if !(bytes.iter().any(u8::is_ascii_lowercase)
@@ -325,7 +409,7 @@ fn absolute_path(text: &str) -> Option<&'static str> {
     None
 }
 
-fn forbidden(text: &str, declared: &[DeclaredSecret]) -> Option<&'static str> {
+pub(crate) fn forbidden(text: &str, declared: &[DeclaredSecret]) -> Option<&'static str> {
     if declared_secret(text, declared) {
         Some("segreto dichiarato")
     } else if known_secret(text) {
@@ -522,6 +606,20 @@ fn find(
     }
 }
 
+/// Names a key without repeating it.
+pub fn locator(key: &str) -> String {
+    format!("@{}", &blake3::hash(key.as_bytes()).to_hex()[..12])
+}
+
+/// A key as a message may show it: by its code when it is itself forbidden.
+pub(crate) fn shown(key: &str) -> String {
+    if forbidden(key, &[]).is_some() {
+        locator(key)
+    } else {
+        format!("\"{key}\"")
+    }
+}
+
 /// Relativizes the paths under `repo`, then refuses the export if anything forbidden is left.
 /// `folder` and `extension` say where each node would have gone. Nothing is written here.
 pub(crate) fn guard(
@@ -599,7 +697,10 @@ pub(crate) fn guard(
         }
         // A key that holds the value would put it in the message, and so would its file name.
         let node = if forbidden(key, declared).is_some() {
-            format!("a node of {folder} whose key is forbidden")
+            format!(
+                "a node of {folder} whose key is forbidden, {}",
+                locator(key)
+            )
         } else {
             let stem = file.strip_suffix(".json").unwrap_or(file);
             format!("{folder}/{stem}.{extension} node {key}")
@@ -633,7 +734,7 @@ pub(crate) fn guard(
     let total = places.len();
     places.truncate(NAMED);
     Err(format!(
-        "export refused, nothing written: forbidden content in {total} places: {}",
+        "export refused, nothing written: forbidden content in {total} places: {}. To fix it, write that note again without that content. A note whose key is forbidden is named by a code: retire-knowledge VAULT @code takes it out, then write it under another key. The history of the vault keeps what was retired: a real secret must be changed, and corpus_purge removes a document for good. A real secret stays blocked",
         places.join("; ")
     )
     .into())
@@ -642,6 +743,84 @@ pub(crate) fn guard(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// E-72d6: real names of models, drivers and engines pass; secrets of the usual forms stay
+    /// blocked. What is not blocked is listed here and in the contract.
+    #[test]
+    fn model_names_pass_and_the_adversarial_cases_are_known() {
+        for name in [
+            "llm:scoperta/b60-x1-driverX-motoreM-vulkan",
+            "Qwen2.5-Coder-32B-Instruct-Q4_K_M",
+            "Qwen2.5-Coder-32B-Instruct-abliterated-Q6_K_L",
+            "Meta-Llama-3.1-70B-Instruct-GGUF-Q5_K_M",
+            "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M",
+            "intel-level-zero-gpu-1.6.32224-B580-oneAPI-2025",
+            "Mistral-Small-24B-Instruct-2501-IQ4_XS",
+        ] {
+            assert_eq!(forbidden_key(name, &[]), None, "{name}");
+        }
+        for (secret, blocked) in [
+            // Random tokens, base64url with - and _ included.
+            ("k7Qp-9xLm_2RtVb8NcYd4WzHs6JfGa1Ue3Tq5Po0Xi", true),
+            ("Zx8_vB3nQ-mK7pL2wR9tY4uI6oP1aS5dF0gHjKlZcVbN", true),
+            // JWT.
+            (
+                "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c",
+                true,
+            ),
+            // Not blocked, as before this change: license keys in groups (29 characters, one
+            // case), a UUID used as a secret (one case), words joined by hyphens.
+            ("XK4F9-QWE7R-TY2UI-OP8AS-DF3GH", false),
+            ("3f2b8c1a-9d4e-4f6a-b7c8-1e2d3a4b5c6d", false),
+            ("Correct-Horse-Battery-Staple-2024", false),
+        ] {
+            assert_eq!(forbidden_key(secret, &[]).is_some(), blocked, "{secret}");
+        }
+    }
+
+    /// E-72d6, after the refusal of vault-01: CamelCase and long words of real names.
+    #[test]
+    fn camel_case_and_long_words_of_real_names_pass() {
+        for name in [
+            "DeepSeek-Coder-V2-Lite-Instruct-Q4_K_M",
+            "bartowski/DeepSeek-Coder-V2-Lite-Instruct-GGUF-Q4_K_M",
+            "TheBloke/CodeLlama-34B-Instruct-GGUF-Q4_K_M",
+            "lmstudio-community/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+            "NousResearch/Hermes-3-Llama-3_1-8B-GGUF-Q5_K_M",
+            "cognitivecomputations/Dolphin-Mistral-24B-Venice-Edition-Q6_K",
+            "openbmb/MiniCPM-V-4_5-GGUF-Q8_0-AutoTokenizer-2025",
+            "HuggingFaceTB/SmolLM2-1_7B-Instruct-GGUF-Q4_K_M",
+            "OpenVINO/TinyLlama-1_1B-ChatML-OpenVINO-int4-ov",
+        ] {
+            assert_eq!(forbidden_key(name, &[]), None, "{name}");
+        }
+    }
+
+    /// The price of letting names through: how many random grouped tokens read as a name.
+    #[test]
+    fn random_tokens_do_not_read_as_names() {
+        const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        let mut state = 0x2545_f491_4f6c_dd1d_u64;
+        let mut random = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            ALPHABET[(state % ALPHABET.len() as u64) as usize] as char
+        };
+        for (groups, size) in [(1, 40), (3, 12), (4, 8), (5, 7), (6, 6), (8, 4), (10, 4)] {
+            let samples = 50_000;
+            let passed = (0..samples)
+                .filter(|_| {
+                    let token: Vec<String> = (0..groups)
+                        .map(|_| (0..size).map(|_| random()).collect())
+                        .collect();
+                    name_like(&token.join("-"))
+                })
+                .count();
+            println!("{groups}x{size}: {passed}/{samples}");
+            assert!(passed * 500 <= samples, "{groups}x{size}: {passed}");
+        }
+    }
 
     #[test]
     fn neutral_forms_and_ordinary_text_pass() {

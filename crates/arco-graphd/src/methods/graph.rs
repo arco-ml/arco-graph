@@ -98,6 +98,9 @@ fn put_batch(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     let vault = call.vault();
     vault.snapshot_for(p.view.branch, p.view.revision, call.context())?;
     p.view.current()?;
+    for key in p.batch.nodes.iter().filter_map(|node| node.key.as_deref()) {
+        super::corpus_write::shared_zone_key(call.call.service, call.call.vault, key)?;
+    }
     Ok(serde_json::to_value(
         vault.graph_put_batch_on(p.view.branch, p.batch)?,
     )?)

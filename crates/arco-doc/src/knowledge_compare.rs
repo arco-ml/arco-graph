@@ -147,9 +147,21 @@ pub(crate) fn read(repo: &Path, text: bool) -> Result<(Value, BTreeMap<String, V
     } else {
         read_knowledge(repo)
     }?;
+    normalize(&mut entries)?;
+    Ok((index, entries))
+}
+
+/// The folder of a layer (`arco-conoscenza/3`), with the same checks and normal form.
+pub(crate) fn read_layer(repo: &Path) -> Result<(Value, BTreeMap<String, Value>)> {
+    let (index, mut entries) = crate::knowledge_import::read_layer_knowledge(repo)?;
+    normalize(&mut entries)?;
+    Ok((index, entries))
+}
+
+fn normalize(entries: &mut BTreeMap<String, Value>) -> Result<()> {
     // Relations and document links are sets. Reordering them in a text editor is not
     // a content change. Do not normalize original bytes (or their hashes) here.
-    for (key, entry) in &mut entries {
+    for (key, entry) in entries {
         let bytes = original(entry, key)?; // Check the original hash before changing its representation.
         put_original(entry, bytes);
         if entry["archi"].is_null() {
@@ -226,7 +238,7 @@ pub(crate) fn read(repo: &Path, text: bool) -> Result<(Value, BTreeMap<String, V
             }
         }
     }
-    Ok((index, entries))
+    Ok(())
 }
 
 pub(crate) fn current(

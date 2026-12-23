@@ -476,6 +476,7 @@ pub(crate) fn collect(
 
 /// Explicit operational overlay. Without it the legacy export still reports only
 /// materialized shared data; an absent operational state is never manufactured.
+#[allow(clippy::too_many_arguments)]
 pub fn export_knowledge_with_operational(
     vault: &Vault,
     context: &ReadContext,
@@ -484,6 +485,9 @@ pub fn export_knowledge_with_operational(
     operational: Option<&Vault>,
     names: bool,
     declared: &[crate::DeclaredSecret],
+    // Keys a copy of a layer took out of itself: their retirement is local, so the folder
+    // carries neither it nor the mark of their return.
+    unseen: &std::collections::BTreeSet<String>,
 ) -> Result<KnowledgeExport> {
     if operational.is_some_and(|op| std::ptr::eq(vault, op)) {
         return Err("the operational vault must differ from the shared vault".into());
@@ -495,6 +499,8 @@ pub fn export_knowledge_with_operational(
         .unwrap_or_default();
     let (mut data, problems) = collect(vault, context, names, 0, &state.references)?;
     data.declared = declared.to_vec();
+    data.retired.retain(|(key, _)| !unseen.contains(key));
+    data.restored.retain(|key| !unseen.contains(key));
     if let Some(p) = problems.first() {
         return Err(format!("{}: {}", p.chiave.as_deref().unwrap_or("import"), p.motivo).into());
     }

@@ -55,6 +55,18 @@ fn conflict_name(key: &str) -> String {
 }
 
 /// Ties a conflict branch to the exact incoming version it was made for.
+/// The node a key of the folder names here, retired or not: a keyed node, or a document.
+fn known_uid(view: &GraphSnapshot<'_>, project: &str, key: &str) -> Result<Option<Uid>> {
+    if let Some(uid) = view.node_by_key(key)? {
+        return Ok(Some(uid));
+    }
+    let name = local_document_key(project, key);
+    if name.starts_with(RESERVED) || document_key(project, &name) != key {
+        return Ok(None);
+    }
+    Ok(view.document_uid(&name)?)
+}
+
 fn retirement(key: &str) -> Value {
     serde_json::json!({"chiave": key, "stato": crate::knowledge::RETIRED})
 }
@@ -408,7 +420,7 @@ pub(crate) fn plan(
         if now.contains_key(&row.chiave) {
             continue;
         }
-        let Some(uid) = view.node_by_key(&row.chiave)? else {
+        let Some(uid) = known_uid(&view, project, &row.chiave)? else {
             continue;
         };
         if view.retired_node(uid)?.is_none() {
@@ -886,7 +898,7 @@ pub(crate) fn plan(
             .collect();
         let now_digests = digests(&now);
         for key in &wanted {
-            let found = view.node_by_key(key)?;
+            let found = known_uid(&view, project, key)?;
             let mut outcome = KnowledgeOutcome::Uguale;
             let mut row_uid = None;
             if let Some(uid) = found
@@ -1064,7 +1076,7 @@ pub(crate) fn plan(
                 let pair = (edge["predicato"].to_string(), edge["a"].to_string());
                 let to = edge["a"].as_str().unwrap_or_default().to_owned();
                 let lost = !held.contains(&pair)
-                    && match view.node_by_key(&to)? {
+                    && match known_uid(&view, project, &to)? {
                         Some(uid) => {
                             view.was_retired(uid)?
                                 && !retire.contains_key(&to)
@@ -1225,6 +1237,16 @@ fn stage(
     is_text: bool,
 ) -> Result<KnowledgeImport> {
     let mut done = empty(project, is_text);
+    // A retired document the folder holds again is put back first, so it is revised in place.
+    for key in plan
+        .selected
+        .iter()
+        .filter(|key| entries[*key]["tipo"] == DOCUMENT)
+    {
+        if let Some(&uid) = plan.revive.get(key) {
+            vault.restore_bare_node_on(branch, uid)?;
+        }
+    }
     let before = vault.snapshot_for(branch, None, context)?;
     let (_, old_keys, old_native) = identities(&before, project)?;
     for key in plan
@@ -1562,8 +1584,206 @@ pub fn sync_knowledge_with(
     let (index, entries) = read(repo, is_text)?;
     let project = text(&index, "progetto", "indice.json")?;
     let base = operational.knowledge_state(project)?;
+    let kept = Some(operational);
+    align(
+        vault,
+        context,
+        index,
+        entries,
+        base,
+        kept,
+        is_text,
+        by,
+        choice,
+        &BTreeSet::new(),
+    )
+}
+
+/// A note of a copy: its title, when it has one, and what tells a version from another.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LayerNote {
+    pub title: Option<String>,
+    pub version: Option<[u8; 32]>,
+}
+
+/// What a copy holds: the live notes of its project and the retired keys.
+#[derive(Debug, Default)]
+pub struct LayerContent {
+    pub notes: BTreeMap<String, LayerNote>,
+    pub retired: BTreeSet<String>,
+    /// Retired once and brought back.
+    pub restored: BTreeSet<String>,
+}
+
+impl LayerContent {
+    /// What `folder` holds and this copy lost: a note that is here neither live nor retired,
+    /// or a retirement that is not here and was not undone by a restore.
+    pub fn lacks(&self, folder: &LayerContent) -> Vec<String> {
+        let notes = folder
+            .notes
+            .keys()
+            .filter(|key| !self.notes.contains_key(*key) && !self.retired.contains(*key));
+        let retirements = folder
+            .retired
+            .iter()
+            .filter(|key| !self.retired.contains(*key) && !self.restored.contains(*key));
+        notes.chain(retirements).cloned().collect()
+    }
+}
+
+fn title(entry: &Value) -> Option<String> {
+    entry["titolo"].as_str().map(str::to_owned)
+}
+
+pub fn layer_content(vault: &Vault, context: &ReadContext) -> Result<LayerContent> {
+    if vault.project()?.is_none() {
+        return Ok(LayerContent::default());
+    }
+    let data = collect_knowledge_on(vault, context, true, 0)?;
+    let retired: BTreeSet<_> = data.retired.into_iter().map(|(key, _)| key).collect();
+    let restored: BTreeSet<_> = data.restored.into_iter().collect();
+    let entries: BTreeMap<_, _> = data
+        .files
+        .into_iter()
+        .filter(|(key, _)| !retired.contains(key))
+        .map(|(key, (_, entry))| (key, entry))
+        .collect();
+    let versions = digests(&entries);
+    Ok(LayerContent {
+        notes: entries
+            .iter()
+            .map(|(key, entry)| {
+                let note = LayerNote {
+                    title: title(entry),
+                    version: versions.get(key).copied(),
+                };
+                (key.clone(), note)
+            })
+            .collect(),
+        retired,
+        restored,
+    })
+}
+
+/// What the folder of a layer holds: the live notes, with their titles, and the retired keys.
+pub fn layer_folder_content(repo: &Path) -> Result<LayerContent> {
+    let (index, entries) = crate::knowledge_compare::read_layer(repo)?;
+    Ok(LayerContent {
+        notes: entries
+            .iter()
+            .map(|(key, entry)| {
+                let note = LayerNote {
+                    title: title(entry),
+                    version: None,
+                };
+                (key.clone(), note)
+            })
+            .collect(),
+        retired: index["ritirate"]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(key, _)| key.clone())
+            .collect(),
+        restored: BTreeSet::new(),
+    })
+}
+
+/// G5: brings the copy of a layer to the state of its folder. A copy follows the publisher,
+/// so what the folder says wins: the common base given to the alignment is what the copy
+/// holds now, and every difference is a change of the folder. No notebook is read or written.
+/// `leaving` are the notes of the copy the folder no longer holds: they are retired in the same
+/// merge, so search and reads stop showing them and their history keeps the content.
+pub fn apply_layer(
+    vault: &Vault,
+    context: &ReadContext,
+    repo: &Path,
+    by: &str,
+    leaving: &BTreeSet<String>,
+) -> Result<()> {
+    // An alignment stopped halfway (kill, power) leaves its waiting branch: the copy is a
+    // mirror and this process holds its vault, so the branch is thrown away.
+    for stopped in vault
+        .branches_for(context)?
+        .into_iter()
+        .filter(|b| b.name == STAGING && b.state == BranchState::Active)
+    {
+        vault.discard(stopped.branch_id, "Allineamento dello strato interrotto")?;
+    }
+    let (index, entries) = crate::knowledge_compare::read_layer(repo)?;
+    let project = text(&index, "progetto", "indice.json")?.to_owned();
+    let (alignment, _) = current(vault, context, &project, &[])?;
+    let mut base = KnowledgeState {
+        alignment,
+        ..KnowledgeState::default()
+    };
+    let held = layer_content(vault, context)?;
+    for key in held.retired.iter().filter(|key| entries.contains_key(*key)) {
+        base.alignment.insert(key.clone(), retirement_digest(key));
+    }
+    let choice = ImportChoice {
+        mode: ImportMode::Theirs,
+        takes: BTreeMap::new(),
+    };
+    let done = align(
+        vault, context, index, entries, base, None, false, by, &choice, leaving,
+    )?;
+    match done.errore {
+        None => Ok(()),
+        Some(error) => Err(format!(
+            "{error}: {}",
+            done.confronto
+                .problemi
+                .iter()
+                .map(|p| format!("{} {}", p.chiave.as_deref().unwrap_or(""), p.motivo))
+                .collect::<Vec<_>>()
+                .join("; ")
+        )
+        .into()),
+    }
+}
+
+/// Adds to what `plan` retires the notes of `keys` that are still live on `branch`.
+fn leave(
+    vault: &Vault,
+    context: &ReadContext,
+    branch: BranchId,
+    project: &str,
+    keys: &BTreeSet<String>,
+    plan: &mut ImportPlan,
+) -> Result<()> {
+    if keys.is_empty() {
+        return Ok(());
+    }
+    let view = vault.snapshot_for(branch, None, context)?;
+    for key in keys {
+        if let Some(uid) = known_uid(&view, project, key)?
+            && view.node(uid)?.is_some()
+        {
+            plan.retire.insert(key.clone(), uid);
+            plan.needs_write = true;
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn align(
+    vault: &Vault,
+    context: &ReadContext,
+    index: Value,
+    entries: BTreeMap<String, Value>,
+    base: KnowledgeState,
+    operational: Option<&Vault>,
+    is_text: bool,
+    by: &str,
+    choice: &ImportChoice,
+    leaving: &BTreeSet<String>,
+) -> Result<KnowledgeSync> {
+    let project = text(&index, "progetto", "indice.json")?;
     let mut prepared = plan(vault, context, 0, &index, &entries, &base, is_text, choice)?;
     let aside = choice.mode == ImportMode::Branch;
+    leave(vault, context, 0, project, leaving, &mut prepared)?;
     if aside && vault.project()?.is_none() {
         return Err("branch mode needs a vault that already has its project".into());
     }
@@ -1647,6 +1867,7 @@ pub fn sync_knowledge_with(
                     return Ok(());
                 }
             };
+            leave(vault, context, branch, project, leaving, &mut prepared)?;
             if prepared.comparison.conflitti > 0 || !prepared.comparison.problemi.is_empty() {
                 let discarded =
                     vault.discard(branch, "Conflitti rilevati sulla fotografia del fork");
@@ -1756,9 +1977,11 @@ pub fn sync_knowledge_with(
                     next.alignment
                         .insert(answered_key(key), answered_digest(when));
                 }
-                operational
-                    .confirm_knowledge_state(project, &base, &next)
-                    .and_then(|_| operational.flush())?;
+                if let Some(operational) = operational {
+                    operational
+                        .confirm_knowledge_state(project, &base, &next)
+                        .and_then(|_| operational.flush())?;
+                }
                 kept = next.references.len();
                 Ok(())
             })();

@@ -286,7 +286,7 @@ impl Visit for Fields {
 }
 
 /// The UTC day (`YYYYMMDD`) and the timestamp (`YYYY-MM-DDTHH:MM:SS.mmmZ`) of now.
-fn utc_now() -> (String, String) {
+pub(crate) fn utc_now() -> (String, String) {
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();

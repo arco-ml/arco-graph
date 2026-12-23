@@ -240,6 +240,12 @@ fn live(base: &GraphSnapshot<'_>, latest: Option<&CorpusDocument>) -> Result<Opt
     })
 }
 
+/// E-72d6: in a shared zone two document keys that differ only by case are one file on Windows.
+/// A point lookup in the series of node keys, under a hash of its own.
+fn folded_document_id(key: &str) -> [u8; 32] {
+    *blake3::hash(format!("document key folded:{}", key.to_lowercase()).as_bytes()).as_bytes()
+}
+
 /// The active version of a document key, read as a transaction's `expected` reads it.
 fn active_version(base: &GraphSnapshot<'_>, key_id: &[u8; 32]) -> Result<Option<Uid>> {
     let latest = base
@@ -648,6 +654,7 @@ impl Vault {
         let mut numbers = Vec::with_capacity(writes.len());
         let mut checked = Vec::with_capacity(writes.len());
         let mut keys = std::collections::BTreeSet::new();
+        let mut folded = std::collections::BTreeSet::new();
         for (index, mut write) in writes.into_iter().enumerate() {
             let number = match write.sequence.take() {
                 Some(name) => {
@@ -684,6 +691,11 @@ impl Vault {
             if !keys.insert(key_id) {
                 return Err(Error::Invalid(
                     "a document key appears twice in the transaction",
+                ));
+            }
+            if self.ring_ceiling.is_some() && !folded.insert(folded_document_id(&write.input.key)) {
+                return Err(Error::Invalid(
+                    "two document keys of the transaction differ only by case",
                 ));
             }
             numbers.push(number);
@@ -835,6 +847,20 @@ impl Vault {
                         index_key(crate::number(&version_key)?),
                         encode_index(&result)?,
                     );
+                    if self.ring_ceiling.is_some() {
+                        batch.insert(
+                            &self.keys[CORPUS],
+                            revised(
+                                &named(
+                                    crate::node_keys::NODE_KEY,
+                                    branch,
+                                    &folded_document_id(&result.key),
+                                ),
+                                commit.revision,
+                            ),
+                            result.uid.to_be_bytes().to_vec(),
+                        );
+                    }
                     crate::projection::stage_document(
                         batch,
                         &self.keys,
@@ -902,6 +928,16 @@ impl Vault {
             && (previous.ring != input.ring || previous.scope != input.scope)
         {
             return Err(Error::AclBranchViolation);
+        }
+        if previous.is_none()
+            && self.ring_ceiling.is_some()
+            && base
+                .corpus_version(crate::node_keys::NODE_KEY, &folded_document_id(&input.key))?
+                .is_some()
+        {
+            return Err(Error::Invalid(
+                "document key differs only by case from a key already used in this shared zone",
+            ));
         }
         let live_uid = live(base, previous.as_ref())?;
         let expected_uid = expected.map(|expected| match expected {

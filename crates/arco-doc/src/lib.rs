@@ -9,6 +9,7 @@ mod knowledge_forbidden;
 mod knowledge_import;
 mod knowledge_pending;
 mod knowledge_text;
+mod layer;
 mod pack;
 mod relations;
 mod sync;
@@ -23,19 +24,26 @@ pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + S
 
 pub use knowledge::{
     KnowledgeExport, Skipped, canonical, document_key, entity_key, export_knowledge, file_of,
-    local_document_key,
+    key_of_locator, local_document_key,
 };
 pub use knowledge_apply::{
-    ConflictBranch, ImportChoice, ImportMode, KnowledgeSync, sync_knowledge, sync_knowledge_with,
+    ConflictBranch, ImportChoice, ImportMode, KnowledgeSync, LayerContent, LayerNote, apply_layer,
+    layer_content, layer_folder_content, sync_knowledge, sync_knowledge_with,
 };
 pub use knowledge_compare::{
     KnowledgeComparison, KnowledgeOutcome, KnowledgeProblem, compare_knowledge,
     compare_knowledge_missing, compare_knowledge_missing_for, import_knowledge_with_alignment,
 };
-pub use knowledge_forbidden::{DeclaredSecret, FRAGMENT_BYTES, Relativized, declare_secret};
+pub use knowledge_forbidden::{
+    DeclaredSecret, FRAGMENT_BYTES, Relativized, declare_secret, forbidden_key,
+};
 pub use knowledge_import::{External, KnowledgeImport, check_import_target, import_knowledge};
 pub use knowledge_pending::{SupersededCitation, export_knowledge_with_operational};
 pub use knowledge_text::{export_knowledge_text, import_knowledge_text};
+pub use layer::{
+    ChainEntry, Finding, LayerBase, LayerChain, LayerManifest, LayerStamp, LayerStep, check_layer,
+    layer_base, layer_step, publish_position, stamp_layer,
+};
 pub use pack::{
     PACK_BRANCH, PackImport, ScopeMapping, SequenceName, export_pack, import_pack,
     incomplete_restore,

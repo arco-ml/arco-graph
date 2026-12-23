@@ -433,3 +433,153 @@ fn nested_fields_and_sequences_are_checked_and_made_relative() {
         assert_eq!(files(&repo), before);
     }
 }
+
+/// E-72d6 from the command line: a shared zone refuses at once, on that note, a key that
+/// differs only by case or looks like a secret; a vault that is not shared takes both, and real
+/// model names are written and published.
+#[test]
+fn a_shared_zone_refuses_a_bad_key_when_it_is_written() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    let vault = |name: &str, shared: bool| json!({"path":name,"create":true,"durability":"buffer","shared_zone":shared});
+    std::fs::write(
+        &path,
+        json!({"vaults":{"shared":vault("shared", true),"own":vault("own", false)},
+            "sessions":{"s":{"vaults":{"shared":{"manage":true,"write":true},"own":{"manage":true,"write":true}}}}})
+        .to_string(),
+    )
+    .unwrap();
+    let note = |vault: &str, key: &str| {
+        json!({"vault":vault,"document":{"key":key,"title":"n","original":"testo".as_bytes(),
+            "ring":"Public","scope":0,"segments":[],"claims":[]}})
+    };
+    let token = "Zx8_vB3nQ-mK7pL2wR9tY4uI6oP1aS5dF0gHjKlZcVbN";
+    super::call(
+        &path,
+        "s",
+        "vault_set_project",
+        json!({"vault":"shared","project":"p"}),
+    );
+    super::call(
+        &path,
+        "s",
+        "corpus_import",
+        note("shared", "scoperta/Qwen2.5-Coder-32B-Instruct-Q4_K_M"),
+    );
+
+    let error = super::call_error(
+        &path,
+        "s",
+        "corpus_import",
+        note("shared", "scoperta/qwen2.5-coder-32b-instruct-q4_k_m"),
+    );
+    assert!(error.contains("differs only by case"), "{error}");
+    let error = super::call_error(&path, "s", "corpus_import", note("shared", token));
+    assert!(
+        error.contains("not allowed in a shared zone") && !error.contains(token),
+        "{error}"
+    );
+    let batch = json!({"vault":"shared","batch":{"nodes":[
+        {"key":format!("p:scoperta/{token}"),"kind":"scoperta","original":[1],"access_ring":"Public","scope_id":0,
+         "status":"Extracted","horizon":0}],"edges":[]}});
+    let error = super::call_error(&path, "s", "graph_put_batch", batch);
+    assert!(error.contains("not allowed in a shared zone"), "{error}");
+    // The same key again is a new version, not a case conflict.
+    super::call(
+        &path,
+        "s",
+        "corpus_import",
+        note("shared", "scoperta/Qwen2.5-Coder-32B-Instruct-Q4_K_M"),
+    );
+    for key in [token, "nota/A", "nota/a"] {
+        super::call(&path, "s", "corpus_import", note("own", key));
+    }
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+        .args([
+            "cli",
+            path.to_str().unwrap(),
+            "s",
+            "export-conoscenza",
+            "shared",
+        ])
+        .arg(folder.path().join("repo"))
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "{out:?}");
+}
+
+/// E-72d6: a forbidden key already in a vault, as an earlier version let it in. The export
+/// names it by a code, `retire-knowledge` takes the code, and then the export passes, also
+/// when the vault keeps its history. The key is never printed nor written.
+#[test]
+fn a_forbidden_key_already_there_is_retired_by_its_code() {
+    let secret = format!(
+        "sk-proj-{}",
+        BASE64
+            .encode(blake3::hash(b"e-72d6").as_bytes())
+            .replace(['+', '/', '='], "x")
+    );
+    let key = format!("prova:nota/{secret}");
+    for keeps_history in [false, true] {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("config.json");
+        // Not a shared zone: the write is accepted, as it was before.
+        std::fs::write(
+            &path,
+            json!({"vaults":{"m":{"path":"m","durability":"buffer","create":true,
+                    "keep_history":keeps_history}},
+                "sessions":{"agente":{"vaults":{"m":{"write":true,"manage":true}}}}})
+            .to_string(),
+        )
+        .unwrap();
+        project(&path, "m");
+        document(&path, &key, "t", "text", "Public");
+        call(
+            &path,
+            "agente",
+            "graph_put_batch",
+            json!({"vault":"m","batch":{"nodes":[{"key":format!("prova:altro/{secret}"),
+                "kind":"nota","original":b"x".as_slice(),"access_ring":"Public","scope_id":0}],
+                "edges":[]}}),
+        );
+        let repo = folder.path().join("repo");
+        for round in 0..2 {
+            let refused = cli(&path, "export-conoscenza", "m", &repo, "arco");
+            let error = String::from_utf8_lossy(&refused.stderr).into_owned();
+            assert!(
+                !refused.status.success() && !error.contains(&secret),
+                "{error}"
+            );
+            let at = error
+                .find('@')
+                .unwrap_or_else(|| panic!("no code: {error}"));
+            let code = &error[at..at + 13];
+            let retired = Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+                .arg("cli")
+                .arg(&path)
+                .args(["agente", "retire-knowledge", "m", code])
+                .output()
+                .unwrap();
+            let answer = String::from_utf8_lossy(&retired.stdout).into_owned();
+            assert!(
+                retired.status.success(),
+                "{round}: {answer}{}",
+                String::from_utf8_lossy(&retired.stderr)
+            );
+            assert!(
+                answer.contains(code) && !answer.contains(&secret),
+                "{answer}"
+            );
+        }
+        let passed = cli(&path, "export-conoscenza", "m", &repo, "arco");
+        assert!(
+            passed.status.success(),
+            "{}",
+            String::from_utf8_lossy(&passed.stderr)
+        );
+        for (name, bytes) in files(&repo) {
+            assert!(!name.contains(&secret));
+            assert!(!String::from_utf8_lossy(&bytes).contains(&secret), "{name}");
+        }
+    }
+}

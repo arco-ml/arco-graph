@@ -185,12 +185,29 @@ pub fn check_import_target(vault: &Vault, context: &ReadContext) -> Result<()> {
 use crate::knowledge::RETIRED;
 
 pub(crate) fn read_knowledge(repo: &Path) -> Result<(Value, BTreeMap<String, Value>)> {
+    read_folder(repo, false)
+}
+
+/// The same checks for the folder of a layer, whose format a plain import does not read.
+pub(crate) fn read_layer_knowledge(repo: &Path) -> Result<(Value, BTreeMap<String, Value>)> {
+    read_folder(repo, true)
+}
+
+fn read_folder(repo: &Path, layer: bool) -> Result<(Value, BTreeMap<String, Value>)> {
     let folder = repo.join(FOLDER);
     let index: Value = serde_json::from_slice(
         &std::fs::read(folder.join("indice.json"))
             .map_err(|error| format!("{FOLDER}/indice.json: {error}"))?,
     )?;
-    if index["formato"] != FORMAT && index["formato"] != crate::knowledge::FORMAT_RETIREMENTS {
+    if layer && index["formato"] == crate::knowledge::FORMAT_LAYER {
+    } else if index["formato"] == crate::knowledge::FORMAT_LAYER {
+        return Err(format!(
+            "the folder is {}, a distributed layer: it is not imported as plain knowledge",
+            crate::knowledge::FORMAT_LAYER
+        )
+        .into());
+    } else if index["formato"] != FORMAT && index["formato"] != crate::knowledge::FORMAT_RETIREMENTS
+    {
         return Err(format!("the folder is not {FORMAT}").into());
     }
     // Read and check everything first.

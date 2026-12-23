@@ -249,7 +249,16 @@ pub fn export_knowledge(
     repo: &Path,
     names: bool,
 ) -> Result<KnowledgeExport> {
-    crate::export_knowledge_with_operational(vault, context, repo, false, None, names, &[])
+    crate::export_knowledge_with_operational(
+        vault,
+        context,
+        repo,
+        false,
+        None,
+        names,
+        &[],
+        &Default::default(),
+    )
 }
 
 /// The `stato` of a retired node in the shared folder.
@@ -259,6 +268,9 @@ pub(crate) const RESTORED: &str = "ripristinata";
 /// A folder that holds a retirement or a restore declares it in its index, so that a version
 /// which cannot read them refuses it whole. Without them the format is the usual one.
 pub(crate) const FORMAT_RETIREMENTS: &str = "arco-conoscenza/2";
+/// A folder with a layer manifest: a version without layers refuses it instead of importing
+/// it past the checks. It holds retirements and restores too.
+pub(crate) const FORMAT_LAYER: &str = "arco-conoscenza/3";
 
 pub(crate) fn write_knowledge(mut data: ExportData, repo: &Path) -> Result<KnowledgeExport> {
     add_retired(&mut data)?;
@@ -288,6 +300,19 @@ pub(crate) fn write_knowledge(mut data: ExportData, repo: &Path) -> Result<Knowl
 
 /// K7: retirements are files like the others, so the K6 guard reads them too.
 pub(crate) fn add_retired(data: &mut ExportData) -> Result<()> {
+    // A retirement travels only when its key can be a file of the folder. A forbidden key
+    // never left this vault, and one that differs only by case from a live key would be the
+    // same file on Windows.
+    let live: BTreeSet<String> = data.files.values().map(|(f, _)| f.to_lowercase()).collect();
+    let mut travels = Vec::new();
+    for (key, when) in std::mem::take(&mut data.retired) {
+        if crate::knowledge_forbidden::forbidden(&key, &data.declared).is_none()
+            && !live.contains(&file_of(&key)?.to_lowercase())
+        {
+            travels.push((key, when));
+        }
+    }
+    data.retired = travels;
     for (key, when) in &data.retired {
         // `quando` tells a new retirement of the same key from the one already answered.
         let entry = json!({"chiave": key, "stato": RETIRED, "quando": when});
@@ -313,6 +338,15 @@ pub(crate) struct ExportData {
     pub report: KnowledgeExport,
     /// K6: the secrets declared for this vault; an export that holds one is refused.
     pub declared: Vec<crate::DeclaredSecret>,
+}
+
+/// The key of the note of `vault` that `code` names (see `locator`).
+pub fn key_of_locator(vault: &Vault, context: &ReadContext, code: &str) -> Result<String> {
+    collect_knowledge(vault, context, true)?
+        .files
+        .into_keys()
+        .find(|key| crate::knowledge_forbidden::locator(key) == code)
+        .ok_or_else(|| "unknown code: export again to read the current one".into())
 }
 
 pub(crate) fn collect_knowledge(
@@ -380,8 +414,12 @@ pub(crate) fn collect_knowledge_on(
             return Err(if other == key {
                 format!("two nodes of the vault give the key \"{key}\"")
             } else {
+                let (other, key) = (
+                    crate::knowledge_forbidden::shown(&other),
+                    crate::knowledge_forbidden::shown(key),
+                );
                 format!(
-                    "the keys \"{other}\" and \"{key}\" differ only by case: on Windows they would be one file"
+                    "the keys {other} and {key} differ only by case: on Windows they would be one file. Retire one (retire-knowledge VAULT KEY) and write it under another key"
                 )
             }
             .into());
@@ -598,7 +636,7 @@ pub(crate) fn collect_knowledge_on(
         .count();
     let report = KnowledgeExport {
         versioni_superate: vec![],
-        progetto: project,
+        progetto: project.clone(),
         cartella: FOLDER,
         nodi: nodes,
         documenti: documents,
@@ -617,8 +655,17 @@ pub(crate) fn collect_knowledge_on(
             retired.push((key, tombstone.updated_at_ms));
         }
     }
+    for (uid, name) in view.retired_documents()? {
+        let key = document_key(&project, &name);
+        if !name.starts_with(RESERVED)
+            && key.starts_with(&prefix)
+            && let Some(tombstone) = view.retired_node(uid)?
+        {
+            retired.push((key, tombstone.updated_at_ms));
+        }
+    }
     let mut restored = Vec::new();
-    for (uid, key) in &native.keys {
+    for (uid, key) in &keys {
         if files.contains_key(key) && native.nodes.contains_key(uid) && view.was_retired(*uid)? {
             restored.push(key.clone());
         }

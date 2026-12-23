@@ -34,6 +34,20 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
+## Dopo la v0.15.1 · ritiro dei documenti / document retirement
+
+Non rilasciato. / Not released.
+
+- `retire-knowledge` e `restore-retired` valgono anche per i documenti: la chiave è quella del vault (`scoperta/x`) o quella della cartella (`<project>:documento/scoperta/x`). Un documento ritirato esce da lettura, ricerca, selezione per campi e relazioni; il ritiro e il ripristino viaggiano con lo scambio come quelli delle note. Scrivere di nuovo la stessa chiave nello stesso vault crea un documento nuovo. La 0.15.x legge la cartella ma **ignora** il ritiro di un documento: per farlo arrivare serve questa versione sulle due copie.
+- `retire-knowledge` and `restore-retired` also take documents, by the vault key (`scoperta/x`) or the folder key (`<project>:documento/scoperta/x`). A retired document leaves reads, search, field selection and relations; retirement and restore travel with the exchange like those of notes. Writing the same key again in the same vault makes a new document. 0.15.x reads the folder but **ignores** a document retirement: both copies need this version.
+
+Con tre o più copie una copia rimasta indietro può ancora riportare in vita ciò che era stato ritirato: lo chiude il contratto degli strati (generazione, un solo computer che pubblica). / With three or more copies a lagging one can still bring back what was retired; the layers contract (generation, a single publishing computer) closes this.
+
+## v0.16.0 · strati e chiavi nelle zone condivise / layers and keys in shared zones
+
+- Una chiave vietata già presente in un vault (scritta da una versione che la accettava) non viene ripetuta nell'errore di esportazione: è indicata con un codice `@` di 12 cifre, e `retire-knowledge VAULT @codice` la ritira, anche se il vault conserva la storia. Il ritiro di una chiave vietata, o diversa solo per maiuscole da una chiave viva, non viene scritto nella cartella: quella chiave non può esserne un file. La storia del vault conserva ciò che è ritirato: un segreto vero va cambiato, e `corpus_purge` lo toglie del tutto da un documento. Limiti: un valore dichiarato segreto dopo essere già uscito in una cartella non porta il ritiro alle altre copie; il nome di un'entità o di una sequenza non ha codice: si riscrive il documento che lo porta (per le sequenze non c'è un rimedio).
+- A forbidden key already in a vault (written by a version that accepted it) is not repeated by the export error: it is named by a `@` code of 12 digits, and `retire-knowledge VAULT @code` retires it, also when the vault keeps its history. The retirement of a forbidden key, or of one that differs only by case from a live key, is not written to the folder: that key cannot be a file of it. The vault history keeps what is retired: a real secret must be changed, and `corpus_purge` removes a document for good. Limits: a value declared secret after it has left in a folder carries no retirement to the other copies; the name of an entity or of a sequence has no code: rewrite the document that carries it (there is no remedy for sequences).
+
 ## v0.15.2 · backup su stdio / backup over stdio
 
 Cambio di comportamento. / Behaviour change.
