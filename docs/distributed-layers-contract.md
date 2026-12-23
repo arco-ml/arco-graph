@@ -187,6 +187,7 @@ Exit 0 for `applied` and `up_to_date`, 1 for `refused`; a usage or disk error ex
 
 **Read-only copy (block G7).** A computer that does not publish a subscribed layer does not write in its vault: the write is refused with `layer_read_only: <vault> is the copy of the layer <layer> and this computer does not publish it, nothing was written; write in the notebook <notebook>`. This covers the service calls that change content (CLI `call`, MCP and HTTP: the write calls, `corpus_purge`, `corpus_sequence_restore`, the `branch_control` actions other than reading) and the commands `retire-knowledge`, `restore-retired`, `import-conoscenza` (also when the subscribed vault is the `--operativo` one), `derive`, `restore` and `sync`.
 
+- The copy is known by the vault name and by its folder, which the subscription records (`directory`): another name or another configuration on the same folder is refused. A subscription written by 0.16.0 has no folder: if the configuration does not have the vault of the subscription, only the notebook is written until a `layer-sync` records it.
 - Only the computer subscribed as `publisher` with the `publish` right writes. `layer-sync` still aligns the copy.
 - If a subscription file cannot be read, writes are refused (`layer_config`) until it is readable again.
 - Management operations that do not change content stay allowed: mount, backup, `set_project`, scope registration, packing, search index.

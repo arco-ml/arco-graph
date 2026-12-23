@@ -187,6 +187,7 @@ Uscita 0 per `applied` e `up_to_date`, 1 per `refused`; un errore d'uso o di dis
 
 **Sola lettura della copia (blocco G7).** Chi non pubblica non scrive nel vault di uno strato iscritto: la scrittura è rifiutata con `layer_read_only: <vault> is the copy of the layer <strato> and this computer does not publish it, nothing was written; write in the notebook <quaderno>`. Vale per le chiamate che cambiano il contenuto dal servizio (CLI `call`, MCP e HTTP: le chiamate di scrittura, `corpus_purge`, `corpus_sequence_restore`, le azioni di `branch_control` diverse dalla lettura) e per i comandi `retire-knowledge`, `restore-retired`, `import-conoscenza` (anche quando il vault iscritto è quello `--operativo`), `derive`, `restore` e `sync`.
 
+- La copia è riconosciuta dal nome del vault e dalla sua cartella, che l'iscrizione ricorda (`directory`): un altro nome o un'altra configurazione sulla stessa cartella sono rifiutati. Un'iscrizione scritta dalla 0.16.0 non ha la cartella: se la configurazione non ha il vault dell'iscrizione, si scrive solo nel quaderno finché un `layer-sync` non la registra.
 - Scrive solo il computer iscritto come `publisher` con diritto `publish`. `layer-sync` continua ad allineare la copia.
 - Se un file di iscrizione non si legge, le scritture sono rifiutate (`layer_config`) finché non torna leggibile.
 - Restano permesse le operazioni di gestione che non cambiano il contenuto: montaggio, backup, `set_project`, registrazione di uno scope, compattazione, indice di ricerca.

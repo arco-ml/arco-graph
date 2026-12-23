@@ -26,6 +26,10 @@ struct Subscription {
     computer: String,
     vault: String,
     notebook: String,
+    /// The folder of the copy, as seen from the folder that holds this state: the copy is
+    /// known by it under any vault name. Absent in a state written by 0.16.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    directory: Option<String>,
     /// The expected publisher: `None` until the first alignment.
     publisher: Option<String>,
     /// Generation and index of the last state applied or published.
@@ -72,25 +76,54 @@ pub(super) fn left(service: &Service, vault: &str) -> Result<BTreeSet<String>> {
 /// G7: the copy of a layer is read-only on a computer that does not publish it, so that an
 /// alignment never meets a change made here. Alignment and publication do not pass here.
 pub(crate) fn writable(service: &Service, vault: &str) -> Result<()> {
-    let layers = holder(service, vault)?.join("layers");
-    let entries = match std::fs::read_dir(layers) {
-        Ok(entries) => entries,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(error) => return Err(error.into()),
-    };
-    for entry in entries {
-        let path = entry?.path();
-        if path.extension().is_none_or(|extension| extension != "json") {
-            continue;
-        }
-        let found: Subscription = serde_json::from_slice(&std::fs::read(&path)?)
-            .map_err(|error| format!("layer_config: a subscription is not readable: {error}"))?;
-        if found.vault == vault && !found.publishes() {
-            return Err(format!(
-                "layer_read_only: {vault} is the copy of the layer {} and this computer does not publish it, nothing was written; write in the notebook {}",
-                found.layer, found.notebook
-            )
-            .into());
+    let config = service.config.vaults.get(vault).ok_or("unknown vault")?;
+    let mine = real(&config.path)?;
+    // The state is beside the folder as configured; a link may lead to the same folder.
+    let mut holders = vec![real(holder(service, vault)?)?];
+    holders.extend(mine.parent().map(Path::to_path_buf));
+    holders.dedup();
+    for holder in holders {
+        let entries = match std::fs::read_dir(holder.join("layers")) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        for entry in entries {
+            let path = entry?.path();
+            if path.extension().is_none_or(|extension| extension != "json") {
+                continue;
+            }
+            let found: Subscription =
+                serde_json::from_slice(&std::fs::read(&path)?).map_err(|error| {
+                    format!("layer_config: a subscription is not readable: {error}")
+                })?;
+            if found.publishes() {
+                continue;
+            }
+            // By name, because layer-sync writes into the vault of that name; by folder,
+            // because another name or another configuration may open the same copy.
+            let mut unsure = "";
+            let copy = found.vault == vault
+                || match &found.directory {
+                    Some(directory) => real(&holder.join(directory))? == mine,
+                    None => match service.config.vaults.get(&found.vault) {
+                        Some(named) => real(&named.path)? == mine,
+                        // Nothing says which folder is the copy: only the notebook is sure.
+                        None => {
+                            unsure = " (the subscription does not say the folder of the copy: \
+                                      run layer-sync with the configuration that has its vault)";
+                            vault != found.notebook
+                        }
+                    },
+                };
+            if copy {
+                return Err(format!(
+                    "layer_read_only: {vault} is the copy of the layer {} and this computer \
+                     does not publish it, nothing was written; write in the notebook {}{unsure}",
+                    found.layer, found.notebook
+                )
+                .into());
+            }
         }
     }
     Ok(())
@@ -214,6 +247,12 @@ fn real(path: &Path) -> Result<PathBuf> {
         missing.push(at.file_name().ok_or("layer_config: unusable path")?);
         at = at.parent().ok_or("layer_config: unusable path")?;
     }
+}
+
+/// The folder of a copy as its state records it.
+fn directory(holder: &Path, copy: &Path) -> Result<String> {
+    let copy = real(copy)?;
+    Ok(relative(holder, &copy).unwrap_or_else(|| copy.to_string_lossy().into_owned()))
 }
 
 /// `to` as seen from the folder `from`, with `/`; `None` on another drive or share.
@@ -409,6 +448,7 @@ fn subscribe(service: &Service, session: &Session, request: Request, new: bool) 
         computer: computer.to_owned(),
         vault: vault.to_owned(),
         notebook: notebook.to_owned(),
+        directory: Some(directory(&holder, &copy.path)?),
         publisher: new.then(|| computer.to_owned()),
         base: None,
         pending: None,
@@ -616,7 +656,18 @@ fn align(
 fn keep(service: &Service, subscription: &Subscription) -> Result<()> {
     let state = state_file(service, &subscription.vault, &subscription.layer)?;
     let written = state.with_extension("json.new");
-    std::fs::write(&written, serde_json::to_vec_pretty(subscription)?)?;
+    let mut value = serde_json::to_value(subscription)?;
+    // A state written by 0.16.0 learns the folder of its copy at its next alignment.
+    if subscription.directory.is_none() {
+        let copy = service
+            .config
+            .vaults
+            .get(&subscription.vault)
+            .ok_or("unknown vault")?;
+        let holder = real(holder(service, &subscription.vault)?)?;
+        value["directory"] = json!(directory(&holder, &copy.path)?);
+    }
+    std::fs::write(&written, serde_json::to_vec_pretty(&value)?)?;
     std::fs::rename(&written, &state)?;
     Ok(())
 }

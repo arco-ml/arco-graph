@@ -506,3 +506,81 @@ fn l2_a_direct_write_in_the_copy_is_refused_and_writes_nothing() {
             .any(|key| key.ends_with("due"))
     );
 }
+
+#[test]
+fn l2_the_copy_is_known_by_its_folder_under_any_name() {
+    let bench = Bench::new();
+    bench.note("hw:nota/uno", "uno");
+    bench.publish();
+    let b = bench.join("b");
+    ok(&b, &["layer-sync", "hw"]);
+    let original = std::fs::read_to_string(&b).unwrap();
+    let grant = json!({"write":true,"manage":true});
+    let vault = |path: &str, shared: bool| json!({"path":path,"durability":"buffer","create":true,"shared_zone":shared});
+    let other = |name: &str, vaults: Value| {
+        let config = b.with_file_name(name);
+        let grants: serde_json::Map<String, Value> = vaults
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(|key| (key.clone(), grant.clone()))
+            .collect();
+        std::fs::write(
+            &config,
+            json!({"vaults":vaults,"sessions":{"agente":{"vaults":grants}}}).to_string(),
+        )
+        .unwrap();
+        config
+    };
+    let second = other("second.json", json!({"altro":vault("s", true)}));
+    let renamed = other(
+        "renamed.json",
+        json!({"copia":vault("s", true),"q":vault("q", false)}),
+    );
+    let moved = other(
+        "moved.json",
+        json!({"s":vault("s2", true),"q":vault("q", false)}),
+    );
+    let refused = |config: &Path, name: &str| {
+        for (method, body) in writes(name) {
+            read_only(config, &["call", method, &body.to_string()]);
+        }
+    };
+    let state = b.with_file_name("layers").join("hw.json");
+    let recorded = std::fs::read_to_string(&state).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&recorded).unwrap()["directory"],
+        "s"
+    );
+    refused(&second, "altro");
+    refused(&renamed, "copia");
+    // The name moved to another folder: layer-sync would write there.
+    refused(&moved, "s");
+    call(
+        &renamed,
+        "agente",
+        "graph_put_batch",
+        writes("q")[0].1.clone(),
+    );
+
+    // A state written by 0.16.0 does not say the folder.
+    let mut old: Value = serde_json::from_str(&recorded).unwrap();
+    old.as_object_mut().unwrap().remove("directory");
+    std::fs::write(&state, old.to_string()).unwrap();
+    refused(&second, "altro");
+    refused(&renamed, "copia");
+    call(
+        &renamed,
+        "agente",
+        "graph_put_batch",
+        json!({"vault":"q","batch":{"nodes":[{"key":"hw:nota/altra","kind":"nota","original":b"altra",
+            "access_ring":"Public","scope_id":0}],"edges":[]}}),
+    );
+    // The next alignment records it.
+    assert_eq!(std::fs::read_to_string(&b).unwrap(), original);
+    bench.note("hw:nota/due", "due");
+    bench.publish();
+    ok(&b, &["layer-sync", "hw"]);
+    let now: Value = serde_json::from_slice(&std::fs::read(&state).unwrap()).unwrap();
+    assert_eq!(now["directory"], "s");
+}
