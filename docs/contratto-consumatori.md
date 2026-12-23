@@ -34,9 +34,9 @@ Sono stabili anche:
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
 
-## Dopo la v0.15.1 · backup su stdio / backup over stdio
+## v0.15.2 · backup su stdio / backup over stdio
 
-Non rilasciato. / Not released.
+Cambio di comportamento. / Behaviour change.
 
 - Su `stdio`, `vault_backup` non ferma più le altre richieste: la copia gira a parte (una alla volta) e **la sua risposta può arrivare dopo quelle di richieste mandate dopo**. Il consumatore abbina le risposte per `id` (JSON-RPC). Alla fine dell'ingresso il processo attende la copia. Una copia interrotta resta senza manifest e non si ripristina.
 - Over `stdio`, `vault_backup` no longer holds back other requests: the copy runs aside (one at a time) and **its reply may arrive after those of later requests**. Consumers pair replies by `id` (JSON-RPC). At the end of the input the process waits for the copy. An interrupted copy has no manifest and cannot be restored.

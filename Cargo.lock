@@ -91,7 +91,7 @@ dependencies = [
 
 [[package]]
 name = "arco-bench"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "arco-core",
  "arco-proto",
@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "arco-core"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "arco-proto",
  "blake3",
@@ -124,7 +124,7 @@ dependencies = [
 
 [[package]]
 name = "arco-doc"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "arco-core",
  "arco-extract-profiles",
@@ -143,7 +143,7 @@ dependencies = [
 
 [[package]]
 name = "arco-extract-profiles"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "arco-core",
  "arco-proto",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "arco-graphd"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "arco-core",
  "arco-doc",
@@ -179,7 +179,7 @@ dependencies = [
 
 [[package]]
 name = "arco-proto"
-version = "0.15.1"
+version = "0.15.2"
 dependencies = [
  "rkyv",
  "serde",
