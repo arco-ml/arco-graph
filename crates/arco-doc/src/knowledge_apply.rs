@@ -146,6 +146,8 @@ pub(crate) struct ImportPlan {
     retired_seen: BTreeMap<String, Value>,
     /// Edges that wait with a restored node, on its conflict branch: node, source, edges.
     with_node: BTreeMap<String, BTreeMap<String, Vec<Value>>>,
+    /// Keys changed only here whose conflict is on edges: their branch adds those and no more.
+    edges_only: BTreeMap<String, Vec<Value>>,
 }
 
 fn accepted(outcome: KnowledgeOutcome) -> bool {
@@ -752,7 +754,7 @@ pub(crate) fn plan(
         .iter()
         .filter(|r| r.esito == KnowledgeOutcome::Conflitto)
         .count();
-    let mut selected: BTreeSet<_> = comparison
+    let selected: BTreeSet<_> = comparison
         .nodi
         .iter()
         .filter(|r| changed(r.esito))
@@ -1008,6 +1010,7 @@ pub(crate) fn plan(
     // in silence: it comes back with the node, waits with it, or its source is asked about.
     let mut with_node: BTreeMap<String, BTreeMap<String, Vec<Value>>> = BTreeMap::new();
     let mut brought_back = false;
+    let mut edges_only = BTreeMap::new();
     for row in &mut comparison.nodi {
         let from_vault = row.esito == KnowledgeOutcome::CambiatoNelVault;
         if (!from_vault && row.esito != KnowledgeOutcome::CambiatoNelFile)
@@ -1119,10 +1122,26 @@ pub(crate) fn plan(
                 .conflict_versions
                 .push(serde_json::json!({"key": row.chiave, "mine": mine, "theirs": theirs}));
             match choice.theirs(&row.chiave) {
+                // The row changed only here: theirs brings the edges, the node stays mine.
                 Some(true) => {
-                    row.esito = KnowledgeOutcome::CambiatoNelFile;
-                    selected.insert(row.chiave.clone());
-                    edge_entries.insert(row.chiave.clone(), theirs.clone());
+                    for edge in missing {
+                        let to = edge["a"].as_str().unwrap_or_default().to_owned();
+                        if revive_waiting.contains_key(&to) {
+                            with_node
+                                .entry(to)
+                                .or_default()
+                                .entry(row.chiave.clone())
+                                .or_default()
+                                .push(edge);
+                        } else {
+                            edge_entries
+                                .entry(row.chiave.clone())
+                                .or_insert_with(|| serde_json::json!({"archi": []}))["archi"]
+                                .as_array_mut()
+                                .ok_or("archi must be an array")?
+                                .push(edge);
+                        }
+                    }
                     brought_back = true;
                     chosen.insert(row.chiave.clone());
                 }
@@ -1130,7 +1149,10 @@ pub(crate) fn plan(
                     kept.insert(row.chiave.clone());
                     chosen.insert(row.chiave.clone());
                 }
-                None => row.esito = KnowledgeOutcome::Conflitto,
+                None => {
+                    row.esito = KnowledgeOutcome::Conflitto;
+                    edges_only.insert(row.chiave.clone(), missing);
+                }
             }
         }
     }
@@ -1177,6 +1199,7 @@ pub(crate) fn plan(
         revive_waiting,
         retired_seen,
         with_node,
+        edges_only,
     })
 }
 
@@ -1453,14 +1476,23 @@ fn conflict_branch(
         }
         return Ok(branch);
     }
-    let mut own_edges = BTreeMap::from([(key.to_owned(), entry.clone())]);
+    let edges_only = plan.edges_only.get(key);
+    let own = match edges_only {
+        Some(edges) => serde_json::json!({"archi": edges}),
+        None => entry.clone(),
+    };
+    let mut own_edges = BTreeMap::from([(key.to_owned(), own)]);
     for (source, edges) in plan.with_node.get(key).into_iter().flatten() {
         own_edges.insert(source.clone(), serde_json::json!({"archi": edges}));
     }
     let one = ImportPlan {
         comparison: plan.comparison.clone(),
         scopes: plan.scopes.clone(),
-        selected: BTreeSet::from([key.to_owned()]),
+        selected: edges_only
+            .is_none()
+            .then(|| key.to_owned())
+            .into_iter()
+            .collect(),
         sequences: vec![],
         needs_write: true,
         edge_entries: own_edges,
@@ -1479,6 +1511,7 @@ fn conflict_branch(
         revive_waiting: BTreeMap::new(),
         retired_seen: BTreeMap::new(),
         with_node: BTreeMap::new(),
+        edges_only: BTreeMap::new(),
     };
     let prepared = stage(
         vault,

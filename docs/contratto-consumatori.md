@@ -7,7 +7,7 @@ Usarlo come memoria (documento interno) · [Nota di rilascio v0.8.0](rilascio-v0
 ## Versioni
 
 Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
-- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.15.0`**.
+- La prima versione di riferimento è `v0.1.0`. La versione corrente è **`v0.15.1`**.
 - Fino alla 1.0, un cambiamento incompatibile del contratto stabile, o un gruppo di chiamate nuove, incrementa la versione minore (per esempio da 0.2 a 0.3). Le correzioni compatibili incrementano la patch.
 - Ogni nuovo tag riporta nel messaggio le modifiche al contratto.
 - Dalla `v0.2.1` la versione dei crate e quella dichiarata da `arco-graphd` in `serverInfo` coincidono con il tag.
@@ -33,6 +33,11 @@ Sono stabili anche:
 - il campo `context` di ogni chiamata;
 - le citazioni alle fonti;
 - il formato del pacchetto snapshot v2.
+
+## v0.15.1 · conflitto di solo arco / edge-only conflict
+
+- Correzione: rispondere `theirs` (modo o `--take`), o unire il ramo `conflitto/<chiave>`, quando il nodo è cambiato solo nel vault e il conflitto è su un arco, aggiunge l'arco e non riscrive il nodo. La 0.15.0 perdeva la modifica del vault: non usarla.
+- Fix: taking `theirs` (mode or `--take`), or merging the `conflitto/<key>` branch, when the node changed only in the vault and the conflict is on an edge, adds the edge and does not rewrite the node. 0.15.0 lost the vault change: do not use it.
 
 ## v0.15.0 · ritiri e modi di importazione / retirements and import modes
 

@@ -3279,6 +3279,19 @@ impl Pair {
         );
     }
 
+    fn horizon(&self, vault: &str, name: &str) -> u64 {
+        let key = format!("p:nota/{name}");
+        let node = call(
+            &self.path,
+            "s",
+            "graph_get_node",
+            json!({"vault":vault,"key":key}),
+        );
+        node["node"]["horizon"]
+            .as_u64()
+            .unwrap_or_else(|| panic!("{node}"))
+    }
+
     /// A retires `names`, B takes it, B restores them.
     fn restored_on_b(&self, names: &[&str]) {
         for name in names {
@@ -3441,6 +3454,58 @@ fn a_mode_answers_the_conflict_on_the_source_of_an_edge() {
                 String::from_utf8_lossy(&output.stdout)
             );
             assert_eq!(pair.edge("source", "a", "b"), theirs, "{mode} turn {turn}");
+        }
+    }
+}
+
+/// 0.15.1: the conflict is on an edge only, so taking theirs adds
+/// the edge and keeps what was changed only in the vault, on every road that answers it.
+#[test]
+fn taking_theirs_on_an_edge_conflict_keeps_the_change_made_only_in_the_vault() {
+    // (format, source changed only here, restored target, road): a>b as it was found,
+    // then b>c. Each case takes about a minute, so this is not the whole grid.
+    for (format, source, target, road) in [
+        ("testo", "a", "b", "theirs"),
+        ("testo", "a", "b", "take"),
+        ("testo", "a", "b", "branch"),
+        ("testo", "b", "c", "theirs"),
+        ("testo", "b", "c", "branch"),
+        ("arco", "a", "b", "theirs"),
+    ] {
+        let case = format!("{format} {source}>{target} {road}");
+        let pair = Pair::new(format);
+        pair.restored_on_b(&[target]);
+        pair.touch("source", source);
+        let ba = pair.folder("shared");
+        let take = format!("p:nota/{source}=theirs");
+        let extra: &[&str] = match road {
+            "theirs" => &["--mode", "theirs"],
+            "take" => &["--mode", "merge", "--take", &take],
+            _ => &[],
+        };
+        let mut options = vec!["--operativo", "op2", "--formato", format];
+        options.extend_from_slice(extra);
+        let mut output = cli(&pair.path, "import-conoscenza", "source", &ba, &options);
+        // By branches: taking the source alone leaves the target asked, and the edge
+        // waits with it; with no choice the source can be asked again once the
+        // target is back.
+        if road != "theirs" {
+            assert!(!output.status.success(), "{case}");
+            assert_eq!(pair.horizon("source", source), 7, "{case} waiting");
+            options.truncate(4);
+            pair.settle("source", &ba);
+            output = cli(&pair.path, "import-conoscenza", "source", &ba, &options);
+        }
+        for turn in 0..2 {
+            assert!(
+                output.status.success(),
+                "{case} turn {turn}: {}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(pair.horizon("source", source), 7, "{case} turn {turn}");
+            assert!(pair.edge("source", source, target), "{case} turn {turn}");
+            output = cli(&pair.path, "import-conoscenza", "source", &ba, &options);
         }
     }
 }
