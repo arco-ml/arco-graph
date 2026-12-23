@@ -12,6 +12,8 @@ Correzione di una perdita di dati della 0.15.0 (trovata in verifica). Non usare 
 
 **Limite.** Unendo i rami senza scelta, se anche `b` aspetta sul suo ramo, `a` può essere richiesto una seconda volta: non si perde nulla.
 
+**Limite con tre o più copie.** Vale anche per la 0.15.0. Una terza copia rimasta indietro, che pubblica la sua cartella, riporta in vita una nota ritirata, anche nella copia che l’aveva ritirata. Finché le cartelle non hanno un ordine di versione, non usare lo strato condiviso fra tre o più macchine.
+
 ## English
 
 Fixes a data loss in 0.15.0 (found in verification). Do not use 0.15.0.
@@ -23,3 +25,5 @@ Fixes a data loss in 0.15.0 (found in verification). Do not use 0.15.0.
 **Fix.** In that case only the missing edges are added; the node stays as in the vault.
 
 **Limit.** When merging branches without a choice, if `b` also waits on its branch, `a` may be asked a second time: nothing is lost.
+
+**Limit with three or more copies.** Also true of 0.15.0. A third copy that lags behind and publishes its folder brings a retired note back to life, also in the copy that retired it. Until folders carry a version order, do not use the shared layer across three or more machines.
