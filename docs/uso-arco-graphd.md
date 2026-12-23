@@ -649,6 +649,14 @@ Con i rinvii Markdown di R09-LINK, v2/v3 trasferiscono i byte degli originali. G
 
 Chi legge la cartella di uno strato con strumenti diversi da arco-graph usa il commit di git e non i file di lavoro: durante una pubblicazione, fra i due rinomini, `conoscenza/` può mancare. `layer-sync`, `layer-subscribe` e `layer-check` leggono comunque la generazione intera.
 
+## Copia di uno strato in sola lettura
+
+Sul computer che non pubblica uno strato, il vault iscritto non si scrive: ogni scrittura risponde `layer_read_only` e nomina il quaderno. Si scrive nel quaderno; la copia si aggiorna con `layer-sync`. Dettagli: [contratto degli strati](contratto-strati-distribuiti.md).
+
+## Read-only copy of a layer
+
+On a computer that does not publish a layer, the subscribed vault is not written: every write answers `layer_read_only` and names the notebook. Write in the notebook; the copy is updated by `layer-sync`. Details: [layer contract](distributed-layers-contract.md).
+
 ## Reading a layer folder with other tools
 
 Read a layer folder with tools other than arco-graph from the git commit, not from the working files: during a publication, between the two renames, `conoscenza/` may be missing. `layer-sync`, `layer-subscribe` and `layer-check` still read a whole generation.

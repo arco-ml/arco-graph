@@ -69,6 +69,40 @@ pub(super) fn left(service: &Service, vault: &str) -> Result<BTreeSet<String>> {
     Ok(keys)
 }
 
+/// G7: the copy of a layer is read-only on a computer that does not publish it, so that an
+/// alignment never meets a change made here. Alignment and publication do not pass here.
+pub(crate) fn writable(service: &Service, vault: &str) -> Result<()> {
+    let layers = holder(service, vault)?.join("layers");
+    let entries = match std::fs::read_dir(layers) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error.into()),
+    };
+    for entry in entries {
+        let path = entry?.path();
+        if path.extension().is_none_or(|extension| extension != "json") {
+            continue;
+        }
+        let found: Subscription = serde_json::from_slice(&std::fs::read(&path)?)
+            .map_err(|error| format!("layer_config: a subscription is not readable: {error}"))?;
+        if found.vault == vault && !found.publishes() {
+            return Err(format!(
+                "layer_read_only: {vault} is the copy of the layer {} and this computer does not publish it, nothing was written; write in the notebook {}",
+                found.layer, found.notebook
+            )
+            .into());
+        }
+    }
+    Ok(())
+}
+
+impl Subscription {
+    /// The right to publish counts only for the publisher this copy expects.
+    fn publishes(&self) -> bool {
+        self.right == "publish" && self.publisher.as_deref() == Some(self.computer.as_str())
+    }
+}
+
 /// Names of layers and computers: they become file names and parts of keys.
 fn check_name(what: &str, name: &str) -> Result<()> {
     if arco_core::check_project_name(name).is_err() {
@@ -672,7 +706,7 @@ pub(super) fn publish(service: &Service, session: &Session, layer: &str) -> Resu
     if !permission.manage {
         return Err("management permission required".into());
     }
-    if found.right != "publish" || found.publisher.as_deref() != Some(found.computer.as_str()) {
+    if !found.publishes() {
         return Err(format!(
             "not_publisher: {} does not publish the layer {layer}, nothing was written",
             found.computer

@@ -360,6 +360,9 @@ impl Service {
                     return Err("this tool does not take a call context".into());
                 }
                 method.access.check(permission)?;
+                if methods::changes_content(method) {
+                    crate::cli::layer::writable(self, &name)?;
+                }
                 let call = Call {
                     service: self,
                     session,
@@ -383,6 +386,9 @@ impl Service {
                     permission
                 };
                 method.access.check(permission)?;
+                if methods::changes_content(method) {
+                    crate::cli::layer::writable(self, &name)?;
+                }
                 let call = ViewCall {
                     call: Call {
                         service: self,

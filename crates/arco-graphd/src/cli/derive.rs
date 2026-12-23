@@ -14,6 +14,7 @@ pub(super) fn run(service: &Service, session: &Session, args: &[String]) -> Resu
     let [name, branch, uid, key, filename] = args else {
         return Err("derive expects VAULT BRANCH ORIGINAL_UID KEY FILENAME".into());
     };
+    crate::cli::layer::writable(service, name)?;
     let mounted = service.vault(session, name)?;
     let permission = session.permission(name)?;
     if !permission.write {

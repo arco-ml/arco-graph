@@ -136,6 +136,13 @@ pub(crate) const METHODS: &[&Method] = &[
     &corpus_read::FIELD_VALUES,
 ];
 
+/// G7: the calls that change what a vault holds, refused on the read-only copy of a layer.
+/// `branch_control` decides action by action.
+pub(crate) fn changes_content(method: &Method) -> bool {
+    method.access == Access::Write
+        || matches!(method.name, "corpus_purge" | "corpus_sequence_restore")
+}
+
 pub(crate) fn find(name: &str) -> Option<&'static Method> {
     METHODS.iter().copied().find(|method| method.name == name)
 }

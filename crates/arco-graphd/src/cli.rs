@@ -8,7 +8,7 @@ use crate::service::{Result, Service, Session};
 
 mod derive;
 mod import;
-mod layer;
+pub(crate) mod layer;
 mod pack;
 mod sync;
 
@@ -135,6 +135,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             if !permission.manage {
                 return Err("management permission required".into());
             }
+            layer::writable(service, name)?;
             let mounted = service.vault(session, name)?;
             let context = crate::service::session_context(&mounted.vault, permission)?;
             // `@code` is how an export names a key that it must not repeat.
@@ -225,6 +226,9 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             if mode == ImportMode::Branch && operational.is_none() { return Err("--mode branch requires --operativo".into()); }
             if human && operational.is_none() { return Err("--umano requires --operativo (or --prova)".into()); }
             let operational_name = operational;
+            for vault in std::iter::once(name).chain(operational_name) {
+                layer::writable(service, vault)?;
+            }
             let operational = if let Some(op) = operational {
                 if op == name { return Err("the operational vault must differ from the shared vault".into()); }
                 if !session.permission(op)?.manage { return Err("management permission required on operational vault".into()); }

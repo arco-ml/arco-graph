@@ -154,7 +154,7 @@ Uscita 0 per `applied` e `up_to_date`, 1 per `refused`; un errore d'uso o di dis
 
 **Mai uno strato vuoto.** La generazione vecchia passa in `.layer-replaced/conoscenza` prima che la nuova prenda il suo posto. Se `conoscenza/` in quel momento manca, `layer-sync`, `layer-subscribe` e `layer-check` leggono la vecchia da lì, intera; il `publish` seguente la rimette a posto. È un limite accettato: chi legge la cartella con altri strumenti usa il commit di git e non i file di lavoro, perché in quell'intervallo `conoscenza/` può mancare.
 
-**Non ancora fatto in questo blocco:** la firma (capitolo 11); le proposte dei ritiri persi e delle scritture non pubblicate (restano elencati nella risposta; blocco G9 e successivi); il subentro `adopt`, sempre rifiutato (G20); l'allineamento con la copia montata da un servizio acceso, che oggi risponde `vault_busy` (G14); `layer_read_only`.
+**Non ancora fatto in questo blocco:** la firma (capitolo 11); le proposte dei ritiri persi e delle scritture non pubblicate (restano elencati nella risposta; blocco G9 e successivi); il subentro `adopt`, sempre rifiutato (G20); l'allineamento con la copia montata da un servizio acceso, che oggi risponde `vault_busy` (G14).
 
 ## 5. Pubblicazione
 
@@ -184,6 +184,13 @@ Uscita 0 per `applied` e `up_to_date`, 1 per `refused`; un errore d'uso o di dis
 - **Differenza** da «scrittura intera o niente» (capitolo 15, G6), da decidere nella verifica del blocco: fra i due passaggi c'è un momento in cui il deposito non ha `conoscenza/`, né la generazione vecchia né la nuova. Chi legge è rifiutato senza scrivere e la vecchia resta in `.layer-replaced/`; ma se il `publisher` si ferma lì e non pubblica più, il deposito resta senza manifesto finché una copia iscritta non lo fa rinascere (`layer-reseed`, che ancora non c'è).
 - **Copia tornata indietro.** Se la copia non ha più note o ritiri che il deposito porta (backup del vault ripristinato), `layer-publish` risponde `publish_behind` e `layer-sync` riapplica il deposito anche a generazione uguale: è l'eccezione alla riga `up_to_date` della tabella del capitolo 4, e un terzo uso di `publish_behind` oltre ai due della tabella qui sopra. Le versioni più vecchie di un documento ancora presente non sono riconosciute in questo modo.
 - **Non ancora fatto:** `layer-sync --notice`, la firma, `layer-reseed`. Un percorso assoluto che sta sotto la radice dello strato non è reso relativo: è rifiutato.
+
+**Sola lettura della copia (blocco G7).** Chi non pubblica non scrive nel vault di uno strato iscritto: la scrittura è rifiutata con `layer_read_only: <vault> is the copy of the layer <strato> and this computer does not publish it, nothing was written; write in the notebook <quaderno>`. Vale per le chiamate che cambiano il contenuto dal servizio (CLI `call`, MCP e HTTP: le chiamate di scrittura, `corpus_purge`, `corpus_sequence_restore`, le azioni di `branch_control` diverse dalla lettura) e per i comandi `retire-knowledge`, `restore-retired`, `import-conoscenza` (anche quando il vault iscritto è quello `--operativo`), `derive`, `restore` e `sync`.
+
+- Scrive solo il computer iscritto come `publisher` con diritto `publish`. `layer-sync` continua ad allineare la copia.
+- Se un file di iscrizione non si legge, le scritture sono rifiutate (`layer_config`) finché non torna leggibile.
+- Restano permesse le operazioni di gestione che non cambiano il contenuto: montaggio, backup, `set_project`, registrazione di uno scope, compattazione, indice di ricerca.
+- Il rifiuto vale per questo programma: una versione precedente scrive ancora nella copia.
 
 ## 6. La scoperta
 

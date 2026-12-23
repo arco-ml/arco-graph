@@ -42,6 +42,7 @@ pub(super) fn run(service: &Service, session: &Session, mode: &str, args: &[Stri
             if !permission.write {
                 return Err("write permission required".into());
             }
+            crate::cli::layer::writable(service, name)?;
             let map: ScopeMapping = serde_json::from_slice(&fs::read(extra)?)?;
             let context = service::session_context(&mounted.vault, permission)?;
             let imported = import_pack(&mounted.vault, branch, &context, &fs::read(path)?, &map)?;
