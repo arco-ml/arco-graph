@@ -351,6 +351,8 @@ struct PlannedWrite {
     entities: BTreeMap<[u8; 32], EntityNode>,
     links: DocumentLinkInput,
     fields: Option<crate::fields::DocumentFields>,
+    /// The version this write takes the place of: the key's active pointer before it.
+    replaced: Option<Uid>,
 }
 
 fn check_input(input: &CorpusInput) -> Result<()> {
@@ -740,6 +742,7 @@ impl Vault {
             },
             GraphWrite::default(),
             |batch, commit| {
+                let mut change = crate::fields::ActiveChange::default();
                 for (id, index) in &created {
                     let uid = EntityNode::Pending(*index).uid(&commit.nodes)?;
                     batch.insert(
@@ -797,6 +800,7 @@ impl Vault {
                         entities,
                         links,
                         fields,
+                        replaced,
                     } = *plan;
                     let CorpusInput {
                         key,
@@ -868,6 +872,8 @@ impl Vault {
                         &result,
                     )?;
                     crate::document_links::stage(batch, &self.keys, &result, links)?;
+                    change.removed.extend(replaced);
+                    change.added.push(result.uid);
                     let mut subject_uid = None;
                     if let Some(fields) = fields {
                         let uid = entities[&entity_id(&fields.subject, ring, scope)]
@@ -889,7 +895,7 @@ impl Vault {
                         subject_uid,
                     });
                 }
-                Ok(())
+                Ok(change)
             },
         )?;
         Ok(results)
@@ -1095,6 +1101,7 @@ impl Vault {
             entities,
             links,
             fields,
+            replaced: previous.as_ref().map(|doc| doc.uid),
         })))
     }
 }

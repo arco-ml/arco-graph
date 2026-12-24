@@ -33,6 +33,9 @@ pub struct VaultOptions {
     /// Originals longer than this get no normalized text copy, so native text search
     /// (`Pattern::Text`) does not see them. `None` keeps a copy of every UTF-8 original.
     pub native_text_max_bytes: Option<usize>,
+    /// Read the set of active document versions in full at every new revision instead of
+    /// updating the one of an earlier revision. For comparing the two.
+    pub full_active_set_recompute: bool,
     /// Let the main branch hold documents of every scope up to this ring. `None` keeps the
     /// main branch to its own policy (public, global scope only).
     pub main_branch_ring: Option<AccessRing>,
@@ -52,6 +55,7 @@ impl Default for VaultOptions {
             compress_blobs: true,
             forward_cache_bytes: 64 * 1024 * 1024,
             native_text_max_bytes: None,
+            full_active_set_recompute: false,
             main_branch_ring: None,
             shared_zone: false,
             block_cache_bytes: DEFAULT_BLOCK_CACHE_BYTES,
@@ -143,7 +147,7 @@ impl Vault {
             writer: writer::Writer::default(),
             visibility: acl::VisibilityCache::default(),
             series: history::SeriesCache::default(),
-            active_cache: crate::fields::ActiveCache::default(),
+            active_cache: crate::fields::ActiveCache::new(options.full_active_set_recompute),
             forward_cache,
             durability,
             native_text_max_bytes: options.native_text_max_bytes,
@@ -342,6 +346,7 @@ impl Vault {
         revision: Option<RevSeq>,
         context: &ReadContext,
     ) -> Result<GraphSnapshot<'_>> {
+        let active_generation = self.active_cache.generation();
         let inner = self.db.snapshot();
         let record = history::branch_record(&inner, &self.keys, branch)?;
         if !acl::branch_visible(&record, context) {
@@ -353,6 +358,7 @@ impl Vault {
         snapshot.series = Some(&self.series);
         snapshot.forward_cache = Some(&self.forward_cache);
         snapshot.active_cache = Some(&self.active_cache);
+        snapshot.active_generation = active_generation;
         // A closed branch policy bounds the scopes in its monotone lineage. An open main
         // admits scopes outside that record, inherited by its forks as well: use ACL masks.
         snapshot.full_branch_access = self.posting_touches && self.main_branch_ring.is_none();

@@ -582,6 +582,8 @@ Sul ramo `dev` un vault può conservare originali grandi, per esempio le mail `.
 - La CLI non avvia il lavoro in background. `vault_pack_originals` (permesso `manage`, `max` facoltativo) comprime subito e restituisce quanti originali ha spostato, i byte prima e dopo e `done`.
 - `vault_status` riporta in `originals` il codec configurato e, se il vault è montato nel processo, l'avanzamento (`packed`, `stored`, `raw_bytes`, `packed_bytes`, `done`, `error`).
 - `native_text_max_bytes` esclude dalla copia di testo normalizzato gli originali più grandi della soglia. La ricerca nativa per sottostringa (`Pattern::Text`, `corpus_search` con `include_native`) non li vede più. I passaggi dei documenti e `get_raw_blob` restano invariati. Senza il campo ogni originale UTF-8 ha la sua copia, come prima.
+- `full_active_set_recompute` (predefinito `false`): con `true` l'insieme delle versioni attive si rilegge per intero a ogni revisione nuova, invece di aggiornare quello di una revisione precedente. Serve a confrontare i due modi; le risposte sono le stesse.
+  / `full_active_set_recompute` (default `false`): when `true` the set of active versions is read in full at every new revision instead of being updated from an earlier one. For comparing the two; answers are the same.
 
 Mentre gli originali vengono spostati, il disco occupa temporaneamente anche le copie LZ4 e il journal. Fjall le libera con le compattazioni successive. Se l'originale di un documento è un `.eml`, le righe citate dai passaggi si riferiscono al testo normalizzato inviato dal chiamante e non alle righe del file `.eml`. [Prova sulla casella analizzata](../crates/arco-bench/scripts/mail_originals.py)
 

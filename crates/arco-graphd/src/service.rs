@@ -456,6 +456,7 @@ fn open_options(config: &crate::config::VaultConfig) -> (PersistMode, VaultOptio
         options.forward_cache_bytes = budget;
     }
     options.native_text_max_bytes = config.native_text_max_bytes;
+    options.full_active_set_recompute = config.full_active_set_recompute;
     if let Some(mb) = config.cache_mb {
         options.block_cache_bytes = mb << 20;
     }

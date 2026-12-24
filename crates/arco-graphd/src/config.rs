@@ -53,6 +53,10 @@ pub(crate) struct VaultConfig {
     pub(crate) create: bool,
     pub(crate) originals_compression: Option<OriginalsCompression>,
     pub(crate) native_text_max_bytes: Option<usize>,
+    /// Read the set of active document versions in full at every new revision, instead of
+    /// updating the one of an earlier revision. Off by default; for comparing the two.
+    #[serde(default)]
+    pub(crate) full_active_set_recompute: bool,
     /// The main branch holds documents of every scope up to this ring (one vault per
     /// project, one scope per agent). Off by default: the main branch keeps its own policy.
     pub(crate) main_branch_ring: Option<AccessRing>,

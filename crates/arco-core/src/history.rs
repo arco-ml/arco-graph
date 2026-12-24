@@ -342,6 +342,7 @@ impl<'a> GraphSnapshot<'a> {
             acl_epochs: false,
             forward_cache: None,
             active_cache: None,
+            active_generation: 0,
             keys,
         })
     }

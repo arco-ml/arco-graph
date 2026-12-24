@@ -165,6 +165,7 @@ impl Vault {
             minimum.to_be_bytes().to_vec(),
         );
         batch.commit()?;
+        self.active_cache.clear();
         Ok(PruneResult {
             min_available: minimum,
             removed_versions: deleted,

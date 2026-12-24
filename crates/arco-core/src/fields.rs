@@ -17,6 +17,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use arco_proto::{BranchId, Direction, RevSeq, Uid};
 use fjall::{OwnedWriteBatch, Readable};
@@ -314,11 +315,39 @@ pub struct FieldCount {
     pub entities: u64,
 }
 
+/// What one revision of a branch did to the active-version pointers.
+#[derive(Default)]
+pub(crate) struct ActiveChange {
+    pub(crate) removed: Vec<Uid>,
+    pub(crate) added: Vec<Uid>,
+}
+
+struct Delta {
+    branch: BranchId,
+    from: RevSeq,
+    to: RevSeq,
+    change: ActiveChange,
+}
+
+#[derive(Default)]
+struct ActiveState {
+    entries: VecDeque<ActiveEntry>,
+    /// Changes of recent revisions. A revision that is not here breaks the chain, and the
+    /// set is read again in full: a write path that records nothing is slow, never wrong.
+    journal: VecDeque<Delta>,
+}
+
 /// The active document versions of recent views, by lineage (branch and revision of each
 /// step). A revision never changes once it is the head, so a set read for a lineage stays
-/// true until a purge rewrites the pointers (see purge.rs, which clears it).
+/// true until a purge rewrites the pointers (see purge.rs, which clears it). A purge also
+/// starts a new generation: a snapshot taken before it neither reads nor fills the cache.
 #[derive(Default)]
-pub(crate) struct ActiveCache(std::sync::Mutex<VecDeque<ActiveEntry>>);
+pub(crate) struct ActiveCache {
+    state: std::sync::Mutex<ActiveState>,
+    generation: AtomicU64,
+    /// The setting that turns the incremental update off.
+    full_only: bool,
+}
 
 struct ActiveEntry {
     lineage: Vec<(BranchId, RevSeq)>,
@@ -328,32 +357,128 @@ struct ActiveEntry {
 impl ActiveCache {
     /// Views kept: the head and a few revisions before it, for pages read while others write.
     const LIMIT: usize = 4;
+    /// Revisions and pointers the journal keeps. Beyond them the set is read again.
+    const JOURNAL_REVISIONS: usize = 64;
+    const JOURNAL_UIDS: usize = 10_000;
 
-    pub(crate) fn clear(&self) {
-        if let Ok(mut entries) = self.0.lock() {
-            entries.clear();
+    pub(crate) fn new(full_only: bool) -> Self {
+        Self {
+            full_only,
+            ..Self::default()
         }
     }
 
-    fn get(&self, lineage: &[(BranchId, RevSeq)]) -> Option<Arc<RoaringTreemap>> {
-        let entries = self.0.lock().ok()?;
-        entries
+    pub(crate) fn clear(&self) {
+        if let Ok(mut state) = self.state.lock() {
+            self.generation.fetch_add(1, Ordering::SeqCst);
+            state.entries.clear();
+            state.journal.clear();
+        }
+    }
+
+    /// Called by the writer, under the writer lock, after its commit succeeded.
+    pub(crate) fn record(&self, branch: BranchId, from: RevSeq, to: RevSeq, change: ActiveChange) {
+        let size = |change: &ActiveChange| change.removed.len() + change.added.len();
+        if self.full_only || size(&change) > Self::JOURNAL_UIDS {
+            return;
+        }
+        let Ok(mut state) = self.state.lock() else {
+            return;
+        };
+        state.journal.push_back(Delta {
+            branch,
+            from,
+            to,
+            change,
+        });
+        while state.journal.len() > Self::JOURNAL_REVISIONS
+            || state.journal.iter().map(|d| size(&d.change)).sum::<usize>() > Self::JOURNAL_UIDS
+        {
+            state.journal.pop_front();
+        }
+    }
+
+    /// Read before the database snapshot is taken, so that a snapshot is never newer than
+    /// its generation says.
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation.load(Ordering::SeqCst)
+    }
+
+    fn get(&self, lineage: &[(BranchId, RevSeq)], generation: u64) -> Option<Arc<RoaringTreemap>> {
+        let state = self.state.lock().ok()?;
+        if generation != self.generation() {
+            return None;
+        }
+        state
+            .entries
             .iter()
             .find(|entry| entry.lineage == lineage)
             .map(|entry| Arc::clone(&entry.active))
     }
 
-    fn insert(&self, lineage: &[(BranchId, RevSeq)], active: &Arc<RoaringTreemap>) {
-        let Ok(mut entries) = self.0.lock() else {
+    /// The set of `lineage` from a kept set of an earlier revision of its last branch and
+    /// the journal. `None` when the chain is broken or does not fit the set it starts from.
+    fn advance(&self, lineage: &[(BranchId, RevSeq)], generation: u64) -> Option<RoaringTreemap> {
+        let (&(branch, target), ancestors) = lineage.split_last()?;
+        let state = self.state.lock().ok()?;
+        if generation != self.generation() {
+            return None;
+        }
+        let (mut at, start) = state
+            .entries
+            .iter()
+            .filter_map(|entry| {
+                let (&(last, at), before) = entry.lineage.split_last()?;
+                (last == branch && at < target && before == ancestors)
+                    .then_some((at, &entry.active))
+            })
+            .max_by_key(|(at, _)| *at)?;
+        let mut chain = Vec::new();
+        while at < target {
+            let delta = state
+                .journal
+                .iter()
+                .find(|delta| delta.branch == branch && delta.from == at)?;
+            at = delta.to;
+            chain.push(&delta.change);
+        }
+        if at != target {
+            return None;
+        }
+        let mut active = RoaringTreemap::clone(start);
+        for change in chain {
+            for &uid in &change.removed {
+                if !active.remove(uid) {
+                    return None;
+                }
+            }
+            for &uid in &change.added {
+                if !active.insert(uid) {
+                    return None;
+                }
+            }
+        }
+        Some(active)
+    }
+
+    fn insert(
+        &self,
+        lineage: &[(BranchId, RevSeq)],
+        generation: u64,
+        active: &Arc<RoaringTreemap>,
+    ) {
+        let Ok(mut state) = self.state.lock() else {
             return;
         };
-        if entries.iter().any(|entry| entry.lineage == lineage) {
+        if generation != self.generation()
+            || state.entries.iter().any(|entry| entry.lineage == lineage)
+        {
             return;
         }
-        if entries.len() == Self::LIMIT {
-            entries.pop_front();
+        if state.entries.len() == Self::LIMIT {
+            state.entries.pop_front();
         }
-        entries.push_back(ActiveEntry {
+        state.entries.push_back(ActiveEntry {
             lineage: lineage.to_vec(),
             active: Arc::clone(active),
         });
@@ -617,12 +742,21 @@ fn check_condition(condition: &Condition, depth: usize) -> Result<()> {
 impl GraphSnapshot<'_> {
     /// The active document versions of this view, from the vault's cache when it has them.
     fn shared_active_documents(&self) -> Result<Arc<RoaringTreemap>> {
-        if let Some(active) = self.active_cache.and_then(|cache| cache.get(&self.lineage)) {
+        if let Some(active) = self
+            .active_cache
+            .and_then(|cache| cache.get(&self.lineage, self.active_generation))
+        {
             return Ok(active);
         }
-        let active = Arc::new(self.active_documents()?);
+        let advanced = self
+            .active_cache
+            .and_then(|cache| cache.advance(&self.lineage, self.active_generation));
+        let active = Arc::new(match advanced {
+            Some(active) => active,
+            None => self.active_documents()?,
+        });
         if let Some(cache) = self.active_cache {
-            cache.insert(&self.lineage, &active);
+            cache.insert(&self.lineage, self.active_generation, &active);
         }
         Ok(active)
     }
@@ -889,7 +1023,7 @@ mod tests {
 
     impl ActiveCache {
         fn len(&self) -> usize {
-            self.0.lock().map_or(0, |entries| entries.len())
+            self.state.lock().map_or(0, |state| state.entries.len())
         }
     }
 
@@ -945,5 +1079,207 @@ mod tests {
         );
         assert_eq!(vault.active_cache.len(), 1);
         Ok(())
+    }
+
+    /// A reader that took its snapshot before a purge reads the old pointers: what it computes
+    /// must not go back into the cache that the purge has just emptied.
+    #[test]
+    fn a_snapshot_older_than_a_purge_does_not_refill_the_cache() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let vault = Vault::open(dir.path(), crate::PersistMode::Buffer)?;
+        vault.index_fields(&["stato".into()])?;
+        vault.transact(0, vec![task("E-1"), task("E-2")])?;
+        let question = Select {
+            kind: "task".into(),
+            condition: None,
+            fields: None,
+            after: None,
+            limit: 10,
+        };
+        let before = vault.snapshot()?;
+        vault.purge_document("plan/task/E-1")?;
+        before.corpus_select(&question)?;
+        let after = vault.snapshot()?;
+        assert_eq!(*after.shared_active_documents()?, after.active_documents()?);
+        Ok(())
+    }
+
+    /// Seeded generator: the sequences are random but the same at every run.
+    struct Dice(u64);
+
+    impl Dice {
+        fn roll(&mut self, sides: u64) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0 % sides
+        }
+    }
+
+    fn state(name: u64, value: u64) -> DocumentWrite {
+        let mut write = task(&format!("E-{name}"));
+        write.input.original = format!("{name} {value}").into_bytes();
+        write.fields.as_mut().unwrap().fields =
+            BTreeMap::from([("stato".into(), FieldValue::Text(format!("s{value}")))]);
+        write
+    }
+
+    /// The cached set and the answers built on it must be those of a full recompute.
+    /// Returns whether the set was advanced from an earlier revision.
+    fn compare(mut view: GraphSnapshot<'_>, at: &str) -> Result<bool> {
+        let cache = view.active_cache.unwrap();
+        let advanced = cache.get(&view.lineage, view.active_generation).is_none()
+            && cache
+                .advance(&view.lineage, view.active_generation)
+                .is_some();
+        assert_eq!(
+            *view.shared_active_documents()?,
+            view.active_documents()?,
+            "{at}"
+        );
+        let question = Select {
+            kind: "task".into(),
+            condition: Some(Condition::Field {
+                field: "stato".into(),
+                equals: FieldValue::Text("s0".into()),
+            }),
+            fields: None,
+            after: None,
+            limit: 100,
+        };
+        let names = |view: &GraphSnapshot<'_>| -> Result<Vec<String>> {
+            Ok(view
+                .corpus_select(&question)?
+                .rows
+                .into_iter()
+                .map(|row| row.name)
+                .collect())
+        };
+        let cached = names(&view)?;
+        // The same database snapshot, read without the cache.
+        view.active_cache = None;
+        assert_eq!(cached, names(&view)?, "{at}");
+        Ok(advanced)
+    }
+
+    #[test]
+    fn the_advanced_set_of_active_versions_equals_a_full_recompute() -> Result<()> {
+        // ARCO_ACTIVE_SEEDS widens the run; the suite keeps it short.
+        let seeds = std::env::var("ARCO_ACTIVE_SEEDS")
+            .ok()
+            .and_then(|seeds| seeds.parse().ok())
+            .unwrap_or(8_u64);
+        let mut advanced = 0;
+        for seed in 1..=seeds {
+            let mut dice = Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+            let dir = tempfile::tempdir()?;
+            let open = || Vault::open(dir.path(), crate::PersistMode::Buffer);
+            let mut vault = open()?;
+            vault.index_fields(&["stato".into()])?;
+            let mut branches = vec![0];
+            let mut past = Vec::new();
+            for step in 0..200 {
+                let branch = branches[dice.roll(branches.len() as u64) as usize];
+                let name = dice.roll(12);
+                let value = dice.roll(3);
+                // Refusals are part of the sequences: a failed operation must change nothing.
+                match dice.roll(24) {
+                    0..=10 => drop(vault.transact(branch, vec![state(name, value)])),
+                    11 | 12 => drop(vault.transact(
+                        branch,
+                        vec![state(name, value), state((name + 1) % 12, value)],
+                    )),
+                    13 => {
+                        let mut write = state(name, value);
+                        write.expected = Some(crate::Expected::Absent);
+                        drop(vault.transact(branch, vec![write]));
+                    }
+                    14 => {
+                        let active = vault.snapshot_on(branch, None)?.active_documents()?;
+                        if let Some(uid) = active.iter().nth(name as usize) {
+                            drop(vault.delete_node_on(branch, uid));
+                        }
+                    }
+                    15 if branches.len() < 3 => {
+                        if let Ok(record) = vault.fork(0, &format!("b{step}"), "test") {
+                            branches.push(record.branch_id);
+                        }
+                    }
+                    16 if branch != 0 => {
+                        if vault.merge(branch).is_ok() {
+                            branches.retain(|b| *b != branch);
+                        }
+                    }
+                    17 if branch != 0 => {
+                        if vault.discard(branch, "test").is_ok() {
+                            branches.retain(|b| *b != branch);
+                        }
+                    }
+                    18 => drop(vault.purge_document(&format!("plan/task/E-{name}"))),
+                    19 => drop(vault.prune_window(
+                        0,
+                        crate::Windowed {
+                            keep_last_revs: 8,
+                            keep_duration_ms: 0,
+                        },
+                    )),
+                    20 if dice.roll(4) == 0 => {
+                        drop(vault);
+                        vault = open()?;
+                    }
+                    _ => {}
+                }
+                past.push(vault.snapshot()?.revision());
+                // Not at every step, so that chains of several revisions are walked too.
+                if dice.roll(3) != 0 {
+                    continue;
+                }
+                let at = format!("seed {seed} step {step}");
+                for &branch in &branches {
+                    advanced += u32::from(compare(vault.snapshot_on(branch, None)?, &at)?);
+                }
+                let revision = past[past.len() - 1 - dice.roll(past.len().min(6) as u64) as usize];
+                if let Ok(view) = vault.snapshot_on(0, Some(revision)) {
+                    advanced += u32::from(compare(view, &at)?);
+                }
+            }
+        }
+        // The test says nothing if the sets were all read in full.
+        assert!(
+            u64::from(advanced) > 10 * seeds,
+            "advanced only {advanced} times"
+        );
+        println!("advanced {advanced}");
+        Ok(())
+    }
+
+    #[test]
+    fn readers_beside_a_writer_see_the_full_set() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let vault = Vault::open(dir.path(), crate::PersistMode::Buffer)?;
+        vault.index_fields(&["stato".into()])?;
+        let done = std::sync::atomic::AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let readers: Vec<_> = (0..3)
+                .map(|_| {
+                    scope.spawn(|| -> Result<()> {
+                        while !done.load(Ordering::SeqCst) {
+                            compare(vault.snapshot()?, "reader")?;
+                        }
+                        Ok(())
+                    })
+                })
+                .collect();
+            let written = (0..600).try_for_each(|step| {
+                vault
+                    .transact(0, vec![state(step % 25, step % 3)])
+                    .map(drop)
+            });
+            done.store(true, Ordering::SeqCst);
+            for reader in readers {
+                reader.join().unwrap()?;
+            }
+            written
+        })
     }
 }

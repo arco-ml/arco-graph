@@ -222,7 +222,7 @@ impl Vault {
                     .zip(acquired)
                     .map(|((stats, waiting), acquired)| (stats, waiting, acquired)),
             },
-            |_, _| Ok(()),
+            |_, _| Ok(crate::fields::ActiveChange::default()),
         );
         if result.is_err() {
             turn.hints.clear();
@@ -238,7 +238,7 @@ impl Vault {
         base: GraphSnapshot<'_>,
         input: GraphBatch,
         options: GraphWrite<'_>,
-        stage: impl FnOnce(&mut fjall::OwnedWriteBatch, &Commit) -> Result<()>,
+        stage: impl FnOnce(&mut fjall::OwnedWriteBatch, &Commit) -> Result<crate::fields::ActiveChange>,
     ) -> Result<(Commit, bool)> {
         let GraphWrite {
             remove,
@@ -615,11 +615,14 @@ impl Vault {
         if let Some(sourcing) = &sourcing {
             sourcing.record(&mut batch, &self.keys, &commit)?;
         }
-        stage(&mut batch, &commit)?;
+        let change = stage(&mut batch, &commit)?;
+        let previous_head = record.head_rev;
         record.head_rev = revision;
         self.publish(&mut batch, &record)?;
         let staged = profile.as_ref().map(|_| Instant::now());
         batch.commit()?;
+        self.active_cache
+            .record(branch, previous_head, revision, change);
         if let (Some((timings, begun, acquired)), Some(prepared), Some(staged)) =
             (profile, prepared, staged)
         {
