@@ -462,3 +462,54 @@ fn a_sequence_restored_in_a_branch_merges_into_main_and_continues() -> Result<()
     assert_eq!(vault.snapshot()?.sequence_names()?, ["log/arco"]);
     Ok(())
 }
+
+#[test]
+fn a_page_of_a_branch_stops_at_its_fork_and_skips_removed_numbers() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let vault = Vault::open(dir.path(), PersistMode::Buffer)?;
+    let write = |branch: u64, from: &str| -> Result<()> {
+        vault.transact(
+            branch,
+            vec![DocumentWrite {
+                sequence: Some("log/arco".into()),
+                ..DocumentWrite::new(note(&format!("plan/log/{{n}}-{from}"), from))
+            }],
+        )?;
+        Ok(())
+    };
+    for _ in 0..3 {
+        write(0, "root")?;
+    }
+    let branch = vault.fork(0, "side", "trial")?.branch_id;
+    // Sequences are written on main only: the branch reads them up to its fork.
+    for _ in 0..2 {
+        write(0, "main")?;
+    }
+    vault.purge_document("plan/log/2-root")?;
+
+    let keys = |branch: u64, after: u64, limit: usize| -> Result<(Vec<String>, Option<u64>)> {
+        let page = vault
+            .snapshot_for(branch, None, &ReadContext::default())?
+            .corpus_sequence("log/arco", after, limit)?;
+        Ok((
+            page.documents.into_iter().map(|(_, d)| d.key).collect(),
+            page.next_after,
+        ))
+    };
+    let side = vec!["plan/log/1-root", "plan/log/3-root"];
+    let main = [&side[..], &["plan/log/4-main", "plan/log/5-main"]].concat();
+    for (branch, all) in [(branch, side), (0, main)] {
+        for limit in 1..=all.len() + 1 {
+            let (mut read, mut after) = (Vec::new(), Some(0));
+            while let Some(from) = after {
+                let (page, next) = keys(branch, from, limit)?;
+                assert!(page.len() <= limit);
+                read.extend(page);
+                after = next;
+            }
+            assert_eq!(read, all, "branch {branch}, limit {limit}");
+        }
+    }
+    assert_eq!(keys(branch, u64::MAX, 3)?, (vec![], None));
+    Ok(())
+}

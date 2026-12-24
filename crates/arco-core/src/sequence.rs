@@ -69,6 +69,70 @@ pub struct SequencePage {
     pub next_after: Option<u64>,
 }
 
+/// One entry of a sequence: the number and the key of the document that took it.
+type Entry = (u64, Vec<u8>);
+
+/// The entries of a sequence on one branch of the lineage, up to the revision the view takes.
+struct BranchEntries {
+    iter: fjall::Iter,
+    at: RevSeq,
+    /// The first entry read beyond the number just returned.
+    ahead: Option<Entry>,
+}
+
+impl BranchEntries {
+    /// The next number with its latest value: the revisions of one number are contiguous.
+    fn next(&mut self) -> Result<Option<Entry>> {
+        let mut current = self.ahead.take();
+        for entry in self.iter.by_ref() {
+            let (key, value) = entry.into_inner()?;
+            if RevSeq::from_be_bytes(crate::number(&key[41..])?) > self.at {
+                continue;
+            }
+            let number = u64::from_be_bytes(crate::number(&key[33..41])?);
+            let read = (number, value.to_vec());
+            match &current {
+                Some((previous, _)) if *previous != number => {
+                    self.ahead = Some(read);
+                    break;
+                }
+                _ => current = Some(read),
+            }
+        }
+        Ok(current)
+    }
+}
+
+/// The branches of a lineage merged in number order; a later branch wins on the same number.
+struct SequenceWalk {
+    branches: Vec<(BranchEntries, Option<Entry>)>,
+}
+
+impl SequenceWalk {
+    fn step(&mut self) -> Result<Option<Entry>> {
+        let heads = self.branches.iter().filter_map(|(_, head)| head.as_ref());
+        let Some(number) = heads.map(|(number, _)| *number).min() else {
+            return Ok(None);
+        };
+        let mut found = None;
+        for (cursor, head) in &mut self.branches {
+            if head.as_ref().is_some_and(|(n, _)| *n == number) {
+                found = head.take();
+                *head = cursor.next()?;
+            }
+        }
+        Ok(found)
+    }
+}
+
+impl Iterator for SequenceWalk {
+    type Item = Result<Entry>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.step().transpose()
+    }
+}
+
 impl GraphSnapshot<'_> {
     /// The last number given by a sequence in this view, 0 when it has given none.
     pub(crate) fn sequence_last(&self, name: &str) -> Result<u64> {
@@ -88,27 +152,29 @@ impl GraphSnapshot<'_> {
         name: &str,
         after: u64,
     ) -> Result<std::collections::BTreeMap<u64, Vec<u8>>> {
-        let mut entries = std::collections::BTreeMap::new();
-        let Some(start) = after.checked_add(1) else {
-            return Ok(entries);
-        };
-        for &(branch, at) in &self.lineage {
-            let low = revised(&named(SEQUENCE_ENTRY, branch, &entry_id(name, start)), 0);
-            let high = revised(
-                &named(SEQUENCE_ENTRY, branch, &entry_id(name, u64::MAX)),
-                RevSeq::MAX,
-            );
-            for entry in self.inner.range(&self.keys[CORPUS], low..=high) {
-                let (key, value) = entry.into_inner()?;
-                let revision = RevSeq::from_be_bytes(crate::number(&key[41..])?);
-                if revision > at {
-                    continue;
-                }
-                let number = u64::from_be_bytes(crate::number(&key[33..41])?);
-                entries.insert(number, value.to_vec());
+        self.sequence_walk(name, after)?.collect()
+    }
+
+    /// The same entries read one at a time, so that a page stops reading when it is full.
+    fn sequence_walk(&self, name: &str, after: u64) -> Result<SequenceWalk> {
+        let mut branches = Vec::new();
+        if let Some(start) = after.checked_add(1) {
+            for &(branch, at) in &self.lineage {
+                let low = revised(&named(SEQUENCE_ENTRY, branch, &entry_id(name, start)), 0);
+                let high = revised(
+                    &named(SEQUENCE_ENTRY, branch, &entry_id(name, u64::MAX)),
+                    RevSeq::MAX,
+                );
+                let mut cursor = BranchEntries {
+                    iter: self.inner.range(&self.keys[CORPUS], low..=high),
+                    at,
+                    ahead: None,
+                };
+                let head = cursor.next()?;
+                branches.push((cursor, head));
             }
         }
-        Ok(entries)
+        Ok(SequenceWalk { branches })
     }
 
     /// Visible documents of a sequence with a number above `after`, at most `limit`.
@@ -119,7 +185,8 @@ impl GraphSnapshot<'_> {
             return Err(Error::Invalid("sequence limit must be at least 1"));
         }
         let mut page = SequencePage::default();
-        for (number, key) in self.sequence_entries(name, after)? {
+        for entry in self.sequence_walk(name, after)? {
+            let (number, key) = entry?;
             let key = std::str::from_utf8(&key)
                 .map_err(|_| Error::Corrupt("sequence entry key is not UTF-8"))?;
             let Some(document) = self.corpus_document(key)? else {
