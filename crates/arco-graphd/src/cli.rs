@@ -26,13 +26,26 @@ fn parse_ring(ring: &str) -> Result<AccessRing> {
     })
 }
 
+/// The parameters of `call`: the JSON itself, or `@path` for a file that holds it, for what
+/// does not fit a command line (a purge of many keys).
+fn call_parameters(argument: &str) -> Result<Value> {
+    let Some(path) = argument.strip_prefix('@') else {
+        return Ok(serde_json::from_str(argument)?);
+    };
+    let text = std::fs::read_to_string(path)
+        .map_err(|error| format!("parameters file {path}: {error}"))?;
+    // Windows PowerShell 5 starts a UTF-8 file with a byte order mark.
+    serde_json::from_str(text.strip_prefix('\u{feff}').unwrap_or(&text))
+        .map_err(|error| format!("parameters file {path}: {error}").into())
+}
+
 pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Result<()> {
     let Some((mode, rest)) = args.split_first() else {
         return Err("missing CLI operation".into());
     };
     match (mode.as_str(), rest) {
         ("call", [method, parameters]) => {
-            print(service.execute(session, method, serde_json::from_str(parameters)?)?);
+            print(service.execute(session, method, call_parameters(parameters)?)?);
             Ok(())
         }
         ("reindex-search", [name]) => {

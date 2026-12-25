@@ -130,6 +130,39 @@ fn a_purged_note_leaves_every_read_and_a_rebuild_leaves_no_byte() {
     );
     assert!(again.contains("unknown document key"), "{again}");
 
+    // A list: one unknown key refuses it all, then both go with one report.
+    for key in ["t1", "t2"] {
+        call(
+            &path,
+            "ken",
+            "corpus_import",
+            note(key, "Marco vive a Roma", "Marco"),
+        );
+    }
+    for (given, why) in [
+        (
+            json!({"vault":"m","keys":["t1","manca"]}),
+            "unknown document key",
+        ),
+        (json!({"vault":"m","keys":[]}), "no document key"),
+        (
+            json!({"vault":"m","key":"t1","keys":["t2"]}),
+            "either key or keys",
+        ),
+        (json!({"vault":"m"}), "either key or keys"),
+    ] {
+        let refused = call_error(&path, "ken", "corpus_purge", given);
+        assert!(refused.contains(why), "{refused}");
+    }
+    let list = call(
+        &path,
+        "ken",
+        "corpus_purge",
+        json!({"vault":"m","keys":["t1","t2"]}),
+    );
+    assert_eq!(list["keys"], json!(["t1", "t2"]), "{list}");
+    assert_eq!(list["documents"], 2, "{list}");
+
     for revision in [Value::Null, json!(old)] {
         let view = json!({"vault":"m","branch":0,"revision":revision});
         let mut search = view.clone();
@@ -306,4 +339,75 @@ fn a_vault_that_keeps_history_refuses_purge_and_prune() {
         )["document"],
         Value::Null
     );
+}
+
+#[test]
+fn keys_read_from_a_file_are_purged_together_or_not_at_all() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    config(&path);
+    call(&path, "ken", "vault_mount", json!({"vault":"m"}));
+    for key in ["a", "b", "c"] {
+        call(&path, "ken", "corpus_import", note(key, key, "Ada"));
+    }
+    let file = folder.path().join("purge.json");
+    let parameters = format!("@{}", file.display());
+    let purge = |user: &str| {
+        Command::new(env!("CARGO_BIN_EXE_arco-graphd"))
+            .args([
+                "cli",
+                path.to_str().unwrap(),
+                user,
+                "call",
+                "corpus_purge",
+                &parameters,
+            ])
+            .output()
+            .unwrap()
+    };
+    let exists = |key: &str| {
+        !call(
+            &path,
+            "ken",
+            "corpus_document",
+            json!({"vault":"m","key":key}),
+        )["document"]
+            .is_null()
+    };
+    let refused = |user: &str, content: Option<&str>, reason: &str| {
+        match content {
+            Some(content) => std::fs::write(&file, content).unwrap(),
+            None => assert!(!file.exists()),
+        }
+        let output = purge(user);
+        let error = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(!output.status.success(), "{content:?}");
+        assert!(error.contains(reason), "{content:?}: {error}");
+        assert!(["a", "b", "c"].iter().all(|key| exists(key)), "{content:?}");
+    };
+    refused("ken", None, "parameters file");
+    refused("ken", Some(""), "parameters file");
+    refused(
+        "ken",
+        Some(r#"{"vault":"m","keys":["a","#),
+        "parameters file",
+    );
+    refused("ken", Some(r#"{"vault":"m","keys":[]}"#), "no document key");
+    refused(
+        "ken",
+        Some(r#"{"vault":"m","keys":["a","nope"]}"#),
+        "unknown document key",
+    );
+    refused("scrittore", Some(r#"{"vault":"m","keys":["a"]}"#), "manag");
+
+    std::fs::write(&file, "\u{feff}{\"vault\":\"m\",\"keys\":[\"a\",\"b\"]}").unwrap();
+    let output = purge("ken");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["documents"], 2);
+    assert!(!exists("a") && !exists("b") && exists("c"));
 }

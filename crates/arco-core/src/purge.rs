@@ -27,7 +27,12 @@ const VECTORS: &str = "ks_passage_vectors_v1";
 
 #[derive(Debug, Default, Clone, Serialize, PartialEq, Eq)]
 pub struct PurgeReport {
+    /// The key, when one was asked; empty for a list.
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub key: String,
+    /// The keys of a list, without repetitions; empty for one key.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<String>,
     /// Document nodes removed: one per import of the key, in every branch.
     pub documents: u64,
     /// Corpus document versions removed (an import, plus each merge that copied it).
@@ -50,6 +55,25 @@ impl Vault {
     /// Purge a document key from every branch and revision. Requires that no native edge
     /// touches or cites one of its versions: those edges must be removed first.
     pub fn purge_document(&self, key: &str) -> Result<PurgeReport> {
+        let mut report = self.purge(&BTreeSet::from([key]))?;
+        report.key = key.into();
+        Ok(report)
+    }
+
+    /// Purge several keys at once: one atomic write and one compaction, however many they
+    /// are. All or nothing: an unknown key or a native edge on one of them refuses the whole
+    /// list, and an interrupted purge leaves no document half removed.
+    pub fn purge_documents(&self, keys: &[String]) -> Result<PurgeReport> {
+        let keys: BTreeSet<&str> = keys.iter().map(String::as_str).collect();
+        if keys.is_empty() {
+            return Err(Error::Invalid("no document key to purge"));
+        }
+        let mut report = self.purge(&keys)?;
+        report.keys = keys.into_iter().map(String::from).collect();
+        Ok(report)
+    }
+
+    fn purge(&self, keys: &BTreeSet<&str>) -> Result<PurgeReport> {
         let start = Instant::now();
         let mut turn = self.writer.lock()?;
         // The packer moves originals between keyspaces from its own snapshot: keep it out.
@@ -59,14 +83,21 @@ impl Vault {
             .map_err(|_| Error::Corrupt("packing state lock poisoned"))?;
         let snapshot = self.db.snapshot();
         let corpus = &self.keys[CORPUS];
-        let key_id = *blake3::hash(key.as_bytes()).as_bytes();
-        let mut batch = self.db.batch().durability(Some(self.durability));
-        let mut report = PurgeReport {
-            key: key.into(),
-            ..PurgeReport::default()
+        let key_ids: BTreeSet<[u8; 32]> = keys
+            .iter()
+            .map(|key| *blake3::hash(key.as_bytes()).as_bytes())
+            .collect();
+        // Rows of a document carry the digest of its key at bytes 9..41.
+        let asked = |digest: Option<&[u8]>| {
+            digest
+                .and_then(|digest| <[u8; 32]>::try_from(digest).ok())
+                .filter(|digest| key_ids.contains(digest))
         };
+        let mut found = BTreeSet::<[u8; 32]>::new();
+        let mut batch = self.db.batch().durability(Some(self.durability));
+        let mut report = PurgeReport::default();
 
-        // 1. Every version of the key in every branch, and what they named.
+        // 1. Every version of the keys in every branch, and what they named.
         let (mut documents, mut named) = (BTreeSet::<Uid>::new(), BTreeSet::<Uid>::new());
         let mut passages = BTreeSet::<[u8; 32]>::new();
         let mut others = BTreeSet::<Uid>::new();
@@ -74,13 +105,14 @@ impl Vault {
             let (row, value) = entry.into_inner()?;
             let document = rkyv::from_bytes::<CorpusDocument, ArchiveError>(&aligned(&value))?;
             let subject = crate::fields::subject(&snapshot, &self.keys, document.uid)?;
-            if row.get(9..41) != Some(&key_id[..]) {
+            let Some(key_id) = asked(row.get(9..41)) else {
                 for claim in &document.claims {
                     others.extend([claim.subject_uid, claim.object_uid]);
                 }
                 others.extend(subject);
                 continue;
-            }
+            };
+            found.insert(key_id);
             documents.insert(document.uid);
             for claim in &document.claims {
                 named.extend([claim.subject_uid, claim.object_uid]);
@@ -91,13 +123,13 @@ impl Vault {
             }
             report.versions += 1;
         }
-        if documents.is_empty() {
+        if found.len() != key_ids.len() {
             return Err(Error::Invalid("unknown document key"));
         }
         for tag in [DOCUMENT, DOCUMENT_INDEX, ACTIVE_DOCUMENT] {
             for entry in snapshot.prefix(corpus, [tag]) {
                 let (row, value) = entry.into_inner()?;
-                if row.get(9..41) != Some(&key_id[..]) {
+                if asked(row.get(9..41)).is_none() {
                     continue;
                 }
                 if tag == DOCUMENT_INDEX {
@@ -207,7 +239,7 @@ impl Vault {
         for tag in [ALIAS, MENTION] {
             for entry in snapshot.prefix(corpus, [tag]) {
                 let row = entry.key()?;
-                if row.ends_with(&key_id) {
+                if asked(row.len().checked_sub(32).map(|at| &row[at..])).is_some() {
                     batch.remove(corpus, row.to_vec());
                     report.rows += 1;
                 }
@@ -247,7 +279,7 @@ impl Vault {
         // 7. The sequence numbers the key took, in every branch: the number stays used.
         for entry in snapshot.prefix(corpus, [crate::sequence::SEQUENCE_ENTRY]) {
             let (row, value) = entry.into_inner()?;
-            if value.as_ref() == key.as_bytes() {
+            if std::str::from_utf8(&value).is_ok_and(|key| keys.contains(key)) {
                 batch.remove(corpus, row.to_vec());
                 report.rows += 1;
             }
@@ -367,6 +399,46 @@ mod tests {
             }
         }
         found
+    }
+
+    #[test]
+    fn a_list_is_purged_together_or_not_at_all() {
+        let folder = tempfile::tempdir().unwrap();
+        let vault = Vault::open(folder.path(), PersistMode::SyncAll).unwrap();
+        for (key, person) in [("uno", SECRET), ("due", SECRET), ("resta", "Marco")] {
+            vault
+                .import_document(MAIN, note(key, &format!("testo di {key} {person}"), person))
+                .unwrap();
+        }
+        let list = |keys: &[&str]| keys.iter().map(|k| k.to_string()).collect::<Vec<_>>();
+        let count = || {
+            let head = vault.snapshot_on(MAIN, None).unwrap();
+            head.corpus_documents().unwrap().len()
+        };
+
+        // One unknown key, or nothing to purge: nothing is removed.
+        assert!(vault.purge_documents(&list(&["uno", "manca"])).is_err());
+        assert!(vault.purge_documents(&[]).is_err());
+        assert_eq!(count(), 3);
+
+        // The person named only by the two purged notes goes with them.
+        let report = vault
+            .purge_documents(&list(&["due", "uno", "due"]))
+            .unwrap();
+        assert_eq!(report.keys, list(&["due", "uno"]));
+        assert!(report.key.is_empty());
+        assert_eq!(
+            (report.documents, report.entities, report.kept_entities),
+            (2, 1, 1)
+        );
+        assert_eq!(count(), 1);
+        assert!(vault.verify_storage().unwrap().ok);
+        drop(vault);
+        let residue = on_disk(folder.path(), SECRET.as_bytes());
+        assert!(
+            residue.iter().all(|path| path.ends_with(".jnl")),
+            "{residue:?}"
+        );
     }
 
     #[test]

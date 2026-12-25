@@ -57,7 +57,8 @@ struct SequenceEntry {
 struct PurgeDocument {
     #[serde(rename = "vault")]
     _vault: String,
-    key: String,
+    key: Option<String>,
+    keys: Option<Vec<String>>,
 }
 
 pub(super) const MOUNT: Method = Method {
@@ -246,22 +247,31 @@ fn backup(call: &Call<'_>, params: Value) -> Result<Value> {
 
 pub(super) const PURGE: Method = Method {
     name: "corpus_purge",
-    description: "Remove a document key for good from every branch, revision and export (management only)",
+    description: "Remove a document key, or a list of keys at once, for good from every branch, revision and export (management only)",
     access: Access::Manage,
-    required: &["key"],
-    optional: &[],
-    schema: None,
+    required: &[],
+    optional: &["key", "keys"],
+    schema: Some(purge_schema),
     federation: false,
     run: Run::Vault(purge),
 };
 
-/// Removes the key from every branch and revision, whatever the session sees.
+fn purge_schema(schema: &mut Value, _limits: &crate::limits::Limits) {
+    schema["properties"]["keys"] = json!({"type":"array","minItems":1,"items":{"type":"string"},
+        "description":"Keys purged together: one write and one compaction, all or nothing. Give key or keys, not both"});
+}
+
+/// Removes the keys from every branch and revision, whatever the session sees.
 fn purge(call: &Call<'_>, parameters: Value) -> Result<Value> {
     let p: PurgeDocument = serde_json::from_value(parameters)?;
     call.service
         .history_may_shrink(call.vault, "corpus_purge")?;
     let mounted = call.service.vault(call.session, call.vault)?;
-    let report = mounted.vault.purge_document(&p.key)?;
+    let report = match (p.key, p.keys) {
+        (Some(key), None) => mounted.vault.purge_document(&key)?,
+        (None, Some(keys)) => mounted.vault.purge_documents(&keys)?,
+        _ => return Err("corpus_purge takes either key or keys".into()),
+    };
     mounted.clear_search();
     Ok(serde_json::to_value(report)?)
 }

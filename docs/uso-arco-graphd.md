@@ -595,7 +595,13 @@ La CLI stampa il messaggio dell'errore, lo stesso testo che riceve un chiamante 
 
 ## Cancellare un documento e controllare un vault
 
+Più chiavi insieme: `{"vault","keys":[…]}` le toglie con una sola scrittura atomica e una sola compattazione (tutto o niente: una chiave sconosciuta o un arco nativo rifiuta l'intero elenco, e niente è tolto). Si passa `key` oppure `keys`. / Several keys at once: `{"vault","keys":[…]}` removes them with one atomic write and one compaction (all or nothing: an unknown key or a native edge refuses the whole list). Give `key` or `keys`.
+
 `corpus_purge` (`{"vault","key"}`, solo con permesso di gestione) toglie una chiave di documento da ogni ramo, revisione ed export, con le entità nominate solo da lei. `arco-graphd cli CONFIG SESSIONE verify VAULT` legge ogni voce del vault e ricontrolla gli originali. Che cosa resta sul disco e come ricostruire il vault senza nessun byte: [cancellazione.md](cancellazione.md). Dalla v0.4.0.
+
+**Molte chiavi insieme.** `corpus_purge` accetta `keys` al posto di `key`: una scrittura e una compattazione, tutto o niente. Dalla riga di comando i parametri si possono leggere da un file, `arco-graphd cli CONFIG SESSIONE call corpus_purge @purge.json` (`{"vault":"…","keys":["…"]}`), per elenchi che non stanno sulla riga di comando; vale per ogni `call`. La risposta ripete le chiavi: con elenchi lunghi mandarla in un file. Un vault con `keep_history` rifiuta il purge anche da qui: per compattare si lavora su una **copia**, con il servizio fermo e una configurazione temporanea senza `keep_history`; l'originale non si tocca.
+
+*English:* `corpus_purge` takes `keys` for many documents at once (one write, one compaction, all or nothing). `call METHOD @file` reads the parameters of any call from a file. A vault with `keep_history` refuses the purge: compact a copy, with the service stopped and a temporary configuration without it.
 
 ### Ricostruire un vault: `cli rebuild` (G13)
 

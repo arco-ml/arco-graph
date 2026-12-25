@@ -112,20 +112,27 @@
       "name": "vault_pack_originals"
     },
     {
-      "description": "Remove a document key for good from every branch, revision and export (management only)",
+      "description": "Remove a document key, or a list of keys at once, for good from every branch, revision and export (management only)",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "key": {
             "type": "string"
           },
+          "keys": {
+            "description": "Keys purged together: one write and one compaction, all or nothing. Give key or keys, not both",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
           "vault": {
             "type": "string"
           }
         },
         "required": [
-          "vault",
-          "key"
+          "vault"
         ],
         "type": "object"
       },
