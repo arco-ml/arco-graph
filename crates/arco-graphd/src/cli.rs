@@ -109,7 +109,18 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
                 durability,
                 &options,
             )?;
-            print(json!({"restored":true,"taken_unix_millis":manifest.taken_unix_millis}));
+            let mut answer = json!({"restored":true,"taken_unix_millis":manifest.taken_unix_millis});
+            // G7: a backup taken before the subscription has no read-only mark: say so.
+            if layer::subscribed(service, name)?.is_some()
+                && arco_core::Vault::open_with_options(destination, durability, options)?
+                    .layer_copy()?
+                    .is_none()
+            {
+                answer["warning"] = json!(format!(
+                    "this backup of {name} was taken before the subscription to its layer: the restored vault does not carry the read-only mark, and under another name it can be written until layer-sync has run on it"
+                ));
+            }
+            print(answer);
             Ok(())
         }
         ("import", args) => import::run(service, session, args),
@@ -135,7 +146,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             if !permission.manage {
                 return Err("management permission required".into());
             }
-            layer::writable(service, name)?;
+            layer::writable(service, session, name)?;
             let mounted = service.vault(session, name)?;
             let context = crate::service::session_context(&mounted.vault, permission)?;
             // `@code` is how an export names a key that it must not repeat.
@@ -227,7 +238,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             if human && operational.is_none() { return Err("--umano requires --operativo (or --prova)".into()); }
             let operational_name = operational;
             for vault in std::iter::once(name).chain(operational_name) {
-                layer::writable(service, vault)?;
+                layer::writable(service, session, vault)?;
             }
             let operational = if let Some(op) = operational {
                 if op == name { return Err("the operational vault must differ from the shared vault".into()); }

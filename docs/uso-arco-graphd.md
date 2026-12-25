@@ -651,11 +651,11 @@ Chi legge la cartella di uno strato con strumenti diversi da arco-graph usa il c
 
 ## Copia di uno strato in sola lettura
 
-Sul computer che non pubblica uno strato, il vault iscritto non si scrive: ogni scrittura risponde `layer_read_only` e nomina il quaderno. Si scrive nel quaderno; la copia si aggiorna con `layer-sync`. Dettagli: [contratto degli strati](contratto-strati-distribuiti.md).
+Sul computer che non pubblica uno strato, il vault iscritto non si scrive: ogni scrittura risponde `layer_read_only` e nomina il quaderno. Si scrive nel quaderno; la copia si aggiorna con `layer-sync`. Il segno sta nei dati del vault; una versione precedente di arco-graph non lo conosce e scrive. Dettagli: [contratto degli strati](contratto-strati-distribuiti.md).
 
 ## Read-only copy of a layer
 
-On a computer that does not publish a layer, the subscribed vault is not written: every write answers `layer_read_only` and names the notebook. Write in the notebook; the copy is updated by `layer-sync`. Details: [layer contract](distributed-layers-contract.md).
+On a computer that does not publish a layer, the subscribed vault is not written: every write answers `layer_read_only` and names the notebook. Write in the notebook; the copy is updated by `layer-sync`. The mark is in the data of the vault; an earlier arco-graph does not know it and writes. Details: [layer contract](distributed-layers-contract.md).
 
 ## Reading a layer folder with other tools
 

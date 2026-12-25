@@ -187,7 +187,10 @@ Exit 0 for `applied` and `up_to_date`, 1 for `refused`; a usage or disk error ex
 
 **Read-only copy (block G7).** A computer that does not publish a subscribed layer does not write in its vault: the write is refused with `layer_read_only: <vault> is the copy of the layer <layer> and this computer does not publish it, nothing was written; write in the notebook <notebook>`. This covers the service calls that change content (CLI `call`, MCP and HTTP: the write calls, `corpus_purge`, `corpus_sequence_restore`, the `branch_control` actions other than reading) and the commands `retire-knowledge`, `restore-retired`, `import-conoscenza` (also when the subscribed vault is the `--operativo` one), `derive`, `restore` and `sync`.
 
-- The copy is known by the vault name and by its folder, which the subscription records (`directory`): another name or another configuration on the same folder is refused. A subscription written by 0.16.0 has no folder: if the configuration does not have the vault of the subscription, only the notebook is written until a `layer-sync` records it.
+- The read-only mark is **in the data of the vault**: it holds under any name, folder and configuration. `layer-subscribe` and every successful `layer-sync` write it, also when the answer is `up_to_date`; only becoming the `publisher` removes it. There is no command to free a copy.
+- A copy subscribed before the mark gets it at its first opening, when its folder matches the subscription state, or at its first `layer-sync`. Until then it is recognised by vault name and folder (`directory`). A 0.16.0 state has no folder: if the copy is only opened under another name, and the configuration lacks the subscribed vault, only the notebook is written.
+- A backup taken **before** the subscription has no mark: `restore-backup` says so in `warning`; the restored vault, under another name, can be written until a `layer-sync` runs on it.
+- Export and import do not carry the mark.
 - Only the computer subscribed as `publisher` with the `publish` right writes. `layer-sync` still aligns the copy.
 - If a subscription file cannot be read, writes are refused (`layer_config`) until it is readable again.
 - Management operations that do not change content stay allowed: mount, backup, `set_project`, scope registration, packing, search index.

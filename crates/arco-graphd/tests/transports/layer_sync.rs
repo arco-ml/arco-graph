@@ -285,6 +285,14 @@ fn l5_and_l17_an_old_folder_is_refused_and_taken_only_by_choice() {
     let state = b.parent().unwrap().join("layers/hw.json");
     let aside = state.with_extension("aside");
     std::fs::rename(&state, &aside).unwrap();
+    // A version that old does not know the mark in the data either.
+    arco_core::Vault::open(
+        b.parent().unwrap().join("s"),
+        arco_core::PersistMode::SyncAll,
+    )
+    .unwrap()
+    .mark_layer_copy(None)
+    .unwrap();
     call(
         &b,
         "agente",
@@ -583,4 +591,19 @@ fn l2_the_copy_is_known_by_its_folder_under_any_name() {
     ok(&b, &["layer-sync", "hw"]);
     let now: Value = serde_json::from_slice(&std::fs::read(&state).unwrap()).unwrap();
     assert_eq!(now["directory"], "s");
+}
+
+/// G7: the mark is in the data, so the copy stays read-only when the state of this computer
+/// no longer says anything about it.
+#[test]
+fn g7_the_copy_stays_read_only_without_its_state() {
+    let bench = Bench::new();
+    bench.note("hw:nota/a", "one");
+    bench.publish();
+    let b = bench.join("pcb");
+    ok(&b, &SYNC);
+    std::fs::remove_file(b.parent().unwrap().join("layers/hw.json")).unwrap();
+    let output = run(&b, &["retire-knowledge", "s", "hw:nota/a"]);
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(error.contains("layer_read_only"), "{error}");
 }
