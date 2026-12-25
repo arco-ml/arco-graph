@@ -1,6 +1,6 @@
 # arco-graph v0.16.3
 
-26 dicembre 2026. Sopra la v0.16.2.
+25 dicembre 2026. Sopra la v0.16.2.
 
 **Purge di molti documenti in una volta.** `corpus_purge` accetta `keys` al posto di `key`: una scrittura e una sola compattazione, tutto o niente. Su una copia di prova, 100 documenti passano da 3210 s (uno per volta) a 19 s.
 
