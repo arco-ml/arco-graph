@@ -154,7 +154,7 @@ Exit 0 for `applied` and `up_to_date`, 1 for `refused`; a usage or disk error ex
 
 **Never an empty layer.** The old generation moves to `.layer-replaced/conoscenza` before the new one takes its place. If `conoscenza/` is missing at that moment, `layer-sync`, `layer-subscribe` and `layer-check` read the old one from there, whole; the next `publish` puts it back. This is an accepted limit: whoever reads the folder with other tools uses the git commit and not the working files, because in that interval `conoscenza/` may be missing.
 
-**Not done yet in this block:** the signature (chapter 11); the proposals for lost retirements and unpublished writes (they stay listed in the answer; block G9 and later); the `adopt` takeover, always refused (G20); the alignment with the copy mounted by a running service, which today answers `vault_busy` (G14); `layer_read_only`.
+**Not done yet in this block:** the signature (chapter 11); the proposals for lost retirements and unpublished writes (they stay listed in the answer; block G9 and later); the `adopt` takeover, always refused (G20); the alignment with the copy mounted by a running service, which today answers `vault_busy` (G14).
 
 ## 5. Publication
 
@@ -184,6 +184,17 @@ Exit 0 for `applied` and `up_to_date`, 1 for `refused`; a usage or disk error ex
 - **Difference** from "whole write or nothing" (chapter 15, G6), to be decided in the review of the block: between the two steps there is a moment when the deposit has no `conoscenza/`, neither the old generation nor the new one. A reader is refused without writing and the old one stays in `.layer-replaced/`; but if the `publisher` stops there and never publishes again, the deposit stays without a manifest until a subscribed copy reseeds it (`layer-reseed`, which does not exist yet).
 - **Copy that went back.** If the copy no longer has notes or retirements the deposit carries (vault backup restored), `layer-publish` answers `publish_behind` and `layer-sync` applies the deposit again even at the same generation: this is the exception to the `up_to_date` row of the table in chapter 4, and a third use of `publish_behind` besides the two in the table above. Older versions of a document that is still present are not recognised this way.
 - **Not done yet:** `layer-sync --notice`, the signature, `layer-reseed`. An absolute path that lies under the layer root is not made relative: it is refused.
+
+**Read-only copy (block G7).** A computer that does not publish a subscribed layer does not write in its vault: the write is refused with `layer_read_only: <vault> is the copy of the layer <layer> and this computer does not publish it, nothing was written; write in the notebook <notebook>`. This covers the service calls that change content (CLI `call`, MCP and HTTP: the write calls, `corpus_purge`, `corpus_sequence_restore`, the `branch_control` actions other than reading) and the commands `retire-knowledge`, `restore-retired`, `import-conoscenza` (also when the subscribed vault is the `--operativo` one), `derive`, `restore` and `sync`.
+
+- The read-only mark is **in the data of the vault**: it holds under any name, folder and configuration. `layer-subscribe` and every successful `layer-sync` write it, also when the answer is `up_to_date`; only becoming the `publisher` removes it. There is no command to free a copy.
+- A copy subscribed before the mark gets it at its first opening, when its folder matches the subscription state, or at its first `layer-sync`. Until then it is recognised by vault name and folder (`directory`). A 0.16.0 state has no folder: if the copy is only opened under another name, and the configuration lacks the subscribed vault, only the notebook is written.
+- A backup taken **before** the subscription has no mark: `restore-backup` says so in `warning`; the restored vault, under another name, can be written until a `layer-sync` runs on it.
+- Export and import do not carry the mark.
+- Only the computer subscribed as `publisher` with the `publish` right writes. `layer-sync` still aligns the copy.
+- If a subscription file cannot be read, writes are refused (`layer_config`) until it is readable again.
+- Management operations that do not change content stay allowed: mount, backup, `set_project`, scope registration, packing, search index.
+- The refusal is made by this program: an earlier version still writes in the copy.
 
 ## 6. The finding
 

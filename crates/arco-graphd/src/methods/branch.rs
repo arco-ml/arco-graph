@@ -143,6 +143,9 @@ fn branch_schema(schema: &mut Value, _: &Limits) {
 fn control(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     let action: BranchAction = serde_json::from_value(parameters)?;
     action.access().check(call.call.permission)?;
+    if action.access() != Access::Read {
+        crate::cli::layer::writable(call.call.service, call.call.session, call.call.vault)?;
+    }
     let (vault, context) = (call.vault(), call.context());
     match action {
         BranchAction::List => {

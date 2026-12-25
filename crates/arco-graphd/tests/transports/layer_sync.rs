@@ -280,7 +280,19 @@ fn l5_and_l17_an_old_folder_is_refused_and_taken_only_by_choice() {
     bench.document("hw:nota/d", "due d");
     bench.publish();
     assert_eq!(keys(&ok(&b, &SYNC), "retired"), ["hw:nota/a"]);
-    // Written on the copy by hand: the folder never held it.
+    // Written on the copy by hand: the folder never held it. Since G7 such a write is
+    // refused; a copy written by 0.16.0 still holds one, so it is made without the subscription.
+    let state = b.parent().unwrap().join("layers/hw.json");
+    let aside = state.with_extension("aside");
+    std::fs::rename(&state, &aside).unwrap();
+    // A version that old does not know the mark in the data either.
+    arco_core::Vault::open(
+        b.parent().unwrap().join("s"),
+        arco_core::PersistMode::SyncAll,
+    )
+    .unwrap()
+    .mark_layer_copy(None)
+    .unwrap();
     call(
         &b,
         "agente",
@@ -288,6 +300,7 @@ fn l5_and_l17_an_old_folder_is_refused_and_taken_only_by_choice() {
         json!({"vault":"s","operations":[{"document":{"key":"hw:nota/mano","title":"a mano",
             "ring":"Public","scope":0,"original":b"a mano".as_slice(),"segments":[],"claims":[]}}]}),
     );
+    std::fs::rename(&aside, &state).unwrap();
     let now = bench.snapshot();
 
     bench.give(&old);
@@ -425,4 +438,172 @@ fn l25_a_publisher_or_chain_that_does_not_hold_leaves_the_copy_as_it_is() {
     let shown = ok(&b, &["layer-show", "hw"]);
     assert_eq!(shown["base"]["generation"], 2);
     assert_eq!(shown["publisher"], "pca");
+}
+
+/// Runs a CLI command that must be refused as a write on the copy.
+fn read_only(config: &Path, args: &[&str]) {
+    let output = run(config, args);
+    let said = String::from_utf8_lossy(&output.stderr).into_owned()
+        + &String::from_utf8_lossy(&output.stdout);
+    assert!(!output.status.success(), "{args:?} was accepted: {said}");
+    assert!(said.contains("layer_read_only"), "{args:?}: {said}");
+}
+
+fn writes(vault: &str) -> Vec<(&'static str, Value)> {
+    let node = json!({"key":"hw:nota/mia","kind":"nota","original":b"mia","access_ring":"Public","scope_id":0});
+    vec![
+        (
+            "graph_put_batch",
+            json!({"vault":vault,"batch":{"nodes":[node],"edges":[]}}),
+        ),
+        (
+            "corpus_transaction",
+            json!({"vault":vault,"operations":[{"document":{"key":"hw:doc/mio","title":"mio",
+                "ring":"Public","scope":0,"original":b"mio","segments":[],"claims":[]}}]}),
+        ),
+        ("corpus_purge", json!({"vault":vault,"key":"hw:nota/uno"})),
+        (
+            "branch_control",
+            json!({"vault":vault,"action":"fork","branch":7,"name":"mio","premise":"prova"}),
+        ),
+    ]
+}
+
+// G7, case L2 of chapter 14.
+#[test]
+fn l2_a_direct_write_in_the_copy_is_refused_and_writes_nothing() {
+    let bench = Bench::new();
+    bench.note("hw:nota/uno", "uno");
+    bench.publish();
+    let b = bench.join("pcb");
+    ok(&b, &["layer-sync", "hw"]);
+    let export = |name: &str| {
+        let into = bench.join_path(name);
+        ok(&b, &["export-conoscenza", "s", into.to_str().unwrap()]);
+        files(&into)
+    };
+    let before = export("before");
+
+    for (method, parameters) in writes("s") {
+        read_only(&b, &["call", method, &parameters.to_string()]);
+    }
+    read_only(&b, &["retire-knowledge", "s", "hw:nota/uno"]);
+    read_only(
+        &b,
+        &["import-conoscenza", "s", bench.root(), "--mode", "theirs"],
+    );
+    assert_eq!(before, export("after"));
+
+    // The notebook, and reading the copy, go on as before; so does the next alignment.
+    let (method, parameters) = writes("q").swap_remove(0);
+    ok(&b, &["call", method, &parameters.to_string()]);
+    ok(
+        &b,
+        &[
+            "call",
+            "graph_get_node",
+            &json!({"vault":"s","key":"hw:nota/uno"}).to_string(),
+        ],
+    );
+    bench.note("hw:nota/due", "due");
+    bench.publish();
+    ok(&b, &["layer-sync", "hw"]);
+    assert!(
+        live(&b, &bench.join_path("aligned"))
+            .iter()
+            .any(|key| key.ends_with("due"))
+    );
+}
+
+#[test]
+fn l2_the_copy_is_known_by_its_folder_under_any_name() {
+    let bench = Bench::new();
+    bench.note("hw:nota/uno", "uno");
+    bench.publish();
+    let b = bench.join("b");
+    ok(&b, &["layer-sync", "hw"]);
+    let original = std::fs::read_to_string(&b).unwrap();
+    let grant = json!({"write":true,"manage":true});
+    let vault = |path: &str, shared: bool| json!({"path":path,"durability":"buffer","create":true,"shared_zone":shared});
+    let other = |name: &str, vaults: Value| {
+        let config = b.with_file_name(name);
+        let grants: serde_json::Map<String, Value> = vaults
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(|key| (key.clone(), grant.clone()))
+            .collect();
+        std::fs::write(
+            &config,
+            json!({"vaults":vaults,"sessions":{"agente":{"vaults":grants}}}).to_string(),
+        )
+        .unwrap();
+        config
+    };
+    let second = other("second.json", json!({"altro":vault("s", true)}));
+    let renamed = other(
+        "renamed.json",
+        json!({"copia":vault("s", true),"q":vault("q", false)}),
+    );
+    let moved = other(
+        "moved.json",
+        json!({"s":vault("s2", true),"q":vault("q", false)}),
+    );
+    let refused = |config: &Path, name: &str| {
+        for (method, body) in writes(name) {
+            read_only(config, &["call", method, &body.to_string()]);
+        }
+    };
+    let state = b.with_file_name("layers").join("hw.json");
+    let recorded = std::fs::read_to_string(&state).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&recorded).unwrap()["directory"],
+        "s"
+    );
+    refused(&second, "altro");
+    refused(&renamed, "copia");
+    // The name moved to another folder: layer-sync would write there.
+    refused(&moved, "s");
+    call(
+        &renamed,
+        "agente",
+        "graph_put_batch",
+        writes("q")[0].1.clone(),
+    );
+
+    // A state written by 0.16.0 does not say the folder.
+    let mut old: Value = serde_json::from_str(&recorded).unwrap();
+    old.as_object_mut().unwrap().remove("directory");
+    std::fs::write(&state, old.to_string()).unwrap();
+    refused(&second, "altro");
+    refused(&renamed, "copia");
+    call(
+        &renamed,
+        "agente",
+        "graph_put_batch",
+        json!({"vault":"q","batch":{"nodes":[{"key":"hw:nota/altra","kind":"nota","original":b"altra",
+            "access_ring":"Public","scope_id":0}],"edges":[]}}),
+    );
+    // The next alignment records it.
+    assert_eq!(std::fs::read_to_string(&b).unwrap(), original);
+    bench.note("hw:nota/due", "due");
+    bench.publish();
+    ok(&b, &["layer-sync", "hw"]);
+    let now: Value = serde_json::from_slice(&std::fs::read(&state).unwrap()).unwrap();
+    assert_eq!(now["directory"], "s");
+}
+
+/// G7: the mark is in the data, so the copy stays read-only when the state of this computer
+/// no longer says anything about it.
+#[test]
+fn g7_the_copy_stays_read_only_without_its_state() {
+    let bench = Bench::new();
+    bench.note("hw:nota/a", "one");
+    bench.publish();
+    let b = bench.join("pcb");
+    ok(&b, &SYNC);
+    std::fs::remove_file(b.parent().unwrap().join("layers/hw.json")).unwrap();
+    let output = run(&b, &["retire-knowledge", "s", "hw:nota/a"]);
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(error.contains("layer_read_only"), "{error}");
 }

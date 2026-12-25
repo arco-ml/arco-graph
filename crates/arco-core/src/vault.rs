@@ -19,6 +19,8 @@ use crate::{
     predicate_index, projection, retention, writer,
 };
 
+const LAYER_COPY: &str = "layer_copy";
+
 /// Storage and in-memory read policies for a single vault.
 /// Default of [`VaultOptions::block_cache_bytes`]: 64 MiB. Vaults created from G10 have small
 /// index and filter blocks and are fast with less; an older large vault is rebuilt instead.
@@ -82,6 +84,37 @@ impl Vault {
                 ..VaultOptions::default()
             },
         )
+    }
+
+    /// The mark of the copy of a knowledge layer that this computer does not publish: the
+    /// layer and the notebook where to write instead. It lives in the data, so it follows the
+    /// vault under any name and folder. This crate does not enforce it: the service does.
+    pub fn layer_copy(&self) -> Result<Option<(String, String)>> {
+        let Some(value) = self.db.snapshot().get(&self.keys[META], LAYER_COPY)? else {
+            return Ok(None);
+        };
+        let text = String::from_utf8_lossy(&value);
+        let (layer, notebook) = text.split_once('\n').unwrap_or((&text, ""));
+        Ok(Some((layer.to_owned(), notebook.to_owned())))
+    }
+
+    /// Writes the mark, or takes it away with `None`; on disk when this returns.
+    pub fn mark_layer_copy(&self, copy: Option<(&str, &str)>) -> Result<()> {
+        let wanted = copy.map(|(layer, notebook)| (layer.to_owned(), notebook.to_owned()));
+        if self.layer_copy()? == wanted {
+            return Ok(());
+        }
+        let mut batch = self.db.batch().durability(Some(PersistMode::SyncAll));
+        match copy {
+            Some((layer, notebook)) => batch.insert(
+                &self.keys[META],
+                LAYER_COPY,
+                format!("{layer}\n{notebook}").into_bytes(),
+            ),
+            None => batch.remove(&self.keys[META], LAYER_COPY),
+        }
+        batch.commit()?;
+        Ok(())
     }
 
     pub fn open_with_options(

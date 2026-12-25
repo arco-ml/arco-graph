@@ -26,6 +26,10 @@ struct Subscription {
     computer: String,
     vault: String,
     notebook: String,
+    /// The folder of the copy, as seen from the folder that holds this state: the copy is
+    /// known by it under any vault name. Absent in a state written by 0.16.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    directory: Option<String>,
     /// The expected publisher: `None` until the first alignment.
     publisher: Option<String>,
     /// Generation and index of the last state applied or published.
@@ -67,6 +71,124 @@ pub(super) fn left(service: &Service, vault: &str) -> Result<BTreeSet<String>> {
         }
     }
     Ok(keys)
+}
+
+/// G7: the copy of a layer is read-only on a computer that does not publish it, so that an
+/// alignment never meets a change made here. Alignment and publication do not pass here.
+/// The mark in the data decides; the states of this computer cover a copy not marked yet.
+pub(crate) fn writable(service: &Service, session: &Session, vault: &str) -> Result<()> {
+    let mounted = service.vault(session, vault)?;
+    if let Some((layer, notebook)) = mounted.vault.layer_copy()? {
+        return Err(read_only(vault, &layer, &notebook, ""));
+    }
+    match subscribed(service, vault)? {
+        Some(found) => Err(read_only(
+            vault,
+            &found.state.layer,
+            &found.state.notebook,
+            found.unsure,
+        )),
+        None => Ok(()),
+    }
+}
+
+fn read_only(
+    vault: &str,
+    layer: &str,
+    notebook: &str,
+    unsure: &str,
+) -> Box<dyn std::error::Error + Send + Sync> {
+    format!(
+        "layer_read_only: {vault} is the copy of the layer {layer} and this computer does not \
+         publish it, nothing was written; write in the notebook {notebook}{unsure}"
+    )
+    .into()
+}
+
+/// A subscription that makes `vault` a read-only copy.
+pub(crate) struct Copy {
+    state: Subscription,
+    unsure: &'static str,
+    /// The folder is this one for certain: the mark may be written in it.
+    certain: bool,
+}
+
+impl Copy {
+    /// The layer and the notebook to mark in the data, only when the folder is certain: a
+    /// mark written in another vault would not go away by itself.
+    pub(crate) fn mark(&self) -> Option<(&str, &str)> {
+        self.certain
+            .then_some((self.state.layer.as_str(), self.state.notebook.as_str()))
+    }
+}
+
+pub(crate) fn subscribed(service: &Service, vault: &str) -> Result<Option<Copy>> {
+    let config = service.config.vaults.get(vault).ok_or("unknown vault")?;
+    let mine = real(&config.path)?;
+    // The state is beside the folder as configured; a link may lead to the same folder.
+    let mut holders = vec![real(holder(service, vault)?)?];
+    holders.extend(mine.parent().map(Path::to_path_buf));
+    holders.dedup();
+    for holder in holders {
+        let entries = match std::fs::read_dir(holder.join("layers")) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error.into()),
+        };
+        for entry in entries {
+            let path = entry?.path();
+            if path.extension().is_none_or(|extension| extension != "json") {
+                continue;
+            }
+            let found: Subscription =
+                serde_json::from_slice(&std::fs::read(&path)?).map_err(|error| {
+                    format!("layer_config: a subscription is not readable: {error}")
+                })?;
+            if found.publishes() {
+                continue;
+            }
+            // By name, because layer-sync writes into the vault of that name; by folder,
+            // because another name or another configuration may open the same copy.
+            let mut unsure = "";
+            let folder = match &found.directory {
+                Some(directory) => Some(real(&holder.join(directory))?),
+                None => match service.config.vaults.get(&found.vault) {
+                    Some(named) => Some(real(&named.path)?),
+                    None => None,
+                },
+            };
+            let certain = folder.as_ref() == Some(&mine);
+            let copy = certain
+                || found.vault == vault
+                // Nothing says which folder is the copy: only the notebook is sure.
+                || (folder.is_none() && vault != found.notebook);
+            if folder.is_none() && found.vault != vault {
+                unsure = " (the subscription does not say the folder of the copy: \
+                          run layer-sync with the configuration that has its vault)";
+            }
+            if copy {
+                return Ok(Some(Copy {
+                    state: found,
+                    unsure,
+                    certain,
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Brings the mark in the data to what the state says.
+fn mark(vault: &arco_core::Vault, state: &Subscription) -> Result<()> {
+    let copy = (!state.publishes()).then_some((state.layer.as_str(), state.notebook.as_str()));
+    Ok(vault.mark_layer_copy(copy)?)
+}
+
+impl Subscription {
+    /// The right to publish counts only for the publisher this copy expects.
+    fn publishes(&self) -> bool {
+        self.right == "publish" && self.publisher.as_deref() == Some(self.computer.as_str())
+    }
 }
 
 /// Names of layers and computers: they become file names and parts of keys.
@@ -180,6 +302,12 @@ fn real(path: &Path) -> Result<PathBuf> {
         missing.push(at.file_name().ok_or("layer_config: unusable path")?);
         at = at.parent().ok_or("layer_config: unusable path")?;
     }
+}
+
+/// The folder of a copy as its state records it.
+fn directory(holder: &Path, copy: &Path) -> Result<String> {
+    let copy = real(copy)?;
+    Ok(relative(holder, &copy).unwrap_or_else(|| copy.to_string_lossy().into_owned()))
 }
 
 /// `to` as seen from the folder `from`, with `/`; `None` on another drive or share.
@@ -375,6 +503,7 @@ fn subscribe(service: &Service, session: &Session, request: Request, new: bool) 
         computer: computer.to_owned(),
         vault: vault.to_owned(),
         notebook: notebook.to_owned(),
+        directory: Some(directory(&holder, &copy.path)?),
         publisher: new.then(|| computer.to_owned()),
         base: None,
         pending: None,
@@ -386,6 +515,7 @@ fn subscribe(service: &Service, session: &Session, request: Request, new: bool) 
     let mut file = std::fs::File::create_new(&state)?;
     std::io::Write::write_all(&mut file, &serde_json::to_vec_pretty(&subscription)?)?;
     file.sync_all()?;
+    mark(&mounted.vault, &subscription)?;
     Ok(json!(subscription))
 }
 
@@ -476,6 +606,7 @@ fn align(
             found.publisher.clone().unwrap_or_default(),
         ),
         LayerStep::UpToDate => {
+            mark(&mounted.vault, &found)?;
             answer["outcome"] = json!("up_to_date");
             answer["toGeneration"] = json!(from);
             return Ok(());
@@ -575,6 +706,7 @@ fn align(
     found.base = Some(base);
     found.publisher = Some(publisher);
     keep(service, &found)?;
+    mark(&mounted.vault, &found)?;
     Ok(())
 }
 
@@ -582,7 +714,18 @@ fn align(
 fn keep(service: &Service, subscription: &Subscription) -> Result<()> {
     let state = state_file(service, &subscription.vault, &subscription.layer)?;
     let written = state.with_extension("json.new");
-    std::fs::write(&written, serde_json::to_vec_pretty(subscription)?)?;
+    let mut value = serde_json::to_value(subscription)?;
+    // A state written by 0.16.0 learns the folder of its copy at its next alignment.
+    if subscription.directory.is_none() {
+        let copy = service
+            .config
+            .vaults
+            .get(&subscription.vault)
+            .ok_or("unknown vault")?;
+        let holder = real(holder(service, &subscription.vault)?)?;
+        value["directory"] = json!(directory(&holder, &copy.path)?);
+    }
+    std::fs::write(&written, serde_json::to_vec_pretty(&value)?)?;
     std::fs::rename(&written, &state)?;
     Ok(())
 }
@@ -672,7 +815,7 @@ pub(super) fn publish(service: &Service, session: &Session, layer: &str) -> Resu
     if !permission.manage {
         return Err("management permission required".into());
     }
-    if found.right != "publish" || found.publisher.as_deref() != Some(found.computer.as_str()) {
+    if !found.publishes() {
         return Err(format!(
             "not_publisher: {} does not publish the layer {layer}, nothing was written",
             found.computer

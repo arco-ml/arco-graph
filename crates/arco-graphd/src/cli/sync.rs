@@ -29,6 +29,7 @@ pub(super) fn run(service: &Service, session: &Session, args: &[String]) -> Resu
     if !permission.manage || !permission.write {
         return Err("sync requires management and write permission".into());
     }
+    crate::cli::layer::writable(service, session, name)?;
     let mounted = service.vault(session, name)?;
     let profile = service.extraction_profile(name)?;
     let references = service.document_reference_profile(name)?;

@@ -14,6 +14,14 @@ Ogni tag corrisponde a un commit di `main` con i test del workspace superati.
 - Dalla `v0.3.0` la release su GitHub allega `arco-graphd.exe` per Windows x64 con il suo sha256.
 - Il consumatore decide quando aggiornare il proprio adattatore.
 
+## Sul ramo, non ancora rilasciato
+
+**Strati, copia in sola lettura.** In un vault iscritto a uno strato che questo computer non pubblica, le chiamate che cambiano il contenuto (scritture, `corpus_purge`, `corpus_sequence_restore`, `branch_control` non di lettura) rispondono con l'errore `layer_read_only`, che nomina il quaderno in cui scrivere. Letture invariate. Nessun cambiamento per i vault senza iscrizione.
+
+## On the branch, not released yet
+
+**Layers, read-only copy.** In a vault subscribed to a layer that this computer does not publish, the calls that change content (writes, `corpus_purge`, `corpus_sequence_restore`, non-read `branch_control`) answer with the `layer_read_only` error, which names the notebook to write in. Reads are unchanged. Vaults without a subscription are not affected.
+
 ## Stabile
 
 Sulle chiamate seguenti il consumatore può costruire il proprio adattatore. Sono disponibili con gli stessi nomi e parametri dalla CLI (`arco-graphd cli … call`), da MCP su stdio e da JSON-RPC su HTTP locale.

@@ -253,6 +253,13 @@ impl Service {
         };
         // Builds the index of a field declared since the last mount; no write when unchanged.
         opened.index_fields(&config.field_indexes)?;
+        // G7: a copy subscribed before the mark gets it at its first opening. A state that
+        // cannot be read does not stop the reads: the writes refuse it, and say why.
+        if let Ok(Some(found)) = crate::cli::layer::subscribed(self, name)
+            && let Some(copy) = found.mark()
+        {
+            opened.mark_layer_copy(Some(copy))?;
+        }
         owner::record(&config.path, self.background.load(Ordering::SeqCst));
         let vault = Arc::new(Mounted {
             vault: opened,
@@ -360,6 +367,9 @@ impl Service {
                     return Err("this tool does not take a call context".into());
                 }
                 method.access.check(permission)?;
+                if methods::changes_content(method) {
+                    crate::cli::layer::writable(self, session, &name)?;
+                }
                 let call = Call {
                     service: self,
                     session,
@@ -383,6 +393,9 @@ impl Service {
                     permission
                 };
                 method.access.check(permission)?;
+                if methods::changes_content(method) {
+                    crate::cli::layer::writable(self, session, &name)?;
+                }
                 let call = ViewCall {
                     call: Call {
                         service: self,
