@@ -38,8 +38,17 @@ pub struct LayerManifest {
     pub published_at: String,
     #[serde(default)]
     pub finding: Finding,
+    /// Who changed the rules of findings last with `layer-rules`, and when.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finding_changed: Option<RulesChange>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub successor: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RulesChange {
+    pub by: String,
+    pub at: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -68,6 +77,10 @@ pub struct LayerStamp {
     pub publisher: String,
     pub published_at: String,
     pub successor: Option<String>,
+    /// The rules of findings of a new layer, or the new ones of `change`; otherwise later
+    /// generations keep those of the manifest.
+    pub finding: Finding,
+    pub change: Option<RulesChange>,
 }
 
 /// A refusal with the stable code of chapter 12.
@@ -134,6 +147,31 @@ fn read_manifest_and_chain(root: &Path) -> crate::Result<(LayerManifest, LayerCh
     }
     check_generations(&chain)?;
     Ok((manifest, chain))
+}
+
+/// The manifest the publisher wrote last, if all that happened to the folder under `root` is
+/// that `layer.json` went back to an earlier generation of the same chain: chain and index are
+/// still the ones of `base`. Publishing then starts from there and no generation is rewritten.
+pub fn layer_manifest_behind(root: &Path, layer: &str, base: &LayerBase) -> Option<LayerManifest> {
+    let found: LayerManifest =
+        serde_json::from_slice(&std::fs::read(root.join(MANIFEST)).ok()?).ok()?;
+    let held: LayerManifest = serde_json::from_str(&base.manifest).ok()?;
+    let mut chain: LayerChain = serde_json::from_str(&base.chain).ok()?;
+    if std::fs::read(root.join(CHAIN)).ok()? != base.chain.as_bytes()
+        || digest(&std::fs::read(index_path(root)).ok()?) != base.index
+        || held.layer != layer
+        || found.layer != layer
+        || found.generation >= held.generation
+    {
+        return None;
+    }
+    chain.generations.truncate(found.generation as usize);
+    let earlier = canonical(&serde_json::to_value(&chain).ok()?);
+    if found.chain != digest(earlier.as_bytes()) {
+        return None;
+    }
+    crate::knowledge_import::read_layer_knowledge(root).ok()?;
+    Some(held)
 }
 
 /// Generations go up by one from the first, and the publisher changes only as declared.
@@ -439,10 +477,14 @@ pub fn stamp_layer(root: &Path, stamp: &LayerStamp) -> crate::Result<LayerManife
     } else {
         None
     };
-    let (finding, mut chain) = match previous {
-        Some((manifest, chain)) => (manifest.finding, chain),
+    let (finding, finding_changed, mut chain) = match previous {
+        Some((manifest, chain)) => match &stamp.change {
+            Some(change) => (stamp.finding.clone(), Some(change.clone()), chain),
+            None => (manifest.finding, manifest.finding_changed, chain),
+        },
         None => (
-            Finding::default(),
+            stamp.finding.clone(),
+            stamp.change.clone(),
             LayerChain {
                 chain_format: 1,
                 layer: stamp.layer.clone(),
@@ -479,6 +521,7 @@ pub fn stamp_layer(root: &Path, stamp: &LayerStamp) -> crate::Result<LayerManife
         chain: digest(&chain_bytes),
         published_at: stamp.published_at.clone(),
         finding,
+        finding_changed,
         successor: stamp.successor.clone(),
     };
     let manifest_bytes = canonical(&serde_json::to_value(&manifest)?).into_bytes();

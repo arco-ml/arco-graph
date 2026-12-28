@@ -69,7 +69,7 @@ pub use projection::{
 pub use purge::PurgeReport;
 pub use rebuild::{KeyspaceCopy, RebuildReport};
 pub use retention::{PruneResult, Windowed};
-pub use search::{SearchHit, SearchIndex, SimilarHit};
+pub use search::{Ranked, RankedHit, SearchHit, SearchIndex, SimilarHit};
 pub use sequence::{NUMBER_PLACEHOLDER, SEQUENCE_NAME_BYTES, SequencePage};
 pub use text::canonical_label;
 pub use verify::{KeyspaceCheck, StorageCheck};

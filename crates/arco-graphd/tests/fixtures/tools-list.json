@@ -1363,6 +1363,10 @@
             },
             "type": "object"
           },
+          "distinct_documents": {
+            "description": "corpus_search only: one row for each document, ordered also by parts of words, with score, matched, superseded, subject and fields.",
+            "type": "boolean"
+          },
           "include_native": {
             "description": "Also return matching native node UIDs in this view.",
             "type": "boolean"

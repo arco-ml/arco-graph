@@ -207,6 +207,16 @@ impl Service {
         ))
     }
 
+    /// Makes the empty vault of `name` where there is none, without mounting it.
+    pub(crate) fn create_empty(&self, name: &str) -> Result<()> {
+        let config = self.config.vaults.get(name).ok_or("unknown vault")?;
+        if !config.path.exists() {
+            let (durability, options) = open_options(config);
+            Vault::open_with_options(&config.path, durability, options)?.flush()?;
+        }
+        Ok(())
+    }
+
     /// Where the backups of a vault go: `backups/<name>` beside the vault folder.
     pub(crate) fn backups_folder(&self, name: &str) -> Result<std::path::PathBuf> {
         let path = &self.config.vaults.get(name).ok_or("unknown vault")?.path;

@@ -258,6 +258,7 @@ pub fn export_knowledge(
         names,
         &[],
         &Default::default(),
+        &[],
     )
 }
 
@@ -338,6 +339,8 @@ pub(crate) struct ExportData {
     pub report: KnowledgeExport,
     /// K6: the secrets declared for this vault; an export that holds one is refused.
     pub declared: Vec<crate::DeclaredSecret>,
+    /// G8: fields of a layer that hold proper names.
+    pub proper: Vec<String>,
 }
 
 /// The key of the note of `vault` that `code` names (see `locator`).
@@ -664,6 +667,17 @@ pub(crate) fn collect_knowledge_on(
             retired.push((key, tombstone.updated_at_ms));
         }
     }
+    // Keys a copy of a layer never held, retired by its publisher.
+    let known: BTreeSet<&String> = retired.iter().map(|(key, _)| key).collect();
+    let never_held: Vec<_> = vault
+        .layer_retired()?
+        .into_iter()
+        .filter(|(key, _)| {
+            key.starts_with(&prefix) && !files.contains_key(key) && !known.contains(key)
+        })
+        .collect();
+    retired.extend(never_held);
+    retired.sort();
     let mut restored = Vec::new();
     for (uid, key) in &keys {
         if files.contains_key(key) && native.nodes.contains_key(uid) && view.was_retired(*uid)? {
@@ -678,6 +692,7 @@ pub(crate) fn collect_knowledge_on(
         sequences,
         report,
         declared: vec![],
+        proper: vec![],
     })
 }
 

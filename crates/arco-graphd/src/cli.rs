@@ -221,7 +221,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             } else {None};
             let mounted = service.vault(session, name)?;
             let context = crate::service::session_context(&mounted.vault, permission)?;
-            let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage, &service.config.vaults.get(name).ok_or("unknown vault")?.declared_secrets()?, &layer::left(service, name)?)?;
+            let written = arco_doc::export_knowledge_with_operational(&mounted.vault, &context, std::path::Path::new(repo), text, op.as_ref().map(|v|v.vault()), permission.manage, &service.config.vaults.get(name).ok_or("unknown vault")?.declared_secrets()?, &layer::left(service, name)?, &layer::finding_rules(service, name)?.unwrap_or_default().names)?;
             print(with_english_names(serde_json::to_value(written)?));
             Ok(())
         }
@@ -304,6 +304,8 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
                     publisher: publisher.clone(),
                     published_at: crate::log::utc_now().1,
                     successor: successor.first().cloned(),
+                    finding: Default::default(),
+                    change: None,
                 },
             )?;
             print(serde_json::to_value(written)?);
@@ -321,6 +323,34 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             print(layer::run(service, session, mode, args)?);
             Ok(())
         }
+        ("layer-propose", [layer, keys @ ..]) if !keys.is_empty() => {
+            print(layer::propose(service, session, layer, keys)?);
+            Ok(())
+        }
+        ("layer-rules", [layer, rest @ ..]) => {
+            print(layer::rules(service, session, layer, rest)?);
+            Ok(())
+        }
+        ("layer-unsubscribe", [layer, rest @ ..]) => {
+            print(layer::unsubscribe(service, session, layer, rest)?);
+            Ok(())
+        }
+        ("layer-allow", [layer, computer]) => {
+            print(layer::allow(service, session, layer, computer)?);
+            Ok(())
+        }
+        ("layer-review", [layer]) => {
+            print(layer::review(service, session, layer)?);
+            Ok(())
+        }
+        ("layer-review", [layer, gesture @ ..]) => {
+            print(layer::decide(service, session, layer, gesture)?);
+            Ok(())
+        }
+        ("layer-status", [layer]) => {
+            print(layer::status(service, session, layer)?);
+            Ok(())
+        }
         ("layer-publish", [layer]) => {
             print(layer::publish(service, session, layer)?);
             Ok(())
@@ -335,7 +365,7 @@ pub(crate) fn run(service: &Service, session: &Session, args: Vec<String>) -> Re
             }
         }
         ("sync", args) => sync::run(service, session, args),
-        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild, declare-secret, retire-knowledge, restore-retired, layer-init, layer-subscribe, layer-show, layer-sync, layer-publish, layer-stamp or layer-check".into()),
+        _ => Err("expected call, import, document-links, derive, export, export-conoscenza, import-conoscenza, restore, sync, reindex-search, verify, rebuild, declare-secret, retire-knowledge, restore-retired, layer-init, layer-subscribe, layer-show, layer-sync, layer-propose, layer-rules, layer-unsubscribe, layer-allow, layer-review, layer-status, layer-publish, layer-stamp or layer-check".into()),
     }
 }
 

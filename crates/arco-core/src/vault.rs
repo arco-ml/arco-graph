@@ -20,6 +20,9 @@ use crate::{
 };
 
 const LAYER_COPY: &str = "layer_copy";
+const LAYER_RETIRED: &str = "layer_retired";
+/// The mark that changes when history is removed: see [`Vault::purges`].
+pub(crate) const PURGES: &str = "purges";
 
 /// Storage and in-memory read policies for a single vault.
 /// Default of [`VaultOptions::block_cache_bytes`]: 64 MiB. Vaults created from G10 have small
@@ -84,6 +87,62 @@ impl Vault {
                 ..VaultOptions::default()
             },
         )
+    }
+
+    /// Retirements a copy of a layer received for keys it never held, with when each was made:
+    /// there is no node to retire, and its export must still carry them.
+    /// 0 in a vault never purged nor restored; it grows at every purge and at a restore from
+    /// a backup, without a new revision. It is not a count: who keeps what it has read keeps
+    /// it only while this number and the revision are the ones it saw.
+    pub fn purges(&self) -> Result<u64> {
+        let Some(value) = self.db.snapshot().get(&self.keys[META], PURGES)? else {
+            return Ok(0);
+        };
+        let bytes = <[u8; 8]>::try_from(&*value)
+            .map_err(|_| Error::Invalid("the purges mark is damaged"))?;
+        Ok(u64::from_be_bytes(bytes))
+    }
+
+    /// The mark after one more removal: above the last one and not below the time, so a copy
+    /// restored from a backup does not give again a number already seen.
+    pub(crate) fn next_purges(&self) -> Result<u64> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |time| u64::try_from(time.as_millis()).unwrap_or(0));
+        Ok(self.purges()?.saturating_add(1).max(now))
+    }
+
+    pub(crate) fn mark_restored(&self) -> Result<()> {
+        let mut batch = self.db.batch().durability(Some(PersistMode::SyncAll));
+        batch.insert(&self.keys[META], PURGES, self.next_purges()?.to_be_bytes());
+        batch.commit()?;
+        Ok(())
+    }
+
+    pub fn layer_retired(&self) -> Result<Vec<(String, i64)>> {
+        let Some(value) = self.db.snapshot().get(&self.keys[META], LAYER_RETIRED)? else {
+            return Ok(Vec::new());
+        };
+        Ok(String::from_utf8_lossy(&value)
+            .lines()
+            .filter_map(|line| line.rsplit_once('\t'))
+            .filter_map(|(key, when)| Some((key.to_owned(), when.parse().ok()?)))
+            .collect())
+    }
+
+    /// Replaces that list; on disk when this returns.
+    pub fn set_layer_retired(&self, retired: &[(String, i64)]) -> Result<()> {
+        if self.layer_retired()? == retired {
+            return Ok(());
+        }
+        let text: String = retired
+            .iter()
+            .map(|(key, when)| format!("{key}\t{when}\n"))
+            .collect();
+        let mut batch = self.db.batch().durability(Some(PersistMode::SyncAll));
+        batch.insert(&self.keys[META], LAYER_RETIRED, text.into_bytes());
+        batch.commit()?;
+        Ok(())
     }
 
     /// The mark of the copy of a knowledge layer that this computer does not publish: the

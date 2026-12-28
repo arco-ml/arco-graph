@@ -118,6 +118,7 @@ pub fn restore_backup(
     if !restored.verify_storage()?.ok {
         return Err(Error::Invalid("the restored vault has damaged entries"));
     }
+    restored.mark_restored()?;
     Ok(manifest)
 }
 
@@ -226,6 +227,8 @@ mod tests {
             &options,
         )?;
         let restored = Vault::open(&destination, PersistMode::Buffer)?;
+        // A restore says that what was read before is not to be kept.
+        assert!(restored.purges()? > 0);
         let snapshot = restored.snapshot_on(0, None)?;
         assert!(snapshot.corpus_document("before")?.is_some());
         assert!(snapshot.corpus_document("after")?.is_none());

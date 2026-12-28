@@ -416,10 +416,43 @@ pub(super) const DOCUMENT: Method = Method {
 
 fn document(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     let p: DocumentByKey = serde_json::from_value(parameters)?;
+    // Read before the view: a purge in between shows as a change at the next call.
+    let purges = call.vault().purges()?;
     let view = p.view.open(call.vault(), call.context())?;
     let mut reply = document_row(&view, &p.key, false)?;
+    if let Some(layer) = crate::cli::layer::layer_role(call.call.service, call.call.vault)? {
+        mark_approval(&view, &p.key, layer.as_deref(), &mut reply)?;
+    }
     reply["revision"] = json!(view.revision());
+    reply["purges"] = json!(purges);
     Ok(reply)
+}
+
+/// In the vaults of a layer a finding says whether a person approved it: without the field it
+/// reads as `automatic`, and in the copy of another's layer it is what the publisher declares.
+pub(super) fn mark_approval(
+    view: &GraphSnapshot<'_>,
+    key: &str,
+    publisher: Option<&str>,
+    row: &mut Value,
+) -> Result<()> {
+    if arco_doc::key_kind(key) != arco_doc::KeyKind::Finding {
+        return Ok(());
+    }
+    let Some(doc) = view.corpus_document(key)? else {
+        return Ok(());
+    };
+    let fields = view.document_fields(doc.uid)?;
+    row["approval"] = json!("automatic");
+    for name in arco_doc::APPROVAL_FIELDS {
+        if let Some(value) = fields.as_ref().and_then(|fields| fields.fields.get(name)) {
+            row[name] = json!(value);
+        }
+    }
+    if let Some(publisher) = publisher {
+        row["approval_declared_by"] = json!(publisher);
+    }
+    Ok(())
 }
 
 /// What `corpus_document` says of one key in a view: the active version with its subject and
@@ -495,13 +528,14 @@ fn documents(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
     if p.keys.is_empty() || p.keys.len() > max {
         return Err(format!("keys must be between 1 and {max}").into());
     }
+    let purges = call.vault().purges()?;
     let view = p.view.open(call.vault(), call.context())?;
     let rows = p
         .keys
         .iter()
         .map(|key| document_row(&view, key, p.originals))
         .collect::<Result<Vec<_>>>()?;
-    Ok(json!({"revision":view.revision(),"documents":rows}))
+    Ok(json!({"revision":view.revision(),"purges":purges,"documents":rows}))
 }
 
 pub(super) const SELECT: Method = Method {

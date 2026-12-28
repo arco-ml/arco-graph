@@ -86,6 +86,9 @@ pub(super) fn field_schema(field: &str) -> Value {
         "include_native" => {
             json!({"type":"boolean","description":"Also return matching native node UIDs in this view."})
         }
+        "distinct_documents" => {
+            json!({"type":"boolean","description":"corpus_search only: one row for each document, ordered also by parts of words, with score, matched, superseded, subject and fields."})
+        }
         "entity_refs" => {
             json!({"type":"array","items":{"type":"object","required":["entity","uid"],"properties":{
                 "entity":{"type":"object","required":["kind","name"],"properties":{"kind":{"type":"string"},"name":{"type":"string"}}},

@@ -347,6 +347,77 @@ fn network_path(bytes: &[u8], at: usize) -> bool {
     server >= 1 && after.get(server).is_some_and(separator)
 }
 
+/// Folders at the root of a Linux or macOS machine. A list, not "anything that starts with
+/// a slash": the routes of an API start with one too.
+const SYSTEM_FOLDERS: [&str; 22] = [
+    "Applications",
+    "Library",
+    "System",
+    "Volumes",
+    "bin",
+    "boot",
+    "dev",
+    "etc",
+    "lib",
+    "lib64",
+    "media",
+    "mnt",
+    "opt",
+    "private",
+    "proc",
+    "run",
+    "sbin",
+    "srv",
+    "sys",
+    "tmp",
+    "usr",
+    "var",
+];
+
+/// Names of no machine in particular, written in commands.
+const NEUTRAL: [&str; 4] = ["/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr"];
+
+/// Whether the stars ending `before` open an emphasis that `rest` closes, as in
+/// `**/etc/hosts**`. Stars that nothing closes belong to a pattern such as `**/bin/Release`.
+fn emphasised(before: &str, rest: &str) -> bool {
+    let stars = &before[before.trim_end_matches('*').len()..];
+    !stars.is_empty()
+        && rest.match_indices(stars).any(|(at, _)| {
+            !rest[..at].ends_with(|c: char| c == '/' || c == '*' || c.is_whitespace())
+        })
+}
+
+/// Whether an absolute path into a system folder starts at `at`: `/var/log`, not
+/// `/v1/models`, not `<root>/var/x`, `@/lib/x`, `$(pwd)/tmp` or `**/bin/x`, and not the line
+/// `#!/bin/sh` of a script.
+fn system_path(text: &str, at: usize) -> bool {
+    let (before, rest) = text.split_at(at);
+    let Some(path) = rest.strip_prefix('/') else {
+        return false;
+    };
+    // After a placeholder or a variable the path is relative to it; after `#!` it is a shebang.
+    // `file:///var` is the one place where a slash stands before the path.
+    let file_url = before.to_ascii_lowercase().ends_with("file://");
+    if (before.ends_with(['>', '}', ']', ')', '%', '@', '/', '\\']) && !file_url)
+        || before.ends_with("#!")
+        || (before.ends_with('*') && !emphasised(before, rest))
+    {
+        return false;
+    }
+    if NEUTRAL.iter().any(|name| {
+        rest.strip_prefix(name)
+            .is_some_and(|after| !after.starts_with('/'))
+    }) {
+        return false;
+    }
+    path.split_once('/').is_some_and(|(folder, inside)| {
+        // A hidden name such as `.env` is a name too.
+        let name = inside.strip_prefix('.').unwrap_or(inside);
+        SYSTEM_FOLDERS.contains(&folder)
+            && name.starts_with(|c: char| c.is_alphanumeric() || c == '_')
+    })
+}
+
 fn absolute_path(text: &str) -> Option<&'static str> {
     let bytes = text.as_bytes();
     let starts_word = |at: usize| {
@@ -405,9 +476,19 @@ fn absolute_path(text: &str) -> Option<&'static str> {
         {
             return Some("percorso assoluto /mnt");
         }
+        if rest.starts_with(b"/") && system_path(text, at) {
+            return Some("percorso assoluto di sistema");
+        }
     }
     None
 }
+
+/// Why a text written by a person, such as a name or a reason, cannot go into a shared folder.
+pub fn forbidden_text(text: &str, declared: &[DeclaredSecret]) -> Option<&'static str> {
+    forbidden(text, declared)
+}
+
+const HIGH_ENTROPY: &str = "testo ad alta entropia";
 
 pub(crate) fn forbidden(text: &str, declared: &[DeclaredSecret]) -> Option<&'static str> {
     if declared_secret(text, declared) {
@@ -417,7 +498,7 @@ pub(crate) fn forbidden(text: &str, declared: &[DeclaredSecret]) -> Option<&'sta
     } else if let Some(kind) = absolute_path(text) {
         Some(kind)
     } else if high_entropy(text) {
-        Some("testo ad alta entropia")
+        Some(HIGH_ENTROPY)
     } else {
         None
     }
@@ -564,21 +645,30 @@ fn join(path: &str, name: &str) -> String {
 
 /// Every forbidden text of `value` as (field, kind). A field name that is itself forbidden is
 /// written `…`.
-fn find(
+pub(crate) fn find(
     value: &Value,
     path: &str,
     declared: &[DeclaredSecret],
+    // Fields that hold proper names (`finding.names` of a layer), by field path.
+    proper: &[String],
     found: &mut Vec<(String, &'static str)>,
 ) {
     match value {
         Value::String(text) => {
-            if let Some(kind) = forbidden(text, declared) {
+            let kind = forbidden(text, declared).filter(|kind| {
+                // A proper name is excused from the entropy rule only.
+                *kind != HIGH_ENTROPY
+                    || !proper
+                        .iter()
+                        .any(|name| path == name || *path == format!("campi.valori.{name}"))
+            });
+            if let Some(kind) = kind {
                 found.push((path.to_owned(), kind));
             }
         }
         Value::Array(items) => {
             for (index, item) in items.iter().enumerate() {
-                find(item, &format!("{path}[{index}]"), declared, found);
+                find(item, &format!("{path}[{index}]"), declared, proper, found);
             }
         }
         Value::Object(map) => {
@@ -598,7 +688,7 @@ fn find(
                             found.push((inner, kind));
                         }
                     }
-                    None => find(item, &inner, declared, found),
+                    None => find(item, &inner, declared, proper, found),
                 }
             }
         }
@@ -691,7 +781,7 @@ pub(crate) fn guard(
     let mut places = Vec::new();
     for (key, (file, entry)) in &data.files {
         let mut found = Vec::new();
-        find(entry, "", declared, &mut found);
+        find(entry, "", declared, &data.proper, &mut found);
         if found.is_empty() {
             continue;
         }
@@ -717,6 +807,7 @@ pub(crate) fn guard(
             sequence,
             &format!("sequenze[{index}]"),
             declared,
+            &[],
             &mut found,
         );
         places.extend(
@@ -843,6 +934,51 @@ mod tests {
     }
 
     #[test]
+    fn system_folders_are_refused_and_routes_pass() {
+        for text in [
+            "/var/log/arco.log",
+            "vedi /etc/hosts",
+            "log=/tmp/x",
+            "(/usr/local/bin/x)",
+            "`/opt/arco`",
+            "/mnt/dati/x",
+            "/proc/meminfo",
+            "/dev/dri/renderD128",
+            "/Library/Logs/x",
+            "/private/var/x",
+            "file:///var/log/x",
+            "file://localhost/etc/passwd",
+            "/dev/null/x",
+            "/etc/.env",
+            "/var/.cache/x",
+            "/etc/_local",
+            "**/etc/hosts**",
+            "il file *`/var/log/x`* e **/opt/arco/bin**",
+        ] {
+            assert!(forbidden(text, &[]).is_some(), "{text}");
+        }
+        for text in [
+            "/v1/models",
+            "GET /api/chat e /v1/dev/x",
+            "/media",
+            "https://example.com/var/log/x",
+            "cmd > /dev/null 2>&1 </dev/null",
+            "#!/usr/bin/env python",
+            "<radice>/var/x e ${HOME}/tmp/x e %DATI%/etc/x",
+            "docs/var/x e ./tmp/x",
+            "i/o, 3/4, 27/12/2026, e/o",
+            "/variabili/x",
+            "import { cn } from \"@/lib/utils\"",
+            "**/bin/Release/net10.0",
+            "**/bin/** e **/tmp/*.log",
+            "$(pwd)/tmp/out",
+            "/var/... e /etc/..",
+        ] {
+            assert_eq!(forbidden(text, &[]), None, "{text}");
+        }
+    }
+
+    #[test]
     fn password_forms_and_file_urls_are_found() {
         for text in [
             "password = gatto",
@@ -901,7 +1037,7 @@ mod tests {
         let value = serde_json::json!({"archi":[{"attributi":{"a":{"b":["C:\\fuori\\x"]},
             "db":{"pwd":"gatto"}}}]});
         let mut found = Vec::new();
-        find(&value, "", &[], &mut found);
+        find(&value, "", &[], &[], &mut found);
         let fields: Vec<&str> = found.iter().map(|(field, _)| field.as_str()).collect();
         assert_eq!(
             fields,

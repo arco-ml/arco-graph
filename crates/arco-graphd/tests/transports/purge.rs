@@ -411,3 +411,38 @@ fn keys_read_from_a_file_are_purged_together_or_not_at_all() {
     assert_eq!(report["documents"], 2);
     assert!(!exists("a") && !exists("b") && exists("c"));
 }
+
+#[test]
+fn the_reads_say_when_a_purge_has_removed_something() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("config.json");
+    config(&path);
+    call(&path, "ken", "corpus_import", note("nota", "uno", "Marco"));
+    call(&path, "ken", "corpus_import", note("altra", "due", "Marco"));
+    let one = |key: &str| {
+        call(
+            &path,
+            "ken",
+            "corpus_document",
+            json!({"vault":"m","key":key}),
+        )
+    };
+    let many = || {
+        let keys = json!({"vault":"m","keys":["nota","altra"]});
+        call(&path, "ken", "corpus_documents", keys)
+    };
+    assert_eq!(one("nota")["purges"], 0);
+    assert_eq!(many()["purges"], 0);
+    let revision = one("nota")["revision"].clone();
+    call(
+        &path,
+        "ken",
+        "corpus_purge",
+        json!({"vault":"m","key":"nota"}),
+    );
+    let after = one("nota");
+    assert_eq!(after["document"], Value::Null, "{after}");
+    assert_eq!(after["revision"], revision, "{after}");
+    assert!(after["purges"].as_u64().unwrap() > 0, "{after}");
+    assert_eq!(many()["purges"], after["purges"]);
+}

@@ -110,7 +110,7 @@ fn a_transaction_writes_all_or_nothing_and_expected_stops_stale_writes() {
     let row_uid = documents[2]["document"].as_u64().unwrap();
     assert_eq!(
         document(&path, "plan", "plan/task/none"),
-        json!({"key":"plan/task/none","document":null,"revision":revision})
+        json!({"key":"plan/task/none","document":null,"revision":revision,"purges":0})
     );
 
     // The move fails halfway: the log row expects a stale version. Nothing is written.

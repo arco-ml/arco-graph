@@ -488,6 +488,8 @@ pub fn export_knowledge_with_operational(
     // Keys a copy of a layer took out of itself: their retirement is local, so the folder
     // carries neither it nor the mark of their return.
     unseen: &std::collections::BTreeSet<String>,
+    // G8: fields of the layer that hold proper names.
+    proper: &[String],
 ) -> Result<KnowledgeExport> {
     if operational.is_some_and(|op| std::ptr::eq(vault, op)) {
         return Err("the operational vault must differ from the shared vault".into());
@@ -499,6 +501,7 @@ pub fn export_knowledge_with_operational(
         .unwrap_or_default();
     let (mut data, problems) = collect(vault, context, names, 0, &state.references)?;
     data.declared = declared.to_vec();
+    data.proper = proper.to_vec();
     data.retired.retain(|(key, _)| !unseen.contains(key));
     data.restored.retain(|key| !unseen.contains(key));
     if let Some(p) = problems.first() {
@@ -509,4 +512,44 @@ pub fn export_knowledge_with_operational(
     } else {
         write_knowledge(data, repo)
     }
+}
+
+/// G9: writes under `repo`, in the format of the shared folder, only the notes `asked` of
+/// `vault`. A note is named by its key in the folder or by the key of its document. The
+/// forbidden texts are looked for in these notes only. Returns their keys in the folder.
+pub fn export_notes(
+    vault: &Vault,
+    context: &ReadContext,
+    repo: &Path,
+    asked: &[String],
+    declared: &[crate::DeclaredSecret],
+    proper: &[String],
+) -> Result<Vec<String>> {
+    let project = vault.project()?.ok_or("the vault has no project")?;
+    let (mut data, problems) = collect(vault, context, false, 0, &[])?;
+    let mut keys = std::collections::BTreeSet::new();
+    for name in asked {
+        let document = crate::document_key(&project, name);
+        let held = [name, &document].into_iter().find(|key| {
+            data.files.contains_key(*key) || data.retired.iter().any(|(k, _)| k == *key)
+        });
+        keys.insert(
+            held.ok_or_else(|| format!("layer_config: no note {name} in the notebook"))?
+                .clone(),
+        );
+    }
+    if let Some(p) = problems
+        .iter()
+        .find(|p| p.chiave.as_ref().is_some_and(|key| keys.contains(key)))
+    {
+        return Err(format!("{}: {}", p.chiave.as_deref().unwrap_or_default(), p.motivo).into());
+    }
+    data.files.retain(|key, _| keys.contains(key));
+    data.retired.retain(|(key, _)| keys.contains(key));
+    data.restored.retain(|key| keys.contains(key));
+    data.sequences.clear();
+    data.declared = declared.to_vec();
+    data.proper = proper.to_vec();
+    write_knowledge(data, repo)?;
+    Ok(keys.into_iter().collect())
 }

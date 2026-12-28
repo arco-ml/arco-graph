@@ -120,6 +120,9 @@ fn status(call: &Call<'_>, parameters: Value) -> Result<Value> {
     let cache_bytes = mounted.map(|mounted| mounted.vault.block_cache_capacity());
     let mut status = json!({"mounted":mounted.is_some(),"disk_bytes":disk_bytes,
         "cache_bytes":cache_bytes,"originals":originals,"project":project});
+    if let Some(mounted) = mounted {
+        status["purges"] = json!(mounted.vault.purges()?);
+    }
     // R-015: restores that stopped halfway, among the branches this call sees, while mounted.
     if let Some(mounted) = mounted {
         let incomplete: Vec<_> = mounted

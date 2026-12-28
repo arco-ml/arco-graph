@@ -198,6 +198,89 @@ pub(super) fn shared_zone_key(service: &Service, vault: &str, key: &str) -> Resu
     }
 }
 
+/// G8: a finding written in the copy or the notebook of a layer follows its form.
+fn finding_form(
+    service: &Service,
+    vault: &str,
+    document: &CorpusInput,
+    fields: Option<&DocumentFields>,
+) -> Result<()> {
+    let kind = arco_doc::key_kind(&document.key);
+    let reserved = fields.is_some_and(|fields| {
+        arco_doc::APPROVAL_FIELDS
+            .iter()
+            .any(|name| fields.fields.contains_key(*name))
+    });
+    if !reserved && kind == arco_doc::KeyKind::Other {
+        return Ok(());
+    }
+    if crate::cli::layer::layer_role(service, vault)?.is_none() {
+        return Ok(());
+    }
+    // Under any key: who writes never says that something was approved.
+    if reserved {
+        return Err("approval_reserved: only the program writes the field approval".into());
+    }
+    let Some(rules) = crate::cli::layer::finding_rules(service, vault)? else {
+        return Ok(());
+    };
+    let values = match fields {
+        Some(fields) => fields
+            .fields
+            .iter()
+            .map(|(name, value)| Ok((name.clone(), serde_json::to_value(value)?)))
+            .collect::<Result<_>>()?,
+        None => Default::default(),
+    };
+    let declared = service
+        .config
+        .vaults
+        .get(vault)
+        .ok_or("unknown vault")?
+        .declared_secrets()?;
+    arco_doc::check_finding(
+        &rules,
+        &document.key,
+        &document.title,
+        &String::from_utf8_lossy(&document.original),
+        &values,
+        &declared,
+    )
+}
+
+/// G8: in the copy or the notebook of a layer no new key differs only by case from another:
+/// on Windows they would be one file of the folder.
+fn case_twins(
+    service: &Service,
+    name: &str,
+    vault: &arco_core::Vault,
+    context: &ReadContext,
+    branch: u64,
+    keys: &[&str],
+) -> Result<()> {
+    if crate::cli::layer::finding_rules(service, name)?.is_none() {
+        return Ok(());
+    }
+    let mut held: std::collections::BTreeMap<String, String> = vault
+        .snapshot_for(branch, None, context)?
+        .corpus_documents()?
+        .into_iter()
+        .map(|document| (document.key.to_lowercase(), document.key))
+        .collect();
+    for key in keys {
+        match held.insert(key.to_lowercase(), (*key).to_owned()) {
+            Some(other) if other != *key => {
+                return Err(format!(
+                    "key_rule: note {key}: the key {other} differs from it only by case"
+                )
+                .into());
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn document_write(
     service: &Service,
     vault: &str,
@@ -207,6 +290,7 @@ fn document_write(
     let fields = operation.document.take_fields()?;
     let document = operation.document.into_input()?;
     shared_zone_key(service, vault, &document.key)?;
+    finding_form(service, vault, &document, fields.as_ref())?;
     if document.ring > context.max_ring
         || (document.scope != 0 && !context.allowed_scopes.contains(&document.scope))
     {
@@ -266,6 +350,14 @@ fn import(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
             expected: p.expected,
             sequence: None,
         },
+    )?;
+    case_twins(
+        call.call.service,
+        call.call.vault,
+        vault,
+        call.context(),
+        p.view.branch,
+        &[&write.input.key],
     )?;
     let item = vault
         .transact(p.view.branch, vec![write])?
@@ -353,6 +445,15 @@ fn transaction(call: &ViewCall<'_>, parameters: Value) -> Result<Value> {
             )
         })
         .collect::<Result<Vec<_>>>()?;
+    let keys: Vec<&str> = writes.iter().map(|w| w.input.key.as_str()).collect();
+    case_twins(
+        call.call.service,
+        call.call.vault,
+        vault,
+        call.context(),
+        p.view.branch,
+        &keys,
+    )?;
     let documents = vault.transact_with_selections_and_links_for(
         p.view.branch,
         Some(call.context()),

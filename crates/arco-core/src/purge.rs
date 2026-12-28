@@ -302,6 +302,12 @@ impl Vault {
             }
         }
 
+        // In the same transaction: nobody sees the removal with the old mark.
+        batch.insert(
+            &self.keys[crate::storage::META],
+            crate::vault::PURGES,
+            self.next_purges()?.to_be_bytes(),
+        );
         batch.commit()?;
         drop(snapshot);
         self.visibility.clear();
@@ -469,13 +475,20 @@ mod tests {
         vault.flush().unwrap();
         assert!(!on_disk(folder.path(), SECRET.as_bytes()).is_empty());
 
+        assert_eq!(vault.purges().unwrap(), 0);
+        let revision = vault.snapshot_on(MAIN, None).unwrap().revision();
         let report = vault.purge_document("nota").unwrap();
+        // The mark changes, the revision does not.
+        let purges = vault.purges().unwrap();
+        assert!(purges > 0);
+        assert_eq!(vault.snapshot_on(MAIN, None).unwrap().revision(), revision);
         assert_eq!(
             (report.documents, report.entities, report.kept_entities),
             (2, 1, 1)
         );
         assert!(report.versions >= 3, "{report:?}");
         assert!(vault.purge_document("nota").is_err());
+        assert_eq!(vault.purges().unwrap(), purges);
 
         for (on, revision) in [(MAIN, Some(old)), (MAIN, None), (branch, None)] {
             let view = vault.snapshot_on(on, revision).unwrap();

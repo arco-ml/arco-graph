@@ -1701,6 +1701,33 @@ pub fn apply_layer(
     by: &str,
     leaving: &BTreeSet<String>,
 ) -> Result<()> {
+    apply(vault, context, repo, by, leaving, None)
+}
+
+/// G10: the notes `keys` of a proposal enter the copy of the publisher. The proposal folder
+/// holds only some notes of the layer, so nothing else of the copy is looked at.
+pub fn apply_proposed(
+    vault: &Vault,
+    context: &ReadContext,
+    repo: &Path,
+    by: &str,
+    keys: &BTreeSet<String>,
+    // The mark the findings among them get.
+    approval: &serde_json::Map<String, Value>,
+) -> Result<()> {
+    let only = Some((keys, approval));
+    apply(vault, context, repo, by, &BTreeSet::new(), only)
+}
+
+fn apply(
+    vault: &Vault,
+    context: &ReadContext,
+    repo: &Path,
+    by: &str,
+    leaving: &BTreeSet<String>,
+    // `None` for the whole folder of a layer.
+    only: Option<(&BTreeSet<String>, &serde_json::Map<String, Value>)>,
+) -> Result<()> {
     // An alignment stopped halfway (kill, power) leaves its waiting branch: the copy is a
     // mirror and this process holds its vault, so the branch is thrown away.
     for stopped in vault
@@ -1710,13 +1737,32 @@ pub fn apply_layer(
     {
         vault.discard(stopped.branch_id, "Allineamento dello strato interrotto")?;
     }
-    let (index, entries) = crate::knowledge_compare::read_layer(repo)?;
+    let (index, mut entries) = crate::knowledge_compare::read_layer(repo)?;
     let project = text(&index, "progetto", "indice.json")?.to_owned();
+    if let Some((keys, approval)) = only {
+        entries.retain(|key, _| keys.contains(key));
+        for (key, entry) in &mut entries {
+            let finding = crate::key_kind(&crate::local_document_key(&project, key))
+                == crate::KeyKind::Finding;
+            if finding && entry["stato"] != "ritirata" {
+                for (name, value) in approval {
+                    entry["campi"]["valori"][name] = value.clone();
+                }
+            }
+        }
+    }
     let (alignment, _) = current(vault, context, &project, &[])?;
     let mut base = KnowledgeState {
         alignment,
         ..KnowledgeState::default()
     };
+    // A key the folder holds again is no longer a retirement this copy only remembers.
+    let mut remembered = vault.layer_retired()?;
+    remembered.retain(|(key, _)| !entries.contains_key(key));
+    if only.is_none() {
+        vault.set_layer_retired(&remembered)?;
+    }
+    let retirements = index["ritirate"].clone();
     let held = layer_content(vault, context)?;
     for key in held.retired.iter().filter(|key| entries.contains_key(*key)) {
         base.alignment.insert(key.clone(), retirement_digest(key));
@@ -1729,6 +1775,7 @@ pub fn apply_layer(
         vault, context, index, entries, base, None, false, by, &choice, leaving,
     )?;
     match done.errore {
+        None if only.is_none() => remember(vault, context, &project, &retirements),
         None => Ok(()),
         Some(error) => Err(format!(
             "{error}: {}",
@@ -1741,6 +1788,26 @@ pub fn apply_layer(
         )
         .into()),
     }
+}
+
+/// Records the retirements of the folder for the keys this copy has no node or document of.
+fn remember(
+    vault: &Vault,
+    context: &ReadContext,
+    project: &str,
+    retirements: &Value,
+) -> Result<()> {
+    let view = vault.snapshot_for(0, None, context)?;
+    let prefix = format!("{project}:");
+    let mut never_held = Vec::new();
+    for (key, when) in retirements.as_object().into_iter().flatten() {
+        if key.starts_with(&prefix) && known_uid(&view, project, key)?.is_none() {
+            never_held.push((key.clone(), when.as_i64().unwrap_or_default()));
+        }
+    }
+    never_held.sort();
+    vault.set_layer_retired(&never_held)?;
+    Ok(())
 }
 
 /// Adds to what `plan` retires the notes of `keys` that are still live on `branch`.
@@ -2038,4 +2105,9 @@ fn align(
         errore: error,
         testo: summary,
     })
+}
+
+/// The notes of a knowledge folder as their files hold them, by key.
+pub fn folder_notes(repo: &Path) -> Result<BTreeMap<String, Value>> {
+    Ok(crate::knowledge_compare::read_layer(repo)?.1)
 }

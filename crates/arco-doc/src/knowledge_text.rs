@@ -209,6 +209,7 @@ pub fn export_knowledge_text(
         names,
         &[],
         &Default::default(),
+        &[],
     )
 }
 
